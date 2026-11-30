@@ -9,7 +9,7 @@ export type { PlayerApi } from './PlayerApi'
 let mockInstance: PlayerApi | undefined
 let realInstance: PlayerApi | undefined
 
-/** `VITE_PLAYER_API=mock|real` quyết định; bỏ trống thì theo nhóm mô phỏng `sessions` của `VITE_USE_MOCK` (bật khi `npm run dev`). Bản build thật luôn dùng API thật. */
+/** `VITE_PLAYER_API=mock|real` quyết định; bỏ trống thì theo nhóm mô phỏng `sessions` của `VITE_USE_MOCK`. Bản build thật luôn dùng API thật. */
 export async function getPlayerApi(): Promise<PlayerApi> {
   const kind = choosePlayerApiKind({
     isProd: import.meta.env.PROD,

@@ -11,31 +11,30 @@ import {
 } from './mockMode'
 
 describe('parseMockSetting', () => {
-  it('bỏ trống: bật hết ở môi trường phát triển, tắt hết ở bản build', () => {
-    expect([...parseMockSetting(undefined, true)]).toEqual([...MOCK_GROUPS])
-    expect([...parseMockSetting('', true)]).toEqual([...MOCK_GROUPS])
-    expect(parseMockSetting(undefined, false).size).toBe(0)
-    expect(parseMockSetting('   ', false).size).toBe(0)
+  it('bỏ trống: không mô phỏng gì, gọi backend thật', () => {
+    expect(parseMockSetting(undefined).size).toBe(0)
+    expect(parseMockSetting('').size).toBe(0)
+    expect(parseMockSetting('   ').size).toBe(0)
   })
 
-  it('"all" bật hết và "none" tắt hết, bất kể môi trường', () => {
-    expect(parseMockSetting('all', false).size).toBe(MOCK_GROUPS.length)
-    expect(parseMockSetting('ALL', false).size).toBe(MOCK_GROUPS.length)
-    expect(parseMockSetting('none', true).size).toBe(0)
+  it('"all" bật hết và "none" tắt hết', () => {
+    expect(parseMockSetting('all').size).toBe(MOCK_GROUPS.length)
+    expect(parseMockSetting('ALL').size).toBe(MOCK_GROUPS.length)
+    expect(parseMockSetting('none').size).toBe(0)
   })
 
   it('danh sách nhóm: chỉ bật các nhóm được nêu, bỏ qua khoảng trắng, chữ hoa và tên lạ', () => {
-    expect([...parseMockSetting('games, AI ,sessions', false)]).toEqual(['games', 'ai', 'sessions'])
-    expect([...parseMockSetting('games,khong-co,auth', true)]).toEqual(['games'])
+    expect([...parseMockSetting('games, AI ,sessions')]).toEqual(['games', 'ai', 'sessions'])
+    expect([...parseMockSetting('games,khong-co,auth')]).toEqual(['games'])
   })
 
   it('"all" nằm trong danh sách vẫn bật hết', () => {
-    expect(parseMockSetting('games,all', false).size).toBe(MOCK_GROUPS.length)
+    expect(parseMockSetting('games,all').size).toBe(MOCK_GROUPS.length)
   })
 
   it('đăng nhập không phải một nhóm mô phỏng: gõ "auth" hay "login" không bật gì', () => {
     expect(MOCK_GROUPS).not.toContain('auth')
-    expect(parseMockSetting('auth,login', true).size).toBe(0)
+    expect(parseMockSetting('auth,login').size).toBe(0)
   })
 
   it('unknownMockTokens trả các mục gõ sai để cảnh báo', () => {

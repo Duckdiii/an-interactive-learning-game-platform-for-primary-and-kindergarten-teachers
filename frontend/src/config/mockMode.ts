@@ -2,7 +2,7 @@
 // vẫn chạy bằng dữ liệu mẫu. Đăng nhập, đăng ký không nằm trong danh sách này: luôn gọi backend thật.
 //
 // Biến môi trường `VITE_USE_MOCK`:
-//   - bỏ trống: bật hết khi chạy `npm run dev`, tắt hết ở bản build;
+//   - bỏ trống: tắt hết, gọi backend thật (cần backend chạy và đã đăng nhập);
 //   - `all`: bật hết; `none`: tắt hết;
 //   - danh sách nhóm cách nhau bởi dấu phẩy, ví dụ `games,ai,sessions`; tên lạ bị bỏ qua.
 
@@ -10,10 +10,10 @@ export const MOCK_GROUPS = ['games', 'editor', 'media', 'ai', 'sessions', 'resul
 export type MockGroup = (typeof MOCK_GROUPS)[number]
 
 /** Hiểu giá trị của `VITE_USE_MOCK` (thuần, dễ test). */
-export function parseMockSetting(value: string | undefined, isDev: boolean): ReadonlySet<MockGroup> {
+export function parseMockSetting(value: string | undefined): ReadonlySet<MockGroup> {
   const text = (value ?? '').trim().toLowerCase()
 
-  if (text === '') return new Set(isDev ? MOCK_GROUPS : [])
+  if (text === '') return new Set()
   if (text === 'all') return new Set(MOCK_GROUPS)
   if (text === 'none') return new Set()
 
@@ -38,7 +38,7 @@ export function unknownMockTokens(value: string | undefined): string[] {
 
 /** Các nhóm đang mô phỏng theo cấu hình hiện tại (đọc lại mỗi lần để test đổi được cờ). */
 export function getMockGroups(): ReadonlySet<MockGroup> {
-  return parseMockSetting(import.meta.env.VITE_USE_MOCK as string | undefined, import.meta.env.DEV)
+  return parseMockSetting(import.meta.env.VITE_USE_MOCK as string | undefined)
 }
 
 export const isMock = (group: MockGroup) => getMockGroups().has(group)
