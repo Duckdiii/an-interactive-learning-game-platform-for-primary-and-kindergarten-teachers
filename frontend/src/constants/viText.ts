@@ -1052,6 +1052,8 @@ export const viText = {
     unsupported: 'Trò chơi này chưa chơi được trên máy này. Hỏi thầy cô nhé.',
     nextQuestion: 'Câu tiếp theo',
     questionAudioReplay: 'Nghe lại câu hỏi',
+    optionsReplay: 'Nghe các đáp án',
+    music: 'Nhạc nền',
     seeResult: 'Xem kết quả',
     finishedTitle: 'Hoàn thành!',
     oddOneOutPrompt: 'Tìm thứ khác với các thứ còn lại',

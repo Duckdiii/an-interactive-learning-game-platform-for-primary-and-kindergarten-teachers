@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import PlayButton from '../components/PlayButton'
 import { viText } from '../../constants/viText'
 import type { AnswerPayload, AnswerResult, StudentGame } from '../../types/game-student.types'
@@ -12,6 +13,7 @@ import PlayerShell from '../shells/PlayerShell'
 import Mascot from '../theme/Mascot'
 import { mascotStateFor } from '../theme/mascotState'
 import { useAutoReadPrompt } from '../audio/useAutoReadPrompt'
+import { optionsSpeechText, speakText, speechAvailable, stopSpeech, textOptionsOf } from '../audio/optionSpeech'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
 import PauseOverlay from './PauseOverlay'
 import { useCountdown } from './useCountdown'
@@ -43,16 +45,22 @@ interface QuestionStageProps {
   autoRead: boolean
   /** Một màn khác đang che câu (nhắc xoay máy): câu vẫn giữ nguyên, đồng hồ dừng, không nhận chạm/phím. */
   covered?: boolean
+  /** Nút phụ ở thanh đầu khung chơi (nhạc nền); trạng thái do PlayController giữ để không mất khi sang câu mới. */
+  extraControls?: ReactNode
 }
 
 /**
  * Một câu hỏi trong khung: lo đồng hồ, đo thời gian, nộp lên máy chủ, thanh phản hồi theo kết quả chấm và nút sang câu sau. Renderer chỉ vẽ và gọi `onSubmit`.
  * Dùng với `key` theo id câu hỏi để mỗi câu có đồng hồ và trạng thái mới.
  */
-export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, covered = false }: QuestionStageProps) {
+export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, covered = false, extraControls }: QuestionStageProps) {
   const profile = useUiProfile()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
   useAutoReadPrompt(question.audioUrl, autoRead && !isAudioVisual)
+  // Chỉ câu có lựa chọn bằng chữ (QUIZ) mới có nút đọc đáp án; đọc bằng giọng trình duyệt, dừng khi sang câu khác.
+  const optionTexts = gameType === 'QUIZ' ? textOptionsOf(question) : []
+  const speechLang = subject === 'ENGLISH' ? 'en-US' : 'vi-VN'
+  useEffect(() => stopSpeech, [])
   const timerStorageKey = `player:question-start:${sessionId}:${question.id}`
   const [questionClock] = useState(() => restoreQuestionClock(timerStorageKey, question))
   const { startedAt, elapsedAtMountMs } = questionClock
@@ -235,10 +243,17 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted}>
       <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
-        showHotkeyHint onPause={() => setPaused(true)}
+        showHotkeyHint onPause={() => setPaused(true)} extraControls={extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in h-full w-full">
+          {optionTexts.length > 0 && speechAvailable() ? (
+            <div className="mb-3 flex justify-center">
+              <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>
+                {viText.player.optionsReplay}
+              </PlayButton>
+            </div>
+          ) : null}
           {gameType === 'MEMORY_CARD' && question.audioUrl ? (
             <div className="mb-3 flex justify-center">
               <PlayButton onClick={replayPrompt}>{viText.player.questionAudioReplay}</PlayButton>

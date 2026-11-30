@@ -5,7 +5,7 @@ import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Học sinh (lớp 2 đến 5): tên game và "Câu x/y", đồng hồ và điểm ở thanh trên, thanh phản hồi dính đáy. */
-export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, embedded, children }: ShellProps) {
+export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const showTimer = typeof remainingSeconds === 'number'
@@ -34,6 +34,7 @@ export default function StudentShell({ title, progress, score, remainingSeconds,
         <div className="flex items-center gap-4 font-bold">
           {showTimer ? <p role="timer">{viText.player.secondsLeft(remainingSeconds)}</p> : null}
           {typeof score === 'number' ? <p>{viText.player.score(score)}</p> : null}
+          {extraControls}
           {onPause ? (
             <button type="button" onClick={onPause} className="min-h-[var(--play-min-touch)] rounded-xl border-2 border-play-outline px-4 text-base">
               {viText.player.pause.button}

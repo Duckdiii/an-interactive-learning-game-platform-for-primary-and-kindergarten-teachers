@@ -6,7 +6,9 @@ import { getPlayerApi } from '../api'
 import type { PlayerApi } from '../api'
 import { RealPlayerApi } from '../api/realPlayerApi'
 import { isAudioLocked, resumeAudioContext, unlockAudio } from '../audio/audioLock'
+import MusicToggle from '../audio/MusicToggle'
 import TapToStart from '../audio/TapToStart'
+import { useBackgroundMusic } from '../audio/useBackgroundMusic'
 import { ERROR_SCREENS } from '../errors'
 import { errorCodeOf } from '../errors/errorCode'
 import { INTROS } from '../intro'
@@ -69,6 +71,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [autoRead, setAutoRead] = useState(profile.audio.autoReadPrompt || info.gameType === 'AUDIO_VISUAL_MATCH')
   const [tapPending, setTapPending] = useState(false)
+  const music = useBackgroundMusic()
   // "Người lớn: vẫn chơi màn dọc": bỏ màn nhắc xoay máy cho tới hết lượt chơi.
   const [stayPortrait, setStayPortrait] = useState(false)
   const portraitPhone = useMediaQuery(PORTRAIT_PHONE_QUERY)
@@ -249,6 +252,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
         <>
         {needsRotate && !covered ? <RotatePrompt onStayPortrait={() => setStayPortrait(true)} /> : null}
         <QuestionStage
+          extraControls={<MusicToggle on={music.on} onToggle={music.toggle} />}
           gameType={info.gameType}
           subject={info.metadata.subject}
           covered={needsRotate || covered}
