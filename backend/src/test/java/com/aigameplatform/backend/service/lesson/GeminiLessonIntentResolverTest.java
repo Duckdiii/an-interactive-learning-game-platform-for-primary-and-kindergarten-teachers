@@ -9,6 +9,7 @@ import dev.langchain4j.data.message.*;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
+import dev.langchain4j.model.output.FinishReason;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -35,6 +36,26 @@ class GeminiLessonIntentResolverTest {
                 .resolve(Subject.MATH, GradeLevel.GRADE_1, null, "Nhiều bài học");
         assertThat(result.status()).isEqualTo(LessonIntentResolver.Status.CLARIFICATION_REQUIRED);
         assertThat(result.preparedIdea()).isEmpty();
+    }
+
+    @Test void promptKeepsStoryFactsAndForbidsTurningThemIntoMathProblems() {
+        var captured = new AtomicReference<ChatRequest>();
+        var model = model(captured, "{\"status\":\"READY\",\"preparedIdea\":\"Đọc hiểu bài Bến thư.\"}");
+        new GeminiLessonIntentResolver(model, JsonMapper.builder().build())
+                .resolve(Subject.MATH, GradeLevel.GRADE_1, null, "Bác đưa thư mang hai túi thư lúc chín giờ.");
+        String system = SystemMessage.findFirst(captured.get().messages()).orElseThrow().text();
+        assertThat(system).contains("story details, not arithmetic problems", "reading comprehension",
+                "complete sentences", "1500 characters");
+    }
+
+    @Test void truncatedOutputIsRejectedInsteadOfPassedOn() {
+        ChatModel model = mock(ChatModel.class);
+        when(model.chat(any(ChatRequest.class))).thenReturn(ChatResponse.builder()
+                .aiMessage(AiMessage.from("{\"status\":\"READY\",\"preparedIdea\":\"Bác đưa thư mang hai\"}"))
+                .finishReason(FinishReason.LENGTH).build());
+        assertThatThrownBy(() -> new GeminiLessonIntentResolver(model, JsonMapper.builder().build())
+                .resolve(Subject.VIETNAMESE, GradeLevel.GRADE_1, null, "Bến thư"))
+                .isInstanceOf(ApiException.class);
     }
 
     @Test void failsWithoutLeakingProviderPayload() {
