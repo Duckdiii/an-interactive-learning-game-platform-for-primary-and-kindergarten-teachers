@@ -12,6 +12,9 @@ import type { PlayableRendererProps } from './types'
  * - Khi chạm đúng: hiệu ứng ngôi sao lấp lánh và âm thanh chiến thắng
  * - Khi chạm sai: hiển thị vị trí đã chạm và khoanh vùng vị trí đáp án đúng
  */
+/** Ảnh hẹp hơn mức này coi là sprite (ảnh Kenney ~150px), không đủ nét để làm cả bức tranh. */
+const SPRITE_MAX_WIDTH = 600
+
 export default function SpotTheTargetPlayable({
   question,
   onSubmit,
@@ -29,6 +32,10 @@ export default function SpotTheTargetPlayable({
     (question as { imageUrl?: string }).imageUrl ||
     deduced.background ||
     '/assets/themes/farm/bg-farm.svg'
+
+  const themeBackground = deduced.background || '/assets/themes/farm/bg-farm.svg'
+  // null khi chưa biết kích thước ảnh (chưa tải xong, hoặc môi trường không tải ảnh như test).
+  const [smallImage, setSmallImage] = useState<boolean | null>(null)
 
   const targetIcon = resolveAssetUrl(question.targetDescription)
 
@@ -110,14 +117,23 @@ export default function SpotTheTargetPlayable({
             void onSubmit({ x: 0.5, y: 0.5 })
           }
         }}
-        className="relative aspect-[16/9] w-full max-w-4xl rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
+        className="relative aspect-[16/9] w-[min(100%,56rem,calc(55dvh*16/9))] rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
       >
-        {/* Ảnh nền thế giới */}
+        {/* Ảnh nền thế giới; ảnh nhỏ (sprite như ảnh Kenney) đặt giữa trên nền chủ đề thay vì kéo giãn ra vỡ hạt. */}
         <img
-          src={backgroundUrl}
+          src={smallImage ? themeBackground : backgroundUrl}
           alt=""
           className="h-full w-full object-cover pointer-events-none"
         />
+        {smallImage ? (
+          <img
+            src={backgroundUrl}
+            alt=""
+            className="absolute left-1/2 top-1/2 h-3/5 w-3/5 -translate-x-1/2 -translate-y-1/2 object-contain pointer-events-none"
+          />
+        ) : null}
+        {/* Dò kích thước thật của ảnh để biết có phải sprite không (ảnh ẩn, dùng chung bản đã tải). */}
+        <img src={backgroundUrl} alt="" aria-hidden="true" className="hidden" onLoad={(e) => setSmallImage(e.currentTarget.naturalWidth < SPRITE_MAX_WIDTH)} />
 
         {/* Điểm bé vừa chạm */}
         {clickCoord && (
