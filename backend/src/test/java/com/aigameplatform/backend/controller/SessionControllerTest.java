@@ -156,7 +156,7 @@ class SessionControllerTest {
 
     @Test
     void getSessionByCodeReturns200() throws Exception {
-        var byCode = new SessionByCode("s1", "Toán 1", SessionType.SOLO, SessionStatus.WAITING, null, List.of());
+        var byCode = new SessionByCode("s1", "Toán 1", SessionType.SOLO, SessionStatus.WAITING, null, List.of(), List.of());
         when(sessionService.getSessionByCode(eq("123456"))).thenReturn(byCode);
 
         mockMvc.perform(get("/api/sessions/by-code/123456"))

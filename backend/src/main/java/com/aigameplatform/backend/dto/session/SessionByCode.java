@@ -11,6 +11,7 @@ public record SessionByCode(
         SessionType sessionType,
         SessionStatus status,
         ChoosingStrategy groupingStrategy,
-        List<TeamInfo> teams
+        List<TeamInfo> teams,
+        List<StudentChoice> students
 ) {
 }

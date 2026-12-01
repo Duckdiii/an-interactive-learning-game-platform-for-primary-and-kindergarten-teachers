@@ -1763,6 +1763,87 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /classrooms/{classroomId}/students:
+    parameters:
+      - name: classroomId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Classrooms]
+      operationId: listClassroomStudents
+      summary: Danh sách học sinh của lớp
+      description: |
+        Danh sách tên gọi ở lớp theo thứ tự giáo viên nhập. Lớp của giáo viên khác trả `404` như lớp không tồn tại.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách học sinh (rỗng nếu lớp chưa nhập).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClassroomStudent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Classrooms]
+      operationId: replaceClassroomStudents
+      summary: Thay toàn bộ danh sách học sinh của lớp
+      description: |
+        Gửi cả danh sách mới theo thứ tự hiển thị. Mục có `studentId` của lớp này giữ nguyên định danh (đổi được
+        `displayName`); mục không có `studentId` được tạo mới; học sinh có trong lớp mà không còn trong danh sách bị xóa
+        (kết quả các buổi đã chơi vẫn giữ, chỉ không còn gắn với học sinh đó). `displayName` là tên gọi ở lớp hoặc mã số,
+        không dùng họ tên đầy đủ; sau khi bỏ khoảng trắng đầu cuối có từ 1 đến 30 ký tự, không chứa từ cấm, không trùng
+        nhau trong lớp (không phân biệt hoa thường). Tối đa 200 học sinh một lớp. `studentId` không thuộc lớp này trả `400`.
+        Lớp của giáo viên khác trả `404` như lớp không tồn tại.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClassroomStudentsInput'
+      responses:
+        '200':
+          description: Danh sách sau khi lưu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClassroomStudent'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /games/{gameId}/insights:
     parameters:
       - $ref: '#/components/parameters/GameId'
@@ -2037,6 +2118,10 @@ paths:
         với nickname đã có trong phiên (không phân biệt hoa thường) và **không chứa từ cấm** (dùng danh
         sách từ cấm của Layer 3, không gọi OpenAI cho mỗi lượt vào). Giao diện nhắc dùng biệt danh,
         không dùng tên thật.
+
+        Phiên gắn với lớp đã nhập danh sách học sinh (`SessionByCode.students` có dữ liệu): gửi `studentId` thay cho
+        `nickname`, tên đã chọn bị khóa (`409`) và kết quả các buổi khác của cùng học sinh nối được qua `studentId`.
+        Phiên không gắn lớp hoặc lớp chưa có danh sách vẫn dùng `nickname` như trên.
 
         Không giới hạn số lượt `join` theo IP (cả lớp thường dùng chung một IP của trường); `join` bị
         giới hạn bởi `maxParticipants`. Từ đây về sau mỗi request của học sinh gửi `X-Participant-Id`;
@@ -4115,6 +4200,39 @@ components:
         learningProfile:
           $ref: '#/components/schemas/ClassroomLearningProfile'
 
+    ClassroomStudent:
+      type: object
+      required: [studentId, displayName]
+      properties:
+        studentId:
+          type: string
+          description: Định danh ổn định của học sinh trong lớp; dùng để nối kết quả giữa các buổi.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: Tên gọi ở lớp hoặc mã số, không dùng họ tên đầy đủ.
+          examples: [Bé An]
+
+    ClassroomStudentsInput:
+      type: object
+      required: [students]
+      properties:
+        students:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            required: [displayName]
+            properties:
+              studentId:
+                type: string
+                description: Có thì giữ học sinh đã có của lớp này; bỏ trống thì tạo mới.
+              displayName:
+                type: string
+                minLength: 1
+                maxLength: 30
+
     ClassroomLearningProfile:
       type: object
       description: Chỉ mô tả chung về lớp. Không nhập dữ liệu cá nhân của học sinh.
@@ -4205,16 +4323,38 @@ components:
           description: '`groupingStrategy` và `teams` chỉ có ở `TEAM`.'
           items:
             $ref: '#/components/schemas/TeamInfo'
+        students:
+          type: array
+          description: |
+            Rỗng khi phiên không gắn lớp hoặc lớp chưa nhập danh sách. Có dữ liệu thì học sinh phải chọn tên trong danh sách
+            để vào phòng. Endpoint này public nên chỉ trả `studentId`, tên gọi ở lớp và trạng thái đã chọn, không trả gì khác.
+          items:
+            type: object
+            required: [studentId, displayName, taken]
+            properties:
+              studentId: { type: string }
+              displayName: { type: string }
+              taken:
+                type: boolean
+                description: '`true` khi tên này đã có người vào phòng trong phiên.'
 
     JoinRequest:
       type: object
-      required: [nickname]
+      anyOf:
+        - required: [nickname]
+        - required: [studentId]
       properties:
         nickname:
           type: string
           minLength: 1
           maxLength: 20
           examples: [Bé An]
+        studentId:
+          type: string
+          description: |
+            Bắt buộc khi `SessionByCode.students` có dữ liệu (khi đó `nickname` bị bỏ qua và biệt danh trong phòng là
+            `displayName` của học sinh). Phải thuộc lớp của phiên, nếu không trả `400`; học sinh đã có người vào phòng
+            trong phiên này trả `409`.
         teamId:
           type: string
           format: uuid

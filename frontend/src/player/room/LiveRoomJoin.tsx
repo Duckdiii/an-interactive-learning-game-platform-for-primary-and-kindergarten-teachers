@@ -22,6 +22,7 @@ const button = 'min-h-12 rounded-xl bg-play-primary px-5 font-bold text-play-pri
 export default function LiveRoomJoin({ pin }: { pin: string }) {
   const storageKey = `room:${pin}`
   const [nickname, setNickname] = useState('')
+  const [studentId, setStudentId] = useState('')
   const [teamId, setTeamId] = useState('')
   const [joined, setJoined] = useState<StoredSession | null>(() => loadSession(storageKey))
   const [opened, setOpened] = useState<{ game: StudentGame; session: PlayerSession; progress: StoredProgress }>()
@@ -60,7 +61,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const profile = opened ? resolveUiProfile({ gradeLevel: opened.game.metadata.gradeLevel }) : PROFILES.hocSinh
   usePlayerRootStyle(profile)
   const join = useMutation({
-    mutationFn: (name: string) => joinLiveRoom(room!.sessionId, name, choosesTeam ? teamId : undefined),
+    mutationFn: (who: { nickname: string } | { studentId: string }) => joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined),
     onSuccess: (session) => {
       saveSession(storageKey, session)
       setJoined(session)
@@ -89,6 +90,8 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   })
   const connectionMessage = 'Kết nối bị gián đoạn. Đang kết nối lại…'
   const pauseMessage = 'Phòng đang tạm dừng. Hãy đợi giáo viên tiếp tục.'
+  const roster = room?.students ?? []
+  const identified = roster.length ? studentId !== '' : nickname.trim() !== ''
   const joinError = liveRoomError(join.error, 'Chưa vào được phòng. Hãy thử lại.')
 
   if (opened && participant && !closed) {
@@ -139,13 +142,29 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
         {room && !closed && !participant ? (
           <form className="grid gap-3" onSubmit={(event) => {
             event.preventDefault()
-            if (nickname.trim() && (!choosesTeam || teamId) && !join.isPending && !disconnected) join.mutate(nickname.trim())
+            if (identified && (!choosesTeam || teamId) && !join.isPending && !disconnected) join.mutate(roster.length ? { studentId } : { nickname: nickname.trim() })
           }}>
-            <label htmlFor="live-room-nickname" className="font-bold">Biệt danh</label>
-            <input id="live-room-nickname" className="min-h-12 rounded-xl border border-play-outline px-3"
-              value={nickname} onChange={(event) => setNickname(event.target.value)}
-              aria-describedby="live-room-nickname-hint" maxLength={20} required />
-            <p id="live-room-nickname-hint" className="text-sm">Dùng biệt danh từ 1 đến 20 ký tự.</p>
+            {roster.length ? (
+              <>
+                <label htmlFor="live-room-student" className="font-bold">Chọn tên của em</label>
+                <select id="live-room-student" className={button} value={studentId} onChange={(event) => setStudentId(event.target.value)} required>
+                  <option value="" disabled>Chọn tên</option>
+                  {roster.map((student) => (
+                    <option key={student.studentId} value={student.studentId} disabled={student.taken}>
+                      {student.taken ? student.displayName + ' (đã vào)' : student.displayName}
+                    </option>
+                  ))}
+                </select>
+              </>
+            ) : (
+              <>
+                <label htmlFor="live-room-nickname" className="font-bold">Biệt danh</label>
+                <input id="live-room-nickname" className="min-h-12 rounded-xl border border-play-outline px-3"
+                  value={nickname} onChange={(event) => setNickname(event.target.value)}
+                  aria-describedby="live-room-nickname-hint" maxLength={20} required />
+                <p id="live-room-nickname-hint" className="text-sm">Dùng biệt danh từ 1 đến 20 ký tự.</p>
+              </>
+            )}
             {choosesTeam ? (
               <>
                 <label htmlFor="live-room-team" className="font-bold">Chọn đội</label>
@@ -156,7 +175,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
               </>
             ) : null}
             {join.isError ? <p role="alert">{joinError}</p> : null}
-            <button type="submit" className={button} disabled={disconnected || join.isPending || !nickname.trim() || (choosesTeam && !teamId)}>Vào phòng</button>
+            <button type="submit" className={button} disabled={disconnected || join.isPending || !identified || (choosesTeam && !teamId)}>Vào phòng</button>
           </form>
         ) : null}
         {participant && paused ? <p role="status">{pauseMessage}</p> : null}

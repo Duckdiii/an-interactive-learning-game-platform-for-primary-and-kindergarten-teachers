@@ -15,6 +15,12 @@ export interface Classroom {
   learningProfile?: ClassroomLearningProfile | null
 }
 
+// Học sinh trong danh sách lớp (openapi `ClassroomStudent`): chỉ tên gọi ở lớp hoặc mã số, không họ tên đầy đủ.
+export interface ClassroomStudent {
+  studentId: string
+  displayName: string
+}
+
 export interface ClassroomInput {
   className: string
   schoolYear?: string

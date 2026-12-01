@@ -134,7 +134,7 @@ class StudentPlayAllTypesTest {
         GameSessionRepository gameSessions = mock();
         when(gameSessions.findById(SESSION_ID)).thenReturn(Optional.of(fixture.session()));
         SessionService results = new SessionService(gameSessions, mock(), mock(), mock(), mock(), mock(),
-                mock(), mock(), mock(), mock(), mock());
+                mock(), mock(), mock(), mock(), mock(), mock());
         var summary = results.getMyResult(SESSION_ID, PARTICIPANT_ID);
         assertThat(summary.status()).isEqualTo("PLAYING");
         assertThat(summary.score()).isEqualTo(accepted.get("totalScore"));

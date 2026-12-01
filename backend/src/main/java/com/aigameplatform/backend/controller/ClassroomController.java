@@ -2,9 +2,12 @@ package com.aigameplatform.backend.controller;
 
 import com.aigameplatform.backend.dto.classroom.ClassroomDto;
 import com.aigameplatform.backend.dto.classroom.ClassroomRequest;
+import com.aigameplatform.backend.dto.classroom.ClassroomStudentDto;
+import com.aigameplatform.backend.dto.classroom.ClassroomStudentsRequest;
 import com.aigameplatform.backend.dto.response.ApiResponse;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.service.classroom.ClassroomService;
+import com.aigameplatform.backend.service.classroom.ClassroomStudentService;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -25,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class ClassroomController {
 
     private final ClassroomService classrooms;
+    private final ClassroomStudentService students;
 
-    public ClassroomController(ClassroomService classrooms) {
+    public ClassroomController(ClassroomService classrooms, ClassroomStudentService students) {
         this.classrooms = classrooms;
+        this.students = students;
     }
 
     @GetMapping
@@ -52,6 +57,18 @@ public class ClassroomController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String classroomId, @AuthenticationPrincipal AuthenticatedTeacher teacher) {
         classrooms.delete(teacherId(teacher), classroomId);
+    }
+
+    @GetMapping("/{classroomId}/students")
+    public ApiResponse<List<ClassroomStudentDto>> listStudents(@PathVariable String classroomId,
+            @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        return ApiResponse.ok(students.list(teacherId(teacher), classroomId));
+    }
+
+    @PutMapping("/{classroomId}/students")
+    public ApiResponse<List<ClassroomStudentDto>> replaceStudents(@PathVariable String classroomId,
+            @Valid @RequestBody ClassroomStudentsRequest request, @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        return ApiResponse.ok(students.replace(teacherId(teacher), classroomId, request));
     }
 
     private static String teacherId(AuthenticatedTeacher teacher) {

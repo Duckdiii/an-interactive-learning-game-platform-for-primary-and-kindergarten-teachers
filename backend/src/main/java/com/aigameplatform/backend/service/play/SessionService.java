@@ -2,6 +2,7 @@ package com.aigameplatform.backend.service.play;
 
 import com.aigameplatform.backend.dto.livearena.ParticipantDto;
 import com.aigameplatform.backend.dto.session.*;
+import com.aigameplatform.backend.entity.ClassroomStudent;
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.Teacher;
 import com.aigameplatform.backend.entity.enums.ChoosingStrategy;
@@ -16,6 +17,7 @@ import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.*;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.service.classroom.ClassroomService;
+import com.aigameplatform.backend.service.classroom.SessionRoster;
 import com.aigameplatform.backend.service.validation.safety.BlockedWordList;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SessionService {
 
     private final ClassroomService classroomService;
+    private final SessionRoster roster;
     private final GameSessionRepository sessions;
     private final GameRepository games;
     private final TeacherRepository teachers;
@@ -67,8 +70,10 @@ public class SessionService {
             LiveArenaService liveArenaService,
             LeaderboardRegistry leaderboardRegistry,
             SimpMessagingTemplate messagingTemplate,
-            ClassroomService classroomService) {
+            ClassroomService classroomService,
+            SessionRoster roster) {
         this.classroomService = classroomService;
+        this.roster = roster;
         this.sessions = sessions;
         this.games = games;
         this.teachers = teachers;
@@ -480,18 +485,23 @@ public class SessionService {
                 type,
                 session.getStatus(),
                 strategy,
-                teamInfos);
+                teamInfos,
+                roster.choicesOf(session));
     }
 
     @Transactional
     public JoinResult joinSession(String sessionId, JoinRequest req) {
-        if (req == null || req.nickname() == null || req.nickname().trim().isEmpty() || req.nickname().trim().length() > 20) {
-            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Biệt danh phải có độ dài từ 1 đến 20 ký tự");
-        }
-        String nickname = req.nickname().trim();
-
-        if (blockedWordList.findIn(nickname).isPresent()) {
-            throw new ApiException(ErrorCode.UNSAFE_CONTENT, "Biệt danh chứa từ ngữ không phù hợp chuẩn học đường");
+        boolean choosesStudent = req != null && req.studentId() != null && !req.studentId().isBlank();
+        // Chọn tên trong danh sách lớp thì không cần biệt danh gõ tay; ngược lại giữ nguyên các kiểm tra biệt danh.
+        String typedNickname = null;
+        if (!choosesStudent) {
+            if (req == null || req.nickname() == null || req.nickname().trim().isEmpty() || req.nickname().trim().length() > 20) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR, "Biệt danh phải có độ dài từ 1 đến 20 ký tự");
+            }
+            typedNickname = req.nickname().trim();
+            if (blockedWordList.findIn(typedNickname).isPresent()) {
+                throw new ApiException(ErrorCode.UNSAFE_CONTENT, "Biệt danh chứa từ ngữ không phù hợp chuẩn học đường");
+            }
         }
 
         GameSession session = sessions.findById(sessionId)
@@ -500,6 +510,23 @@ public class SessionService {
         if (session.getStatus() == SessionStatus.CLOSED) {
             throw new ApiException(ErrorCode.CONFLICT, "Phiên chơi đã kết thúc, không thể tham gia");
         }
+
+        // Phiên có danh sách lớp: bắt buộc chọn tên trong danh sách, tên đã có người vào bị khóa.
+        List<ClassroomStudent> classStudents = roster.studentsOf(session);
+        ClassroomStudent student = null;
+        if (!classStudents.isEmpty()) {
+            if (!choosesStudent) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR, "Hãy chọn tên của em trong danh sách lớp");
+            }
+            student = classStudents.stream().filter(s -> s.getId().equals(req.studentId())).findFirst()
+                    .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR, "Tên đã chọn không thuộc lớp của phòng này"));
+            if (SessionRoster.takenIds(session).contains(student.getId())) {
+                throw new ApiException(ErrorCode.CONFLICT, "Tên '" + student.getDisplayName() + "' đã có bạn vào phòng. Hãy chọn tên khác nhé!");
+            }
+        } else if (typedNickname == null) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Biệt danh phải có độ dài từ 1 đến 20 ký tự");
+        }
+        String nickname = student != null ? student.getDisplayName() : typedNickname;
 
         boolean duplicate = session.getParticipants().stream()
                 .anyMatch(p -> p.getStudentNickname().equalsIgnoreCase(nickname));
@@ -515,6 +542,7 @@ public class SessionService {
 
         Participant participant = new Participant();
         participant.setStudentNickname(nickname);
+        participant.setClassroomStudent(student);
         participant.setScore(0);
         participant.setPlayedAt(LocalDateTime.now());
 
@@ -536,7 +564,13 @@ public class SessionService {
         }
 
         session.getParticipants().add(participant);
-        sessions.flush();
+        try {
+            sessions.flush();
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Hai em bấm cùng một tên cùng lúc: ràng buộc duy nhất của (phiên, học sinh) giữ một người.
+            if (student == null) throw e;
+            throw new ApiException(ErrorCode.CONFLICT, "Tên '" + student.getDisplayName() + "' đã có bạn vào phòng. Hãy chọn tên khác nhé!");
+        }
 
         liveArenaService.addParticipant(sessionId, new ParticipantDto(participant.getId(), participant.getStudentNickname(), true));
 

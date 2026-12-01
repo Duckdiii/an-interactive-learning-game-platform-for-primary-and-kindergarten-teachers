@@ -149,7 +149,7 @@ export const viText = {
 
   classrooms: {
     title: 'Lớp học của cô',
-    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Chỉ ghi thông tin của lớp, không ghi tên học sinh.',
+    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Có thể thêm danh sách học sinh để các em chọn tên khi vào phòng; chỉ ghi tên gọi ở lớp hoặc mã số, không ghi họ tên đầy đủ.',
     listLabel: 'Danh sách lớp',
     loadingLabel: 'Đang tải danh sách lớp',
     emptyTitle: 'Cô chưa khai báo lớp nào',
