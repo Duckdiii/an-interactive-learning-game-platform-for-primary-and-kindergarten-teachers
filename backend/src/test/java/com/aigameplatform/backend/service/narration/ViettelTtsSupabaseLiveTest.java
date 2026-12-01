@@ -31,7 +31,7 @@ class ViettelTtsSupabaseLiveTest {
         assertThat(serviceRoleKey).as("SUPABASE_SERVICE_ROLE_KEY must be set").isNotBlank();
         assertThat(bucket).as("TTS_STORAGE_BUCKET must be set").isNotBlank();
 
-        var tts = new ViettelTtsClient(RestClient.builder(), token, new Mp3AudioValidator());
+        var tts = new ViettelTtsClient(RestClient.builder(), "https://viettelai.vn/tts/speech_synthesis", token, new Mp3AudioValidator());
         var storage = new SupabaseNarrationStorage(RestClient.builder(), storageUrl, serviceRoleKey, bucket);
         byte[] expectedAudio = tts.synthesizeVietnamese("Xin chào, đây là kiểm tra lưu trữ âm thanh.").audio();
         String objectPath = "fr11-live-smoke/" + UUID.randomUUID() + ".mp3";

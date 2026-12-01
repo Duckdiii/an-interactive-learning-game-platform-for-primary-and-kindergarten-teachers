@@ -14,16 +14,17 @@ import org.springframework.web.client.RestClient;
 public class ViettelTtsClient {
     public static final int MAX_TEXT_CODEPOINTS = 300;
     public static final String DEFAULT_VOICE = "hn-quynhanh";
-    private static final String TTS_ENDPOINT = "https://viettelai.vn/tts/speech_synthesis";
-
     private final RestClient restClient;
+    private final String endpoint;
     private final String token;
     private final Mp3AudioValidator validator;
 
     public ViettelTtsClient(@Qualifier("narrationRestClientBuilder") RestClient.Builder builder,
+            @Value("${app.narration.viettel.endpoint}") String endpoint,
             @Value("${app.narration.viettel.token:}") String token,
             Mp3AudioValidator validator) {
         this.restClient = builder.build();
+        this.endpoint = endpoint;
         this.token = token;
         this.validator = validator;
     }
@@ -36,7 +37,7 @@ public class ViettelTtsClient {
         if (token == null || token.isBlank())
             throw new IllegalStateException("Configure VIETTEL_TTS_TOKEN before generating narration");
 
-        byte[] audio = restClient.post().uri(TTS_ENDPOINT)
+        byte[] audio = restClient.post().uri(endpoint)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.ALL)
                 .body(Map.of(

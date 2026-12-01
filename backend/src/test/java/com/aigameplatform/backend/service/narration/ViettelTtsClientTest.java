@@ -36,7 +36,7 @@ class ViettelTtsClientTest {
                         """))
                 .andRespond(withSuccess(mp3, MediaType.valueOf("audio/mpeg")));
 
-        var result = new ViettelTtsClient(builder, "viettel-test-token", new Mp3AudioValidator())
+        var result = new ViettelTtsClient(builder, "https://viettelai.vn/tts/speech_synthesis", "viettel-test-token", new Mp3AudioValidator())
                 .synthesizeVietnamese("Chào em");
 
         assertThat(result.audio()).isEqualTo(mp3);
@@ -48,7 +48,7 @@ class ViettelTtsClientTest {
     void rejectsMoreThanThreeHundredUnicodeCharactersBeforeCallingViettel() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ViettelTtsClient client = new ViettelTtsClient(builder, "viettel-test-token", new Mp3AudioValidator());
+        ViettelTtsClient client = new ViettelTtsClient(builder, "https://viettelai.vn/tts/speech_synthesis", "viettel-test-token", new Mp3AudioValidator());
 
         assertThatThrownBy(() -> client.synthesizeVietnamese("a".repeat(301)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -60,7 +60,7 @@ class ViettelTtsClientTest {
     void failsClearlyWhenTokenIsMissingBeforeCallingViettel() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-        ViettelTtsClient client = new ViettelTtsClient(builder, " ", new Mp3AudioValidator());
+        ViettelTtsClient client = new ViettelTtsClient(builder, "https://viettelai.vn/tts/speech_synthesis", " ", new Mp3AudioValidator());
 
         assertThatThrownBy(() -> client.synthesizeVietnamese("Chào em"))
                 .isInstanceOf(IllegalStateException.class)
@@ -74,7 +74,7 @@ class ViettelTtsClientTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo(ENDPOINT)).andRespond(withSuccess("not an mp3", MediaType.TEXT_PLAIN));
 
-        assertThatThrownBy(() -> new ViettelTtsClient(builder, "viettel-test-token", new Mp3AudioValidator())
+        assertThatThrownBy(() -> new ViettelTtsClient(builder, "https://viettelai.vn/tts/speech_synthesis", "viettel-test-token", new Mp3AudioValidator())
                 .synthesizeVietnamese("Chào em"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("MP3");

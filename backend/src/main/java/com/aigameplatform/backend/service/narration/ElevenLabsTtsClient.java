@@ -13,21 +13,21 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class ElevenLabsTtsClient {
-    private static final String TTS_ENDPOINT = "https://api.elevenlabs.io/v1/text-to-speech";
-    private static final String DEFAULT_MODEL = "eleven_flash_v2_5";
-
     private final RestClient restClient;
+    private final String endpoint;
     private final String apiKey;
     private final String voiceId;
     private final String modelId;
     private final Mp3AudioValidator validator;
 
     public ElevenLabsTtsClient(@Qualifier("elevenLabsRestClientBuilder") RestClient.Builder builder,
+            @Value("${app.narration.elevenlabs.endpoint}") String endpoint,
             @Value("${app.narration.elevenlabs.api-key:}") String apiKey,
-            @Value("${app.narration.elevenlabs.voice-id:JBFqnCBsd6RMkjVDRZzb}") String voiceId,
-            @Value("${app.narration.elevenlabs.model-id:" + DEFAULT_MODEL + "}") String modelId,
+            @Value("${app.narration.elevenlabs.voice-id}") String voiceId,
+            @Value("${app.narration.elevenlabs.model-id}") String modelId,
             Mp3AudioValidator validator) {
         this.restClient = builder.build();
+        this.endpoint = endpoint;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.voiceId = voiceId == null ? "" : voiceId.trim();
         this.modelId = modelId == null ? "" : modelId.trim();
@@ -44,7 +44,7 @@ public class ElevenLabsTtsClient {
         if (voiceId.isBlank()) throw new IllegalStateException("Configure ELEVENLABS_VOICE_ID before generating narration");
         if (modelId.isBlank()) throw new IllegalStateException("Configure ELEVENLABS_MODEL_ID before generating narration");
 
-        String requestUri = UriComponentsBuilder.fromUriString(TTS_ENDPOINT)
+        String requestUri = UriComponentsBuilder.fromUriString(endpoint)
                 .pathSegment(voiceId)
                 .queryParam("output_format", "mp3_44100_128")
                 .queryParam("enable_logging", false)

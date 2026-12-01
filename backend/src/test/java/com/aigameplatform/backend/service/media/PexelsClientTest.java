@@ -20,6 +20,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 class PexelsClientTest {
 
+    private static final String BASE_URL = "https://api.pexels.com/v1/search";
+
     private JsonMapper mapper;
 
     @BeforeEach
@@ -29,7 +31,7 @@ class PexelsClientTest {
 
     @Test
     void testSearch_EmptyQueryReturnsEmptyList() {
-        PexelsClient client = new PexelsClient("", mapper);
+        PexelsClient client = new PexelsClient("", BASE_URL, true, mapper, HttpClient.newHttpClient());
         List<PexelsImageDto> result = client.search("", 10);
         assertTrue(result.isEmpty());
 
@@ -38,8 +40,14 @@ class PexelsClientTest {
     }
 
     @Test
+    void testSearch_NoFallbackWhenDisabled() {
+        PexelsClient client = new PexelsClient("", BASE_URL, false, mapper, HttpClient.newHttpClient());
+        assertTrue(client.search("con mèo", 4).isEmpty());
+    }
+
+    @Test
     void testSearch_FallbackWhenApiKeyBlank() {
-        PexelsClient client = new PexelsClient("", mapper);
+        PexelsClient client = new PexelsClient("", BASE_URL, true, mapper, HttpClient.newHttpClient());
         List<PexelsImageDto> result = client.search("con mèo", 4);
         assertEquals(4, result.size());
         assertTrue(result.get(0).url().contains("pexels.com"));
@@ -73,7 +81,7 @@ class PexelsClientTest {
         when(mockResponse.body()).thenReturn(json);
         doReturn(mockResponse).when(mockHttpClient).send(any(), any());
 
-        PexelsClient client = new PexelsClient("dummy-key", mapper, mockHttpClient);
+        PexelsClient client = new PexelsClient("dummy-key", BASE_URL, true, mapper, mockHttpClient);
         List<PexelsImageDto> result = client.search("chó", 2);
 
         assertEquals(1, result.size());
@@ -94,7 +102,7 @@ class PexelsClientTest {
         when(mockResponse.body()).thenReturn("Rate limit exceeded");
         doReturn(mockResponse).when(mockHttpClient).send(any(), any());
 
-        PexelsClient client = new PexelsClient("dummy-key", mapper, mockHttpClient);
+        PexelsClient client = new PexelsClient("dummy-key", BASE_URL, true, mapper, mockHttpClient);
         List<PexelsImageDto> result = client.search("hoa hồng", 3);
 
         assertEquals(3, result.size());

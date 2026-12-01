@@ -30,7 +30,7 @@ class OpenAiModerationClientTest {
 
     private final RestClient.Builder builder = RestClient.builder().baseUrl("https://api.openai.com");
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
-    private final OpenAiModerationClient client = new OpenAiModerationClient(builder, "test-key", "omni-moderation-latest");
+    private final OpenAiModerationClient client = new OpenAiModerationClient(builder, "test-key", "omni-moderation-latest", "gpt-transcribe");
 
     private static String response(String... results) {
         return "{\"id\":\"modr-1\",\"model\":\"omni-moderation-latest\",\"results\":[" + String.join(",", results) + "]}";
@@ -207,7 +207,7 @@ class OpenAiModerationClientTest {
 
     @Test
     void isNotConfiguredWithoutAKey() {
-        OpenAiModerationClient noKey = new OpenAiModerationClient(RestClient.builder(), "  ", "m");
+        OpenAiModerationClient noKey = new OpenAiModerationClient(RestClient.builder(), "  ", "m", "t");
 
         assertThat(noKey.isConfigured()).isFalse();
         assertThatThrownBy(() -> noKey.moderate(List.of("x"))).isInstanceOf(IllegalStateException.class);

@@ -89,6 +89,9 @@ app:
     password: ${APP_ADMIN_PASSWORD:}
   pexels:
     api-key: ${PEXELS_API_KEY:}
+    base-url: ${PEXELS_API_BASE_URL:https://api.pexels.com/v1/search}
+    # Mặc định tắt: thiếu khóa hoặc Pexels lỗi thì trả danh sách rỗng, không chèn ảnh mẫu không liên quan. Chỉ bật khi chạy thử ở máy cá nhân.
+    fallback-enabled: ${PEXELS_FALLBACK_ENABLED:false}
   cors:
     # Nhiều origin thì ngăn bằng dấu phẩy. Profile prod bắt buộc CORS_ALLOWED_ORIGINS (application-prod.yml).
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
@@ -102,8 +105,10 @@ app:
   narration:
     feedback-cache-version: ${TTS_FEEDBACK_CACHE_VERSION:1}
     viettel:
+      endpoint: ${VIETTEL_TTS_ENDPOINT:https://viettelai.vn/tts/speech_synthesis}
       token: ${VIETTEL_TTS_TOKEN:}
     elevenlabs:
+      endpoint: ${ELEVENLABS_ENDPOINT:https://api.elevenlabs.io/v1/text-to-speech}
       api-key: ${ELEVENLABS_API_KEY:}
       voice-id: ${ELEVENLABS_VOICE_ID:JBFqnCBsd6RMkjVDRZzb}
       model-id: ${ELEVENLABS_MODEL_ID:eleven_flash_v2_5}
@@ -157,7 +162,8 @@ app:
     openai:
       base-url: https://api.openai.com
       api-key: ${OPENAI_API_KEY:}
-      model: omni-moderation-latest
+      model: ${OPENAI_MODERATION_MODEL:omni-moderation-latest}
+      transcribe-model: ${OPENAI_TRANSCRIBE_MODEL:gpt-transcribe}
       timeout-seconds: 10
   ai:
     gemini:
