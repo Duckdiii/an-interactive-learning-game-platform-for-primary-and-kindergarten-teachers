@@ -429,3 +429,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: thêm giới hạn cho endpoint mà không grep nơi gọi ở frontend và không kiểm khóa dùng chung với thao tác khác.
 - Cách chặn: đã đổi sang `acquireWindow` (chỉ cửa sổ trượt, khóa riêng `generate:`/`narration:`/`understand:`) và thêm test dùng limiter thật cho generate. Quy tắc chung: thêm giới hạn tần suất vào endpoint thì grep chỗ gọi và dùng limiter thật trong test.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-02 — Khẳng định hành vi của một bước mà chưa đọc thân hàm
+- Lỗi: nói rằng bước xuất bản "tải ảnh về" cho cả VISUAL_CLOZE và ODD_ONE_OUT, theo comment trong `MediaUrlPolicy`; thực tế ODD_ONE_OUT không tải ảnh. Sau đó đặt nhầm chỗ chứa ảnh của ODD_ONE_OUT (`question.imageUrl` thay vì `items[].imageUrl`) và quên OpenAI không nhận BMP.
+- Phát hiện nhờ: tự đọc `GamePublicationService` và `TextChoiceDsl` khi cài đặt; `reviewer` (BMP) và `contract-guardian` (thông báo lỗi frontend).
+- Nguyên nhân gốc: tin comment và tên hàm thay vì đọc thân hàm; không đối chiếu DSL record trước khi viết vòng lặp.
+- Cách chặn: trước khi kết luận "SRS và code lệch/khớp ở bước X", đọc thân hàm của bước X và record DSL liên quan; test mới phải có ca cho từng nguồn ảnh.
+- Trạng thái: CHỜ DUYỆT

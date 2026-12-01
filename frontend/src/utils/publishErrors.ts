@@ -26,6 +26,9 @@ export function describePublishError(error: unknown): PublishFailure {
 
   if (parsed.code === SHARE_CODE_UNAVAILABLE_CODE) return { kind: 'shareFailed', message: text.shareFailed }
   if (status === 409) return { kind: 'conflict', message: text.conflict }
+  // Ảnh nguồn ngoài bị kiểm duyệt khi xuất bản: giáo viên cần biết là phải đổi ảnh hay thử lại sau.
+  if (parsed.code === 'UNSAFE_CONTENT') return { kind: 'invalid', message: text.unsafeImage }
+  if (parsed.code === 'SERVICE_UNAVAILABLE') return { kind: 'failed', message: text.moderationUnavailable }
   if (status === 400 || status === 422) return { kind: 'invalid', message: text.invalid }
   if (status >= 500) return { kind: 'failed', message: text.failed }
 

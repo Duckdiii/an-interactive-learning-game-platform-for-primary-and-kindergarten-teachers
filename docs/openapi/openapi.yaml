@@ -731,6 +731,12 @@ paths:
         SPOT_THE_TARGET còn câu chưa có `hitRegion` (UC-07 2c). 500 khi không lưu được hoặc không tạo
         được mã chia sẻ (UC-07 2a, 2b): game không chuyển sang `PUBLISHED`.
 
+        Game VISUAL_CLOZE và ODD_ONE_OUT chế độ ảnh: ảnh từ nguồn ngoài hệ thống (https tùy ý, không phải
+        tệp tải lên, danh mục hình hay Pexels) được tải về, kiểm duyệt nội dung rồi chép vào kho hệ thống trước khi xuất bản; URL ảnh trong game được thay bằng bản chép.
+        422 `UNSAFE_CONTENT` khi có ảnh bị gắn cờ; 503 `SERVICE_UNAVAILABLE` khi chưa kiểm duyệt được
+        (chặn, không cho qua); 503 `SCENE_IMAGE_UNAVAILABLE` khi không tải được ảnh; 400 khi có quá 32 ảnh
+        từ nguồn ngoài. Game không chuyển sang `PUBLISHED`.
+
         Game `CUSTOM`: chưa có dạng dành cho học sinh và phiên chơi cho CPF, nên xuất bản game `CUSTOM`
         trả 400 `VALIDATION_ERROR` cho tới khi các phần đó được đặc tả. Body `CpfGameEnvelope` đã nhận
         sẵn (như `PUT`) để không phải đổi contract khi cài.
@@ -765,8 +771,12 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
 
   /games/{gameId}/regenerate:
     parameters:
@@ -3366,7 +3376,9 @@ components:
         Một trong các mã 503:
         - `LESSON_PROCESSING_UNAVAILABLE`: bộ trích xuất hoặc dịch vụ Gemini chuẩn bị ý tưởng chưa sẵn sàng.
         - `INPUT_SAFETY_UNAVAILABLE`: chưa kiểm tra được an toàn đầu vào.
-        - `SERVICE_UNAVAILABLE`: dịch vụ AI tạm thời không khả dụng, gồm trường hợp chạm trần chi phí.
+        - `SERVICE_UNAVAILABLE`: dịch vụ AI tạm thời không khả dụng, gồm trường hợp chạm trần chi phí
+          và trường hợp chưa kiểm duyệt được ảnh khi xuất bản (`POST /games/{gameId}/publish`).
+        - `SCENE_IMAGE_UNAVAILABLE`: không tải được ảnh của game khi xuất bản, thử lại sau.
       content:
         application/json:
           schema:
@@ -3407,7 +3419,8 @@ components:
         | `ACCOUNT_LOCKED` | 403 | đã cài | Tài khoản bị quản trị viên khoá |
         | `LOGIN_TEMPORARILY_LOCKED` | 429 | đã cài | Đăng nhập sai quá 5 lần, khoá 15 phút |
         | `CONTENT_NOT_AGE_APPROPRIATE` | 422 | chưa cài | Nội dung chưa phù hợp lứa tuổi |
-        | `SERVICE_UNAVAILABLE` | 503 | đã cài | Dịch vụ tạm thời không khả dụng (chạm trần chi phí AI, circuit breaker) |
+        | `SERVICE_UNAVAILABLE` | 503 | đã cài | Dịch vụ tạm thời không khả dụng (chạm trần chi phí AI, circuit breaker, chưa kiểm duyệt được ảnh khi xuất bản) |
+        | `SCENE_IMAGE_UNAVAILABLE` | 503 | đã cài | Không tải được ảnh của game khi xuất bản |
         | `LESSON_PROCESSING_UNAVAILABLE` | 503 | đã cài | Không trích xuất hoặc chuẩn bị được ý tưởng từ giáo án |
         | `INPUT_SAFETY_UNAVAILABLE` | 503 | đã cài | Chưa kiểm tra được an toàn đầu vào |
       enum:
@@ -3426,6 +3439,7 @@ components:
         - LOGIN_TEMPORARILY_LOCKED
         - CONTENT_NOT_AGE_APPROPRIATE
         - SERVICE_UNAVAILABLE
+        - SCENE_IMAGE_UNAVAILABLE
         - LESSON_PROCESSING_UNAVAILABLE
         - INPUT_SAFETY_UNAVAILABLE
 

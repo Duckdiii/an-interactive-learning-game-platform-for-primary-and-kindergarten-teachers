@@ -735,6 +735,8 @@ export const viText = {
       failed: 'Hệ thống chưa hoàn tất lưu trò chơi. Bạn hãy thử lại một lần nữa.',
       shareFailed: 'Trò chơi đã lưu nhưng chưa thể tạo mã chia sẻ. Vui lòng thử xuất bản lại.',
       invalid: 'Bạn hãy kiểm tra và điều chỉnh lại nội dung.',
+      unsafeImage: 'Có ảnh chưa đáp ứng tiêu chuẩn an toàn dành cho trẻ em. Bạn hãy thay ảnh khác rồi xuất bản lại.',
+      moderationUnavailable: 'Chưa kiểm tra được độ an toàn của ảnh. Bạn hãy thử xuất bản lại sau.',
       conflict: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa xuất bản được. Hãy kết thúc phòng chơi rồi thử lại. Nội dung bạn đang soạn vẫn được giữ.',
     },
     // AI làm lại một câu (UC-06). Câu 5a, 5b và thông báo thành công là nguyên văn theo SRS.

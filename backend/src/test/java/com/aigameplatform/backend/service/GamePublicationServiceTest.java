@@ -58,9 +58,14 @@ class GamePublicationServiceTest {
     private final Game game = new Game();
     private final AuthenticatedTeacher teacher = new AuthenticatedTeacher("teacher-1", "teacher@example.com", "s1");
     private final VisualClozeGameDsl dsl = imageDsl();
+    private final com.aigameplatform.backend.service.media.PublishedImageSafety imageSafety =
+            mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class);
+    private final com.aigameplatform.backend.service.media.PublishedImageMirror imageMirror =
+            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class);
     private final GamePublicationService service = new GamePublicationService(games, validation, strategies, images, reviews,
             reviewerProvider, mapper, false,
-            "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
+            "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
+            imageSafety, imageMirror);
 
     GamePublicationServiceTest() {
         Teacher owner = new Teacher(); owner.setId("teacher-1");
@@ -268,7 +273,7 @@ class GamePublicationServiceTest {
         when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), odd));
         when(strategies.get(GameType.ODD_ONE_OUT)).thenReturn(strategy);
         var ragService = new GamePublicationService(games, validation, strategies, images, reviews, reviewerProvider,
-                mapper, true, "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
+                mapper, true, "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(), imageSafety, imageMirror);
         assertThatThrownBy(() -> ragService.publish("game-1", mapper.valueToTree(odd), teacher))
                 .isInstanceOf(com.aigameplatform.backend.exception.CurriculumEvidenceNotFoundException.class);
         verify(reviewerProvider, never()).getIfAvailable();
@@ -286,6 +291,166 @@ class GamePublicationServiceTest {
         when(reviewer.review(eq(odd), any(), any())).thenReturn(new com.aigameplatform.backend.service.generation.GeneratedContentReviewer.Result(
                 List.of(), com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true));
         assertThat(service.publish("game-1", mapper.valueToTree(odd), teacher).get("status")).isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void visualClozeModeratesSceneAndEveryOptionImageBeforeReview() {
+        when(imageSafety.needsModeration(any())).thenReturn(true);
+        service.publish("game-1", mapper.createObjectNode(), teacher);
+        // Một ảnh cảnh và hai ảnh lựa chọn, đều là ảnh đã tải về.
+        verify(imageSafety, org.mockito.Mockito.times(3)).requireSafe(any());
+    }
+
+    @Test
+    void visualClozeTrustedSourceImagesAreNotModeratedAgain() {
+        service.publish("game-1", mapper.createObjectNode(), teacher);
+        verify(imageSafety, never()).requireSafe(any());
+    }
+
+    @Test
+    void visualClozeUnsafeImageBlocksPublishAndSkipsAiReview() {
+        when(imageSafety.needsModeration(any())).thenReturn(true);
+        org.mockito.Mockito.doThrow(new ApiException(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT, "unsafe"))
+                .when(imageSafety).requireSafe(any());
+        assertThatThrownBy(() -> service.publish("game-1", mapper.createObjectNode(), teacher))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT));
+        assertThat(game.getStatus()).isEqualTo(GameStatus.DRAFT);
+        verify(reviewerProvider, never()).getIfAvailable();
+    }
+
+    @Test
+    void oddOneOutExternalImageIsLoadedAndModeratedButCatalogImagesAreNot() {
+        game.setGameType(GameType.ODD_ONE_OUT);
+        var odd = oddExternalImageDsl();
+        givenOddPublishable(odd);
+        when(imageSafety.needsModeration("https://scene.example/apple.png")).thenReturn(true);
+
+        assertThat(service.publish("game-1", mapper.valueToTree(odd), teacher).get("status")).isEqualTo("PUBLISHED");
+
+        verify(images).load(java.net.URI.create("https://scene.example/apple.png"), "http://localhost:5173");
+        verify(images, never()).load(eq(java.net.URI.create("/assets/noto/emoji_u1f34c.svg")), any());
+        verify(imageSafety).requireSafe(any());
+    }
+
+    @Test
+    void oddOneOutUnsafeExternalImageBlocksPublishBeforeAiReview() {
+        game.setGameType(GameType.ODD_ONE_OUT);
+        var odd = oddExternalImageDsl();
+        givenOddPublishable(odd);
+        when(imageSafety.needsModeration("https://scene.example/apple.png")).thenReturn(true);
+        org.mockito.Mockito.doThrow(new ApiException(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT, "unsafe"))
+                .when(imageSafety).requireSafe(any());
+
+        assertThatThrownBy(() -> service.publish("game-1", mapper.valueToTree(odd), teacher))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT));
+        assertThat(game.getStatus()).isEqualTo(GameStatus.DRAFT);
+        verify(reviewerProvider, never()).getIfAvailable();
+    }
+
+    @Test
+    void visualClozeExternalImagesAreCopiedToOwnStorageAndTheGameIsRewritten() {
+        when(imageSafety.needsModeration(any())).thenReturn(true);
+        when(imageMirror.store(any())).thenReturn("/media/uploads/copy.png");
+        var mirrored = new java.util.ArrayList<com.aigameplatform.backend.dto.dsl.GameDsl>();
+        when(strategy.parseToQuestions(any(com.aigameplatform.backend.dto.dsl.GameDsl.class))).thenAnswer(call -> {
+            mirrored.add(call.getArgument(0));
+            return List.of();
+        });
+
+        service.publish("game-1", mapper.createObjectNode(), teacher);
+
+        // Cảnh và hai ảnh lựa chọn, mỗi ảnh một lần chép.
+        verify(imageMirror, org.mockito.Mockito.times(3)).store(any());
+        assertThat(mirrored).hasSize(1);
+        var published = (VisualClozeGameDsl) mirrored.getFirst();
+        assertThat(published.questions().getFirst().sceneImageUrl()).isEqualTo("/media/uploads/copy.png");
+        assertThat(published.questions().getFirst().options()).allSatisfy(option ->
+                assertThat(option.imageUrl()).isEqualTo("/media/uploads/copy.png"));
+        assertThat(game.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+    }
+
+    @Test
+    void trustedSourceImagesAreNotCopied() {
+        service.publish("game-1", mapper.createObjectNode(), teacher);
+        verify(imageMirror, never()).store(any());
+    }
+
+    @Test
+    void nothingIsCopiedWhenAnImageIsRejected() {
+        when(imageSafety.needsModeration(any())).thenReturn(true);
+        org.mockito.Mockito.doThrow(new ApiException(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT, "unsafe"))
+                .when(imageSafety).requireSafe(any());
+        assertThatThrownBy(() -> service.publish("game-1", mapper.createObjectNode(), teacher)).isInstanceOf(ApiException.class);
+        verify(imageMirror, never()).store(any());
+    }
+
+    @Test
+    void externalImageInTextModeIsModeratedToo() {
+        game.setGameType(GameType.ODD_ONE_OUT);
+        var image = oddExternalImageDsl();
+        var odd = new com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl(image.schemaVersion(), GameType.ODD_ONE_OUT,
+                com.aigameplatform.backend.entity.enums.OddOneOutMode.TEXT, image.metadata(), image.gameplaySettings(),
+                image.questions());
+        when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), odd));
+        when(strategies.get(GameType.ODD_ONE_OUT)).thenReturn(strategy);
+        when(imageSafety.needsModeration("https://scene.example/apple.png")).thenReturn(true);
+        org.mockito.Mockito.doThrow(new ApiException(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT, "unsafe"))
+                .when(imageSafety).requireSafe(any());
+
+        assertThatThrownBy(() -> service.publish("game-1", mapper.valueToTree(odd), teacher))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(com.aigameplatform.backend.exception.ErrorCode.UNSAFE_CONTENT));
+        verify(imageMirror, never()).store(any());
+    }
+
+    @Test
+    void oddOneOutImageThatCannotBeLoadedIsRejectedAsInvalid() {
+        game.setGameType(GameType.ODD_ONE_OUT);
+        var odd = oddExternalImageDsl();
+        givenOddPublishable(odd);
+        when(imageSafety.needsModeration("https://scene.example/apple.png")).thenReturn(true);
+        when(images.load(any(), any())).thenThrow(new com.aigameplatform.backend.service.media.InvalidSceneImageException("bad"));
+        assertThatThrownBy(() -> service.publish("game-1", mapper.valueToTree(odd), teacher))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(com.aigameplatform.backend.exception.ErrorCode.VALIDATION_ERROR));
+        verify(imageSafety, never()).requireSafe(any());
+    }
+
+    @Test
+    void oddOneOutImageServiceOutageIsReportedAsRetryable() {
+        game.setGameType(GameType.ODD_ONE_OUT);
+        var odd = oddExternalImageDsl();
+        givenOddPublishable(odd);
+        when(imageSafety.needsModeration("https://scene.example/apple.png")).thenReturn(true);
+        when(images.load(any(), any())).thenThrow(
+                new com.aigameplatform.backend.service.media.SceneImageUnavailableException("down", new RuntimeException()));
+        assertThatThrownBy(() -> service.publish("game-1", mapper.valueToTree(odd), teacher))
+                .isInstanceOfSatisfying(ApiException.class, e ->
+                        assertThat(e.getErrorCode()).isEqualTo(com.aigameplatform.backend.exception.ErrorCode.SCENE_IMAGE_UNAVAILABLE));
+    }
+
+    private void givenOddPublishable(com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl odd) {
+        when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), odd));
+        when(strategies.get(GameType.ODD_ONE_OUT)).thenReturn(strategy);
+        when(strategy.parseToQuestions(odd)).thenReturn(List.of());
+        when(reviewerProvider.getIfAvailable()).thenReturn(reviewer);
+        when(reviewer.review(eq(odd), any(), any())).thenReturn(new com.aigameplatform.backend.service.generation.GeneratedContentReviewer.Result(
+                List.of(), com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true));
+    }
+
+    private static com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl oddExternalImageDsl() {
+        var q = new com.aigameplatform.backend.dto.dsl.OddOneOutQuestionDsl("q1", 30, 10, null, null, null, null,
+                List.of(new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("a", "Táo", "apple", "https://scene.example/apple.png"),
+                        new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("b", "Chuối", "banana", "/assets/noto/emoji_u1f34c.svg"),
+                        new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("c", "Nho", "grapes", "/assets/noto/emoji_u1f347.svg"),
+                        new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("d", "Cà rốt", "carrot", "/assets/noto/emoji_u1f955.svg")),
+                "d", "Hình nào không phải trái cây?");
+        return new com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl("1.1.0", GameType.ODD_ONE_OUT,
+                com.aigameplatform.backend.entity.enums.OddOneOutMode.IMAGE,
+                new GameMetadata("Trái cây", Subject.VIETNAMESE, GradeLevel.GRADE_1, "Trái cây"),
+                new GameplaySettings(1), List.of(q));
     }
 
     private static com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl oddImageDsl(String criterion) {

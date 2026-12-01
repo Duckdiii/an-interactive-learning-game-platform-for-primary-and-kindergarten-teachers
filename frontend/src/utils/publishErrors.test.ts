@@ -32,6 +32,17 @@ describe('describePublishError', () => {
     }
   })
 
+  it('ảnh bị kiểm duyệt khi xuất bản: UNSAFE_CONTENT báo đổi ảnh, SERVICE_UNAVAILABLE báo thử lại sau', () => {
+    expect(describePublishError(mockApiError(422, 'UNSAFE_CONTENT', 'x'))).toEqual({
+      kind: 'invalid',
+      message: 'Có ảnh chưa đáp ứng tiêu chuẩn an toàn dành cho trẻ em. Bạn hãy thay ảnh khác rồi xuất bản lại.',
+    })
+    expect(describePublishError(mockApiError(503, 'SERVICE_UNAVAILABLE', 'x'))).toEqual({
+      kind: 'failed',
+      message: 'Chưa kiểm tra được độ an toàn của ảnh. Bạn hãy thử xuất bản lại sau.',
+    })
+  })
+
   it('409: phòng chơi chưa kết thúc, nói nội dung đang soạn vẫn được giữ', () => {
     const result = describePublishError(mockApiError(409, 'CONFLICT', 'x'))
 

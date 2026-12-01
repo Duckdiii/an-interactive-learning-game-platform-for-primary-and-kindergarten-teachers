@@ -93,14 +93,26 @@ public class MediaUrlPolicy {
         return urls;
     }
 
+    /** Như {@link #urlsIn} nhưng chỉ ảnh (imageUrl, sceneImageUrl), không tính audioUrl. */
+    public static Set<String> imageUrlsIn(JsonNode node) {
+        Set<String> urls = new TreeSet<>();
+        collect(node, urls, key -> !"audioUrl".equals(key));
+        return urls;
+    }
+
     private static void collect(JsonNode node, Set<String> urls) {
+        collect(node, urls, key -> true);
+    }
+
+    private static void collect(JsonNode node, Set<String> urls, java.util.function.Predicate<String> keyFilter) {
         if (node.isObject()) {
             node.properties().forEach(entry -> {
-                if (isUrlKey(entry.getKey()) && entry.getValue().isString()) urls.add(entry.getValue().asString());
-                else collect(entry.getValue(), urls);
+                if (isUrlKey(entry.getKey()) && entry.getValue().isString()) {
+                    if (keyFilter.test(entry.getKey())) urls.add(entry.getValue().asString());
+                } else collect(entry.getValue(), urls, keyFilter);
             });
         } else if (node.isArray()) {
-            node.forEach(child -> collect(child, urls));
+            node.forEach(child -> collect(child, urls, keyFilter));
         }
     }
 }

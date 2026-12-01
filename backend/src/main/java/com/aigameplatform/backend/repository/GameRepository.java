@@ -26,4 +26,7 @@ public interface GameRepository extends JpaRepository<Game, String> {
     Optional<Game> findByShareCodeForUpdate(@Param("code") String shareCode);
 
     List<Game> findByAuthor_IdOrderByUpdatedAtDesc(String authorId);
+
+    List<Game> findByStatusAndGameTypeIn(com.aigameplatform.backend.entity.enums.GameStatus status,
+            java.util.Collection<com.aigameplatform.backend.entity.enums.GameType> gameTypes);
 }

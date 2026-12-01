@@ -89,6 +89,8 @@ app:
   media:
     # true: imageUrl/audioUrl trong game chỉ nhận tệp của hệ thống, danh mục hình và Pexels (loại game có tải và kiểm ảnh khi xuất bản được thêm https). Profile prod ép true.
     restrict-external-urls: ${MEDIA_RESTRICT_EXTERNAL_URLS:false}
+    # true: chạy một lần lúc khởi động, đưa game đã xuất bản còn ảnh nguồn ngoài về bản nháp để xuất bản lại (kiểm duyệt và chép ảnh).
+    audit-published-images: ${MEDIA_AUDIT_PUBLISHED_IMAGES:false}
   admin:
     email: ${APP_ADMIN_EMAIL:admin@aigame.local}
     # Không có mặc định. Trống thì không tạo tài khoản admin; profile prod bắt buộc (application-prod.yml).
