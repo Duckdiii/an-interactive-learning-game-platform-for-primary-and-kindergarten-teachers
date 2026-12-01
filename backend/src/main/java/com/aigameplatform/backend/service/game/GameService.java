@@ -228,6 +228,9 @@ public class GameService {
         });
         // Kiểm quyền (403/404) trước khi tính vào hạn mức, để lỗi sai game không ăn mất lượt của giáo viên.
         requireBudgetAvailable();
+        String[] history = request.history() == null ? new String[0]
+                : request.history().stream().map(turn -> turn.text()).toArray(String[]::new);
+        gameInputGuard.requireSafe(request.instruction(), null, history);
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             ObjectNode revised = handlerFor(stored.type()).revise(stored.response(), request.instruction().trim(), request.history());
             GameReports.MANAGEMENT_FIELDS.forEach(field -> revised.set(field, stored.response().get(field)));
@@ -243,6 +246,7 @@ public class GameService {
         });
         RegenerateGameRequest request = input == null ? new RegenerateGameRequest(null, null, null) : input;
         requireBudgetAvailable();
+        gameInputGuard.requireSafe(request.idea(), null, request.feedback());
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             ObjectNode preview = handlerFor(stored.type()).regenerate(stored.response(), request);
             GameReports.MANAGEMENT_FIELDS.forEach(field -> preview.set(field, stored.response().get(field)));
@@ -267,6 +271,7 @@ public class GameService {
             return new StoredGame(game.getGameType(), toResponse(game));
         });
         requireBudgetAvailable();
+        gameInputGuard.requireSafe(feedback, null);
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             GameContentHandler handler = handlerFor(stored.type());
             return voice == null ? handler.regenerateQuestion(stored.response(), questionId, feedback)

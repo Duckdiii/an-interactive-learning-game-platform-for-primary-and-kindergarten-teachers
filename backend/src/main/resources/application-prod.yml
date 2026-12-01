@@ -11,6 +11,9 @@ springdoc:
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:false}
 app:
+  moderation:
+    # Cố định, không đọc từ biến môi trường: triển khai thật luôn gọi OpenAI Moderation, không ai tắt nhầm được.
+    required: true
   media:
     restrict-external-urls: true
   admin:

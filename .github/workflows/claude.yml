@@ -12,14 +12,17 @@ jobs:
   claude:
     # Chỉ chạy khi nội dung có "@claude" và người gửi có quyền ghi vào repo
     # (OWNER/MEMBER/COLLABORATOR). Action cũng tự kiểm tra quyền ghi của actor.
+    # PR từ fork bị loại: nội dung của fork là dữ liệu không tin cậy, không được đọc khi agent đang giữ quyền ghi.
     if: |
       (github.event_name == 'issue_comment' &&
         contains(github.event.comment.body, '@claude') &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
       (github.event_name == 'pull_request_review_comment' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
         contains(github.event.comment.body, '@claude') &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
       (github.event_name == 'pull_request_review' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
         contains(github.event.review.body, '@claude') &&
         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association))
     runs-on: ubuntu-latest
@@ -28,8 +31,18 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-      id-token: write
+      id-token: write # claude-code-action đổi OIDC lấy token GitHub App; bỏ thì action không chạy
     steps:
+      # issue_comment không có thông tin fork trong payload: hỏi lại GitHub khi bình luận nằm trên PR.
+      - name: Từ chối PR từ fork
+        if: github.event_name == 'issue_comment' && github.event.issue.pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.issue.pull_request.url }}
+          REPO: ${{ github.repository }}
+        run: |
+          head_repo=$(gh api "$PR_URL" --jq '.head.repo.full_name')
+          if [ "$head_repo" != "$REPO" ]; then echo "PR từ fork, bỏ qua"; exit 1; fi
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 1
