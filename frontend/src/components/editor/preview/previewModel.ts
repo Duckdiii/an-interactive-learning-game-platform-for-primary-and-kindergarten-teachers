@@ -2,8 +2,8 @@ import type { GameType, QuestionDsl } from '../../../types/game-dsl.types'
 import type { AnswerPayload, AnswerResult, StudentVisualClozeImagePlacement } from '../../../types/game-student.types'
 import { gradeImagePlacement } from '../../../games/visual-cloze-image/gradeImagePlacement'
 // Chấm cục bộ trong trình soạn thảo (chế độ xem trước): không có phiên chơi, không gọi API. Chỉ dùng phần chấm THUẦN của mock
-// (`MOCK_HANDLERS`), không kéo theo `mockPlayerApi`. Nó nằm trong bản build thật vì đó là logic, không phải dữ liệu mẫu.
-import { MOCK_HANDLERS } from '../../../player/api/mockPlayerHandlers'
+// (`LOCAL_GRADERS`), không kéo theo `mockPlayerApi`. Nó nằm trong bản build thật vì đó là logic, không phải dữ liệu mẫu.
+import { LOCAL_GRADERS } from '../../../player/api/localGrading'
 import { PLAYABLE_ORIENTATION } from '../../../player/renderers'
 
 export type PreviewDevice = 'tv' | 'tablet' | 'phone'
@@ -24,15 +24,15 @@ export function previewDeviceSize(gameType: GameType, device: PreviewDevice): { 
 export const previewSeed = (question: QuestionDsl) => `preview-${question.id}`
 
 export const toPreviewStudentQuestion = (gameType: GameType, question: QuestionDsl) =>
-  MOCK_HANDLERS[gameType].toStudent(question, previewSeed(question))
+  LOCAL_GRADERS[gameType].toStudent(question, previewSeed(question))
 
 /** Đáp án đúng theo hình dạng máy chủ trả, dùng cho màn xem lại khi chạy cục bộ. */
-export const previewCorrectAnswer = (gameType: GameType, question: QuestionDsl) => MOCK_HANDLERS[gameType].correct(question, previewSeed(question))
+export const previewCorrectAnswer = (gameType: GameType, question: QuestionDsl) => LOCAL_GRADERS[gameType].correct(question, previewSeed(question))
 
 export function gradePreviewAnswer(gameType: GameType, question: QuestionDsl, answer: AnswerPayload): AnswerResult {
   if (gameType === 'VISUAL_CLOZE' && 'sceneImageUrl' in question)
     return gradeImagePlacement(question, answer, []).result
-  const handler = MOCK_HANDLERS[gameType]
+  const handler = LOCAL_GRADERS[gameType]
   const seed = previewSeed(question)
   const isCorrect = 'outcome' in answer ? false : handler.isCorrect(question, seed, answer)
 

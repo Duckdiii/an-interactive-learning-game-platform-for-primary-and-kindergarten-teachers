@@ -13,20 +13,20 @@ interface Handler<T extends GameType> {
   isCorrect(q: QuestionOfType<T>, seed: string, answer: AnswerByType[T]): boolean
 }
 
-export interface AnyHandler {
+export interface LocalGrader {
   toStudent(q: QuestionDsl, seed: string): StudentQuestionByType[GameType]
   correct(q: QuestionDsl, seed: string): Record<string, unknown>
   isCorrect(q: QuestionDsl, seed: string, answer: Exclude<AnswerPayload, { outcome: string }>): boolean
 }
 
 // Điểm xóa kiểu duy nhất: bảng bên dưới đã ràng buộc từng bộ xử lý đúng với loại game của nó.
-const define = <T extends GameType>(handler: Handler<T>) => handler as unknown as AnyHandler
+const define = <T extends GameType>(handler: Handler<T>) => handler as unknown as LocalGrader
 
 const normalize = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set(a).size === a.length && b.every((x) => a.includes(x))
 const letterId = (index: number) => String.fromCharCode(97 + index)
 
-export const MOCK_HANDLERS: Record<GameType, AnyHandler> = {
+export const LOCAL_GRADERS: Record<GameType, LocalGrader> = {
   QUIZ: define<'QUIZ'>({
     toStudent: ({ correctOptionId: _drop, options, ...rest }, seed) => ({ ...rest, options: seededShuffle(options, seed) }),
     correct: (q) => ({ selectedOptionId: q.correctOptionId }),

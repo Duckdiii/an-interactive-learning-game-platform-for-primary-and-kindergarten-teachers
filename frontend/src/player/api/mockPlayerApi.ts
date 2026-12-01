@@ -6,11 +6,11 @@ import type { AnswerPayload, AnswerResult, PlayerSession, PublishInfo, StudentGa
 import { gradeImagePlacement } from '../../games/visual-cloze-image/gradeImagePlacement'
 import { buildAudioVisualMock, buildImageClozeMock } from '../../services/mock/imageGameFixtures'
 import { buildOddOneOutImageMock } from '../../services/mock/oddOneOutImageFixtures'
-import { MOCK_HANDLERS } from './mockPlayerHandlers'
+import { LOCAL_GRADERS } from './localGrading'
 import type { PlayerApi } from './PlayerApi'
 
 // Phía học sinh MÔ PHỎNG (nhóm "sessions"): mỗi trong 10 game mẫu có mã chia sẻ MOCK00..MOCK09 (theo thứ tự của gameFixtures). Đáp án và
-// việc chấm nằm hết trong lớp này; mọi thứ trả ra ngoài đi qua `MOCK_HANDLERS[...].toStudent` nên không chứa trường [ĐA].
+// việc chấm nằm hết trong lớp này; mọi thứ trả ra ngoài đi qua `LOCAL_GRADERS[...].toStudent` nên không chứa trường [ĐA].
 // Mã thử lỗi (getPublishInfo và createSession đều đi qua gameOf): MOCKNP = GAME_NOT_PUBLISHED, MOCKEX = GAME_EXPIRED, MOCKDS = GAME_DISABLED
 // (cùng 404); mã lạ khác là SHARE_CODE_NOT_FOUND. Mã chơi được: MOCK00..MOCK09, MOCK10, MOCK11.
 // Thử lỗi mạng: `?mock=error` (lỗi ngay khi mở trang); giữa chừng thì `window.__mock.setScenario('error')` rồi `'normal'`,
@@ -98,7 +98,7 @@ export class MockPlayerApi implements PlayerApi {
     return runMock(() => {
       const session = this.sessionOf(sessionId)
       const { game } = session
-      const handler = MOCK_HANDLERS[game.gameType]
+      const handler = LOCAL_GRADERS[game.gameType]
 
       return {
         schemaVersion: game.schemaVersion,
@@ -137,7 +137,7 @@ export class MockPlayerApi implements PlayerApi {
         return result
       }
 
-      const handler = MOCK_HANDLERS[session.game.gameType]
+      const handler = LOCAL_GRADERS[session.game.gameType]
       const seed = `${sessionId}:${questionId}`
       const outcome = 'outcome' in answer ? answer.outcome : null
       const isCorrect = outcome === null && gradeOrReject(() => handler.isCorrect(question, seed, answer as never))
