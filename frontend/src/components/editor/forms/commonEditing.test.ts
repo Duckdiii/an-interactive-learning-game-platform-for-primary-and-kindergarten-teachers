@@ -55,7 +55,7 @@ describe('trường chung', () => {
 
 describe('setMediaUrl', () => {
   it('gắn ảnh hoặc âm thanh vào câu mà không đụng các trường khác và không đổi bản cũ', () => {
-    const before = questionOf('QUIZ')
+    const before: QuestionDsl = { ...questionOf('QUIZ'), imageUrl: undefined }
     const withImage = setMediaUrl(before, 'imageUrl', '/mock/cat.png')
     const withBoth = setMediaUrl(withImage, 'audioUrl', '/mock/q1.wav')
 

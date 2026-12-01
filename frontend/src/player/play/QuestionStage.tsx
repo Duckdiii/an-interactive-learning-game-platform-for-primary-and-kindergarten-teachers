@@ -246,7 +246,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
         showHotkeyHint onPause={() => setPaused(true)} extraControls={extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
-        <div className="question-in h-full w-full">
+        <div className="question-in flex w-full flex-1 flex-col justify-center">
           {optionTexts.length > 0 && speechAvailable() ? (
             <div className="mb-3 flex justify-center">
               <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>

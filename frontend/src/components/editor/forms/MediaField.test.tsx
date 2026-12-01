@@ -15,7 +15,7 @@ const INVALID_FILE =
   'Tệp tải lên không đúng định dạng hỗ trợ (Ảnh cần là dạng PNG/JPG/WebP dưới 5MB, âm thanh thuyết minh cần là dạng MP3 dưới 10MB). Vui lòng chọn tệp tin khác.'
 const UNSAFE_FILE = 'Tệp tải lên không đáp ứng tiêu chuẩn an toàn nội dung dành cho môi trường giáo dục. Vui lòng chọn tệp khác.'
 
-const baseQuestion = (): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === 'QUIZ')!.questions[0])
+const baseQuestion = (): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === 'QUIZ')!.questions[1])
 
 let urls: BlobUrlTracker
 let store: QuestionStore
