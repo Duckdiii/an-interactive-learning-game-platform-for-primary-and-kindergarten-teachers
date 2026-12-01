@@ -9,6 +9,7 @@ import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.enums.EditorType;
 import com.aigameplatform.backend.entity.enums.GameStatus;
+import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
@@ -72,6 +73,19 @@ public class GameService {
     private final GameSessionRepository sessions;
     private final ObjectProvider<CostMonitoringService> costMonitoring;
     private final GameInputGuard gameInputGuard;
+    private final MediaUrlPolicy mediaUrls;
+
+    /** Dùng khi dựng tay (test): chính sách URL ở chế độ không giới hạn host. */
+    public GameService(GameRepository games, TeacherRepository teachers, List<GameContentHandler> handlers,
+            JsonMapper jsonMapper, AiRequestRateLimiter rateLimiter, TransactionOperations transactions,
+            GameCurriculumReviewService curriculumReviews, ObjectProvider<CurriculumCatalog> curriculumCatalog,
+            RandomGenerator random, ObjectProvider<GameAudioEnricher> audioEnrichers, GameSessionRepository sessions,
+            ObjectProvider<CostMonitoringService> costMonitoring, EditLogRepository editLogs,
+            ClassroomService classrooms, GameInputGuard gameInputGuard) {
+        this(games, teachers, handlers, jsonMapper, rateLimiter, transactions, curriculumReviews, curriculumCatalog, random,
+                audioEnrichers, sessions, costMonitoring, editLogs, classrooms, gameInputGuard,
+                MediaUrlPolicy.unrestricted("http://localhost:8080/media"));
+    }
 
     @Autowired
     public GameService(GameRepository games, TeacherRepository teachers, List<GameContentHandler> handlers,
@@ -79,7 +93,8 @@ public class GameService {
             GameCurriculumReviewService curriculumReviews, ObjectProvider<CurriculumCatalog> curriculumCatalog,
             RandomGenerator random, ObjectProvider<GameAudioEnricher> audioEnrichers, GameSessionRepository sessions,
             ObjectProvider<CostMonitoringService> costMonitoring, EditLogRepository editLogs,
-            ClassroomService classrooms, GameInputGuard gameInputGuard) {
+            ClassroomService classrooms, GameInputGuard gameInputGuard, MediaUrlPolicy mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.classrooms = classrooms;
         this.editLogs = editLogs;
         this.costMonitoring = costMonitoring;
@@ -184,6 +199,11 @@ public class GameService {
         diffPaths("", before, after, changes);
         if (changes.isEmpty()) return toResponse(game);
 
+        // Game đã xuất bản mà thêm ảnh/âm thanh từ nguồn ngoài hệ thống thì các bước kiểm của lúc xuất bản (tải ảnh, rà nội dung) chưa chạy
+        // cho nguồn mới: đưa về bản nháp, giáo viên xuất bản lại (mã chia sẻ cũ được giữ). Đổi sang tệp tải lên, danh mục hình hay Pexels thì không.
+        if (game.getStatus() == GameStatus.PUBLISHED && mediaUrls.introducesUntrustedSource(MediaUrlPolicy.urlsIn(before), MediaUrlPolicy.urlsIn(after))) {
+            game.setStatus(GameStatus.DRAFT);
+        }
         game.setUpdatedAt(Instant.now());
         Game saved = curriculumReviews.saveEditedGame(game, teacherId);
         EditLog log = new EditLog();

@@ -319,6 +319,69 @@ class GameServiceTest {
     }
 
     @Test
+    void changingMediaSourcesOfAPublishedGameSendsItBackToDraft() {
+        Game stored = game("g", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        when(games.findByIdForUpdate("g")).thenReturn(Optional.of(stored));
+        int[] version = {0};
+        org.mockito.Mockito.doAnswer(inv -> {
+            ObjectNode response = inv.getArgument(1);
+            response.putArray("questions").addObject().put("imageUrl", version[0] == 0 ? "/assets/noto/a.svg" : "https://scene.example/x.jpg");
+            return response;
+        }).when(dsl).toResponse(eq(stored), any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            version[0] = 1;
+            return null;
+        }).when(dsl).replaceContent(eq(stored), any());
+
+        service.update(OWNER, "g", MAPPER.createObjectNode());
+
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.DRAFT);
+    }
+
+    @Test
+    void switchingToAnotherSystemImageKeepsAPublishedGamePublished() {
+        Game stored = game("g", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        when(games.findByIdForUpdate("g")).thenReturn(Optional.of(stored));
+        int[] version = {0};
+        org.mockito.Mockito.doAnswer(inv -> {
+            ObjectNode response = inv.getArgument(1);
+            response.putArray("questions").addObject().put("imageUrl", version[0] == 0 ? "/assets/noto/a.svg" : "/media/uploads/u.png");
+            return response;
+        }).when(dsl).toResponse(eq(stored), any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            version[0] = 1;
+            return null;
+        }).when(dsl).replaceContent(eq(stored), any());
+
+        service.update(OWNER, "g", MAPPER.createObjectNode());
+
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+    }
+
+    @Test
+    void textOnlyChangesKeepAPublishedGamePublished() {
+        Game stored = game("g", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        when(games.findByIdForUpdate("g")).thenReturn(Optional.of(stored));
+        int[] version = {0};
+        org.mockito.Mockito.doAnswer(inv -> {
+            ObjectNode response = inv.getArgument(1);
+            response.putArray("questions").addObject().put("imageUrl", "/assets/noto/a.svg").put("text", "v" + version[0]);
+            return response;
+        }).when(dsl).toResponse(eq(stored), any());
+        org.mockito.Mockito.doAnswer(inv -> {
+            version[0] = 1;
+            return null;
+        }).when(dsl).replaceContent(eq(stored), any());
+
+        service.update(OWNER, "g", MAPPER.createObjectNode());
+
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+    }
+
+    @Test
     void lockedGameSkipsContentChangesAndHistory() {
         Game stored = game("g", OWNER, GameType.QUIZ);
         when(games.findByIdForUpdate("g")).thenReturn(Optional.of(stored));

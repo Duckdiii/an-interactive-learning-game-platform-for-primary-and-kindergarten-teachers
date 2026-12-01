@@ -576,7 +576,15 @@ paths:
         Lưu bản nháp **không** bắt buộc đủ `hitRegion` của SPOT_THE_TARGET (nới lỏng so với JSON
         Schema DSL, chỉ bắt buộc khi xuất bản).
 
-        Game đang `PUBLISHED` vẫn giữ `PUBLISHED`. **Nếu game đang có phiên chưa kết thúc**
+        `imageUrl`, `audioUrl` và `sceneImageUrl` chỉ nhận đường dẫn của hệ thống (`/assets/...`, `/media/...`, địa chỉ do
+        `POST /media/upload` trả về) hoặc https hợp lệ; trên môi trường triển khai chỉ nhận nguồn của hệ thống và ảnh
+        Pexels, riêng VISUAL_CLOZE và ODD_ONE_OUT được thêm https tùy ý cho ảnh, còn âm thanh luôn chỉ từ kho tệp của hệ thống.
+        Địa chỉ không hợp lệ bị từ chối 400 `VALIDATION_ERROR`.
+
+        Game đang `PUBLISHED` vẫn giữ `PUBLISHED`, trừ khi lần sửa thêm ảnh/âm thanh từ nguồn ngoài hệ thống (không phải tệp
+        tải lên, danh mục hình hay Pexels): khi đó game về `DRAFT` (response trả `status` mới, `shareCode` cũ được giữ khi
+        xuất bản lại) và giáo viên phải xuất bản lại để chạy đủ các bước kiểm của lúc xuất bản.
+        **Nếu game đang có phiên chưa kết thúc**
         (`WAITING`, `ACTIVE` hoặc `PAUSED`) thì bị từ chối 409 `CONFLICT`.
         Phiên tự luyện đã hết hạn không chặn lưu.
 

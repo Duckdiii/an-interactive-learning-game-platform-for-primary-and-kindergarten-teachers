@@ -84,6 +84,7 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 ## 4. Quy ước chung
 
 - **Media**: AI chỉ sinh `visualPrompt` (từ khóa tiếng Anh để Backend gọi Pexels lấy ảnh) và `audioText` (để TTS đọc). Sau khi Backend xử lý, dạng hoàn chỉnh có thêm `imageUrl`, `audioUrl` cạnh các trường đó.
+  - **Nguồn URL** (Layer 2, `MediaUrlPolicy`): `imageUrl`/`audioUrl`/`sceneImageUrl` luôn phải là đường dẫn của hệ thống (`/assets/...`, `/media/...`, kho tệp `media.storage.base-url`) hoặc https hợp lệ (không `javascript:`, `data:`, `http:`, `//host`, userinfo, `..`). Khi `app.media.restrict-external-urls=true` (profile prod) chỉ nhận nguồn của hệ thống và ảnh Pexels (`images.pexels.com`); VISUAL_CLOZE và ODD_ONE_OUT được thêm https tùy ý cho ảnh vì xuất bản có tải và kiểm ảnh; âm thanh luôn chỉ từ kho tệp. Sửa game ĐÃ xuất bản mà thêm ảnh/âm thanh từ nguồn ngoài hệ thống (không phải tệp tải lên, danh mục hình, Pexels) thì game về DRAFT; xuất bản lại để chạy đủ các bước kiểm (mã chia sẻ cũ được giữ).
 - **Id của đáp án/phần tử**: cấp theo vị trí `a`, `b`, `c`, `d`, `e` (tối đa 5). Với cặp, vùng, bước: `p1`, `z1`, `s1`...
 - **Trường đáp án, ký hiệu [ĐA]**: là trường lộ đáp án đúng. Bản dành cho học sinh (làm sau) sẽ **bỏ** các trường này.
 - **Xáo trộn**: Backend xáo thứ tự lựa chọn ngay khi tạo (AI thường đặt đáp án đúng ở đầu). Không tin thứ tự do AI trả về.

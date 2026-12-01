@@ -11,6 +11,8 @@ springdoc:
   swagger-ui:
     enabled: ${SWAGGER_ENABLED:false}
 app:
+  media:
+    restrict-external-urls: true
   admin:
     # Mật khẩu tài khoản quản trị viên đầu tiên; thiếu thì dừng khởi động như các biến khác.
     password: ${APP_ADMIN_PASSWORD}

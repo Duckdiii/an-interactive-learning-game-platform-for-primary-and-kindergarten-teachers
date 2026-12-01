@@ -21,8 +21,10 @@ import tools.jackson.databind.JsonNode;
 public class BusinessRuleGameValidator extends AbstractGameValidator {
 
     private final Map<GameType, AbstractGameRule<?, ?>> rules = new EnumMap<>(GameType.class);
+    private final MediaUrlPolicy mediaUrls;
 
-    public BusinessRuleGameValidator(List<AbstractGameRule<?, ?>> gameRules) {
+    public BusinessRuleGameValidator(List<AbstractGameRule<?, ?>> gameRules, MediaUrlPolicy mediaUrls) {
+        this.mediaUrls = mediaUrls;
         for (AbstractGameRule<?, ?> rule : gameRules) {
             if (rules.put(rule.supportedType(), rule) != null) {
                 throw new IllegalStateException("Có hơn một luật cho loại game " + rule.supportedType());
@@ -36,11 +38,30 @@ public class BusinessRuleGameValidator extends AbstractGameValidator {
         collectBlankTexts(context.getJson(), "$", errors);
 
         GameDsl game = context.getGame();
+        collectDisallowedUrls(game.gameType(), context.getJson(), "$", errors);
         AbstractGameRule<?, ?> rule = rules.get(game.gameType());
         if (rule != null) {
             errors.addAll(rule.check(game));
         }
         return errors;
+    }
+
+    /** imageUrl/audioUrl chỉ từ nguồn cho phép (xem {@link MediaUrlPolicy}); Layer 3 không xét URL nên chặn ở đây. */
+    private void collectDisallowedUrls(GameType type, JsonNode node, String path, List<ValidationError> errors) {
+        if (node.isObject()) {
+            node.properties().forEach(entry -> {
+                String key = entry.getKey();
+                JsonNode value = entry.getValue();
+                if (MediaUrlPolicy.isUrlKey(key) && value.isString() && !value.asString().isBlank()) {
+                    String reason = mediaUrls.violation(type, key, value.asString());
+                    if (reason != null) errors.add(new ValidationError(path + "." + key, "Địa chỉ không được phép: " + reason));
+                } else {
+                    collectDisallowedUrls(type, value, path + "." + key, errors);
+                }
+            });
+        } else if (node.isArray()) {
+            for (int i = 0; i < node.size(); i++) collectDisallowedUrls(type, node.get(i), path + "[" + i + "]", errors);
+        }
     }
 
     /** Không chuỗi nào được rỗng hoặc chỉ gồm khoảng trắng. */

@@ -114,7 +114,8 @@ public class GamePublicationService {
             game.replaceQuestions(strategies.get(dsl.gameType()).parseToQuestions(dsl));
         }
         game.setStatus(GameStatus.PUBLISHED);
-        game.setShareCode(uniqueShareCode());
+        // Xuất bản lại sau khi về nháp thì giữ mã chia sẻ cũ để link đã phát cho lớp vẫn dùng được.
+        if (game.getShareCode() == null || game.getShareCode().isBlank()) game.setShareCode(uniqueShareCode());
         return publishResult(edited ? curriculumReviews.saveEditedGame(game, principal.teacherId()) : games.saveAndFlush(game));
     }
 

@@ -39,7 +39,7 @@ class BusinessRuleGameValidatorTest {
     }
 
     private final GameValidationService service = new GameValidationService(
-            List.of(new SchemaGameValidator(REGISTRY, MAPPER), new BusinessRuleGameValidator(allRules())), MAPPER);
+            List.of(new SchemaGameValidator(REGISTRY, MAPPER), new BusinessRuleGameValidator(allRules(), new com.aigameplatform.backend.service.validation.MediaUrlPolicy("http://localhost:8080/media", false))), MAPPER);
 
     private static ObjectNode example(GameType type) throws IOException {
         String file = type.name().toLowerCase(Locale.ROOT).replace('_', '-');
@@ -88,6 +88,14 @@ class BusinessRuleGameValidatorTest {
     }
 
     // ---- kiểm tra chung ----
+
+    @Test
+    void rejectsUnsafeMediaUrlsEvenInNestedQuestions() throws IOException {
+        assertThat(errorPaths(GameType.QUIZ, g -> question(g, 0).put("imageUrl", "javascript:alert(1)")))
+                .contains("$.questions[0].imageUrl");
+        assertThat(errorPaths(GameType.QUIZ, g -> question(g, 0).put("audioUrl", "http://audio.example.com/a.mp3")))
+                .contains("$.questions[0].audioUrl");
+    }
 
     @Test
     void rejectsDuplicateQuestionIds() throws IOException {
@@ -688,7 +696,7 @@ class BusinessRuleGameValidatorTest {
 
     @Test
     void rejectsTwoRulesForTheSameGameType() {
-        assertThatThrownBy(() -> new BusinessRuleGameValidator(List.of(new QuizRule(), new QuizRule())))
+        assertThatThrownBy(() -> new BusinessRuleGameValidator(List.of(new QuizRule(), new QuizRule()), new com.aigameplatform.backend.service.validation.MediaUrlPolicy("http://localhost:8080/media", false)))
                 .isInstanceOf(IllegalStateException.class);
     }
 

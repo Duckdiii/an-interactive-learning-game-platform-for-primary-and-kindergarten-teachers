@@ -86,6 +86,9 @@ springdoc:
     operations-sorter: method
 
 app:
+  media:
+    # true: imageUrl/audioUrl trong game chỉ nhận tệp của hệ thống, danh mục hình và Pexels (loại game có tải và kiểm ảnh khi xuất bản được thêm https). Profile prod ép true.
+    restrict-external-urls: ${MEDIA_RESTRICT_EXTERNAL_URLS:false}
   admin:
     email: ${APP_ADMIN_EMAIL:admin@aigame.local}
     # Không có mặc định. Trống thì không tạo tài khoản admin; profile prod bắt buộc (application-prod.yml).
