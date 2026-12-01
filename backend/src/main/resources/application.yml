@@ -67,6 +67,9 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+  # Giữ none khi backend nhận kết nối trực tiếp (client giả được X-Forwarded-For để né giới hạn theo IP). Chạy sau reverse proxy
+  # tin cậy thì đặt FORWARD_HEADERS_STRATEGY=native, nếu không mọi học sinh chung một IP và giới hạn nhập sai PIN khóa cả trường.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 media:
   storage:

@@ -101,6 +101,11 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         if (HOST_ONLY_CHANNELS.contains(topic.group(2)) && !participants.isHost(topic.group(1), user.getName())) {
             throw new AccessDeniedException("Chỉ giáo viên chủ phòng được theo dõi kênh này");
         }
+        // Mọi kênh của phiên chỉ dành cho chủ phòng hoặc học sinh đã vào đúng phiên đó, không phải ai biết sessionId cũng nghe được.
+        String sessionId = topic.group(1);
+        if (!participants.isHost(sessionId, user.getName()) && !participants.hasParticipant(sessionId, user.getName())) {
+            throw new AccessDeniedException("Không thuộc phiên này");
+        }
     }
 
     private Principal authenticate(StompHeaderAccessor accessor) {

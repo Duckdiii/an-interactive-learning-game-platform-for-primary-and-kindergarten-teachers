@@ -31,7 +31,8 @@ class GameNarrationControllerTest {
 
     @BeforeEach
     void setUp() {
-        mvc = MockMvcBuilders.standaloneSetup(new GameNarrationController(narration, feedback))
+        mvc = MockMvcBuilders.standaloneSetup(new GameNarrationController(narration, feedback,
+                new com.aigameplatform.backend.service.game.AiRequestRateLimiter(java.time.Clock.systemUTC())))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
     }
@@ -57,5 +58,19 @@ class GameNarrationControllerTest {
                 .andExpect(jsonPath("$.data.wrongAudioUrl").value("https://storage.test/wrong"));
 
         verify(feedback).getFeedbackAudioUrls("game-1", teacher);
+    }
+
+    @Test
+    void previewIsRateLimitedPerTeacher() throws Exception {
+        var teacher = new AuthenticatedTeacher("teacher-1", "teacher@example.invalid", "session-1");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(teacher, "", List.of()));
+
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post("/api/games/game-1/narration/preview").contentType("application/json")
+                    .content("{\"questionId\":\"q1\"}")).andExpect(status().isOk());
+        }
+        mvc.perform(post("/api/games/game-1/narration/preview").contentType("application/json")
+                .content("{\"questionId\":\"q1\"}")).andExpect(status().isTooManyRequests());
     }
 }

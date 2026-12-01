@@ -4,6 +4,12 @@
 # cho phụ huynh hoặc chặn nhầm origin của trình duyệt.
 #
 # Kích hoạt bằng SPRING_PROFILES_ACTIVE=prod.
+# Tài liệu API không công khai khi triển khai; cần xem thì đặt SWAGGER_ENABLED=true có chủ ý.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
 app:
   admin:
     # Mật khẩu tài khoản quản trị viên đầu tiên; thiếu thì dừng khởi động như các biến khác.

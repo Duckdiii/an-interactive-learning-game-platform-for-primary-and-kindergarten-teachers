@@ -422,3 +422,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: không đối chiếu mọi nơi agent đọc chỉ dẫn (prompt và schema) khi đổi hành vi; không nghĩ đến thứ tự merge của chính hệ thống; chạy thử ít lần.
 - Cách chặn: khi thêm script mà workflow cần từ `trusted/`, thêm file đó vào danh sách của `boot` (đã làm, có test); test kiểm prompt và schema không mâu thuẫn về chia phần (đã làm); với hành vi của agent thì chạy thử nhiều lần trước khi kết luận. Còn thiếu: xử lý phần `incomplete` chập chờn (Lớp 2 hoặc chạy lại phần đó).
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-01 — Thêm giới hạn "một lượt chạy cùng lúc" vào generate mà không kiểm cách frontend gọi
+- Lỗi: bọc `GameService.generate` bằng `AiRequestRateLimiter.acquire` (một lượt đồng thời mỗi giáo viên, chung khóa với revise). Frontend gửi tối đa 3 lệnh generate song song khi chọn nhiều loại game, nên lệnh thứ 2 và 3 bị 429; xem thử giọng đọc và `understand` cũng chung khóa nên chặn nhầm nhau.
+- Phát hiện nhờ: `reviewer` (đọc `createGames` ở frontend); test cũ dùng limiter giả nên không bắt được.
+- Nguyên nhân gốc: thêm giới hạn cho endpoint mà không grep nơi gọi ở frontend và không kiểm khóa dùng chung với thao tác khác.
+- Cách chặn: đã đổi sang `acquireWindow` (chỉ cửa sổ trượt, khóa riêng `generate:`/`narration:`/`understand:`) và thêm test dùng limiter thật cho generate. Quy tắc chung: thêm giới hạn tần suất vào endpoint thì grep chỗ gọi và dùng limiter thật trong test.
+- Trạng thái: CHỜ DUYỆT

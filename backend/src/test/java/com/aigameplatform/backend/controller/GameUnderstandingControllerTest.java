@@ -33,8 +33,19 @@ class GameUnderstandingControllerTest {
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new GameUnderstandingController(understanding))
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        new com.aigameplatform.backend.security.AuthenticatedTeacher("teacher-1", "t@example.invalid", "s-1"), "",
+                        List.of()));
+        mvc = MockMvcBuilders.standaloneSetup(new GameUnderstandingController(understanding,
+                new com.aigameplatform.backend.service.game.AiRequestRateLimiter(java.time.Clock.systemUTC())))
+                .setCustomArgumentResolvers(new org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).setValidator(validator).build();
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void clearPrincipal() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -50,6 +61,16 @@ class GameUnderstandingControllerTest {
                 .andExpect(jsonPath("$.data.ready").value(true))
                 .andExpect(jsonPath("$.data.question").doesNotExist())
                 .andExpect(jsonPath("$.data.understanding.gameType").value("CUSTOM"));
+    }
+
+    @Test
+    void understandIsRateLimitedPerTeacher() throws Exception {
+        String body = "{\"subject\":\"MATH\",\"gradeLevel\":\"GRADE_1\",\"messages\":[{\"role\":\"TEACHER\",\"text\":\"So sánh số\"}]}";
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(post("/api/games/understand").contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isOk());
+        }
+        mvc.perform(post("/api/games/understand").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isTooManyRequests());
     }
 
     @Test

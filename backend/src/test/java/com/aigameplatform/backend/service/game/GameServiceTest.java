@@ -123,6 +123,23 @@ class GameServiceTest {
     }
 
     @Test
+    void generateAllowsParallelCallsButCapsTheTeachersRatePerMinute() {
+        var realLimiter = new AiRequestRateLimiter(java.time.Clock.systemUTC());
+        var withLimiter = new GameService(games, teachers, List.of(dsl, cpf), MAPPER, realLimiter, TransactionOperations.withoutTransaction(),
+                curriculumReviews, catalogs, new java.util.Random(7), null, sessions, null, editLogs, classrooms, inputGuard);
+        when(cpf.generate(eq(GameType.CUSTOM), anyString(), any())).thenReturn(
+                new GameContentHandler.GeneratedContent("Hứng táo", "2.0.0", List.of(new CpfQuestion()), null));
+        for (int i = 0; i < GameService.GENERATE_LIMIT_PER_MINUTE; i++) {
+            withLimiter.generate(OWNER, request("Bé kéo giỏ hứng táo số chẵn", null, GameType.CUSTOM));
+        }
+
+        assertThatThrownBy(() -> withLimiter.generate(OWNER, request("Bé kéo giỏ hứng táo số chẵn", null, GameType.CUSTOM)))
+                .isInstanceOf(RateLimitedException.class);
+        // Giáo viên khác không bị ảnh hưởng.
+        assertThat(withLimiter.generate("other-teacher", request("Bé kéo giỏ hứng táo số chẵn", null, GameType.CUSTOM))).isNotNull();
+    }
+
+    @Test
     void classroomContextDoesNotReplaceTheTopicAndSelectedVoiceReachesAudio() {
         var audio = mock(com.aigameplatform.backend.service.media.GameAudioEnricher.class);
         var audioProvider = new org.springframework.beans.factory.support.StaticListableBeanFactory();

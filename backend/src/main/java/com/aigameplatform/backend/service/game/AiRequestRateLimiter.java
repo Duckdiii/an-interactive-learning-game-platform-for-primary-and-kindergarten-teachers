@@ -51,6 +51,11 @@ public class AiRequestRateLimiter {
         return () -> running.remove(key);
     }
 
+    /** Chỉ đếm theo cửa sổ trượt, cho phép chạy song song (tạo nhiều game một lần gửi tối đa 3 lệnh cùng lúc). */
+    public void acquireWindow(String key, int limit) {
+        record(key, limit);
+    }
+
     private void record(String key, int limit) {
         Instant now = clock.instant();
         calls.compute(key, (k, recent) -> {
@@ -58,7 +63,7 @@ public class AiRequestRateLimiter {
             while (!window.isEmpty() && !window.peekFirst().isAfter(now.minus(WINDOW))) window.pollFirst();
             if (window.size() >= limit) {
                 long wait = Math.max(1, Duration.between(now, window.peekFirst().plus(WINDOW)).toSeconds() + 1);
-                throw new RateLimitedException("Cô đã gửi nhiều yêu cầu sửa liên tiếp, vui lòng thử lại sau " + wait + " giây", wait);
+                throw new RateLimitedException("Cô đã gửi nhiều yêu cầu liên tiếp, vui lòng thử lại sau " + wait + " giây", wait);
             }
             window.addLast(now);
             return window;

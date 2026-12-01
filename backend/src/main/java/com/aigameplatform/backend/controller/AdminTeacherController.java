@@ -95,10 +95,7 @@ public class AdminTeacherController {
 
     private String extractClientIp(HttpServletRequest request) {
         if (request == null) return null;
-        String xf = request.getHeader("X-Forwarded-For");
-        if (xf != null && !xf.isBlank()) {
-            return xf.split(",")[0].trim();
-        }
+        // Không đọc X-Forwarded-For thô (client tự đặt được, làm giả nhật ký): sau proxy tin cậy thì bật server.forward-headers-strategy.
         return request.getRemoteAddr();
     }
 }

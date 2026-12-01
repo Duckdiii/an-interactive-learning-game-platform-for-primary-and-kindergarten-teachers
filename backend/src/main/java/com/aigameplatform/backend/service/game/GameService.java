@@ -60,6 +60,9 @@ public class GameService {
     private final TeacherRepository teachers;
     private final List<GameContentHandler> handlers;
     private final JsonMapper jsonMapper;
+    /** 3 lệnh song song mỗi lần bấm Tạo, nên cho khoảng 5 lần bấm mỗi phút. */
+    static final int GENERATE_LIMIT_PER_MINUTE = 15;
+
     private final AiRequestRateLimiter rateLimiter;
     private final TransactionOperations transactions;
     private final GameCurriculumReviewService curriculumReviews;
@@ -102,6 +105,8 @@ public class GameService {
     public ObjectNode generate(String teacherId, GenerateGameRequest request) {
         requireTeacher(teacherId);
         requireBudgetAvailable();
+        // Chỉ giới hạn theo cửa sổ (không một lượt mỗi lần): trang tạo game gửi tối đa 3 lệnh generate song song, mỗi lệnh một loại.
+        rateLimiter.acquireWindow("generate:" + teacherId, GENERATE_LIMIT_PER_MINUTE);
         GameType type = request.gameType() != null ? request.gameType() : GameType.QUIZ;
         String context = request.classroomId() == null ? null
                 : classrooms.generationContext(teacherId, request.classroomId(), request.gradeLevel());

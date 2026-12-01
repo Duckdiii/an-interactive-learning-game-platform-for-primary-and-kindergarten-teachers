@@ -73,10 +73,7 @@ public class AdminUsageController {
 
     private String resolveClientIp(HttpServletRequest request) {
         if (request == null) return "unknown";
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        // Không đọc X-Forwarded-For thô (client tự đặt được, làm giả nhật ký): sau proxy tin cậy thì bật server.forward-headers-strategy.
         return request.getRemoteAddr();
     }
 }
