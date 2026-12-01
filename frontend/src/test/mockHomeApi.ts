@@ -1,5 +1,5 @@
-import { notFoundError } from '../mock/mockErrors'
-import { runMock } from '../mock/mockRuntime'
+import { notFoundError } from '../services/mock/mockErrors'
+import { runMock } from '../services/mock/mockRuntime'
 import { buildMockInsights } from './mockInsights'
 import type {
   GameInsights,
@@ -8,7 +8,7 @@ import type {
   LiveSession,
   QuestionInsightDetail,
   ReviewNeeded,
-} from './HomeApi'
+} from '../services/home/HomeApi'
 
 // Dữ liệu mẫu theo wireframe A-Home. Kịch bản `empty` của mockRuntime cho danh sách trống.
 const LIVE: LiveSession[] = [

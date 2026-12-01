@@ -1,6 +1,6 @@
-import { summarizeQuestion } from '../../utils/questionSummary'
-import { getMockGame } from '../mock/mockGames'
-import type { GameInsights, InsightsSessionType, QuestionInsight } from './HomeApi'
+import { summarizeQuestion } from '../utils/questionSummary'
+import { getMockGame } from '../services/mock/mockGames'
+import type { GameInsights, InsightsSessionType, QuestionInsight } from '../services/home/HomeApi'
 
 // Số liệu mẫu xác định (không ngẫu nhiên) dựng từ câu hỏi của game mô phỏng. Tỉ lệ đúng theo thứ tự câu; câu thứ 4 (hoặc
 // câu cuối nếu game ngắn hơn) luôn yếu để màn hình có câu "cần ôn lại". Game không có trong kho mô phỏng thì chưa có lượt chơi.

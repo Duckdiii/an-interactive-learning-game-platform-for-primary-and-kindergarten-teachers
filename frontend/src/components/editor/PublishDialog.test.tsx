@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MockPublishSettingsApi, resetMockPublishSettings } from '../../services/publishSettings/mockPublishSettingsApi'
+import * as publishSettings from '../../services/publishSettings'
+import { MockPublishSettingsApi, resetMockPublishSettings } from '../../test/mockPublishSettingsApi'
 import { loginAsTeacher, renderWithProviders } from '../../test/renderWithApp'
 import type { GameType } from '../../types/game-dsl.types'
 import PublishDialog from './PublishDialog'
@@ -15,10 +16,11 @@ const open = (gradeLevel = 'GRADE_1', gameType: GameType = 'QUIZ') =>
 const card = (name: string) => screen.getByRole('region', { name })
 
 let backend: ReturnType<typeof stubMockBackend>
+let settingsSpy: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
+  settingsSpy = vi.spyOn(publishSettings, 'getPublishSettingsApi').mockResolvedValue(new MockPublishSettingsApi())
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   loginAsTeacher()
   resetMockPublishSettings()
@@ -164,7 +166,7 @@ describe('PublishDialog: hàng cài đặt (mô phỏng)', () => {
   })
 
   it('Backend chưa hỗ trợ: hàng cài đặt khóa kèm "Sắp có"', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'none')
+    settingsSpy.mockRestore()
     open()
 
     expect(await screen.findByText(/Sắp có: Backend chưa lưu được/)).toBeInTheDocument()

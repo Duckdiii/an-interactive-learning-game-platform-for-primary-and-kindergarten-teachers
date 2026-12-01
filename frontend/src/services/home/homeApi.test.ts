@@ -3,7 +3,7 @@ import * as gamesApi from '../../api/gamesApi'
 import { setMockScenario } from '../mock/mockRuntime'
 import { HomeApiNotSupportedError } from './HomeApi'
 import { getHomeApi } from './index'
-import { MockHomeApi } from './mockHomeApi'
+import { MockHomeApi } from '../../test/mockHomeApi'
 import { RealHomeApi } from './realHomeApi'
 
 afterEach(() => vi.unstubAllEnvs())
@@ -85,15 +85,7 @@ describe('MockHomeApi.getGameInsights', () => {
 })
 
 describe('getHomeApi', () => {
-  it('ngoài PROD: theo cờ nhóm (sessions/results) và đánh dấu dữ liệu mẫu', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'sessions')
-
-    const sessions = await getHomeApi('sessions')
-    expect(sessions.isSample).toBe(true)
-    expect(sessions.api).toBeInstanceOf(MockHomeApi)
-
-    const results = await getHomeApi('results')
-    expect(results.isSample).toBe(false)
-    expect(results.api).toBeInstanceOf(RealHomeApi)
+  it('luôn trả API thật', async () => {
+    expect(await getHomeApi()).toBeInstanceOf(RealHomeApi)
   })
 })

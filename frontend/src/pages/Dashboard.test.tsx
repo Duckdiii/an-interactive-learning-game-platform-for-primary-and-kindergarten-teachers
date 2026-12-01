@@ -44,7 +44,7 @@ function useSampleHome(live: LiveSession[] = [LIVE], review: ReviewNeeded[] = [R
     getGameInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
     getQuestionInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
   }
-  mockedGetHomeApi.mockResolvedValue({ api, isSample: true })
+  mockedGetHomeApi.mockResolvedValue(api)
 }
 
 function LocationProbe() {
@@ -203,14 +203,13 @@ describe('Trang chủ giáo viên', () => {
   })
 
   describe('Đang diễn ra', () => {
-    it('dữ liệu mẫu: có nhãn mô phỏng, số bạn, câu 3/10 và nút "Vào phòng" khóa kèm "Sắp có"', async () => {
+    it('dữ liệu mẫu: số bạn, câu 3/10 và nút "Vào phòng" khóa kèm "Sắp có"', async () => {
       mockedGetGames.mockResolvedValue([])
       renderDashboard()
       const section = within(screen.getByRole('region', { name: /Đang diễn ra/ }))
 
       expect(await section.findByText('Đếm số đến 10')).toBeInTheDocument()
       expect(section.getByText('Phòng đang chạy · 24 bạn · câu 3/10')).toBeInTheDocument()
-      expect(section.getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
       const enter = section.getByRole('button', { name: 'Vào phòng: Đếm số đến 10' })
 
       expect(enter).toBeDisabled()
@@ -225,8 +224,8 @@ describe('Trang chủ giáo viên', () => {
       expect(await screen.findByText('Phòng đang chạy · 24 bạn')).toBeInTheDocument()
     })
 
-    it('API thật chưa hỗ trợ: trạng thái trống bình thường, không báo lỗi, không nhãn mô phỏng', async () => {
-      mockedGetHomeApi.mockResolvedValue({ api: new RealHomeApi(), isSample: false })
+    it('API thật chưa hỗ trợ: trạng thái trống bình thường, không báo lỗi', async () => {
+      mockedGetHomeApi.mockResolvedValue(new RealHomeApi())
       mockedGetGames.mockResolvedValue([])
       renderDashboard()
       const section = within(screen.getByRole('region', { name: 'Đang diễn ra' }))
@@ -234,19 +233,15 @@ describe('Trang chủ giáo viên', () => {
       expect(await section.findByText('Chưa có buổi trình chiếu nào hôm nay')).toBeInTheDocument()
       expect(section.getByRole('link', { name: 'Trình chiếu một game' })).toHaveAttribute('href', '/workspace')
       expect(section.queryByRole('alert')).toBeNull()
-      expect(screen.queryByText('Dữ liệu mô phỏng')).toBeNull()
       expect(screen.queryByRole('alert')).toBeNull()
     })
 
     it('lỗi khác hiện thông báo gọn trong khối', async () => {
       mockedGetHomeApi.mockResolvedValue({
-        api: {
-          listLiveSessions: () => Promise.reject(new Error('boom')),
-          listReviewNeeded: () => Promise.resolve([]),
-          getGameInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
-          getQuestionInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
-        },
-        isSample: false,
+        listLiveSessions: () => Promise.reject(new Error('boom')),
+        listReviewNeeded: () => Promise.resolve([]),
+        getGameInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
+        getQuestionInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
       })
       mockedGetGames.mockResolvedValue([])
       renderDashboard()

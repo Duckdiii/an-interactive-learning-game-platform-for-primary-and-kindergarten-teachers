@@ -6,7 +6,6 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import LetterTiles from '../components/ui/LetterTiles'
-import MockBadge from '../components/ui/MockBadge'
 import SubjectChip from '../components/ui/SubjectChip'
 import { MIXED_TILES } from '../components/ui/tileSets'
 import { gameTypeLabel, gradeLevelLabel } from '../constants/labels'
@@ -232,7 +231,6 @@ function GameResults({ gameId }: { gameId: string }) {
             >
               {text.backToList}
             </Link>
-            {result?.isSample ? <MockBadge /> : null}
           </div>
         </div>
       </header>
