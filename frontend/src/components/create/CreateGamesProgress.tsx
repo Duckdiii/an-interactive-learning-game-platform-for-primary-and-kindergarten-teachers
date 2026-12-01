@@ -16,7 +16,6 @@ interface CreateGamesProgressProps {
   canceled: boolean
   created: Readonly<Record<string, AnyGameResponse>>
   failures: Readonly<Record<string, GenerateFailure>>
-  // Kết quả do AI mô phỏng: nhắc rõ nội dung chỉ là bản mẫu.
   onRetry: () => void
   onCancel: () => void
 }

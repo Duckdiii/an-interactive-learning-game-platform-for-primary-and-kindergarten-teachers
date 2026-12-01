@@ -18,7 +18,6 @@ interface RegenerateQuestionDialogProps {
   questionNumber: number
   working: boolean
   failure: RegenerateFailure | null
-  // Kết quả do AI mô phỏng: gắn nhãn "Dữ liệu mô phỏng".
   voice?: { value: VoiceGender; onChange: (value: VoiceGender) => void }
   voiceLabel: string | null
   onSubmit: (feedback: string) => void

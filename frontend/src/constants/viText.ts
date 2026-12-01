@@ -308,6 +308,7 @@ export const viText = {
     suggestStepRandom: 'Chủ đề ngẫu nhiên: AI sẽ tự chọn chủ đề phù hợp khi soạn.',
     suggestLoading: 'AI đang chọn loại trò chơi phù hợp...',
     suggestPick: 'Các kiểu chơi AI đề xuất',
+    suggestSampleNote: 'Gợi ý mẫu theo ý tưởng của cô, chưa phải kết quả của AI thật.',
     suggestTopPick: 'Phù hợp nhất',
     suggestHowToPlay: 'Cách chơi',
     stepDone: 'đã xong',
@@ -858,7 +859,6 @@ export const viText = {
   room: {
     host: {
       title: 'Phòng thi đấu',
-      openFailed: 'Chưa mở được phòng',
       unavailable: 'Phòng thi đấu chưa mở được',
     },
     started: 'Phòng đã bắt đầu',

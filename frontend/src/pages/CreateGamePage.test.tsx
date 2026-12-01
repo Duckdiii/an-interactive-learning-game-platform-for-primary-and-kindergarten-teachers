@@ -437,6 +437,16 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(screen.queryByText('Phù hợp nhất')).toBeNull()
   })
 
+  it('bước đề xuất luôn nói rõ đây là gợi ý mẫu vì chưa có endpoint đề xuất thật', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await toSuggestions(user)
+
+    const step = within(screen.getByRole('region', { name: 'Các kiểu chơi AI đề xuất' }))
+    expect(step.getByText(/chưa phải kết quả của AI thật/)).toBeInTheDocument()
+  })
+
   it('đang chờ AI thì hiện khung xương có thông báo cho trình đọc màn hình, chưa có thẻ nào', async () => {
     mockedSuggest.mockReturnValue(new Promise(() => {}))
     const user = userEvent.setup()

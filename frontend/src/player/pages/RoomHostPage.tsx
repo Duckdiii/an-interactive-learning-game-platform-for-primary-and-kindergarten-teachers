@@ -10,7 +10,6 @@ import { getPlayableRenderer } from '../renderers'
 import LiveRoomHost from '../room/LiveRoomHost'
 import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 
-
 function Message({ title }: { title: string }) {
   usePlayerRootStyle(PROFILES.hocSinh)
 
