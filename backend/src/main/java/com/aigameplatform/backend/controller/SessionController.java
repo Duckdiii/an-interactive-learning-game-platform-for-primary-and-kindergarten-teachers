@@ -5,7 +5,11 @@ import com.aigameplatform.backend.dto.session.*;
 import com.aigameplatform.backend.entity.enums.SessionStatus;
 import com.aigameplatform.backend.entity.enums.SessionType;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
+import com.aigameplatform.backend.exception.ApiException;
+import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.service.play.PinLookupRateLimiter;
 import com.aigameplatform.backend.service.play.SessionService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.security.Principal;
 import java.util.List;
@@ -19,7 +23,10 @@ public class SessionController {
 
     private final SessionService sessionService;
 
-    public SessionController(SessionService sessionService) {
+    private final PinLookupRateLimiter pinLookupLimiter;
+
+    public SessionController(SessionService sessionService, PinLookupRateLimiter pinLookupLimiter) {
+        this.pinLookupLimiter = pinLookupLimiter;
         this.sessionService = sessionService;
     }
 
@@ -112,8 +119,15 @@ public class SessionController {
 
     // 11. Tra phiên bằng mã PIN (học sinh, public)
     @GetMapping("/api/sessions/by-code/{accessCode}")
-    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode) {
-        return ApiResponse.ok(sessionService.getSessionByCode(accessCode));
+    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode, HttpServletRequest request) {
+        String caller = request.getRemoteAddr();
+        pinLookupLimiter.check(caller);
+        try {
+            return ApiResponse.ok(sessionService.getSessionByCode(accessCode));
+        } catch (ApiException e) {
+            if (e.getErrorCode() == ErrorCode.NOT_FOUND) pinLookupLimiter.recordMiss(caller);
+            throw e;
+        }
     }
 
     // 12. Học sinh vào phòng (public)

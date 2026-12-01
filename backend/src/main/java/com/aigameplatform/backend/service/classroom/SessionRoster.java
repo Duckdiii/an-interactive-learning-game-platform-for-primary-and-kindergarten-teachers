@@ -6,6 +6,8 @@ import com.aigameplatform.backend.entity.enums.SessionStatus;
 import com.aigameplatform.backend.entity.session.GameSession;
 import com.aigameplatform.backend.entity.session.Participant;
 import com.aigameplatform.backend.entity.session.TeacherSession;
+import com.aigameplatform.backend.exception.ApiException;
+import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.ClassroomStudentRepository;
 import java.util.List;
 import java.util.Set;
@@ -26,6 +28,31 @@ public class SessionRoster {
         if (!(session instanceof TeacherSession teacherSession) || teacherSession.getClassroom() == null) return List.of();
 
         return students.findByClassroom_IdOrderBySortOrderAsc(teacherSession.getClassroom().getId());
+    }
+
+    /**
+     * Học sinh mà người vào phòng đã chọn; null khi phòng không dùng danh sách lớp (khi đó vào bằng biệt danh).
+     * Phòng có danh sách thì bắt buộc chọn tên thuộc lớp, và tên đã có người vào bị khóa.
+     */
+    public ClassroomStudent pick(GameSession session, String studentId) {
+        List<ClassroomStudent> classStudents = studentsOf(session);
+        boolean chose = studentId != null && !studentId.isBlank();
+
+        if (classStudents.isEmpty()) {
+            if (chose) throw new ApiException(ErrorCode.VALIDATION_ERROR, "Phòng này không dùng danh sách lớp, hãy nhập biệt danh");
+            return null;
+        }
+        if (!chose) throw new ApiException(ErrorCode.VALIDATION_ERROR, "Hãy chọn tên của em trong danh sách lớp");
+
+        ClassroomStudent student = classStudents.stream().filter(s -> s.getId().equals(studentId)).findFirst()
+                .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR, "Tên đã chọn không thuộc lớp của phòng này"));
+        if (takenIds(session).contains(student.getId())) throw new ApiException(ErrorCode.CONFLICT, takenMessage(student));
+
+        return student;
+    }
+
+    public static String takenMessage(ClassroomStudent student) {
+        return "Tên '" + student.getDisplayName() + "' đã có bạn vào phòng. Hãy chọn tên khác nhé!";
     }
 
     public static Set<String> takenIds(GameSession session) {

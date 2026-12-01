@@ -4326,7 +4326,7 @@ components:
         students:
           type: array
           description: |
-            Rỗng khi phiên không gắn lớp hoặc lớp chưa nhập danh sách. Có dữ liệu thì học sinh phải chọn tên trong danh sách
+            Rỗng khi phiên không gắn lớp, lớp chưa nhập danh sách, hoặc phiên đã `CLOSED`. Có dữ liệu thì học sinh phải chọn tên trong danh sách
             để vào phòng. Endpoint này public nên chỉ trả `studentId`, tên gọi ở lớp và trạng thái đã chọn, không trả gì khác.
           items:
             type: object

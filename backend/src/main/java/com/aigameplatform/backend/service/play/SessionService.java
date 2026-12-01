@@ -512,20 +512,7 @@ public class SessionService {
         }
 
         // Phiên có danh sách lớp: bắt buộc chọn tên trong danh sách, tên đã có người vào bị khóa.
-        List<ClassroomStudent> classStudents = roster.studentsOf(session);
-        ClassroomStudent student = null;
-        if (!classStudents.isEmpty()) {
-            if (!choosesStudent) {
-                throw new ApiException(ErrorCode.VALIDATION_ERROR, "Hãy chọn tên của em trong danh sách lớp");
-            }
-            student = classStudents.stream().filter(s -> s.getId().equals(req.studentId())).findFirst()
-                    .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR, "Tên đã chọn không thuộc lớp của phòng này"));
-            if (SessionRoster.takenIds(session).contains(student.getId())) {
-                throw new ApiException(ErrorCode.CONFLICT, "Tên '" + student.getDisplayName() + "' đã có bạn vào phòng. Hãy chọn tên khác nhé!");
-            }
-        } else if (typedNickname == null) {
-            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Biệt danh phải có độ dài từ 1 đến 20 ký tự");
-        }
+        ClassroomStudent student = roster.pick(session, req == null ? null : req.studentId());
         String nickname = student != null ? student.getDisplayName() : typedNickname;
 
         boolean duplicate = session.getParticipants().stream()
@@ -569,7 +556,7 @@ public class SessionService {
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             // Hai em bấm cùng một tên cùng lúc: ràng buộc duy nhất của (phiên, học sinh) giữ một người.
             if (student == null) throw e;
-            throw new ApiException(ErrorCode.CONFLICT, "Tên '" + student.getDisplayName() + "' đã có bạn vào phòng. Hãy chọn tên khác nhé!");
+            throw new ApiException(ErrorCode.CONFLICT, SessionRoster.takenMessage(student));
         }
 
         liveArenaService.addParticipant(sessionId, new ParticipantDto(participant.getId(), participant.getStudentNickname(), true));

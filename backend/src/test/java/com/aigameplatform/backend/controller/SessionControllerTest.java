@@ -2,6 +2,8 @@ package com.aigameplatform.backend.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,8 +16,12 @@ import com.aigameplatform.backend.dto.session.*;
 import com.aigameplatform.backend.entity.enums.ChoosingStrategy;
 import com.aigameplatform.backend.entity.enums.SessionStatus;
 import com.aigameplatform.backend.entity.enums.SessionType;
+import com.aigameplatform.backend.exception.ApiException;
+import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.exception.GlobalExceptionHandler;
+import com.aigameplatform.backend.exception.RateLimitedException;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
+import com.aigameplatform.backend.service.play.PinLookupRateLimiter;
 import com.aigameplatform.backend.service.play.SessionService;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -37,12 +43,15 @@ class SessionControllerTest {
     @Mock
     private SessionService sessionService;
 
+    @Mock
+    private PinLookupRateLimiter pinLimiter;
+
     private MockMvc mockMvc;
     private final AuthenticatedTeacher teacher = new AuthenticatedTeacher("teacher-1", "teacher@example.com", "s1");
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new SessionController(sessionService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new SessionController(sessionService, pinLimiter))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -163,6 +172,24 @@ class SessionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sessionId").value("s1"))
                 .andExpect(jsonPath("$.data.gameTitle").value("Toán 1"));
+    }
+
+    @Test
+    void unknownPinCountsAsAMissForRateLimiting() throws Exception {
+        when(sessionService.getSessionByCode("999999")).thenThrow(new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phòng chơi"));
+
+        mockMvc.perform(get("/api/sessions/by-code/999999")).andExpect(status().isNotFound());
+
+        verify(pinLimiter).recordMiss(any());
+    }
+
+    @Test
+    void rateLimitedCallerGetsTooManyRequestsWithoutHittingTheService() throws Exception {
+        doThrow(new RateLimitedException("Quá nhiều lần", 30)).when(pinLimiter).check(any());
+
+        mockMvc.perform(get("/api/sessions/by-code/123456")).andExpect(status().isTooManyRequests());
+
+        verify(sessionService, never()).getSessionByCode(any());
     }
 
     @Test

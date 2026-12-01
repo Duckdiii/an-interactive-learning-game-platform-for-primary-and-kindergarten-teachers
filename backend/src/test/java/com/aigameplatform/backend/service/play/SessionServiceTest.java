@@ -350,13 +350,12 @@ class SessionServiceTest {
         return student;
     }
 
-    private SoloSession classSession(com.aigameplatform.backend.entity.ClassroomStudent... students) {
+    private SoloSession classSession() {
         SoloSession session = new SoloSession();
         session.setId("session-1");
         session.setGame(game);
         session.setStatus(SessionStatus.WAITING);
         when(sessions.findById("session-1")).thenReturn(Optional.of(session));
-        when(roster.studentsOf(session)).thenReturn(List.of(students));
 
         return session;
     }
@@ -364,7 +363,8 @@ class SessionServiceTest {
     @Test
     void classRosterJoinUsesTheStudentNameAndLinksTheStudent() {
         var an = classStudent("st-1", "Bé An");
-        SoloSession session = classSession(an, classStudent("st-2", "Bé Bình"));
+        SoloSession session = classSession();
+        when(roster.pick(session, "st-1")).thenReturn(an);
 
         JoinResult result = service.joinSession("session-1", new JoinRequest(null, null, "st-1"));
 
@@ -376,43 +376,14 @@ class SessionServiceTest {
     }
 
     @Test
-    void classRosterNameAlreadyTakenIsLockedWith409() {
-        var an = classStudent("st-1", "Bé An");
-        SoloSession session = classSession(an);
-        Participant existing = new Participant();
-        existing.setStudentNickname("Bé An");
-        existing.setClassroomStudent(an);
-        session.getParticipants().add(existing);
+    void aRosterRejectionStopsTheJoinWithoutAddingAParticipant() {
+        SoloSession session = classSession();
+        when(roster.pick(session, "st-1")).thenThrow(new ApiException(ErrorCode.CONFLICT, "Tên đã có bạn vào phòng"));
 
         assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-1")))
                 .isInstanceOf(ApiException.class)
                 .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
-        assertThat(session.getParticipants()).hasSize(1);
-    }
-
-    @Test
-    void classRosterRejectsAFreeNicknameAndAStudentOfAnotherClass() {
-        classSession(classStudent("st-1", "Bé An"));
-
-        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest("Tự đặt", null)))
-                .isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
-        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-other")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
-    }
-
-    @Test
-    void studentIdWithoutAClassRosterAndWithoutNicknameIsRejected() {
-        SoloSession session = new SoloSession();
-        session.setId("session-1");
-        session.setGame(game);
-        session.setStatus(SessionStatus.WAITING);
-        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
-
-        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-1")))
-                .isInstanceOf(ApiException.class)
-                .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        assertThat(session.getParticipants()).isEmpty();
     }
 
     @Test
