@@ -25,7 +25,7 @@ const quiz: QuizGame = {
   metadata: { title: 'Đếm số đến 10', subject: 'MATH', gradeLevel: 'KINDERGARTEN', topic: 'Đếm số lượng đồ vật từ 1 đến 10' },
   gameplaySettings: settings(),
   questions: [
-    { ...q(1), audioText: 'Có mấy quả táo?', visualPrompt: 'three red apples on a table', questionText: 'Có mấy quả táo trong hình?', options: [{ id: 'a', text: '2' }, { id: 'b', text: '3' }, { id: 'c', text: '4' }], correctOptionId: 'b' },
+    { ...q(1), audioText: 'Có mấy quả táo?', visualPrompt: 'three red apples on a table', imageUrl: '/assets/fruits/apple.svg', questionText: 'Có mấy quả táo trong hình?', options: [{ id: 'a', text: '2' }, { id: 'b', text: '3' }, { id: 'c', text: '4' }], correctOptionId: 'b' },
     { ...q(2), audioText: 'Con hãy đếm các bông hoa', visualPrompt: 'five colorful flowers in a vase', questionText: 'Có mấy bông hoa?', options: [{ id: 'a', text: '4' }, { id: 'b', text: '5' }, { id: 'c', text: '6' }, { id: 'd', text: '7' }], correctOptionId: 'b' },
     { ...q(3), audioText: 'Số nào đứng sau số tám?', questionText: 'Số nào đứng ngay sau số 8?', options: [{ id: 'a', text: '7' }, { id: 'b', text: '9' }, { id: 'c', text: '10' }], correctOptionId: 'b' },
   ],

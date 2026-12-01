@@ -42,7 +42,7 @@ export default function ResponsiveStage({ width, height, children, onScaleChange
   }, [width, onScaleChange])
 
   return (
-    <div ref={containerRef} style={{ width: '100%' }}>
+    <div ref={containerRef} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
       <Stage width={width * scale} height={height * scale} scaleX={scale} scaleY={scale}>
         {children}
       </Stage>
