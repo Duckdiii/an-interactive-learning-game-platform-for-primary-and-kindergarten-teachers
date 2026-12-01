@@ -189,7 +189,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
   return (
     <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight}>
       <Layer>
-        <SceneBackground height={layout.stageHeight} time={time} />
+        <SceneBackground height={layout.stageHeight} />
         {layout.illustrationY !== null && (
           <QuestionIllustration image={illustration} y={layout.illustrationY} count={illustrationCount(question.visualPrompt, question.imageUrl)} />
         )}

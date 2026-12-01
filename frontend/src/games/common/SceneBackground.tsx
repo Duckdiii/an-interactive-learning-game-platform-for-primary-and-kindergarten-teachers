@@ -4,13 +4,11 @@ import { useTheme } from '../../player/theme/useTheme'
 import { STAGE_WIDTH } from './mediaLayout'
 import { useGamePalette } from './useGamePalette'
 
-/** Nền thế giới game theo theme (ảnh phủ kín sân khấu) và hai đám mây trôi chậm cho cảnh có sức sống. Dùng chung cho các renderer. */
-export default function SceneBackground({ height, time }: { height: number; time: number }) {
+/** Nền thế giới game theo theme (ảnh phủ kín sân khấu) (không vẽ mây trôi: mây mờ xuyên qua bảng câu hỏi trông như vệt bẩn). Dùng chung cho các renderer. */
+export default function SceneBackground({ height }: { height: number }) {
   const theme = useTheme()
-  const palette = useGamePalette()
   const [image] = useImage(theme.bgUrl ?? '')
   const cover = image ? Math.max(STAGE_WIDTH / image.width, height / image.height) : 1
-  const drift = (speed: number, offset: number) => ((time * speed + offset) % (STAGE_WIDTH + 240)) - 160
   return (
     <>
       {image ? (
@@ -23,8 +21,6 @@ export default function SceneBackground({ height, time }: { height: number; time
           listening={false}
         />
       ) : null}
-      <Rect x={drift(14, 80)} y={18} width={150} height={44} cornerRadius={22} fill={palette.surface} opacity={0.8} listening={false} />
-      <Rect x={drift(9, 520)} y={56} width={110} height={34} cornerRadius={17} fill={palette.surface} opacity={0.7} listening={false} />
     </>
   )
 }
