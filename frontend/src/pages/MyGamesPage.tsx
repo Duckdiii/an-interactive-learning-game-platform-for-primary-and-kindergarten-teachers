@@ -190,7 +190,7 @@ export default function MyGamesPage() {
                 className={`${inputClass()} pl-12`}
               />
             </div>
-            <div className="w-40">
+            <div className="w-48">
               <label htmlFor="filter-grade" className="sr-only">
                 {viText.myGames.gradeLabel}
               </label>

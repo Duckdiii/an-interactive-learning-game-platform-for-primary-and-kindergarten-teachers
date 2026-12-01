@@ -191,6 +191,7 @@ export default function RegisterPage() {
             value={form.password}
             onChange={(value) => updateField('password', value)}
             autoComplete="new-password"
+            placeholder="Nhập mật khẩu"
             invalid={Boolean(errors.password)}
             describedBy={describedBy(fieldId('password'), {
               hint: true,

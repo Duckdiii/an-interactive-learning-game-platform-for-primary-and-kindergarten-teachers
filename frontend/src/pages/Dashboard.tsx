@@ -267,7 +267,8 @@ function ReviewItem({ item }: { item: ReviewNeeded }) {
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-50/90 to-orange-50/80 border border-amber-200/80 p-3.5 text-warn-ink shadow-xs">
-      <div className="min-w-0 flex-1">
+      {/* basis cố định: flex-1 (basis 0) thì khối chữ không bao giờ khiến hàng xuống dòng, bị ép còn vài chục px. */}
+      <div className="min-w-48 flex-1 basis-48">
         <p className="font-extrabold text-ink">{viText.home.reviewQuestion(item.questionText, item.gameTitle)}</p>
         <p className="text-sm font-bold text-warn-ink">
           {viText.home.reviewRate(Math.round(item.correctRate * 100))}
