@@ -7,6 +7,7 @@ import { getMockGame, resetMockGames, setMockGameLocked } from './mock/mockGames
 import { getMockPublishCalls, resetMockPublish, setMockPublishFailure } from './mock/mockPublish'
 import { setMockScenario } from './mock/mockRuntime'
 import { publishGame } from './publishService'
+import { stubMockBackend } from '../test/mockBackend'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn(), fetchGame: vi.fn(), saveGame: vi.fn(), postPublishGame: vi.fn() }))
 
@@ -23,17 +24,15 @@ const bodyOf = async (gameId: string) => {
 beforeEach(() => {
   resetMockGames()
   resetMockPublish()
-  vi.stubEnv('VITE_USE_MOCK', 'editor,games')
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  vi.restoreAllMocks()
   setMockScenario('normal')
   vi.clearAllMocks()
 })
 
 describe('publishGame khi nhóm "editor" KHÔNG mô phỏng', () => {
   it('gọi API thật với đúng id, nội dung và signal, không đụng kho mô phỏng', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'games')
     const result = { gameId: 'real-1', status: 'PUBLISHED', shareCode: 'ABC123', shareUrl: 'https://x.test/play/ABC123' } as const
     mockedPost.mockResolvedValue(result)
     const body = { gameType: 'QUIZ' } as GameEnvelopeBody
@@ -47,6 +46,8 @@ describe('publishGame khi nhóm "editor" KHÔNG mô phỏng', () => {
 })
 
 describe('publishGame khi nhóm "editor" đang mô phỏng', () => {
+  beforeEach(() => stubMockBackend())
+
   it('xuất bản nháp: PUBLISHED, mã 6 ký tự chữ và số, shareUrl http(s) có mã, danh sách và game đều đổi theo', async () => {
     const result = await publishGame('mock-game-2', await bodyOf('mock-game-2'))
 

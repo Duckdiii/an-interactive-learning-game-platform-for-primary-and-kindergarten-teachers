@@ -7,6 +7,7 @@ import { setMockScenario } from '../services/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { playTestPanelLoader } from '../components/editor/playTestPanelLoader'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Canvas không có trong jsdom: mock react-konva thành DOM thường (xem PlayTestPanel.test.tsx).
 vi.mock('react-konva', () => ({
@@ -57,14 +58,18 @@ beforeAll(async () => {
   await import('../components/editor/PlayTestPanel')
 }, 120_000)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
   narrationUrls.length = 0
   vi.stubGlobal('Audio', TestHtmlAudio)
 })
 afterEach(() => {
+  backend.restore()
   vi.restoreAllMocks()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')

@@ -11,6 +11,7 @@ import { loadDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
 import WorkspaceEditor from './WorkspaceEditor'
 import { autosaved } from '../test/autosave'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A5: tải ảnh và âm thanh trong trang soạn thảo thật: khóa Lưu trong lúc tải, không đưa tệp nhị phân vào bản sao lưu.
 // mock-game-2 là MATCHING (bản nháp), có 3 câu.
@@ -32,14 +33,18 @@ async function openLoaded() {
 let urls: BlobUrlTracker
 let upload: ReturnType<typeof stubMockUpload>
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   upload = stubMockUpload()
   loginAsTeacher()
   resetMockGames()
   urls = trackBlobUrls()
 })
 afterEach(() => {
+  backend.restore()
   urls.restore()
   upload.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')

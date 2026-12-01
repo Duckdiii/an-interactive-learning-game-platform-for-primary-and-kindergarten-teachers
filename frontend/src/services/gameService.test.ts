@@ -8,6 +8,7 @@ import { getGame as getAnyGame, updateGame } from './gameService'
 import { listGames } from './gamesService'
 import { resetMockGames, setMockGameLocked } from './mock/mockGames'
 import { setMockScenario } from './mock/mockRuntime'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Kho mô phỏng chỉ có game DSL.
 const getGame = async (gameId: string) => (await getAnyGame(gameId)) as GameResponse
@@ -20,14 +21,13 @@ const NO_FILTERS = { subject: '', gradeLevel: '', status: '' }
 
 beforeEach(() => resetMockGames())
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  vi.restoreAllMocks()
   setMockScenario('normal')
   vi.clearAllMocks()
 })
 
 describe('getGame và updateGame khi nhóm "editor" KHÔNG mô phỏng', () => {
   it('gọi API thật, không đụng kho mô phỏng', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'games,ai')
     const real = { gameId: 'real-1' } as Awaited<ReturnType<typeof saveGame>>
     mockedFetch.mockResolvedValue(real)
     mockedSave.mockResolvedValue(real)
@@ -42,7 +42,7 @@ describe('getGame và updateGame khi nhóm "editor" KHÔNG mô phỏng', () => {
 })
 
 describe('getGame khi nhóm "editor" đang mô phỏng', () => {
-  beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'editor,games'))
+  beforeEach(() => stubMockBackend())
 
   it('trả game đầy đủ theo GameResponse: envelope DSL cộng gameId, status, updatedAt', async () => {
     const game = await getGame('mock-game-1')
@@ -119,7 +119,7 @@ describe('getGame khi nhóm "editor" đang mô phỏng', () => {
 })
 
 describe('updateGame khi nhóm "editor" đang mô phỏng', () => {
-  beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'editor,games'))
+  beforeEach(() => stubMockBackend())
 
   async function editedQuiz() {
     const game = (await getGame('mock-game-1')) as QuizGame & { gameId: string; status: string; updatedAt: string }

@@ -9,6 +9,7 @@ import MockBanner from '../components/ui/MockBanner'
 import { resetMockGames } from '../services/mock/mockGames'
 import { setMockScenario } from '../services/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
+import { stubMockBackend } from '../test/mockBackend'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
 vi.mock('../api/authApi', () => ({ loginTeacher: vi.fn(), registerTeacher: vi.fn() }))
@@ -56,7 +57,13 @@ describe('MockBanner', () => {
 })
 
 describe('trang giáo viên ở chế độ mô phỏng (nhóm games)', () => {
-  beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'games'))
+  let backend: ReturnType<typeof stubMockBackend>
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_USE_MOCK', 'games')
+    backend = stubMockBackend()
+  })
+  afterEach(() => backend.restore())
 
   it('Trò chơi của tôi hiện game mẫu có tên có nghĩa và banner mô phỏng, không gọi API thật', async () => {
     renderWithProviders(<App />, '/workspace')

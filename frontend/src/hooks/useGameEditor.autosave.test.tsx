@@ -10,6 +10,7 @@ import { loginAsTeacher } from '../test/renderWithApp'
 import { saveDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
 import { AUTOSAVE_DELAY_MS, useGameEditor } from './useGameEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Đếm số lần gửi lên "máy chủ" (bản mô phỏng) mà vẫn chạy thật.
 vi.mock('../services/gameService', async (importOriginal) => {
@@ -35,8 +36,11 @@ const wrapper = ({ children }: { children: ReactNode }) => {
 const setup = (paused = false) => renderHook((props: { paused: boolean }) => useGameEditor(getMockGame(GAME_ID), props), { wrapper, initialProps: { paused } })
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   vi.useFakeTimers()
   loginAsTeacher()
@@ -44,6 +48,7 @@ beforeEach(() => {
   vi.mocked(updateGame).mockClear()
 })
 afterEach(() => {
+  backend.restore()
   vi.useRealTimers()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')

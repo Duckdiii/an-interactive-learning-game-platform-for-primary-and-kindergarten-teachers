@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setMockScenario } from '../../../services/mock/mockRuntime'
 import * as safety from '../../../services/safetyService'
+import { stubMockBackend } from '../../../test/mockBackend'
 import CheckedTextField from './CheckedTextField'
 
 // Khung thử: giữ "nội dung trong game" ở state ngoài ô, giống trang soạn thảo.
@@ -32,7 +33,8 @@ const UNSAFE = 'Nội dung chỉnh sửa của giáo viên chưa đạt chuẩn 
 const box = () => screen.getByRole('textbox', { name: /Nội dung câu hỏi/ })
 const committed = () => screen.getByTestId('committed').textContent
 
-beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'editor'))
+// vi.restoreAllMocks() ở afterEach tự gỡ các bản thay thế.
+beforeEach(() => stubMockBackend())
 afterEach(() => {
   vi.restoreAllMocks()
   vi.stubEnv('VITE_USE_MOCK', 'none')

@@ -7,7 +7,6 @@ import type { AutosaveStatus } from '../../hooks/useGameEditor'
 import Button from '../Button'
 import Icon from '../ui/Icon'
 import LetterTiles from '../ui/LetterTiles'
-import MockBadge from '../ui/MockBadge'
 import SubjectChip from '../ui/SubjectChip'
 import { subjectTheme } from '../ui/subjectTheme'
 
@@ -19,7 +18,6 @@ interface EditorTopBarProps {
   questionCount: number
   gameStatus: string
   isPublished: boolean
-  mock: boolean
   autosave: AutosaveStatus
   // Số lỗi kiểm tra còn lại khi autosave = 'blocked'.
   issueCount: number
@@ -50,7 +48,6 @@ export default function EditorTopBar({
   questionCount,
   gameStatus,
   isPublished,
-  mock,
   autosave,
   issueCount,
   applying,
@@ -126,7 +123,6 @@ export default function EditorTopBar({
           >
             {gameStatusLabel(gameStatus)}
           </span>
-          {mock ? <MockBadge /> : null}
         </div>
       </div>
       {playing ? null : (

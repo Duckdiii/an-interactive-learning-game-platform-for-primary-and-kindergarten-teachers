@@ -8,7 +8,6 @@ export const viText = {
   qr: {
     download: 'Tải mã QR (SVG)',
     shareLabel: 'Mã QR để học sinh vào chơi trò chơi này',
-    mockNote: 'Mã QR này dẫn tới địa chỉ MÔ PHỎNG (máy của bạn), chỉ để xem thử; điện thoại học sinh không mở được.',
   },
   appName: 'AI Game Platform',
 
@@ -789,7 +788,6 @@ export const viText = {
       undone: 'Đã khôi phục câu cũ.',
     },
     // Game do AI mô phỏng tạo (A8): nhắc rõ trong trình soạn thảo, không chỉ ở trang tạo.
-    simulatedGame: 'Trò chơi này do AI mô phỏng tạo: các câu hỏi là bản mẫu của loại game này và có thể không khớp mô tả của bạn. Hãy sửa lại cho đúng bài học.',
     // Tải ảnh và âm thanh (UC-05 luồng 1a, 3a, 3b), gợi ý ảnh (FLD-11) và giọng đọc (FLD-12).
     media: {
       imageLegend: 'Ảnh minh họa',

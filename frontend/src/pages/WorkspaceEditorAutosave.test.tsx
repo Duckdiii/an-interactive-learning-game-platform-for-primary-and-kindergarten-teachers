@@ -6,6 +6,7 @@ import { setMockScenario } from '../services/mock/mockRuntime'
 import { AUTOSAVE_WAIT, autosaved } from '../test/autosave'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // P3.8: thanh trên cùng và nhãn tự lưu. mock-game-1 là Trắc nghiệm 3 câu, mock-game-2 là bản nháp.
 const QUIZ_ID = 'mock-game-1'
@@ -17,12 +18,16 @@ async function openLoaded(gameId: string) {
   await screen.findByRole('textbox', { name: /Tên trò chơi/ })
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
+  backend.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
   localStorage.clear()

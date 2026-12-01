@@ -1,20 +1,12 @@
 import { getGames, postGenerateGame } from '../api/gamesApi'
-import { isMock } from '../config/mockMode'
 import type { AnyGameResponse } from '../types/game-response.types'
 import type { GameFilters, GameSummary } from '../types/game-summary.types'
 import { GenerateBlockedError } from '../utils/generateErrors'
 import { MAX_GAMES_PER_REQUEST } from '../utils/generateRequest'
 import type { GenerateGameRequest } from '../utils/generateRequest'
-import { listMockGames } from './mock/mockGames'
-import { runMock } from './mock/mockRuntime'
 
-// Lớp service cho nhóm endpoint `games`: nhóm đang mô phỏng thì trả dữ liệu mẫu, ngược lại gọi API thật. Giao diện chỉ
-// gọi các hàm ở đây, nên khi backend sẵn sàng chỉ cần tắt cờ `games`, không phải sửa trang nào.
-
-export async function listGames(filters: GameFilters): Promise<GameSummary[]> {
-  if (!isMock('games')) return getGames(filters)
-
-  return runMock((scenario) => (scenario === 'empty' ? [] : listMockGames(filters)))
+export function listGames(filters: GameFilters): Promise<GameSummary[]> {
+  return getGames(filters)
 }
 
 // Kết quả RIÊNG của từng loại game đã chọn: một loại lỗi không làm mất game của loại khác.

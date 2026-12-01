@@ -5,6 +5,7 @@ import { setMockScenario } from '../services/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
 import { timingBox } from '../test/editorTiming'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Mock react-konva & other non-DOM libraries for jsdom
 vi.mock('react-konva', () => ({
@@ -46,13 +47,17 @@ beforeAll(async () => {
   await import('../components/editor/PlayTestPanel')
 }, 120_000)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 
 afterEach(() => {
+  backend.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')

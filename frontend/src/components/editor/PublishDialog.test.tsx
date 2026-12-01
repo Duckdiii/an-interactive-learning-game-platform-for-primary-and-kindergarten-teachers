@@ -5,6 +5,7 @@ import { MockPublishSettingsApi, resetMockPublishSettings } from '../../services
 import { loginAsTeacher, renderWithProviders } from '../../test/renderWithApp'
 import type { GameType } from '../../types/game-dsl.types'
 import PublishDialog from './PublishDialog'
+import { stubMockBackend } from '../../test/mockBackend'
 
 const RESULT = { gameId: 'g1', status: 'PUBLISHED', shareCode: 'ABC123', shareUrl: 'https://x.test/play/ABC123' } as const
 
@@ -13,13 +14,17 @@ const open = (gradeLevel = 'GRADE_1', gameType: GameType = 'QUIZ') =>
 
 const card = (name: string) => screen.getByRole('region', { name })
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   loginAsTeacher()
   resetMockPublishSettings()
 })
 afterEach(() => {
+  backend.restore()
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
   localStorage.clear()

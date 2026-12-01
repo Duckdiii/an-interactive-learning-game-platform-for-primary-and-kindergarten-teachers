@@ -15,6 +15,7 @@ import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { clearNewGames, isNewGame } from '../utils/newGames'
 import CreateGamePage from './CreateGamePage'
 import MyGamesPage from './MyGamesPage'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A8.2: nút "Tạo N trò chơi" gọi AI mô phỏng: một game thì vào trình soạn thảo, nhiều game thì về danh sách có dấu "Mới"; lỗi một phần, thử lại phần thiếu, hủy.
 vi.mock('../services/gameTypeSuggestionService', async (original) => ({
@@ -93,8 +94,11 @@ async function toSuggestions(user: ReturnType<typeof userEvent.setup>) {
 
 let ai: ReturnType<typeof stubMockAi>
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'games,editor')
+  backend = stubMockBackend()
   ai = stubMockAi()
   mockedSuggest.mockReset()
   mockedSuggest.mockImplementation(async (input) => rankGameTypes(input))
@@ -108,6 +112,7 @@ beforeEach(() => {
   clearNewGames()
 })
 afterEach(() => {
+  backend.restore()
   ai.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')

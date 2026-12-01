@@ -10,6 +10,7 @@ import type { QuestionDsl, QuizQuestion } from '../types/game-dsl.types'
 import { loadDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
 import { AUTOSAVE_DELAY_MS, useGameEditor } from './useGameEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A6.2: đưa câu AI làm lại vào bản đang soạn (kiểm tra trước khi áp, bản vá trên trạng thái hiện hành, hoàn tác, sao lưu).
 // mock-game-1 là QUIZ có 3 câu q1, q2, q3.
@@ -36,12 +37,16 @@ function setup() {
   return { ...view, original, replacement }
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
+  backend.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')

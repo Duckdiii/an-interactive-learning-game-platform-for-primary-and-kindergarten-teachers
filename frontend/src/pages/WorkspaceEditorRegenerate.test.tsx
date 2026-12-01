@@ -23,6 +23,7 @@ vi.mock('use-image', () => ({
 import { autosaved } from '../test/autosave'
 import { timingBox } from '../test/editorTiming'
 import { stubMockAi } from '../test/mockAi'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A6.3: nút "Yêu cầu AI làm lại", hộp thoại, các nhánh lỗi 5a, 5b, thông báo thành công, Hoàn tác (UC-06).
 // mock-game-1 là QUIZ có 3 câu đã lưu; mock-game-2 là MATCHING.
@@ -54,14 +55,18 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
 
 let ai: ReturnType<typeof stubMockAi>
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
   vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   ai = stubMockAi()
   loginAsTeacher()
   resetMockGames()
   resetMockAi()
 })
 afterEach(() => {
+  backend.restore()
   ai.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
