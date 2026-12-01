@@ -58,7 +58,7 @@ function Question({ client, game, question, remainingMs, paused }: QuestionProps
     <div inert={paused}>
       <PlayerShell title={game.metadata.title} progress={{ current: question.index + 1, total: question.total }} remainingSeconds={seconds} feedback={feedback}>
         {/* Question dựng lại theo questionId nên hiệu ứng sang câu chạy mỗi câu. */}
-        <div className="question-in h-full w-full">
+        <div className="question-in flex w-full flex-1 flex-col justify-center">
         <Renderer
           question={content}
           profile={PROFILES.hocSinh}
