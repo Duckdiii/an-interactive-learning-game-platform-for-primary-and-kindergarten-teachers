@@ -145,6 +145,8 @@ app:
     # false (mặc định khi chạy ở máy): không gửi thư, in liên kết đặt lại mật khẩu ra log.
     # Profile prod luôn bật (application-prod.yml).
     enabled: ${MAIL_ENABLED:false}
+    # Chỉ khi chạy ở máy cá nhân mà chưa có SMTP: in liên kết đặt lại mật khẩu ra log. Mặc định tắt.
+    log-reset-link: ${MAIL_LOG_RESET_LINK:false}
     from: ${MAIL_FROM:no-reply@localhost}
   assets:
     # Thử nghiệm: chữ nói tới hình A mà gắn hình B thì báo lỗi Layer 2 để AI sinh lại (retrieval + luật).
