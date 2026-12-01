@@ -3,23 +3,21 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UploadedMedia, UploadOptions } from '../../../api/mediaApi'
 import { mockApiError } from '../../../services/mock/mockErrors'
-import { uploadMedia, synthesizeSpeech } from '../../../services/mediaService'
+import { uploadMedia } from '../../../services/mediaService'
 import { buildMockGameContents } from '../../../services/mock/gameFixtures'
 import CommonFieldsHarness from '../../../test/CommonFieldsHarness'
 import { createPendingProbe, createQuestionStore } from '../../../test/probes'
 import type { PendingProbe, QuestionStore } from '../../../test/probes'
-import { mp3File, pngFile, trackBlobUrls } from '../../../test/mediaFiles'
+import { pngFile, trackBlobUrls } from '../../../test/mediaFiles'
 import type { BlobUrlTracker } from '../../../test/mediaFiles'
 import type { QuestionDsl } from '../../../types/game-dsl.types'
 import { checkMediaFile } from '../../../utils/mediaFile'
 import { setPoints } from './commonEditing'
 
-// Thời điểm kết thúc của tải tệp và tạo giọng đọc do test điều khiển, để thử các tình huống chậm, hủy và đóng form giữa chừng.
+// Thời điểm kết thúc của tải tệp do test điều khiển, để thử các tình huống chậm, hủy và đóng form giữa chừng.
 vi.mock('../../../services/mediaService', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../services/mediaService')>()),
   uploadMedia: vi.fn(),
-  synthesizeSpeech: vi.fn(),
-  mediaToolsAvailable: () => true,
 }))
 
 // Kiểm tra byte đầu mặc định chạy thật; test nào cần điều khiển thời điểm xong thì đặt `mockImplementationOnce`.
@@ -31,7 +29,6 @@ vi.mock('../../../utils/mediaFile', async (importOriginal) => {
 
 const mockedCheck = vi.mocked(checkMediaFile)
 const mockedUpload = vi.mocked(uploadMedia)
-const mockedSpeech = vi.mocked(synthesizeSpeech)
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -214,56 +211,6 @@ describe('tải tệp đang chạy', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(unsafeFile)
     expect(store.get().imageUrl).toBe('/mock/dog.png')
-  })
-})
-
-describe('tạo giọng đọc đang chạy', () => {
-  const generate = (user: ReturnType<typeof newUser>) => user.click(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' }))
-
-  it('có nút hủy; hủy thì mở khóa, giữ âm thanh cũ và bỏ kết quả về muộn', async () => {
-    const user = newUser()
-    const pendingSpeech = deferred<{ mediaUrl: string; voice: 'FEMALE' }>()
-
-    mockedSpeech.mockReturnValue(pendingSpeech.promise)
-    renderForm({ audioText: 'Xin chào', audioUrl: '/mock/q1.wav' })
-    await generate(user)
-
-    expect((await screen.findAllByText('Đang tạo giọng đọc')).length).toBeGreaterThan(0)
-    expect(pending.active).toBe(1)
-    // Trong lúc tạo giọng đọc không tải tệp âm thanh khác chồng lên được.
-    expect(screen.getByRole('button', { name: 'Đổi âm thanh' })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: 'Giọng nam' })).toBeDisabled()
-
-    await user.click(screen.getByRole('button', { name: 'Hủy' }))
-    expect(pending.active).toBe(0)
-
-    pendingSpeech.resolve({ mediaUrl: '/mock/q1.wav?voice=FEMALE', voice: 'FEMALE' })
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' })).toBeEnabled())
-    expect(store.get().audioUrl).toBe('/mock/q1.wav')
-  })
-
-  it('đang tải tệp ở CÙNG ô thì khóa công cụ của ô đó (tạo giọng đọc, gợi ý ảnh), tránh hai việc chạy chồng nhau', async () => {
-    const user = newUser()
-
-    renderForm({ audioText: 'Xin chào', visualPrompt: 'con mèo' })
-    await user.upload(screen.getByLabelText('Tải âm thanh lên'), mp3File())
-    await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }))
-    await waitFor(() => expect(mockedUpload).toHaveBeenCalled())
-
-    expect(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' })).toBeDisabled()
-    // Ô ảnh là việc khác nên không bị khóa theo.
-    expect(screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' })).toBeEnabled()
-
-    upload.done.reject(new Error('dừng'))
-  })
-
-  it('đang tải ảnh thì khóa gợi ý ảnh của chính ô ảnh', async () => {
-    const user = newUser()
-
-    renderForm({ visualPrompt: 'con mèo' })
-    await startUpload(user)
-
-    expect(screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' })).toBeDisabled()
   })
 })
 

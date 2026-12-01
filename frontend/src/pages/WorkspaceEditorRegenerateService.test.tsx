@@ -47,7 +47,7 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
 }
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,ai')
+  vi.stubEnv('VITE_USE_MOCK', 'editor')
   loginAsTeacher()
   resetMockGames()
   mockedRegenerate.mockResolvedValue({ question: goodQuestion(), gameType: 'QUIZ' })

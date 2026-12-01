@@ -28,7 +28,6 @@ import {
   subjectLabel,
 } from '../constants/labels'
 import { viText } from '../constants/viText'
-import { isMock } from '../config/mockMode'
 import { ROUTES } from '../routes/paths'
 import { useCreateGames } from '../hooks/useCreateGames'
 import { useGameTypeSuggestions } from '../hooks/useGameTypeSuggestions'
@@ -255,12 +254,6 @@ export default function CreateGamePage() {
       return
     }
 
-    if (file !== null && isMock('ai')) {
-      // Giữ luồng mô phỏng tương thích; môi trường thật luôn đọc file qua backend trước khi đề xuất.
-      proceedToSuggest(idea, nextMode)
-      return
-    }
-
     if (file !== null) {
       if (!lesson.subject || !lesson.gradeLevel) {
         setPreparationMessage(text.needLessonForServer)
@@ -404,7 +397,6 @@ export default function CreateGamePage() {
         idea={creatingInput.idea}
         gradeLevel={creatingInput.gradeLevel}
         types={selectedTypes}
-        mock={isMock('ai')}
         onCancel={creation.cancel}
       />
     )
@@ -658,7 +650,6 @@ export default function CreateGamePage() {
               pending={chat.pending}
               error={chat.error}
               canSend={chat.canSend}
-              mock={isMock('ai')}
               onSend={chat.send}
               onRetry={chat.retry}
             />
@@ -720,13 +711,6 @@ export default function CreateGamePage() {
             onCreate={() => { setOddSetupOpen(false); void createSelected(['ODD_ONE_OUT']) }}
             onCancel={() => { setOddSetupOpen(false); setSelectedTypes([]) }} /> : null}
 
-          {step === 'suggest' && file !== null && isMock('ai') ? (
-            <p className="flex items-start gap-2 text-sm text-ink-soft">
-              <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0" />
-              {text.fileNotUsed}
-            </p>
-          ) : null}
-
           {step !== 'describe' && step !== 'review' && !visualClozeSetupOpen && !oddSetupOpen ? (
             <CreateGamesProgress
               ref={progressRef}
@@ -735,7 +719,6 @@ export default function CreateGamePage() {
               canceled={creation.canceled}
               created={creation.created}
               failures={creation.failures}
-              mock={isMock('ai')}
               onRetry={() => void createSelected(selectedTypes)}
               onCancel={creation.cancel}
             />

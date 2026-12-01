@@ -5,7 +5,6 @@ import { viText } from '../../constants/viText'
 import type { ChatTurn, ClarifyingQuestion } from '../../types/understanding.types'
 import Button from '../Button'
 import Icon from '../ui/Icon'
-import MockBadge from '../ui/MockBadge'
 import { textareaClass } from '../ui/formStyles'
 
 interface RequestChatProps {
@@ -14,7 +13,6 @@ interface RequestChatProps {
   pending: boolean
   error: string | null
   canSend: boolean
-  mock: boolean
   onSend: (text: string) => boolean
   onRetry: () => void
   /** Đổi tiêu đề, lời nhắc và mã phần tử khi dùng ở nơi khác trang tạo game (ví dụ sửa game bằng chat trong trình soạn). */
@@ -29,7 +27,7 @@ interface RequestChatProps {
 const text = viText.chat
 
 // Khung chat bên trái của bước "Trao đổi với trợ lý": lịch sử, nút trả lời nhanh cho câu hỏi lại, ô nhập. Enter để gửi, Shift+Enter xuống dòng.
-export default function RequestChat({ messages, question, pending, error, canSend, mock, onSend, onRetry, labels, idPrefix = 'request-chat', intro, maxLength = CHAT_MESSAGE_MAX }: RequestChatProps) {
+export default function RequestChat({ messages, question, pending, error, canSend, onSend, onRetry, labels, idPrefix = 'request-chat', intro, maxLength = CHAT_MESSAGE_MAX }: RequestChatProps) {
   const words = labels ?? { title: text.title, placeholder: text.placeholder, thinking: text.thinking, inputLabel: text.inputLabel }
   const [draft, setDraft] = useState('')
   const endRef = useRef<HTMLLIElement>(null)
@@ -69,7 +67,6 @@ export default function RequestChat({ messages, question, pending, error, canSen
         <h2 id={`${idPrefix}-title`} className="font-display text-xl font-extrabold">
           {words.title}
         </h2>
-        {mock ? <MockBadge /> : null}
       </div>
 
       {intro ? <p className="text-base text-ink-soft">{intro}</p> : null}

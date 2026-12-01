@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postGenerateGame } from '../api/gamesApi'
 import { buildMockGameContents } from './mock/gameFixtures'
 import { mockApiError } from './mock/mockErrors'
-import { getMockGenerateCalls, resetMockGenerate, setMockGenerateFailure } from './mock/mockGenerate'
-import { listMockGames, resetMockGames } from './mock/mockGames'
+import { resetMockGenerate } from './mock/mockGenerate'
+import { resetMockGames } from './mock/mockGames'
 import { setMockScenario } from './mock/mockRuntime'
 import { describeGenerateError } from '../utils/generateErrors'
 import type { GenerateGameRequest } from '../utils/generateRequest'
@@ -15,7 +15,6 @@ vi.mock('../api/gamesApi', async (importOriginal) => ({
 }))
 
 const mockedPost = vi.mocked(postGenerateGame)
-const NO_FILTERS = { subject: '', gradeLevel: '', status: '' }
 const voice = { region: 'NORTH', gender: 'FEMALE' }
 const requestFor = (gameType: string, extra: Partial<GenerateGameRequest> = {}): GenerateGameRequest => ({
   gameType,
@@ -130,48 +129,3 @@ describe('createGames: API thật (nhóm ai không mô phỏng)', () => {
   })
 })
 
-describe('createGames: AI mô phỏng (nhóm ai mô phỏng)', () => {
-  beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'ai,games,editor'))
-
-  it('tạo đủ ba game nháp trong kho mô phỏng, không gọi API thật, kể cả khi thiếu khối lớp và môn', async () => {
-    const outcomes = await createGames([requestFor('QUIZ', { subject: undefined }), requestFor('MATCHING'), requestFor('ORDERING')])
-
-    expect(outcomes.every((outcome) => outcome.ok)).toBe(true)
-    expect(mockedPost).not.toHaveBeenCalled()
-    expect(listMockGames(NO_FILTERS)).toHaveLength(13)
-    expect(getMockGenerateCalls()).toBe(3)
-  })
-
-  it('lỗi một phần: chỉ loại lỗi không có game; "thử lại phần còn thiếu" không tạo trùng game đã có', async () => {
-    setMockGenerateFailure('MATCHING', 'timeout')
-
-    const first = await createGames([requestFor('QUIZ'), requestFor('MATCHING'), requestFor('ORDERING')])
-
-    expect(first.map((outcome) => outcome.ok)).toEqual([true, false, true])
-    expect(listMockGames(NO_FILTERS)).toHaveLength(12)
-
-    setMockGenerateFailure('MATCHING', null)
-
-    const missing = first.filter((outcome) => !outcome.ok).map((outcome) => requestFor(outcome.gameType))
-    const retry = await createGames(missing)
-
-    expect(retry).toHaveLength(1)
-    expect(retry[0].ok).toBe(true)
-    expect(listMockGames(NO_FILTERS)).toHaveLength(13)
-    expect(getMockGenerateCalls()).toBe(4)
-  })
-
-  it('hủy giữa chừng: KHÔNG game nào được thêm vào kho', async () => {
-    vi.stubEnv('VITE_MOCK_LATENCY_MS', '60')
-
-    const controller = new AbortController()
-    const all = createGames([requestFor('QUIZ'), requestFor('MATCHING')], controller.signal)
-
-    setTimeout(() => controller.abort(), 40)
-
-    const outcomes = await all
-
-    expect(outcomes.map((outcome) => (outcome.ok ? 'ok' : describeGenerateError(outcome.error).kind))).toEqual(['canceled', 'canceled'])
-    expect(listMockGames(NO_FILTERS)).toHaveLength(10)
-  })
-})

@@ -282,7 +282,6 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
               ) : (
                 <p>{regenText.undoable}</p>
               )}
-              {undoable && isMock('ai') ? <MockBadge /> : null}
             </div>
             {undoable ? (
               <div className="text-right">

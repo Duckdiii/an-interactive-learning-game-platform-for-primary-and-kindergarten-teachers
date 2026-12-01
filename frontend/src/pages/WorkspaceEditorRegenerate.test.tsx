@@ -22,6 +22,7 @@ vi.mock('use-image', () => ({
 }))
 import { autosaved } from '../test/autosave'
 import { timingBox } from '../test/editorTiming'
+import { stubMockAi } from '../test/mockAi'
 
 // A6.3: nút "Yêu cầu AI làm lại", hộp thoại, các nhánh lỗi 5a, 5b, thông báo thành công, Hoàn tác (UC-06).
 // mock-game-1 là QUIZ có 3 câu đã lưu; mock-game-2 là MATCHING.
@@ -51,13 +52,17 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('dialog', {}, SLOW)
 }
 
+let ai: ReturnType<typeof stubMockAi>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,ai,media')
+  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  ai = stubMockAi()
   loginAsTeacher()
   resetMockGames()
   resetMockAi()
 })
 afterEach(() => {
+  ai.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
@@ -65,18 +70,15 @@ afterEach(() => {
 })
 
 describe('mở hộp thoại', () => {
-  it('nút nằm trên thẻ câu; bấm thì mở hộp thoại có tên, tiêu điểm vào ô gợi ý, ghi rõ ảnh/âm thanh sẽ được thay và nhãn dữ liệu mô phỏng kèm giọng đọc', async () => {
+  it('nút nằm trên thẻ câu; bấm thì mở hộp thoại có tên, tiêu điểm vào ô gợi ý, ghi rõ ảnh/âm thanh sẽ được thay', async () => {
     const user = userEvent.setup()
 
     await openEditor()
-    await user.click(screen.getByRole('radio', { name: 'Giọng nam' }))
     await openDialog(user)
 
     expect(feedbackBox()).toHaveFocus()
     expect(within(dialog()).getByText('AI sẽ thiết kế lại riêng câu này. Các câu khác được giữ nguyên.')).toBeInTheDocument()
     expect(within(dialog()).getByText(/Ảnh, âm thanh và phần bạn đã sửa tay \(chưa lưu\) của câu này cũng sẽ được thay bằng bản mới/)).toBeInTheDocument()
-    expect(within(dialog()).getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
-    expect(within(dialog()).getByText('Giọng nam')).toBeInTheDocument()
     expect(dialog()).toHaveAttribute('aria-modal', 'true')
   })
 
@@ -117,14 +119,13 @@ describe('mở hộp thoại', () => {
 })
 
 describe('thành công và hoàn tác', () => {
-  it('đưa câu mới vào đúng thẻ (các thẻ khác nguyên), báo "Điều chỉnh trò chơi thành công.", game "Chưa lưu", chưa gửi lên máy chủ; giọng đã chọn nằm ở âm thanh mới', async () => {
+  it('đưa câu mới vào đúng thẻ (các thẻ khác nguyên), báo "Điều chỉnh trò chơi thành công.", game "Chưa lưu", chưa gửi lên máy chủ', async () => {
     const user = userEvent.setup()
 
     await openEditor()
     const before = listButtons().map((button) => button.textContent)
     const serverBefore = structuredClone(getMockGame(QUIZ_ID))
 
-    await user.click(screen.getByRole('radio', { name: 'Giọng nam' }))
     await openDialog(user)
     await user.type(feedbackBox(), 'đổi chủ đề khác')
     await user.click(within(dialog()).getByRole('button', { name: 'Xác nhận tạo lại' }))
@@ -141,8 +142,6 @@ describe('thành công và hoàn tác', () => {
     expect(screen.getByText('Đang xem bản AI · Chưa lưu')).toBeInTheDocument()
     // Máy chủ KHÔNG đổi: câu mới chỉ nằm trong bản đang soạn.
     expect(getMockGame(QUIZ_ID).questions[0]).toEqual(serverBefore.questions[0])
-    // Ảnh và âm thanh là của câu mới (kèm giọng đã chọn), không phải của câu cũ.
-    await waitFor(() => expect(document.querySelector('audio')?.getAttribute('src')).toContain('voice=MALE'))
   })
 
   it('Hoàn tác trả đúng câu cũ, hết "Chưa lưu", báo "Đã khôi phục câu cũ." và nút Hoàn tác biến mất', async () => {

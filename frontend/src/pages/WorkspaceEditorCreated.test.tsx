@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GAME_TYPES } from '../types/game-dsl.types'
 import { createMockGame, resetMockGames } from '../services/mock/mockGames'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
+import { stubMockAi } from '../test/mockAi'
 import { clearNewGames, isNewGame, markNewGames } from '../utils/newGames'
 import WorkspaceEditor from './WorkspaceEditor'
 
@@ -10,13 +11,17 @@ import WorkspaceEditor from './WorkspaceEditor'
 const SLOW = { timeout: 5000 }
 const BANNER = /Trò chơi này do AI mô phỏng tạo: các câu hỏi là bản mẫu/
 
+let ai: ReturnType<typeof stubMockAi>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'ai,games,editor')
+  vi.stubEnv('VITE_USE_MOCK', 'games,editor')
+  ai = stubMockAi()
   loginAsTeacher()
   resetMockGames()
   clearNewGames()
 })
 afterEach(() => {
+  ai.restore()
   vi.stubEnv('VITE_USE_MOCK', 'none')
   clearNewGames()
   localStorage.clear()

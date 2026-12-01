@@ -47,15 +47,4 @@ describe('regenerateQuestion', () => {
     await expect(regenerateQuestion(request)).rejects.toBe(failure)
     expect(mockedPost).toHaveBeenCalledTimes(1)
   })
-
-  it('nhóm ai đang mô phỏng: dùng AI giả lập, không gọi API', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'ai')
-
-    const result = await regenerateQuestion(request)
-
-    expect(result.gameType).toBe('QUIZ')
-    expect(result.question.id).toBe('q1')
-    expect(result.question.audioUrl).toContain('voice=MALE')
-    expect(mockedPost).not.toHaveBeenCalled()
-  })
 })

@@ -5,16 +5,13 @@ import { validationText } from '../../../constants/validationText'
 import type { GameType } from '../../../types/game-dsl.types'
 import { REQUIRED_COMMON_FIELDS } from '../../../utils/gameValidation'
 import { QUESTION_LIMITS } from '../../../utils/questionSpecs'
-import { mediaToolsAvailable } from '../../../services/mediaService'
 import ListenPreviewButton from './ListenPreviewButton'
 import CheckedTextField from './CheckedTextField'
 import { setOptionalText, setPoints, setTimeLimit } from './commonEditing'
 import type { QuestionFormProps } from './formTypes'
-import ImageSuggestions from './ImageSuggestions'
 import { fieldMessage } from './issueText'
 import MediaField from './MediaField'
 import NumberField from './NumberField'
-import SpeechGenerator from './SpeechGenerator'
 import TimeLimitField from './TimeLimitField'
 
 type CommonFieldsFormProps = Pick<QuestionFormProps, 'question' | 'issues' | 'onUpdate'> & {
@@ -28,7 +25,6 @@ type CommonFieldsFormProps = Pick<QuestionFormProps, 'question' | 'issues' | 'on
 export default function CommonFieldsForm({ question, issues, onUpdate, gameType, idPrefix }: CommonFieldsFormProps) {
   const required = REQUIRED_COMMON_FIELDS[gameType]
   const labels = validationText.labels
-  const tools = mediaToolsAvailable()
   const text = viText.editor.form
   const defaults = useGameDefaults()
   // Câu theo đúng mặc định của game thì thu gọn thành một dòng; "Đặt riêng" mở hai ô để ghi đè cho riêng câu này.
@@ -68,7 +64,6 @@ export default function CommonFieldsForm({ question, issues, onUpdate, gameType,
             idPrefix={idPrefix}
             url={question.audioUrl}
             onUpdate={onUpdate}
-            tools={tools ? (api) => <SpeechGenerator idPrefix={idPrefix} audioText={question.audioText} tools={api} /> : undefined}
           />
         </div>
       </details>
@@ -101,7 +96,6 @@ export default function CommonFieldsForm({ question, issues, onUpdate, gameType,
             idPrefix={idPrefix}
             url={question.imageUrl}
             onUpdate={onUpdate}
-            tools={tools ? (api) => <ImageSuggestions idPrefix={idPrefix} visualPrompt={question.visualPrompt} tools={api} /> : undefined}
           />
         </div>
       </details>

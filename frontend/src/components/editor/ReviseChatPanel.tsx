@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { isMock } from '../../config/mockMode'
 import { REVISE_INSTRUCTION_MAX } from '../../constants/aiLimits'
 import { viText } from '../../constants/viText'
 import { useReviseChat } from '../../hooks/useReviseChat'
@@ -37,7 +36,6 @@ export default function ReviseChatPanel({ gameId, blockedReason, onRevised, onSe
         pending={chat.pending}
         error={chat.error}
         canSend={chat.canSend && open}
-        mock={isMock('ai')}
         onSend={(value) => (open ? chat.send(value) : false)}
         // Thử lại cũng sửa từ bản đã lưu: chặn như gửi mới để không ghi đè phần cô vừa sửa tay.
         onRetry={() => {

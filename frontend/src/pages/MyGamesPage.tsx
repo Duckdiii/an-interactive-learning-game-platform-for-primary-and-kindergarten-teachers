@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { isMock } from '../config/mockMode'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
@@ -114,7 +113,6 @@ export default function MyGamesPage() {
       {createdCount > 0 ? (
         <p role="status" className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 text-base font-semibold text-ink">
           {viText.generator.createdMany.replace('{n}', String(createdCount))}
-          {isMock('ai') ? ` ${viText.generator.createdManyMock}` : ''}
         </p>
       ) : null}
 
