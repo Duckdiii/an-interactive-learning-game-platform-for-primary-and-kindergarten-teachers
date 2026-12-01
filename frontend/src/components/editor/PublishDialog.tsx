@@ -8,7 +8,6 @@ import { usePublishSettings } from '../../hooks/usePublishSettings'
 import { resolveAgeBand } from '../../player/profile/resolveUiProfile'
 import type { AgeBand } from '../../player/profile/types'
 import { getPlayableRenderer } from '../../player/renderers'
-import { usesMockRoom } from '../../player/room/getRoomApi'
 import type { GameType } from '../../types/game-dsl.types'
 import type { PublishResult } from '../../types/publish.types'
 import { safeHttpUrl } from '../../utils/safeUrl'
@@ -134,7 +133,7 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
               </Button>
             )}
             <p id="room-reason" className="text-sm text-ink-soft">
-              {roomReady ? usesMockRoom() ? room.tabNote : 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
+              {roomReady ? 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
             </p>
           </OptionCard>
 

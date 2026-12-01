@@ -1,13 +1,13 @@
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
-import { mockApiError } from '../../services/mock/mockErrors'
-import { runMock } from '../../services/mock/mockRuntime'
-import type { GameDsl } from '../../types/game-dsl.types'
-import type { AnswerPayload, AnswerResult, PlayerSession, PublishInfo, StudentGame, StudentVisualClozeImagePlacement, UiOverride } from '../../types/game-student.types'
-import { gradeImagePlacement } from '../../games/visual-cloze-image/gradeImagePlacement'
-import { buildAudioVisualMock, buildImageClozeMock } from '../../services/mock/imageGameFixtures'
-import { buildOddOneOutImageMock } from '../../services/mock/oddOneOutImageFixtures'
-import { LOCAL_GRADERS } from './localGrading'
-import type { PlayerApi } from './PlayerApi'
+import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { mockApiError } from '../services/mock/mockErrors'
+import { runMock } from '../services/mock/mockRuntime'
+import type { GameDsl } from '../types/game-dsl.types'
+import type { AnswerPayload, AnswerResult, PlayerSession, PublishInfo, StudentGame, StudentVisualClozeImagePlacement, UiOverride } from '../types/game-student.types'
+import { gradeImagePlacement } from '../games/visual-cloze-image/gradeImagePlacement'
+import { buildAudioVisualMock, buildImageClozeMock } from '../services/mock/imageGameFixtures'
+import { buildOddOneOutImageMock } from '../services/mock/oddOneOutImageFixtures'
+import { LOCAL_GRADERS } from '../player/api/localGrading'
+import type { PlayerApi } from '../player/api/PlayerApi'
 
 // Phía học sinh MÔ PHỎNG (nhóm "sessions"): mỗi trong 10 game mẫu có mã chia sẻ MOCK00..MOCK09 (theo thứ tự của gameFixtures). Đáp án và
 // việc chấm nằm hết trong lớp này; mọi thứ trả ra ngoài đi qua `LOCAL_GRADERS[...].toStudent` nên không chứa trường [ĐA].

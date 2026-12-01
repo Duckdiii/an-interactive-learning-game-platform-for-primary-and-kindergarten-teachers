@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMockRoom } from './mockRoom'
+import { createMockRoom } from '../../test/mockRoom'
 import RoomPodium from './RoomPodium'
 import RoomTeacherScreen from './RoomTeacherScreen'
 

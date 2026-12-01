@@ -20,7 +20,7 @@ export interface PlayerApi {
 /** Endpoint chưa có ở Backend (chỉ `x-status: planned` trong openapi.yaml): ném lỗi rõ ràng thay vì gọi vào chỗ không tồn tại. */
 export class PlayerApiNotSupportedError extends Error {
   constructor(operation: string) {
-    super(`Chưa hỗ trợ: Backend chưa cài endpoint cho "${operation}". Đặt VITE_PLAYER_API=mock để chạy bằng dữ liệu mô phỏng.`)
+    super(`Chưa hỗ trợ: Backend chưa cài endpoint cho "${operation}".`)
     this.name = 'PlayerApiNotSupportedError'
   }
 }

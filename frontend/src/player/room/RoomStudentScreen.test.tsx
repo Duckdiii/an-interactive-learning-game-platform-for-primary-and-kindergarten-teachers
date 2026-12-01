@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnswerPayload, StudentGame } from '../../types/game-student.types'
-import { createMockRoom } from './mockRoom'
+import { createMockRoom } from '../../test/mockRoom'
 import RoomStudentScreen, { RoomJoinErrorScreen } from './RoomStudentScreen'
 
 vi.mock('../renderers', () => ({

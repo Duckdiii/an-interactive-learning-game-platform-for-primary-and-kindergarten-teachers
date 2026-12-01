@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GAME_TYPES } from '../../types/game-dsl.types'
 import type { StudentGame } from '../../types/game-student.types'
-import { MockPlayerApi } from '../api/mockPlayerApi'
+import { MockPlayerApi } from '../../test/mockPlayerApi'
 import { PROFILES } from '../profile/profiles'
 import { getPlayableRenderer } from './index'
 

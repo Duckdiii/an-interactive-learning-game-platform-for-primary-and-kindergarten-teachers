@@ -699,7 +699,6 @@ export const viText = {
           action: 'Mở phòng',
           reason: 'Phòng chơi nhiều máy đang được nhóm hoàn thiện nên chưa mở được.',
           unsupported: 'Kiểu trò chơi này chưa chơi được trong phòng.',
-          tabNote: 'Bản thử: phòng mở ở tab mới, học sinh vào bằng tab khác trên máy này.',
         },
         home: {
           title: 'Giao về nhà',
@@ -875,7 +874,6 @@ export const viText = {
   room: {
     host: {
       title: 'Phòng thi đấu',
-      tabNote: 'Bản thử: học sinh vào bằng tab khác trên máy này',
       openFailed: 'Chưa mở được phòng',
       unavailable: 'Phòng thi đấu chưa mở được',
     },

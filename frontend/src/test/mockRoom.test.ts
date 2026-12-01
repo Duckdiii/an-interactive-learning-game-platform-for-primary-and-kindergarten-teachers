@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AnswerPayload } from '../../types/game-student.types'
-import { RoomJoinError, rankStandings, type StudentRoomEvent, type TeacherRoomEvent } from './RoomClient'
+import type { AnswerPayload } from '../types/game-student.types'
+import { RoomJoinError, rankStandings, type StudentRoomEvent, type TeacherRoomEvent } from '../player/room/RoomClient'
 import { createMockRoom, type MockRoomOptions } from './mockRoom'
 
 const QUESTIONS = ['q1', 'q2', 'q3']

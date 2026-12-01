@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GAME_TYPES } from '../../types/game-dsl.types'
-import type { GameType } from '../../types/game-dsl.types'
-import type { AnswerPayload, MatchingStudentQuestion, StudentGame, StudentOddOneOutQuestion } from '../../types/game-student.types'
-import { getPlayerApi } from './index'
-import { RealPlayerApi } from './realPlayerApi'
+import { GAME_TYPES } from '../types/game-dsl.types'
+import type { GameType } from '../types/game-dsl.types'
+import type { AnswerPayload, MatchingStudentQuestion, StudentGame, StudentOddOneOutQuestion } from '../types/game-student.types'
+import { getPlayerApi } from '../player/api'
+import { RealPlayerApi } from '../player/api/realPlayerApi'
 import { MockPlayerApi, mockShareCodes } from './mockPlayerApi'
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../services/mock/gameFixtures'
 
 // Tên mọi trường [ĐA] của DSL v1.0.0 (docs/game-json-dsl-v1.0.0.md, các mục có ký hiệu [ĐA]) cộng `correctAnswer`, chỉ được có SAU khi chấm.
 const SECRET_KEYS = ['correctOptionId', 'oddOneOutId', 'correct', 'distractors', 'hitRegion', 'correctWord', 'targetZoneId', 'correctPosition', 'correctAnswer']
@@ -61,7 +61,6 @@ it('every published SPOT fixture has a correct selectable region, including the 
 
 // Không dùng vi.unstubAllEnvs(): nó gỡ cả VITE_MOCK_LATENCY_MS=0 của test-setup nên mỗi lời gọi mô phỏng chờ 400 ms.
 afterEach(() => {
-  vi.stubEnv('VITE_PLAYER_API', '')
   vi.stubEnv('VITE_USE_MOCK', 'none')
 })
 
@@ -211,27 +210,9 @@ describe('MockPlayerApi: lỗi', () => {
 })
 
 describe('getPlayerApi', () => {
-  it('VITE_PLAYER_API=real: endpoint chưa có thì báo "chưa hỗ trợ" rõ ràng', async () => {
-    vi.stubEnv('VITE_PLAYER_API', 'real')
-
+  it('luôn trả API thật, dùng chung một bản', async () => {
     expect(await getPlayerApi()).toBeInstanceOf(RealPlayerApi)
-  })
-
-  it('VITE_PLAYER_API=mock: dùng một bản mô phỏng duy nhất (giữ phiên giữa các lần gọi)', async () => {
-    vi.stubEnv('VITE_PLAYER_API', 'mock')
-    const { sessionId } = await (await getPlayerApi()).createSession('MOCK00', 'Bé An')
-
     expect(await getPlayerApi()).toBe(await getPlayerApi())
-    expect(((await (await getPlayerApi()).getGameForStudent(sessionId)) as StudentGame).gameType).toBe('QUIZ')
-  })
-
-  it('bỏ trống: theo nhóm mô phỏng "sessions" của VITE_USE_MOCK', async () => {
-    vi.stubEnv('VITE_PLAYER_API', '')
-    vi.stubEnv('VITE_USE_MOCK', 'sessions')
-    expect(await (await getPlayerApi()).getPublishInfo('MOCK00')).toMatchObject({ gameType: 'QUIZ' })
-
-    vi.stubEnv('VITE_USE_MOCK', 'none')
-    expect(await getPlayerApi()).toBeInstanceOf(RealPlayerApi)
   })
 })
 

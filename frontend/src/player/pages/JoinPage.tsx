@@ -9,7 +9,6 @@ import { publishInfoQuery } from '../api/publishInfoQuery'
 import PlayButton from '../components/PlayButton'
 import { isJoinCodeFormat, isRoomPin, normalizeJoinCode, publishErrorKind } from '../join/joinCode'
 import { PROFILES } from '../profile/profiles'
-import { getRoomApi, usesMockRoom } from '../room/getRoomApi'
 import { findLiveRoom } from '../room/liveRoomApi'
 import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 
@@ -65,9 +64,7 @@ export default function JoinPage() {
     setBusy(true)
 
     try {
-      const room = isRoomPin(code) && (usesMockRoom()
-        ? await (await getRoomApi()).findByPin(code)
-        : await findLiveRoom(code))
+      const room = isRoomPin(code) && (await findLiveRoom(code))
       if (room) {
         if (mounted.current) navigate(roomJoinPath(code))
 

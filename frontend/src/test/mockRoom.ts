@@ -1,4 +1,4 @@
-import type { AnswerPayload } from '../../types/game-student.types'
+import type { AnswerPayload } from '../types/game-student.types'
 import {
   RoomJoinError,
   rankStandings,
@@ -14,7 +14,7 @@ import {
   type StudentRoomEvent,
   type TeacherRoomClient,
   type TeacherRoomEvent,
-} from './RoomClient'
+} from '../player/room/RoomClient'
 
 const TOP_BOARD = 5
 const TOP_PODIUM = 3
