@@ -7,10 +7,10 @@ import { fetchClassrooms } from '../api/classroomsApi'
 import { fetchSavedSuggestions, fetchTeacherProfile } from '../api/teacherProfileApi'
 import { buildGenerateRequest } from '../utils/generateRequest'
 import { rankGameTypes, suggestGameTypes } from '../services/gameTypeSuggestionService'
-import { getMockGenerateCalls, resetMockGenerate, setMockGenerateFailure } from '../services/mock/mockGenerate'
+import { getMockGenerateCalls, resetMockGenerate, setMockGenerateFailure } from '../test/mock/mockGenerate'
 import { stubMockAi } from '../test/mockAi'
-import { getMockGame, listMockGames, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, listMockGames, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { clearNewGames, isNewGame } from '../utils/newGames'
 import CreateGamePage from './CreateGamePage'
@@ -97,7 +97,6 @@ let ai: ReturnType<typeof stubMockAi>
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'games,editor')
   backend = stubMockBackend()
   ai = stubMockAi()
   mockedSuggest.mockReset()
@@ -114,7 +113,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   ai.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   clearNewGames()

@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames, saveMockGame } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { stubMockUpload } from '../test/mockUpload'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { pngFile, trackBlobUrls } from '../test/mediaFiles'
@@ -36,7 +36,6 @@ let upload: ReturnType<typeof stubMockUpload>
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   upload = stubMockUpload()
   loginAsTeacher()
@@ -47,7 +46,6 @@ afterEach(() => {
   backend.restore()
   urls.restore()
   upload.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

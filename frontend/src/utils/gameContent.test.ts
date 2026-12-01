@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
 import { deepEqual, isTransientMediaUrl, stripTransientMedia, toContent, trimContent } from './gameContent'
 
 describe('toContent', () => {

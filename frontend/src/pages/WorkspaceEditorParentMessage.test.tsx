@@ -1,9 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { resetMockPublish } from '../services/mock/mockPublish'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { resetMockPublish } from '../test/mock/mockPublish'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
 import { stubMockBackend } from '../test/mockBackend'
@@ -33,7 +33,6 @@ const toggle = (dialog: HTMLElement) => within(dialog).getByRole('button', { nam
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,games')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -44,7 +43,6 @@ afterEach(() => {
   if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard)
   else Reflect.deleteProperty(navigator, 'clipboard')
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
   localStorage.clear()
 })

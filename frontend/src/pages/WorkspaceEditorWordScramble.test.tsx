@@ -2,8 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { scrambleLetters, seededRandom, splitLetters } from '../components/editor/forms/scrambleEditing'
-import { getMockGame, resetMockGames, saveMockGame } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import type { WordScrambleQuestion } from '../types/game-dsl.types'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -59,7 +59,6 @@ beforeAll(async () => {
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -67,7 +66,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

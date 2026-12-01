@@ -4,7 +4,7 @@ import type { MediaKind } from '../../utils/mediaFile'
 import { mockApiError } from './mockErrors'
 import { mockNetworkError, mockTimeoutError, mockTotalDelayMs, mockWait, getMockScenario } from './mockRuntime'
 
-// Nhóm `media` (cờ VITE_USE_MOCK) giả lập tải tệp, gợi ý ảnh và tạo giọng đọc. Tệp giả lập chỉ nằm trong bộ nhớ của tab.
+// Nhóm `media` giả lập tải tệp, gợi ý ảnh và tạo giọng đọc. Tệp giả lập chỉ nằm trong bộ nhớ của tab.
 
 // Số bước tiến trình giả lập của một lần tải; tải tệp lâu hơn lời gọi thường nên tổng thời gian gấp vài lần độ trễ chung.
 const UPLOAD_STEPS = 5

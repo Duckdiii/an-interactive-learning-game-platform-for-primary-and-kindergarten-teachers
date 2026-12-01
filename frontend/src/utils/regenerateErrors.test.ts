@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { mockApiError } from '../services/mock/mockErrors'
+import { mockApiError } from '../test/mock/mockErrors'
 import { describeRegenerateError } from './regenerateErrors'
 
 const withStatus = (status: number) => {

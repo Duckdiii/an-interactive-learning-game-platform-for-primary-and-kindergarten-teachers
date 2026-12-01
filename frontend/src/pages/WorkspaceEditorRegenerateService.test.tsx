@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postRegenerateGame } from '../api/gamesApi'
 import { regenerateQuestion } from '../services/aiService'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
-import { mockApiError } from '../services/mock/mockErrors'
-import { createMockGame, getMockGame, resetMockGames } from '../services/mock/mockGames'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
+import { mockApiError } from '../test/mock/mockErrors'
+import { createMockGame, getMockGame, resetMockGames } from '../test/mock/mockGames'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import type { QuestionDsl, VisualClozeImageQuestionDsl } from '../types/game-dsl.types'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -50,7 +50,6 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -58,14 +57,12 @@ beforeEach(() => {
 })
 afterEach(() => {
   backend.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   localStorage.clear()
   vi.clearAllMocks()
 })
 
 it('xem trước toàn bộ game và chỉ lưu khi nhấn Lưu bản nháp', async () => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   const original = getMockGame(GAME_ID)
   vi.mocked(postRegenerateGame).mockResolvedValue({
     ...original,

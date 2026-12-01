@@ -4,17 +4,16 @@ import type { RegeneratedQuestion } from '../../types/regenerate.types'
 import { deepEqual } from '../../utils/gameContent'
 import { hasPhrase, toMatchText } from '../../utils/phraseMatch'
 import { buildMockGameContents } from './gameFixtures'
-import { parsePedagogicalConstraints } from '../pipeline/constraintParser'
-import { generateMathQuestions } from '../pipeline/dynamicMathGenerator'
+import { parsePedagogicalConstraints } from '../../services/pipeline/constraintParser'
+import { generateMathQuestions } from '../../services/pipeline/dynamicMathGenerator'
 import { conflictError, mockApiError, notFoundError } from './mockErrors'
 import { getMockGame, isMockGameLocked } from './mockGames'
 import { findMockImages } from './mockMedia'
 import type { VoiceGender } from './mockMedia'
 import { mockNetworkError, mockTotalDelayMs, mockWait, getMockScenario } from './mockRuntime'
 import { mockCheckSafety } from './safetyCheck'
-import { isMock } from '../../config/mockMode'
 
-// AI MÔ PHỎNG cho UC-06 (làm lại một câu), nhóm `ai` của cờ VITE_USE_MOCK. Khi bật nhóm này, kết quả là DỮ LIỆU MÔ PHỎNG: giao diện gắn nhãn. Mô phỏng đúng những gì Backend làm, kể cả việc Backend tự gọi lại dịch vụ AI tối đa 2 lần (tổng 1 + 2 lần),
+// AI MÔ PHỎNG cho UC-06 (làm lại một câu). Kết quả là DỮ LIỆU MÔ PHỎNG: giao diện gắn nhãn. Mô phỏng đúng những gì Backend làm, kể cả việc Backend tự gọi lại dịch vụ AI tối đa 2 lần (tổng 1 + 2 lần),
 // để giao diện thử được các nhánh 5a (không an toàn) và 5b (quá tải) mà không cần dịch vụ AI.
 
 export interface MockRegenerateRequest {
@@ -24,6 +23,8 @@ export interface MockRegenerateRequest {
   current: QuestionDsl
   feedback: string
   voice: VoiceGender
+  /** Bật thì kiểm game có trong kho và câu đã lưu (404, 409) như Backend; tắt thì chỉ giả lập AI. */
+  verifySaved?: boolean
 }
 
 // Gợi ý chứa các từ này thì "AI" trả về nội dung không an toàn (để thử nhánh 5a). Nội dung đó vẫn đi qua bộ lọc an toàn giả lập như nội dung thật.
@@ -163,8 +164,8 @@ export async function mockRegenerateQuestion(request: MockRegenerateRequest, sig
 
   if (getMockScenario() === 'error') throw mockNetworkError()
 
-  // Máy chủ chỉ biết bản ĐÃ LƯU: câu mới thêm chưa lưu thì không có mã (404). Chỉ kiểm khi game thật sự nằm trong kho mô phỏng.
-  if (isMock('editor')) {
+  // Máy chủ chỉ biết bản ĐÃ LƯU: câu mới thêm chưa lưu thì không có mã (404).
+  if (request.verifySaved) {
     const saved = getMockGame(request.gameId)
 
     if (!saved.questions.some((question) => question.id === request.questionId)) throw notFoundError()

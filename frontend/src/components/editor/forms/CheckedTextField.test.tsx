@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setMockScenario } from '../../../services/mock/mockRuntime'
+import { setMockScenario } from '../../../test/mock/mockRuntime'
 import * as safety from '../../../services/safetyService'
 import { stubMockBackend } from '../../../test/mockBackend'
 import CheckedTextField from './CheckedTextField'
@@ -37,7 +37,6 @@ const committed = () => screen.getByTestId('committed').textContent
 beforeEach(() => stubMockBackend())
 afterEach(() => {
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
 })
 

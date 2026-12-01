@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
 import { GAME_TYPE_VALUES } from '../constants/labels'
 import { listGames } from './gamesService'
-import { resetMockGames } from './mock/mockGames'
-import { setMockScenario } from './mock/mockRuntime'
+import { resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { stubMockBackend } from '../test/mockBackend'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))

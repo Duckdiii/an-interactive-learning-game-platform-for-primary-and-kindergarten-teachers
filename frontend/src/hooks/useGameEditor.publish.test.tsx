@@ -4,10 +4,10 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../context/AuthContext'
 import * as gameService from '../services/gameService'
-import * as mockGames from '../services/mock/mockGames'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { getMockPublishCalls, resetMockPublish, setMockPublishFailure } from '../services/mock/mockPublish'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import * as mockGames from '../test/mock/mockGames'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { getMockPublishCalls, resetMockPublish, setMockPublishFailure } from '../test/mock/mockPublish'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher } from '../test/renderWithApp'
 import type { GameResponse } from '../types/game-response.types'
 import { loadDraft } from '../utils/draftStorage'
@@ -33,7 +33,6 @@ let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  vi.stubEnv('VITE_USE_MOCK', 'editor,games')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -42,7 +41,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

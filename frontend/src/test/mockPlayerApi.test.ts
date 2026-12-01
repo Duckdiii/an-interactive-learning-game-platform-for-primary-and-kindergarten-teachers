@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { GAME_TYPES } from '../types/game-dsl.types'
 import type { GameType } from '../types/game-dsl.types'
 import type { AnswerPayload, MatchingStudentQuestion, StudentGame, StudentOddOneOutQuestion } from '../types/game-student.types'
 import { getPlayerApi } from '../player/api'
 import { RealPlayerApi } from '../player/api/realPlayerApi'
 import { MockPlayerApi, mockShareCodes } from './mockPlayerApi'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { buildMockGameContents } from './mock/gameFixtures'
 
 // Tên mọi trường [ĐA] của DSL v1.0.0 (docs/game-json-dsl-v1.0.0.md, các mục có ký hiệu [ĐA]) cộng `correctAnswer`, chỉ được có SAU khi chấm.
 const SECRET_KEYS = ['correctOptionId', 'oddOneOutId', 'correct', 'distractors', 'hitRegion', 'correctWord', 'targetZoneId', 'correctPosition', 'correctAnswer']
@@ -57,11 +57,6 @@ it('every published SPOT fixture has a correct selectable region, including the 
     await expect(api.submitInteraction(sessionId, game.questions[index].id,
       { x: question.hitRegion!.x, y: question.hitRegion!.y })).resolves.toMatchObject({ status: 'CORRECT', isCorrect: true })
   }
-})
-
-// Không dùng vi.unstubAllEnvs(): nó gỡ cả VITE_MOCK_LATENCY_MS=0 của test-setup nên mỗi lời gọi mô phỏng chờ 400 ms.
-afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
 })
 
 describe('MockPlayerApi: JSON trả cho học sinh không lộ đáp án', () => {

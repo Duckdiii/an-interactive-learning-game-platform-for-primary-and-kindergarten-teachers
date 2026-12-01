@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
 import { clearAllDrafts, clearDraft, clearDraftsExcept, loadDraft, saveDraft } from './draftStorage'
 
 const content = buildMockGameContents()[0]

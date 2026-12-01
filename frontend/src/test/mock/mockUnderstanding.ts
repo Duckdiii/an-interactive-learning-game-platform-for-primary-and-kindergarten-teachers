@@ -1,8 +1,8 @@
 import type { GameUnderstanding, GameUnderstandingResponse, UnderstandGameRequest } from '../../types/understanding.types'
-import { rankGameTypes } from '../gameTypeSuggestionService'
+import { rankGameTypes } from '../../services/gameTypeSuggestionService'
 import { runMock } from './mockRuntime'
 
-// Mô phỏng `POST /games/understand` cho nhóm `ai` của VITE_USE_MOCK: luật đơn giản, đủ để thử giao diện chat (hỏi lại, phần chưa làm được,
+// Mô phỏng `POST /games/understand`: luật đơn giản, đủ để thử giao diện chat (hỏi lại, phần chưa làm được,
 // sửa thẻ) mà không gọi AI. Không cố bắt chước chất lượng của AI thật.
 
 const UNSUPPORTED: ReadonlyArray<{ pattern: RegExp; need: string; fallback: string }> = [

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GAME_TYPES } from '../types/game-dsl.types'
-import { createMockGame, resetMockGames } from '../services/mock/mockGames'
+import { createMockGame, resetMockGames } from '../test/mock/mockGames'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { stubMockAi } from '../test/mockAi'
 import { clearNewGames, isNewGame, markNewGames } from '../utils/newGames'
@@ -16,7 +16,6 @@ let ai: ReturnType<typeof stubMockAi>
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'games,editor')
   backend = stubMockBackend()
   ai = stubMockAi()
   loginAsTeacher()
@@ -26,7 +25,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   ai.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   clearNewGames()
   localStorage.clear()
 })

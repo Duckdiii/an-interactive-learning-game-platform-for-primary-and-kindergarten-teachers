@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postRegenerateQuestion } from '../api/gamesApi'
 import { regenerateQuestion } from './aiService'
 import type { RegenerateQuestionRequest } from './aiService'
-import { buildMockGameContents } from './mock/gameFixtures'
-import { resetMockAi } from './mock/mockAi'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
+import { resetMockAi } from '../test/mock/mockAi'
 
 vi.mock('../api/gamesApi', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api/gamesApi')>()),
@@ -23,7 +23,6 @@ const request: RegenerateQuestionRequest = {
 
 beforeEach(() => resetMockAi())
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.clearAllMocks()
 })
 

@@ -2,11 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import axiosInstance from '../../api/axiosInstance'
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../test/mock/gameFixtures'
 import { GAME_TYPES, type GameDsl, type GameType } from '../../types/game-dsl.types'
 import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
 import PlayTestPanel from './PlayTestPanel'
-import { buildImageClozeMock } from '../../services/mock/imageGameFixtures'
+import { buildImageClozeMock } from '../../test/mock/imageGameFixtures'
 
 const canvas = vi.hoisted(() => ({ loaded: false, audioOptions: [] as unknown[] }))
 const playedAudioUrls: string[] = []

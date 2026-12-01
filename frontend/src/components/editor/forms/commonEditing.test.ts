@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { GameType, QuestionDsl } from '../../../types/game-dsl.types'
 import { GAME_TYPES } from '../../../types/game-dsl.types'
 import { REQUIRED_COMMON_FIELDS, validateQuestion } from '../../../utils/gameValidation'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mockApiError } from '../services/mock/mockErrors'
+import { mockApiError } from '../test/mock/mockErrors'
 import axios from 'axios'
 import { uploadErrorMessage } from './mediaErrors'
 

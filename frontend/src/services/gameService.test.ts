@@ -6,8 +6,8 @@ import { parseApiError } from '../utils/apiError'
 import type { GameResponse } from '../types/game-response.types'
 import { getGame as getAnyGame, updateGame } from './gameService'
 import { listGames } from './gamesService'
-import { resetMockGames, setMockGameLocked } from './mock/mockGames'
-import { setMockScenario } from './mock/mockRuntime'
+import { resetMockGames, setMockGameLocked } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { stubMockBackend } from '../test/mockBackend'
 
 // Kho mô phỏng chỉ có game DSL.

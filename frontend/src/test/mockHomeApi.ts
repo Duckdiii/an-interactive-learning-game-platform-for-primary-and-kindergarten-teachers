@@ -1,5 +1,5 @@
-import { notFoundError } from '../services/mock/mockErrors'
-import { runMock } from '../services/mock/mockRuntime'
+import { notFoundError } from './mock/mockErrors'
+import { runMock } from './mock/mockRuntime'
 import { buildMockInsights } from './mockInsights'
 import type {
   GameInsights,

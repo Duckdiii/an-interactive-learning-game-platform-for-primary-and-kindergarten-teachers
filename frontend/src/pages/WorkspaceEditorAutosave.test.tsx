@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { AUTOSAVE_WAIT, autosaved } from '../test/autosave'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -21,14 +21,12 @@ async function openLoaded(gameId: string) {
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
   backend.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
   localStorage.clear()
 })

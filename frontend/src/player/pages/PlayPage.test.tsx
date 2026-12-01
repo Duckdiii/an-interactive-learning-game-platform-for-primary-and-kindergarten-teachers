@@ -3,7 +3,7 @@ import { configure, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { setMockScenario } from '../../services/mock/mockRuntime'
+import { setMockScenario } from '../../test/mock/mockRuntime'
 import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 
 // Render qua App để kiểm cả việc /play/:shareCode là route công khai (không bị đẩy sang trang đăng nhập).

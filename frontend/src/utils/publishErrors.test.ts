@@ -1,6 +1,6 @@
 import { AxiosError, CanceledError } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { mockApiError } from '../services/mock/mockErrors'
+import { mockApiError } from '../test/mock/mockErrors'
 import { describePublishError } from './publishErrors'
 
 const FAILED = 'Hệ thống chưa hoàn tất lưu trò chơi. Bạn hãy thử lại một lần nữa.'

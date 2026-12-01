@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postGenerateGame } from '../api/gamesApi'
-import { buildMockGameContents } from './mock/gameFixtures'
-import { mockApiError } from './mock/mockErrors'
-import { resetMockGenerate } from './mock/mockGenerate'
-import { resetMockGames } from './mock/mockGames'
-import { setMockScenario } from './mock/mockRuntime'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
+import { mockApiError } from '../test/mock/mockErrors'
+import { resetMockGenerate } from '../test/mock/mockGenerate'
+import { resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { describeGenerateError } from '../utils/generateErrors'
 import type { GenerateGameRequest } from '../utils/generateRequest'
 import { createGames } from './gamesService'
@@ -43,7 +43,6 @@ beforeEach(() => {
   resetMockGenerate()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   vi.clearAllMocks()

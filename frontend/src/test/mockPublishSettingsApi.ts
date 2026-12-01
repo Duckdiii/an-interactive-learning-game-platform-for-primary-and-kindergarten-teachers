@@ -1,4 +1,4 @@
-import { runMock } from '../services/mock/mockRuntime'
+import { runMock } from './mock/mockRuntime'
 import type { PublishSettings, PublishSettingsApi } from '../services/publishSettings/PublishSettingsApi'
 
 const DEFAULTS: PublishSettings = { uiOverride: 'AUTO', themeId: null, enabled: true, expiresAt: null }

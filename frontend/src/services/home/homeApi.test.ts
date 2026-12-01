@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as gamesApi from '../../api/gamesApi'
-import { setMockScenario } from '../mock/mockRuntime'
+import { setMockScenario } from '../../test/mock/mockRuntime'
 import { HomeApiNotSupportedError } from './HomeApi'
 import { getHomeApi } from './index'
 import { MockHomeApi } from '../../test/mockHomeApi'

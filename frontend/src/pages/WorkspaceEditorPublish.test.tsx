@@ -2,9 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PublishDialog from '../components/editor/PublishDialog'
-import { getMockGame, resetMockGames, setMockGameLocked } from '../services/mock/mockGames'
-import { getMockPublishCalls, resetMockPublish, setMockPublishFailure } from '../services/mock/mockPublish'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, setMockGameLocked } from '../test/mock/mockGames'
+import { getMockPublishCalls, resetMockPublish, setMockPublishFailure } from '../test/mock/mockPublish'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import * as publishService from '../services/publishService'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -36,7 +36,6 @@ const stubClipboard = (writeText: () => Promise<void>) => {
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,games')
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -47,7 +46,6 @@ afterEach(() => {
   if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard)
   else Reflect.deleteProperty(navigator, 'clipboard')
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

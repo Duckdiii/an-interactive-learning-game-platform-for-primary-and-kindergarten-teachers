@@ -1,8 +1,8 @@
 import { AxiosError } from 'axios'
 import axiosInstance from '../api/axiosInstance'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setMockScenario } from './mock/mockRuntime'
-import { mockCheckSafety } from './mock/safetyCheck'
+import { setMockScenario } from '../test/mock/mockRuntime'
+import { mockCheckSafety } from '../test/mock/safetyCheck'
 import { checkTextSafety } from './safetyService'
 import { stubMockBackend } from '../test/mockBackend'
 
@@ -57,7 +57,6 @@ describe('checkTextSafety', () => {
   })
 
   it('kịch bản lỗi mạng của mô phỏng thì ném lỗi để giao diện báo "chưa kiểm tra được"', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'editor')
     setMockScenario('error')
 
     await expect(checkTextSafety(['con mèo'])).rejects.toThrow()

@@ -6,8 +6,8 @@ import App from '../../App'
 import { MockPlayerApi } from '../../test/mockPlayerApi'
 import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 import { setAudioLockSimulated } from '../audio/audioLock'
-import { mockApiError } from '../../services/mock/mockErrors'
-import { setMockScenario } from '../../services/mock/mockRuntime'
+import { mockApiError } from '../../test/mock/mockErrors'
+import { setMockScenario } from '../../test/mock/mockRuntime'
 
 // Đường chạy trọn vẹn của trang chơi với MockPlayerApi: vào chơi -> từng câu -> phản hồi -> màn xong. Konva thay bằng DOM thường.
 vi.mock('react-konva', () => ({

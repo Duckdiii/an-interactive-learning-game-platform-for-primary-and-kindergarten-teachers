@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../context/AuthContext'
 import { updateGame } from '../services/gameService'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher } from '../test/renderWithApp'
 import { saveDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
@@ -39,7 +39,6 @@ const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAs
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   vi.useFakeTimers()
@@ -50,7 +49,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   vi.useRealTimers()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
   localStorage.clear()
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { validationText } from '../constants/validationText'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
 import type { GameDsl, GameType } from '../types/game-dsl.types'
 import { groupByQuestion, summarizeIssues, validateGame, validateQuestion } from './gameValidation'
 import type { ValidationMode } from './gameValidation'

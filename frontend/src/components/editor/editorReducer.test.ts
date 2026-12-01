@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../test/mock/gameFixtures'
 import type { QuestionDsl } from '../../types/game-dsl.types'
 import { createEditorState, editorReducer, isDirty } from './editorReducer'
 

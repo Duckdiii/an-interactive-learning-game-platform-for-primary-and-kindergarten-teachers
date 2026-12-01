@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { MatchingQuestion } from '../../../types/game-dsl.types'
 import { validateQuestion } from '../../../utils/gameValidation'
 import { addPair, canAddPair, canRemovePair, firstUnusedPairNumber, nextPairId, removePair, removePairById, setSideField, setSideFieldById } from './matchingEditing'

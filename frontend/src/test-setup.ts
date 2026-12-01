@@ -1,9 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { vi } from 'vitest'
 
-// Mặc định test gọi API thật (đã được giả lập bằng vi.mock ở từng test) và không chờ độ trễ giả lập. Test về chế độ mô phỏng
-// tự bật lại bằng vi.stubEnv('VITE_USE_MOCK', ...) và trả về 'none' sau khi xong.
-vi.stubEnv('VITE_USE_MOCK', 'none')
+// Test không chờ độ trễ giả lập của bộ dữ liệu mẫu trong src/test/mock (test cần độ trễ thì tự đặt lại bằng vi.stubEnv).
 vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
 
 // jsdom không cài sẵn ResizeObserver — cần polyfill tối thiểu cho các component tự co giãn

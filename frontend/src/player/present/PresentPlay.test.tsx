@@ -1,14 +1,14 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../test/mock/gameFixtures'
 import type { GameResponse } from '../../types/game-response.types'
 import { resolveUiProfile } from '../profile/resolveUiProfile'
 import { UiProfileProvider } from '../profile/UiProfileContext'
 import { resolveTheme } from '../theme/resolveTheme'
 import { ThemeProvider } from '../theme/ThemeContext'
 import PresentPlay from './PresentPlay'
-import { buildImageClozeMock } from '../../services/mock/imageGameFixtures'
+import { buildImageClozeMock } from '../../test/mock/imageGameFixtures'
 import { fireEvent, waitFor } from '@testing-library/react'
 
 const images = vi.hoisted(() => ({ loaded: false }))

@@ -5,7 +5,7 @@ import { mockApiError } from './mockErrors'
 import { createMockGame } from './mockGames'
 import { getMockScenario, mockNetworkError, mockTotalDelayMs, mockWait } from './mockRuntime'
 
-// AI MÔ PHỎNG sinh game (UC-02, nhóm "ai" của cờ VITE_USE_MOCK). Backend chưa có POST /games/generate nên kết quả luôn là DỮ LIỆU MÔ PHỎNG: câu hỏi lấy từ bộ
+// AI MÔ PHỎNG sinh game (UC-02). Backend chưa có POST /games/generate nên kết quả luôn là DỮ LIỆU MÔ PHỎNG: câu hỏi lấy từ bộ
 // mẫu của loại game, KHÔNG khớp mô tả của giáo viên (xem createMockGame). Game chỉ được thêm vào kho khi lần sinh XONG; hủy giữa chừng thì không có game nào.
 // (Backend thật có thể vẫn tạo game nháp mồ côi khi yêu cầu đã tới nơi mà giao diện hủy: xem docs/decisions.md.)
 
@@ -43,7 +43,7 @@ export async function mockGenerateGame(request: GenerateGameRequest, signal?: Ab
   if (failure === 'rateLimited') throw mockApiError(429, 'RATE_LIMITED', 'Vượt giới hạn 10 yêu cầu mỗi phút.')
   // Game ngoài danh mục (CPF) chỉ sinh được bằng AI thật: bộ mẫu mô phỏng không có nội dung CPF.
   if (request.gameType === 'CUSTOM') {
-    throw mockApiError(400, 'VALIDATION_ERROR', 'Trò chơi tự do cần AI thật. Hãy tắt chế độ mô phỏng (VITE_USE_MOCK) cho nhóm ai, games, editor.')
+    throw mockApiError(400, 'VALIDATION_ERROR', 'Trò chơi tự do cần AI thật. Cần AI thật.')
   }
   if (failure === 'unsafe' || MOCK_UNSAFE_HINT.test(request.idea ?? '')) {
     throw mockApiError(422, 'UNSAFE_CONTENT', 'Nội dung không đạt chuẩn an toàn học đường.')

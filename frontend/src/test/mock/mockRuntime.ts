@@ -1,10 +1,7 @@
 import { AxiosError, CanceledError } from 'axios'
-import { setMockGameLocked } from './mockGames'
 
 // Môi trường chạy chung của mọi service mô phỏng: độ trễ giả lập và kịch bản (bình thường, trống, lỗi, chậm) để kiểm các
-// trạng thái giao diện mà không cần backend (normal, empty, error, timeout, slow). Kịch bản chỉ đổi được ở môi trường phát triển, qua `window.__mock`:
-//   window.__mock.setScenario('error')   // 'normal' | 'empty' | 'error' | 'slow'
-// hoặc đặt ngay từ lúc mở trang bằng địa chỉ, ví dụ /workspace?mock=empty
+// trạng thái giao diện mà không cần backend (normal, empty, error, timeout, slow). Đổi kịch bản bằng setMockScenario (chỉ dùng trong test).
 
 export type MockScenario = 'normal' | 'empty' | 'error' | 'timeout' | 'slow'
 
@@ -78,33 +75,4 @@ export async function runMock<T>(produce: (current: MockScenario) => T | Promise
   if (scenario === 'timeout') throw mockTimeoutError()
 
   return produce(scenario)
-}
-
-declare global {
-  interface Window {
-    __mock?: {
-      setScenario: (next: MockScenario) => void
-      getScenario: () => MockScenario
-      // Giả lập game đang có (hoặc hết) phòng chơi chưa kết thúc: lưu sẽ bị 409.
-      lockGame: (gameId: string, locked?: boolean) => void
-    }
-  }
-}
-
-const SCENARIOS: ReadonlyArray<MockScenario> = ['normal', 'empty', 'error', 'timeout', 'slow']
-
-/** Gắn công cụ chỉnh kịch bản vào `window.__mock` và đọc `?mock=` trên địa chỉ (chỉ ở môi trường phát triển). */
-export function installMockDevTools() {
-  if (!import.meta.env.DEV || typeof window === 'undefined') return
-
-  window.__mock = {
-    setScenario: setMockScenario,
-    getScenario: getMockScenario,
-    lockGame: (gameId, locked = true) => setMockGameLocked(gameId, locked),
-  }
-
-  const fromUrl = new URLSearchParams(window.location.search).get('mock')
-  const requested = SCENARIOS.find((item) => item === fromUrl)
-
-  if (requested) setMockScenario(requested)
 }

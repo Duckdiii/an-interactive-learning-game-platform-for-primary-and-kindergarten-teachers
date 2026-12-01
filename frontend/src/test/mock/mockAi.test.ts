@@ -30,7 +30,6 @@ const contentOf = (question: QuestionDsl) => {
 
 beforeEach(() => resetMockAi())
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   resetMockAi()
@@ -193,14 +192,13 @@ describe('mockRegenerateQuestion: Backend tự thử lại tối đa 2 lần (5b
 
 describe('mockRegenerateQuestion: máy chủ chỉ biết bản ĐÃ LƯU', () => {
   beforeEach(() => {
-    vi.stubEnv('VITE_USE_MOCK', 'editor,ai')
     resetMockGames()
   })
 
   const savedRequest = (overrides: Partial<MockRegenerateRequest> = {}) => {
     const game = getMockGame('mock-game-1')
 
-    return requestFor('QUIZ', { gameId: 'mock-game-1', questionId: game.questions[0].id, current: game.questions[0], ...overrides })
+    return requestFor('QUIZ', { gameId: 'mock-game-1', questionId: game.questions[0].id, current: game.questions[0], verifySaved: true, ...overrides })
   }
 
   it('câu đã lưu thì làm lại được', async () => {
@@ -226,12 +224,6 @@ describe('mockRegenerateQuestion: máy chủ chỉ biết bản ĐÃ LƯU', () =
 
     expect(axios.isAxiosError(error) && error.response?.status).toBe(409)
     expect(describeRegenerateError(error).kind).toBe('locked')
-  })
-
-  it('khi nhóm editor KHÔNG mô phỏng (game thật), giả lập AI không đoán số phận của mã câu', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'ai')
-
-    await expect(mockRegenerateQuestion(savedRequest({ gameId: 'khong-co', questionId: 'q99' }))).resolves.toBeDefined()
   })
 })
 

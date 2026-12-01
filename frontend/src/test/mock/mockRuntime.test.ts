@@ -1,7 +1,7 @@
 import axios, { AxiosError } from 'axios'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseApiError } from '../../utils/apiError'
-import { getMockScenario, installMockDevTools, mockDelay, mockTotalDelayMs, mockWait, runMock, setMockScenario } from './mockRuntime'
+import { getMockScenario, mockDelay, mockTotalDelayMs, mockWait, runMock, setMockScenario } from './mockRuntime'
 
 afterEach(() => {
   setMockScenario('normal')
@@ -44,50 +44,6 @@ describe('runMock', () => {
     setMockScenario('slow')
 
     expect(getMockScenario()).toBe('slow')
-  })
-})
-
-describe('installMockDevTools (chỉ môi trường phát triển)', () => {
-  afterEach(() => {
-    window.history.pushState({}, '', '/')
-    delete window.__mock
-  })
-
-  it('đọc kịch bản từ ?mock= trên địa chỉ và gắn window.__mock', () => {
-    window.history.pushState({}, '', '/workspace?mock=empty')
-
-    installMockDevTools()
-
-    expect(getMockScenario()).toBe('empty')
-    window.__mock?.setScenario('error')
-    expect(window.__mock?.getScenario()).toBe('error')
-  })
-
-  it('bản build (không phải môi trường phát triển): không gắn window.__mock và bỏ qua ?mock=', () => {
-    vi.stubEnv('DEV', false)
-    window.history.pushState({}, '', '/workspace?mock=error')
-
-    installMockDevTools()
-
-    expect(window.__mock).toBeUndefined()
-    expect(getMockScenario()).toBe('normal')
-    vi.stubEnv('DEV', true)
-  })
-
-  it('đọc được cả ?mock=timeout', () => {
-    window.history.pushState({}, '', '/workspace?mock=timeout')
-
-    installMockDevTools()
-
-    expect(getMockScenario()).toBe('timeout')
-  })
-
-  it('giá trị ?mock= lạ bị bỏ qua, giữ kịch bản hiện tại', () => {
-    window.history.pushState({}, '', '/workspace?mock=lung-tung')
-
-    installMockDevTools()
-
-    expect(getMockScenario()).toBe('normal')
   })
 })
 

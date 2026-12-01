@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames, setMockGameLocked } from '../services/mock/mockGames'
-import { getMockAiAttempts, resetMockAi, setMockAiFlakiness } from '../services/mock/mockAi'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, setMockGameLocked } from '../test/mock/mockGames'
+import { getMockAiAttempts, resetMockAi, setMockAiFlakiness } from '../test/mock/mockAi'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { saveDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
@@ -58,7 +58,6 @@ let ai: ReturnType<typeof stubMockAi>
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   backend = stubMockBackend()
   ai = stubMockAi()
   loginAsTeacher()
@@ -68,7 +67,6 @@ beforeEach(() => {
 afterEach(() => {
   backend.restore()
   ai.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()
