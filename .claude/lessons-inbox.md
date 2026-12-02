@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-02 — Thêm mã lỗi vào `openapi.yaml` mà không chạy toàn bộ vitest frontend
+- Lỗi: thêm `SCENE_IMAGE_UNAVAILABLE` vào enum mã lỗi của `openapi.yaml` nhưng không thêm câu tiếng Việt ở `frontend/src/constants/errorMessages.ts`; `apiError.test.ts` (đối chiếu mọi mã lỗi trong spec) đỏ trên CI PR #103.
+- Phát hiện nhờ: CI job "Frontend lint & build".
+- Nguyên nhân gốc: chỉ chạy `publishErrors.test.ts` (file mình sửa) thay vì toàn bộ vitest, nên không thấy test đọc `openapi.yaml`.
+- Cách chặn: đã có test máy (`apiError.test.ts`); sửa `openapi.yaml` thì chạy toàn bộ `npm run test` trước khi báo xong.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-11-22 — Đổi hành vi `RealHomeApi.getGameInsights` mà không chạy test của trang dùng nó
 - Lỗi: `getGameInsights` chuyển từ "ném HomeApiNotSupportedError" sang gọi API thật, nhưng `ResultsPage.test.tsx` vẫn có ca "bản thật chưa hỗ trợ" dựa vào hành vi cũ; chỉ chạy vitest ở `src/api` và `src/services/home` nên không thấy test đỏ.
 - Phát hiện nhờ: subagent `test-verifier` chạy toàn bộ vitest.

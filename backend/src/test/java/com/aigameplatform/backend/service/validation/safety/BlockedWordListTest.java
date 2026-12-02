@@ -60,6 +60,17 @@ class BlockedWordListTest {
     }
 
     @Test
+    void reloadReplacesTheWordsButKeepsTheStartupBaseline() {
+        BlockedWordList list = new BlockedWordList(List.of(" gốc ", "# chú thích", ""));
+        list.reload(List.of("mới"));
+
+        assertThat(list.getWords()).containsExactly("mới");
+        assertThat(list.getBaseline()).containsExactly("gốc");
+        assertThat(list.findIn("gốc")).isEmpty();
+        assertThat(list.findIn("mới")).isPresent();
+    }
+
+    @Test
     void theShippedListBlocksProfanityButNotEverydayLessonWords() {
         BlockedWordList shipped = new BlockedWordList(new ClassPathResource("moderation/blocked-words-vi.txt"));
 

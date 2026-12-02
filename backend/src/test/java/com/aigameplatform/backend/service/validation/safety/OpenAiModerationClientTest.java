@@ -211,6 +211,9 @@ class OpenAiModerationClientTest {
 
         assertThat(noKey.isConfigured()).isFalse();
         assertThatThrownBy(() -> noKey.moderate(List.of("x"))).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> noKey.transcribeMp3(new byte[] {1})).isInstanceOf(ModerationUnavailableException.class);
+        assertThatThrownBy(() -> noKey.moderateImage(new byte[] {1}, "image/png")).isInstanceOf(ModerationUnavailableException.class);
+        assertThatThrownBy(() -> noKey.moderateTranscript("x")).isInstanceOf(ModerationUnavailableException.class);
         assertThat(client.isConfigured()).isTrue();
     }
 }
