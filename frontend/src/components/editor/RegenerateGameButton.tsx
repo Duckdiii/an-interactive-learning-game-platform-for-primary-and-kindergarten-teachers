@@ -1,6 +1,5 @@
 import { useId, useState } from 'react'
 import { postRegenerateGame } from '../../api/gamesApi'
-import { isMock } from '../../config/mockMode'
 import { REGENERATE_FEEDBACK_MAX } from '../../constants/aiLimits'
 import { useCancellableOperation } from '../../hooks/useCancellableOperation'
 import type { VoiceGender } from '../../services/mediaService'
@@ -27,7 +26,6 @@ export default function RegenerateGameButton({ gameId, gameType, disabled, onPre
   const { run, state, cancel, clearError } = useCancellableOperation()
   const { voice, setVoice } = useVoicePreference()
   const working = state.status === 'working'
-  const mocked = isMock('ai')
 
   const close = () => {
     setOpen(false)
@@ -51,8 +49,7 @@ export default function RegenerateGameButton({ gameId, gameType, disabled, onPre
 
   return (
     <>
-      <Button type="button" variant="secondary" disabled={disabled || mocked}
-        title={mocked ? 'Tắt mô phỏng AI để làm lại toàn bộ trò chơi.' : undefined}
+      <Button type="button" variant="secondary" disabled={disabled}
         onClick={() => setOpen(true)}>
         Tạo lại toàn bộ trò chơi
       </Button>

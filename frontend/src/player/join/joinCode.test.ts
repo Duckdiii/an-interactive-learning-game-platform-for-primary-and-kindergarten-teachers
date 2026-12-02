@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios'
 import { describe, expect, it } from 'vitest'
-import { mockApiError } from '../../services/mock/mockErrors'
+import { mockApiError } from '../../test/mock/mockErrors'
 import { PlayerApiNotSupportedError } from '../api'
 import { isJoinCodeFormat, normalizeJoinCode, publishErrorKind } from './joinCode'
 

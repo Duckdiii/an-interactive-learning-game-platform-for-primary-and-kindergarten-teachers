@@ -6,7 +6,6 @@ import ButtonLink from '../components/ButtonLink'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import LetterTiles from '../components/ui/LetterTiles'
-import MockBadge from '../components/ui/MockBadge'
 import { subjectTheme } from '../components/ui/subjectTheme'
 import { MIXED_TILES } from '../components/ui/tileSets'
 import { gameTypeLabel, gradeLevelLabel, subjectLabel } from '../constants/labels'
@@ -182,12 +181,10 @@ function Hero({
 function SectionCard({
   id,
   title,
-  isSample,
   children,
 }: {
   id: string
   title: string
-  isSample?: boolean
   children: ReactNode
 }) {
   return (
@@ -196,7 +193,6 @@ function SectionCard({
         <h2 id={id} className="font-display text-2xl font-extrabold text-ink">
           {title}
         </h2>
-        {isSample ? <MockBadge /> : null}
       </div>
       {children}
     </Card>
@@ -227,7 +223,7 @@ function LiveSessionsSection() {
   const sessions = query.data?.items ?? []
 
   return (
-    <SectionCard id="live-title" title={viText.home.liveTitle} isSample={query.data?.isSample}>
+    <SectionCard id="live-title" title={viText.home.liveTitle}>
       {query.isPending ? <SectionPending /> : null}
       {query.isError ? <SectionError /> : null}
       {sessions.map((session) => (
@@ -267,7 +263,8 @@ function ReviewItem({ item }: { item: ReviewNeeded }) {
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-50/90 to-orange-50/80 border border-amber-200/80 p-3.5 text-warn-ink shadow-xs">
-      <div className="min-w-0 flex-1">
+      {/* basis cố định: flex-1 (basis 0) thì khối chữ không bao giờ khiến hàng xuống dòng, bị ép còn vài chục px. */}
+      <div className="min-w-48 flex-1 basis-48">
         <p className="font-extrabold text-ink">{viText.home.reviewQuestion(item.questionText, item.gameTitle)}</p>
         <p className="text-sm font-bold text-warn-ink">
           {viText.home.reviewRate(Math.round(item.correctRate * 100))}
@@ -297,7 +294,7 @@ function ReviewSection() {
   const items = query.data?.items ?? []
 
   return (
-    <SectionCard id="review-title" title={viText.home.reviewTitle} isSample={query.data?.isSample}>
+    <SectionCard id="review-title" title={viText.home.reviewTitle}>
       {query.isPending ? <SectionPending /> : null}
       {query.isError ? <SectionError /> : null}
       {items.length > 0 ? (

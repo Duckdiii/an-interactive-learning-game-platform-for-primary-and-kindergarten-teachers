@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import Button from '../components/Button'
+import RosterEditor from '../components/classrooms/RosterEditor'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
@@ -46,6 +47,7 @@ export function ClassroomsSection({ embedded = false }: { embedded?: boolean }) 
   const [countError, setCountError] = useState('')
   const [savedMessage, setSavedMessage] = useState('')
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
+  const [rosterId, setRosterId] = useState<string | null>(null)
   const action = editId ? update : create
   const saveError = action.isError ? parseApiError(action.error, text.addError) : undefined
 
@@ -153,12 +155,15 @@ export function ClassroomsSection({ embedded = false }: { embedded?: boolean }) 
                     <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" aria-label={'Sửa lớp ' + className}
                         disabled={action.isPending || remove.isPending} onClick={() => editClassroom(classroom)}>Sửa</Button>
+                      <Button variant="secondary" aria-label={'Danh sách học sinh lớp ' + className} aria-expanded={rosterId === classroomId}
+                        onClick={() => setRosterId(rosterId === classroomId ? null : classroomId)}>Danh sách học sinh</Button>
                       <Button variant="secondary" aria-label={text.remove(className)}
                         disabled={action.isPending || remove.isPending} onClick={() => setConfirmingId(classroomId)}>
                         {text.removeLabel}
                       </Button>
                     </div>
                   )}
+                  {rosterId === classroomId ? <RosterEditor classroomId={classroomId} className={className} /> : null}
                 </Card>
               </li>
             )

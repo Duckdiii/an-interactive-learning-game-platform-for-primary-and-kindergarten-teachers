@@ -27,11 +27,8 @@ import { hasSourceAudio } from '../utils/audioUrl'
 import PublishDialog from '../components/editor/PublishDialog'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import LetterTiles from '../components/ui/LetterTiles'
-import MockBadge from '../components/ui/MockBadge'
 import { MIXED_TILES } from '../components/ui/tileSets'
 import { viText } from '../constants/viText'
-import { isMock } from '../config/mockMode'
-import { isMockGenerated } from '../services/mock/mockGames'
 import { unmarkNewGame } from '../utils/newGames'
 import { useGame } from '../hooks/useGame'
 import { useGameEditor } from '../hooks/useGameEditor'
@@ -282,7 +279,6 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
               ) : (
                 <p>{regenText.undoable}</p>
               )}
-              {undoable && isMock('ai') ? <MockBadge /> : null}
             </div>
             {undoable ? (
               <div className="text-right">
@@ -429,7 +425,6 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         questionCount={items.length}
         gameStatus={game.status}
         isPublished={isPublished}
-        mock={isMock('editor')}
         autosave={editor.autosave}
         issueCount={editor.liveIssues.length}
         applying={applying}
@@ -457,14 +452,6 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         onPublish={handlePublish}
         onPlayTest={startPlay}
       />
-
-      {/* Game do AI mô phỏng tạo: nội dung là bản mẫu của loại game, không khớp mô tả của giáo viên. Nhắc ngay ở trình soạn thảo, không chỉ ở trang tạo. */}
-      {isMockGenerated(game.gameId) ? (
-        <div role="note" className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300/60 bg-gradient-to-r from-amber-50/90 via-amber-50/60 to-orange-50/40 p-3.5 shadow-xs">
-          <MockBadge />
-          <p className="min-w-0 flex-1 text-sm font-medium text-ink-soft sm:text-base">{text.simulatedGame}</p>
-        </div>
-      ) : null}
 
       {playing ? (
         <PlayTestBoundary onExit={exitPlay}>

@@ -10,7 +10,7 @@ const getGameInsights = vi.hoisted(() => vi.fn())
 vi.mock('./useTeacherIdentity', () => ({ useTeacherIdentity: () => ({ teacherId: identity.cacheOwner, cacheOwner: identity.cacheOwner }) }))
 vi.mock('../services/home', async (original) => ({
   ...(await original<typeof import('../services/home')>()),
-  getHomeApi: async () => ({ api: { getGameInsights }, isSample: true }),
+  getHomeApi: async () => ({ getGameInsights }),
 }))
 
 afterEach(() => {

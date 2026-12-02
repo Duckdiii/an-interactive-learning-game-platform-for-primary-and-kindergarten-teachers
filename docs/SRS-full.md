@@ -1470,7 +1470,12 @@ Mục này đặc tả chi tiết các Ca sử dụng (Use Cases) của hệ th�
 <p><strong>2.</strong> Hệ thống thông báo cho giáo viên các nội dung cần chỉnh sửa: "Bạn hãy kiểm tra và điều chỉnh lại nội dung."</p>
 <p><strong>3.</strong> Trò chơi không được chuyển sang trạng thái Đã xuất bản.</p>
 <p><strong>4.</strong> Hệ thống đưa giáo viên trở lại màn hình soạn thảo để hoàn thiện nội dung.</p>
-<p><strong>5.</strong> Sau khi chỉnh sửa, giáo viên có thể thực hiện lại chức năng Xuất bản trò chơi.</p></td>
+<p><strong>5.</strong> Sau khi chỉnh sửa, giáo viên có thể thực hiện lại chức năng Xuất bản trò chơi.</p>
+<p><strong>2d. Ảnh không an toàn hoặc chưa kiểm duyệt được:</strong></p>
+<p><strong>1.</strong> Tại bước 2, với trò chơi Điền hình và Tìm hình khác biệt dùng ảnh từ nguồn ngoài hệ thống (không phải tệp tải lên, danh mục hình có sẵn hay ảnh chọn từ Pexels), hệ thống tải ảnh về, kiểm duyệt nội dung ảnh rồi chép ảnh vào kho của hệ thống để trò chơi không phụ thuộc vào máy chủ ngoài.</p>
+<p><strong>2.</strong> Nếu có ảnh không phù hợp với trẻ em, hệ thống thông báo: "Có ảnh không đáp ứng tiêu chuẩn an toàn nội dung dành cho trẻ em. Vui lòng thay ảnh khác." Nếu chưa kiểm duyệt được, hệ thống báo thử xuất bản lại sau và không cho qua.</p>
+<p><strong>3.</strong> Trò chơi không được chuyển sang trạng thái Đã xuất bản.</p>
+<p><strong>4.</strong> Hệ thống đưa giáo viên trở lại khu vực chỉnh sửa để thay ảnh.</p></td>
 </tr>
 </tbody>
 </table>

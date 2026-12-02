@@ -36,7 +36,7 @@ class ElevenLabsTtsClientTest {
                         """))
                 .andRespond(withSuccess(mp3, MediaType.valueOf("audio/mpeg")));
 
-        var audio = new ElevenLabsTtsClient(builder, "elevenlabs-test-key", "voice-test",
+        var audio = new ElevenLabsTtsClient(builder, "https://api.elevenlabs.io/v1/text-to-speech", "elevenlabs-test-key", "voice-test",
                 "eleven_flash_v2_5", new Mp3AudioValidator()).synthesizeEnglish("  Cafe\u0301, count to three!  ");
 
         assertThat(audio.audio()).isEqualTo(mp3);
@@ -49,7 +49,7 @@ class ElevenLabsTtsClientTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
-        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, " ", "voice-test",
+        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "https://api.elevenlabs.io/v1/text-to-speech", " ", "voice-test",
                 "eleven_flash_v2_5", new Mp3AudioValidator()).synthesizeEnglish("Hello"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("ELEVENLABS_API_KEY");
@@ -62,7 +62,7 @@ class ElevenLabsTtsClientTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
-        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "test-key", "voice-test",
+        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "https://api.elevenlabs.io/v1/text-to-speech", "test-key", "voice-test",
                 "eleven_flash_v2_5", new Mp3AudioValidator()).synthesizeEnglish("a".repeat(301)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("300 Unicode characters");
@@ -76,7 +76,7 @@ class ElevenLabsTtsClientTest {
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo(ENDPOINT)).andRespond(withSuccess("not an mp3", MediaType.TEXT_PLAIN));
 
-        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "test-key", "voice-test",
+        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "https://api.elevenlabs.io/v1/text-to-speech", "test-key", "voice-test",
                 "eleven_flash_v2_5", new Mp3AudioValidator()).synthesizeEnglish("Hello"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("MP3");
@@ -91,7 +91,7 @@ class ElevenLabsTtsClientTest {
         server.expect(requestTo(ENDPOINT)).andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
                 .withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS));
 
-        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "private-test-key", "voice-test",
+        assertThatThrownBy(() -> new ElevenLabsTtsClient(builder, "https://api.elevenlabs.io/v1/text-to-speech", "private-test-key", "voice-test",
                 "eleven_flash_v2_5", new Mp3AudioValidator()).synthesizeEnglish("Hello"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageNotContaining("private-test-key");

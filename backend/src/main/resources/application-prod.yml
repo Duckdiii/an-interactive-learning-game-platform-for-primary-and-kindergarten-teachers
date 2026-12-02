@@ -4,7 +4,18 @@
 # cho phụ huynh hoặc chặn nhầm origin của trình duyệt.
 #
 # Kích hoạt bằng SPRING_PROFILES_ACTIVE=prod.
+# Tài liệu API không công khai khi triển khai; cần xem thì đặt SWAGGER_ENABLED=true có chủ ý.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
 app:
+  moderation:
+    # Cố định, không đọc từ biến môi trường: triển khai thật luôn gọi OpenAI Moderation, không ai tắt nhầm được.
+    required: true
+  media:
+    restrict-external-urls: true
   admin:
     # Mật khẩu tài khoản quản trị viên đầu tiên; thiếu thì dừng khởi động như các biến khác.
     password: ${APP_ADMIN_PASSWORD}

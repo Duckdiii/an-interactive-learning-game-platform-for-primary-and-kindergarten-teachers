@@ -107,9 +107,9 @@ export function computeOrderingLayout(params: {
   const trayY = slotsY + itemHeight + 48
   const trayBounds: Bounds = {
     x: startX - 16,
-    y: trayY - 14,
+    y: trayY - 28, // chừa chỗ cho nhãn "Khay…" (cao ~17px) phía trên hàng thẻ
     width: totalBoardWidth + 32,
-    height: itemHeight + 28,
+    height: itemHeight + 42,
   }
 
   const trayPositions: Record<string, Point> = {}

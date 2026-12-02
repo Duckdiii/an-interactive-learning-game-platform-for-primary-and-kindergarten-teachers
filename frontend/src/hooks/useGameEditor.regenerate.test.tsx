@@ -3,13 +3,14 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../context/AuthContext'
-import { getMockGame, resetMockGames, saveMockGame } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher } from '../test/renderWithApp'
 import type { QuestionDsl, QuizQuestion } from '../types/game-dsl.types'
 import { loadDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
 import { AUTOSAVE_DELAY_MS, useGameEditor } from './useGameEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A6.2: đưa câu AI làm lại vào bản đang soạn (kiểm tra trước khi áp, bản vá trên trạng thái hiện hành, hoàn tác, sao lưu).
 // mock-game-1 là QUIZ có 3 câu q1, q2, q3.
@@ -36,13 +37,15 @@ function setup() {
   return { ...view, original, replacement }
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

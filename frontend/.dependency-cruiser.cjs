@@ -33,7 +33,7 @@ module.exports = {
     {
       name: "data-layer-has-no-ui-deps",
       severity: "error",
-      // `src/player/api` cố ý nằm ngoài luật này: mock của nó dùng hàm thuần `games/common/seededDerangement` (2026-11-15).
+      // `src/player/api` cố ý nằm ngoài luật này (2026-11-15).
       comment: "api/services chỉ lo dữ liệu; không import component, trang, hook hay context.",
       from: { path: "^src/(api|services)/", pathNot: TEST },
       to: { path: [UI, "^src/App\\.tsx$"], dependencyTypesNot: RUNTIME_ONLY },

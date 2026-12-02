@@ -19,11 +19,34 @@ class PexelsControllerTest {
 
     private PexelsClient pexelsClient;
     private PexelsController controller;
+    private com.aigameplatform.backend.service.game.AiRequestRateLimiter limiter;
 
     @BeforeEach
     void setUp() {
         pexelsClient = mock(PexelsClient.class);
-        controller = new PexelsController(pexelsClient);
+        limiter = mock(com.aigameplatform.backend.service.game.AiRequestRateLimiter.class);
+        controller = new PexelsController(pexelsClient, limiter);
+    }
+
+    private static com.aigameplatform.backend.security.AuthenticatedTeacher teacher() {
+        return new com.aigameplatform.backend.security.AuthenticatedTeacher("t1", "t@example.com", "s1", "ROLE_TEACHER");
+    }
+
+    @Test
+    void searchIsRateLimitedPerTeacherAndNeverReachesPexelsWhenLimited() {
+        org.mockito.Mockito.doThrow(new com.aigameplatform.backend.exception.RateLimitedException("busy", 5))
+                .when(limiter).acquireWindow("pexels:t1", 30);
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.aigameplatform.backend.exception.RateLimitedException.class,
+                () -> controller.search("mèo", 12, teacher()));
+        org.mockito.Mockito.verifyNoInteractions(pexelsClient);
+    }
+
+    @Test
+    void anonymousSearchIsRejected() {
+        org.junit.jupiter.api.Assertions.assertThrows(com.aigameplatform.backend.exception.ApiException.class,
+                () -> controller.search("mèo", 12, null));
+        org.mockito.Mockito.verifyNoInteractions(pexelsClient);
     }
 
     @Test
@@ -33,7 +56,7 @@ class PexelsControllerTest {
         );
         when(pexelsClient.search("con mèo", 12)).thenReturn(expectedImages);
 
-        ApiResponse<PexelsSearchResult> response = controller.search("con mèo", 12);
+        ApiResponse<PexelsSearchResult> response = controller.search("con mèo", 12, teacher());
 
         assertTrue(response.success());
         assertNotNull(response.data());

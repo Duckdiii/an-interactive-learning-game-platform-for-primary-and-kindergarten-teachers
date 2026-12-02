@@ -9,6 +9,7 @@ import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.enums.EditorType;
 import com.aigameplatform.backend.entity.enums.GameStatus;
+import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
@@ -60,6 +61,9 @@ public class GameService {
     private final TeacherRepository teachers;
     private final List<GameContentHandler> handlers;
     private final JsonMapper jsonMapper;
+    /** 3 lệnh song song mỗi lần bấm Tạo, nên cho khoảng 5 lần bấm mỗi phút. */
+    static final int GENERATE_LIMIT_PER_MINUTE = 15;
+
     private final AiRequestRateLimiter rateLimiter;
     private final TransactionOperations transactions;
     private final GameCurriculumReviewService curriculumReviews;
@@ -69,6 +73,19 @@ public class GameService {
     private final GameSessionRepository sessions;
     private final ObjectProvider<CostMonitoringService> costMonitoring;
     private final GameInputGuard gameInputGuard;
+    private final MediaUrlPolicy mediaUrls;
+
+    /** Dùng khi dựng tay (test): chính sách URL ở chế độ không giới hạn host. */
+    public GameService(GameRepository games, TeacherRepository teachers, List<GameContentHandler> handlers,
+            JsonMapper jsonMapper, AiRequestRateLimiter rateLimiter, TransactionOperations transactions,
+            GameCurriculumReviewService curriculumReviews, ObjectProvider<CurriculumCatalog> curriculumCatalog,
+            RandomGenerator random, ObjectProvider<GameAudioEnricher> audioEnrichers, GameSessionRepository sessions,
+            ObjectProvider<CostMonitoringService> costMonitoring, EditLogRepository editLogs,
+            ClassroomService classrooms, GameInputGuard gameInputGuard) {
+        this(games, teachers, handlers, jsonMapper, rateLimiter, transactions, curriculumReviews, curriculumCatalog, random,
+                audioEnrichers, sessions, costMonitoring, editLogs, classrooms, gameInputGuard,
+                MediaUrlPolicy.unrestricted("http://localhost:8080/media"));
+    }
 
     @Autowired
     public GameService(GameRepository games, TeacherRepository teachers, List<GameContentHandler> handlers,
@@ -76,7 +93,8 @@ public class GameService {
             GameCurriculumReviewService curriculumReviews, ObjectProvider<CurriculumCatalog> curriculumCatalog,
             RandomGenerator random, ObjectProvider<GameAudioEnricher> audioEnrichers, GameSessionRepository sessions,
             ObjectProvider<CostMonitoringService> costMonitoring, EditLogRepository editLogs,
-            ClassroomService classrooms, GameInputGuard gameInputGuard) {
+            ClassroomService classrooms, GameInputGuard gameInputGuard, MediaUrlPolicy mediaUrls) {
+        this.mediaUrls = mediaUrls;
         this.classrooms = classrooms;
         this.editLogs = editLogs;
         this.costMonitoring = costMonitoring;
@@ -102,6 +120,8 @@ public class GameService {
     public ObjectNode generate(String teacherId, GenerateGameRequest request) {
         requireTeacher(teacherId);
         requireBudgetAvailable();
+        // Chỉ giới hạn theo cửa sổ (không một lượt mỗi lần): trang tạo game gửi tối đa 3 lệnh generate song song, mỗi lệnh một loại.
+        rateLimiter.acquireWindow("generate:" + teacherId, GENERATE_LIMIT_PER_MINUTE);
         GameType type = request.gameType() != null ? request.gameType() : GameType.QUIZ;
         String context = request.classroomId() == null ? null
                 : classrooms.generationContext(teacherId, request.classroomId(), request.gradeLevel());
@@ -179,6 +199,11 @@ public class GameService {
         diffPaths("", before, after, changes);
         if (changes.isEmpty()) return toResponse(game);
 
+        // Game đã xuất bản mà thêm ảnh/âm thanh từ nguồn ngoài hệ thống thì các bước kiểm của lúc xuất bản (tải ảnh, rà nội dung) chưa chạy
+        // cho nguồn mới: đưa về bản nháp, giáo viên xuất bản lại (mã chia sẻ cũ được giữ). Đổi sang tệp tải lên, danh mục hình hay Pexels thì không.
+        if (game.getStatus() == GameStatus.PUBLISHED && mediaUrls.introducesUntrustedSource(MediaUrlPolicy.urlsIn(before), MediaUrlPolicy.urlsIn(after))) {
+            game.setStatus(GameStatus.DRAFT);
+        }
         game.setUpdatedAt(Instant.now());
         Game saved = curriculumReviews.saveEditedGame(game, teacherId);
         EditLog log = new EditLog();
@@ -203,6 +228,9 @@ public class GameService {
         });
         // Kiểm quyền (403/404) trước khi tính vào hạn mức, để lỗi sai game không ăn mất lượt của giáo viên.
         requireBudgetAvailable();
+        String[] history = request.history() == null ? new String[0]
+                : request.history().stream().map(turn -> turn.text()).toArray(String[]::new);
+        gameInputGuard.requireSafe(request.instruction(), null, history);
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             ObjectNode revised = handlerFor(stored.type()).revise(stored.response(), request.instruction().trim(), request.history());
             GameReports.MANAGEMENT_FIELDS.forEach(field -> revised.set(field, stored.response().get(field)));
@@ -218,6 +246,7 @@ public class GameService {
         });
         RegenerateGameRequest request = input == null ? new RegenerateGameRequest(null, null, null) : input;
         requireBudgetAvailable();
+        gameInputGuard.requireSafe(request.idea(), null, request.feedback());
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             ObjectNode preview = handlerFor(stored.type()).regenerate(stored.response(), request);
             GameReports.MANAGEMENT_FIELDS.forEach(field -> preview.set(field, stored.response().get(field)));
@@ -242,6 +271,7 @@ public class GameService {
             return new StoredGame(game.getGameType(), toResponse(game));
         });
         requireBudgetAvailable();
+        gameInputGuard.requireSafe(feedback, null);
         try (AiRequestRateLimiter.Permit permit = rateLimiter.acquire(teacherId)) {
             GameContentHandler handler = handlerFor(stored.type());
             return voice == null ? handler.regenerateQuestion(stored.response(), questionId, feedback)

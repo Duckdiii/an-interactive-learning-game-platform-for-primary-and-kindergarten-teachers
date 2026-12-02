@@ -2,22 +2,25 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as gameService from '../services/gameService'
-import { mockApiError } from '../services/mock/mockErrors'
-import { resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { mockApiError } from '../test/mock/mockErrors'
+import { resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Trang soạn thảo chạy trên kho game mô phỏng (nhóm `editor`), không cần máy chủ.
 const open = (query: string) => renderWithProviders(<WorkspaceEditor />, `/workspace/editor${query}`)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   setMockScenario('normal')
   localStorage.clear()
 })
@@ -38,14 +41,13 @@ describe('trang soạn thảo: mở game', () => {
     expect(screen.queryByText('Đang mở trò chơi')).not.toBeInTheDocument()
   })
 
-  it('hiện tiêu đề, trạng thái, nhãn mô phỏng và đủ số câu hỏi kèm tóm tắt', async () => {
+  it('hiện tiêu đề, trạng thái và đủ số câu hỏi kèm tóm tắt', async () => {
     open('?gameId=mock-game-1')
 
     await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
     const list = screen.getByRole('list', { name: 'Danh sách câu hỏi' })
 
     expect(within(list).getAllByRole('button')).toHaveLength(3)
-    expect(screen.getAllByText('Dữ liệu mô phỏng').length).toBeGreaterThan(0)
     expect(screen.getByText('Trắc nghiệm · 3 câu')).toBeInTheDocument()
   })
 

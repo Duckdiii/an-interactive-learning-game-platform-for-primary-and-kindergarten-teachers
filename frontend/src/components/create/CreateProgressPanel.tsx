@@ -4,14 +4,12 @@ import { viText } from '../../constants/viText'
 import { estimateProgress } from '../../utils/estimatedProgress'
 import Button from '../Button'
 import LetterTiles from '../ui/LetterTiles'
-import MockBadge from '../ui/MockBadge'
 import { MIXED_TILES } from '../ui/tileSets'
 
 interface CreateProgressPanelProps {
   idea: string
   gradeLevel: string
   types: ReadonlyArray<string>
-  mock: boolean
   onCancel: () => void
 }
 
@@ -22,7 +20,7 @@ const QUOTE_MAX = 90
 // Màn F4 "AI đang soạn": các bước và thanh tiến độ chạy theo thời gian ước tính (xem estimatedProgress), có nút Hủy.
 // `forwardRef` để trang đưa tiêu điểm vào đây ngay khi bắt đầu tạo (nút Tạo vừa biến mất).
 const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(function CreateProgressPanel(
-  { idea, gradeLevel, types, mock, onCancel },
+  { idea, gradeLevel, types, onCancel },
   ref,
 ) {
   const titleId = useId()
@@ -61,7 +59,6 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
           <h1 id={titleId} className="font-display text-3xl font-extrabold leading-tight">
             {title}
           </h1>
-          {mock ? <MockBadge /> : null}
         </div>
         {quote ? <p className="text-base font-bold text-ink-soft">“{quote}”</p> : null}
         {types.length > 1 ? (

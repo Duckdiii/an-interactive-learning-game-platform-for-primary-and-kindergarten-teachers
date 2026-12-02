@@ -36,7 +36,7 @@ public final class E2eBackendApplication {
         @Bean
         @Primary
         OpenAiModerationClient e2eMediaModeration() {
-            return new OpenAiModerationClient("http://localhost", "", "e2e", 1) {
+            return new OpenAiModerationClient("http://localhost", "", "e2e", "e2e-transcribe", 1) {
                 @Override
                 public ModerationResult moderateImage(byte[] bytes, String mimeType) {
                     return new ModerationResult(false, List.of());

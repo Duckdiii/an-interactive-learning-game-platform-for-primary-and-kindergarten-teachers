@@ -3,8 +3,8 @@ import { configure, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { setMockScenario } from '../../services/mock/mockRuntime'
-import { RealPlayerApi } from '../api/realPlayerApi'
+import { setMockScenario } from '../../test/mock/mockRuntime'
+import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 
 // Render qua App để kiểm cả việc /play/:shareCode là route công khai (không bị đẩy sang trang đăng nhập).
 function openPlay(path: string) {
@@ -23,11 +23,15 @@ function openPlay(path: string) {
 // Trang chơi tải lười (Canvas, renderer): lần đầu trong file test có thể chậm hơn 1 giây mặc định của findBy.
 configure({ asyncUtilTimeout: 10_000 })
 
-beforeEach(() => vi.stubEnv('VITE_PLAYER_API', 'mock'))
+let playerApi: ReturnType<typeof stubMockPlayerApi>
+
+beforeEach(() => {
+  playerApi = stubMockPlayerApi()
+})
 afterEach(() => {
+  playerApi.restore()
   setMockScenario('normal')
   sessionStorage.clear()
-  vi.stubEnv('VITE_PLAYER_API', '')
   // Khôi phục ở đây (không ở cuối test) để test hỏng giữa chừng không để lại độ trễ cho các test sau.
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
 })
@@ -81,12 +85,5 @@ describe('PlayPage (/play/:shareCode)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }))
 
     expect(await screen.findByRole('button', { name: 'Bắt đầu' })).toBeInTheDocument()
-  })
-
-  it('VITE_PLAYER_API=real: chọn RealPlayerApi (nhánh "Backend chưa hỗ trợ" đã bị gỡ)', async () => {
-    vi.stubEnv('VITE_PLAYER_API', 'real')
-
-    const { getPlayerApi } = await import('../api')
-    await expect(getPlayerApi()).resolves.toBeInstanceOf(RealPlayerApi)
   })
 })

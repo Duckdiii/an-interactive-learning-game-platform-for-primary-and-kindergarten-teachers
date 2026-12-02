@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { isMock } from '../../../config/mockMode'
 import { viText } from '../../../constants/viText'
 import type { ApplyRegeneratedResult } from '../../../hooks/useGameEditor'
 import type { VoiceGender } from '../../../services/mediaService'
@@ -36,7 +35,6 @@ export default function RegenerateQuestionControls({ gameId, gameType, index, qu
   const { pending } = usePendingEdits()
   const hintId = useId()
   const regenerating = useRegenerateQuestion({ gameId, gameType, voice, getQuestion, applyRegenerated })
-  const mock = isMock('ai')
   // Còn chữ vừa gõ chưa vào bản đang soạn thì AI sẽ làm lại trên câu cũ: đợi áp xong.
   // (Khóa của chính lần AI đang chạy không tính: lúc đó hộp thoại đang mở và nút nằm phía sau.)
   const hint = !saved ? text.saveFirstHint : restorePending ? text.restoreFirstHint
@@ -84,7 +82,6 @@ export default function RegenerateQuestionControls({ gameId, gameType, index, qu
           questionNumber={index + 1}
           working={regenerating.working}
           failure={regenerating.failure}
-          mock={mock}
           voiceLabel={null}
           voice={{ value: voice, onChange: (value: VoiceGender) => setVoice(value) }}
           onSubmit={(feedback) => void submit(feedback)}

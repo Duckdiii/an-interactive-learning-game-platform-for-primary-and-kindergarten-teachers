@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDEAS } from '../constants/createIdeas'
 import { gameTypeLabel } from '../constants/labels'
 import { rankGameTypes, suggestGameTypes } from '../services/gameTypeSuggestionService'
@@ -18,16 +18,24 @@ vi.mock('../services/gameTypeSuggestionService', async (original) => ({
 
 vi.mock('../services/understandingService', () => ({ understandGame: vi.fn() }))
 
+// Đọc giáo án là việc của máy chủ: test trả thẳng ý tưởng đã nhập (hoặc một ý tưởng mẫu) để đi tiếp tới bước đề xuất.
+vi.mock('../hooks/usePrepareLesson', () => ({
+  usePrepareLesson: () => ({
+    error: null,
+    preparing: false,
+    prepare: async (input: { idea?: string }) => ({ idea: input.idea ?? 'Ý tưởng rút ra từ giáo án' }),
+    reset: () => undefined,
+  }),
+}))
+
 const mockedSuggest = vi.mocked(suggestGameTypes)
 const mockedUnderstand = vi.mocked(understandGame)
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'all')
   mockedSuggest.mockReset()
   mockedSuggest.mockImplementation(async (input) => rankGameTypes(input))
 })
 
-afterEach(() => vi.unstubAllEnvs())
 
 const renderPage = (path = '/games/new') => renderWithProviders(<CreateGamePage />, path)
 
@@ -68,10 +76,19 @@ const attachLesson = () => fireEvent.change(document.getElementById('create-file
 
 // Điền ý tưởng kèm giáo án, bấm Tạo và chờ bước đề xuất hiện đủ thẻ. Không có giáo án thì đường mô tả sang khung chat
 // (xem describe "khung chat"), nên bước đề xuất kiểu chơi chỉ còn ở luồng có giáo án hoặc tạo ngẫu nhiên.
+// Gửi giáo án đã đính kèm và xác nhận ý tưởng ở bước xem lại để sang bước đề xuất.
+const submitLesson = async (user: User) => {
+  await user.click(submit())
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận ý tưởng và chọn kiểu chơi' }))
+}
+
 const toSuggestions = async (user: User, idea = IDEA) => {
+  // Giáo án cần có môn và khối: chưa chọn thì chọn mặc định (Lớp 1, Toán).
+  if (within(screen.getByRole('group', { name: 'Khối lớp' })).queryByRole('button', { pressed: true }) === null) await chooseGrade(user, 'GRADE_1')
+  if (within(screen.getByRole('group', { name: 'Môn học' })).queryByRole('button', { pressed: true }) === null) await user.click(btn('Toán'))
   fireEvent.change(ideaBox(), { target: { value: idea } })
   attachLesson()
-  await user.click(submit())
+  await submitLesson(user)
   await screen.findByRole('heading', { name: 'AI đề xuất kiểu chơi cho bài này' })
   await screen.findAllByRole('button', { name: /^Dùng kiểu này:/ })
 }
@@ -114,24 +131,17 @@ describe('Tạo game mới: bước mô tả (UC-02)', () => {
     expect(screen.queryByRole('group', { name: 'Chọn lớp cụ thể' })).toBeNull()
   })
 
-  it('không chọn khối lớp và môn học vẫn tạo được: chỉ cần ý tưởng', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await toSuggestions(user, 'Bài học về các con vật quen thuộc')
-
-    expect(cards().length).toBeGreaterThanOrEqual(3)
-    expect(mockedSuggest).toHaveBeenCalledWith({ idea: 'Bài học về các con vật quen thuộc', gradeLevel: '', subject: '' })
-  })
-
-  it('chọn "Lớp 2–5" mà chưa chọn lớp cụ thể thì coi như chưa xác định khối', async () => {
+  it('chọn "Lớp 2–5" mà chưa chọn lớp cụ thể thì coi như chưa xác định khối: giáo án chưa gửi được', async () => {
     const user = userEvent.setup()
     renderPage()
     await user.click(btn('Lớp 2–5'))
+    await user.click(btn('Toán'))
+    fireEvent.change(ideaBox(), { target: { value: 'Bài học về các con vật quen thuộc' } })
+    attachLesson()
+    await user.click(submit())
 
-    await toSuggestions(user, 'Bài học về các con vật quen thuộc')
-
-    expect(mockedSuggest).toHaveBeenCalledWith({ idea: 'Bài học về các con vật quen thuộc', gradeLevel: '', subject: '' })
+    expect(await screen.findByText('Hãy chọn môn học và khối lớp trước khi đọc giáo án.')).toBeInTheDocument()
+    expect(mockedSuggest).not.toHaveBeenCalled()
   })
 
   it('bấm Để AI soạn giúp khi chưa có ý tưởng: báo lỗi ở ô ý tưởng, chuyển tiêu điểm tới đó và xóa lỗi khi gõ', async () => {
@@ -210,15 +220,6 @@ describe('Tạo game mới: bước mô tả (UC-02)', () => {
 
     expect(btn('Lớp 3')).toHaveAttribute('aria-pressed', 'false')
     expect(btn('Toán')).toHaveAttribute('aria-pressed', 'true')
-  })
-
-  it('đoán không ra thì để trống và không chặn việc tạo', async () => {
-    const user = userEvent.setup()
-    renderPage()
-
-    await toSuggestions(user, 'Một bài học bất kỳ nào đó')
-
-    expect(mockedSuggest).toHaveBeenCalledWith({ idea: 'Một bài học bất kỳ nào đó', gradeLevel: '', subject: '' })
   })
 
   it('câu ví dụ trong ô mô tả khớp với lựa chọn (không còn ghi "lớp 1" khi chọn Mầm non)', async () => {
@@ -331,7 +332,7 @@ describe('Tạo game mới: cột gợi ý và thanh bước', () => {
     await chooseGrade(user, 'GRADE_2')
     fireEvent.change(ideaBox(), { target: { value: 'Từ vựng tiếng Anh về màu sắc' } })
     attachLesson()
-    await user.click(submit())
+    await submitLesson(user)
     await screen.findAllByRole('button', { name: /^Dùng kiểu này:/ })
 
     expect(screen.getByText('Tiếng Anh · Lớp 2 · Từ vựng tiếng Anh về màu sắc')).toBeInTheDocument()
@@ -363,10 +364,11 @@ describe('Tạo game mới: giáo án', () => {
     const user = userEvent.setup()
     renderPage()
 
+    await pick(user)
     fireEvent.change(document.getElementById('create-file') as HTMLInputElement, {
       target: { files: [pdf()] },
     })
-    await user.click(submit())
+    await submitLesson(user)
 
     expect(await screen.findByRole('heading', { name: 'AI đề xuất kiểu chơi cho bài này' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Ý tưởng bài học')).toBeNull() // đã rời bước mô tả
@@ -435,24 +437,24 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(screen.queryByText('Phù hợp nhất')).toBeNull()
   })
 
-  it('bước đề xuất luôn gắn nhãn "Dữ liệu mô phỏng" vì chưa có endpoint đề xuất thật, kể cả khi tắt mọi nhóm mô phỏng', async () => {
+  it('bước đề xuất luôn nói rõ đây là gợi ý mẫu vì chưa có endpoint đề xuất thật', async () => {
     const user = userEvent.setup()
     renderPage()
 
     await toSuggestions(user)
 
     const step = within(screen.getByRole('region', { name: 'Các kiểu chơi AI đề xuất' }))
-    expect(step.getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
+    expect(step.getByText(/chưa phải kết quả của AI thật/)).toBeInTheDocument()
   })
 
   it('đang chờ AI thì hiện khung xương có thông báo cho trình đọc màn hình, chưa có thẻ nào', async () => {
     mockedSuggest.mockReturnValue(new Promise(() => {}))
     const user = userEvent.setup()
     renderPage()
-
+    await pick(user)
     fireEvent.change(ideaBox(), { target: { value: IDEA } })
     attachLesson()
-    await user.click(submit())
+    await submitLesson(user)
 
     expect(await screen.findByText('AI đang chọn loại trò chơi phù hợp...')).toBeInTheDocument()
     expect(screen.queryAllByRole('button', { name: /^Dùng kiểu này:/ })).toHaveLength(0)
@@ -503,9 +505,10 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     mockedSuggest.mockRejectedValueOnce(new Error('boom'))
     const user = userEvent.setup()
     renderPage()
+    await pick(user)
     fireEvent.change(ideaBox(), { target: { value: IDEA } })
     attachLesson()
-    await user.click(submit())
+    await submitLesson(user)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Chưa lấy được đề xuất')
@@ -522,9 +525,10 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     mockedSuggest.mockResolvedValue([] as GameTypeSuggestion[])
     const user = userEvent.setup()
     renderPage()
+    await pick(user)
     fireEvent.change(ideaBox(), { target: { value: IDEA } })
     attachLesson()
-    await user.click(submit())
+    await submitLesson(user)
 
     expect(await screen.findByText('Chưa có đề xuất cho ý tưởng này')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sửa mô tả' })).toBeEnabled()

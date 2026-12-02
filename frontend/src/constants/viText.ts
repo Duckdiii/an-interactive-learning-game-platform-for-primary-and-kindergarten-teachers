@@ -8,25 +8,8 @@ export const viText = {
   qr: {
     download: 'Tải mã QR (SVG)',
     shareLabel: 'Mã QR để học sinh vào chơi trò chơi này',
-    mockNote: 'Mã QR này dẫn tới địa chỉ MÔ PHỎNG (máy của bạn), chỉ để xem thử; điện thoại học sinh không mở được.',
   },
   appName: 'AI Game Platform',
-
-  // Dữ liệu mô phỏng (cờ VITE_USE_MOCK, xem config/mockMode.ts).
-  mock: {
-    badge: 'Dữ liệu mô phỏng',
-    bannerTitle: 'Đang dùng dữ liệu mô phỏng',
-    bannerBody: 'Một số màn hình đang dùng dữ liệu mẫu để thử giao diện, chưa phải dữ liệu thật của bạn.',
-    bannerGroups: 'Đang mô phỏng:',
-    groups: {
-      games: 'danh sách trò chơi',
-      editor: 'trình soạn thảo',
-      media: 'tải tệp',
-      ai: 'kết quả AI',
-      sessions: 'phòng chơi',
-      results: 'kết quả chơi',
-    },
-  },
 
   layout: {
     sidebarSubtitle: 'Dành cho giáo viên',
@@ -149,7 +132,7 @@ export const viText = {
 
   classrooms: {
     title: 'Lớp học của cô',
-    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Chỉ ghi thông tin của lớp, không ghi tên học sinh.',
+    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Có thể thêm danh sách học sinh để các em chọn tên khi vào phòng; chỉ ghi tên gọi ở lớp hoặc mã số, không ghi họ tên đầy đủ.',
     listLabel: 'Danh sách lớp',
     loadingLabel: 'Đang tải danh sách lớp',
     emptyTitle: 'Cô chưa khai báo lớp nào',
@@ -325,6 +308,7 @@ export const viText = {
     suggestStepRandom: 'Chủ đề ngẫu nhiên: AI sẽ tự chọn chủ đề phù hợp khi soạn.',
     suggestLoading: 'AI đang chọn loại trò chơi phù hợp...',
     suggestPick: 'Các kiểu chơi AI đề xuất',
+    suggestSampleNote: 'Gợi ý mẫu theo ý tưởng của cô, chưa phải kết quả của AI thật.',
     suggestTopPick: 'Phù hợp nhất',
     suggestHowToPlay: 'Cách chơi',
     stepDone: 'đã xong',
@@ -371,10 +355,7 @@ export const viText = {
     cancelCreate: 'Hủy tạo',
     retryMissing: 'Thử lại phần còn thiếu',
     createRest: 'Tạo tiếp phần còn lại',
-    mockCreatedNote: 'Trò chơi do AI mô phỏng tạo: nội dung câu hỏi là bản mẫu, có thể không khớp mô tả của bạn.',
-    fileNotUsed: 'Tệp giáo án bạn tải lên chưa được AI dùng ở bản này: trò chơi được tạo từ phần mô tả.',
     createdMany: 'Đã tạo {n} trò chơi nháp. Các trò chơi mới có dấu "Mới".',
-    createdManyMock: 'Các trò chơi này do AI mô phỏng tạo: nội dung câu hỏi là bản mẫu, có thể không khớp mô tả của bạn.',
     createFailed: 'Chưa tạo được trò chơi. Ý tưởng và loại game bạn đã chọn vẫn được giữ, hãy thử lại.',
     suggestRetry: 'Thử lại',
     suggestEmptyTitle: 'Chưa có đề xuất cho ý tưởng này',
@@ -703,7 +684,6 @@ export const viText = {
           action: 'Mở phòng',
           reason: 'Phòng chơi nhiều máy đang được nhóm hoàn thiện nên chưa mở được.',
           unsupported: 'Kiểu trò chơi này chưa chơi được trong phòng.',
-          tabNote: 'Bản thử: phòng mở ở tab mới, học sinh vào bằng tab khác trên máy này.',
         },
         home: {
           title: 'Giao về nhà',
@@ -755,6 +735,8 @@ export const viText = {
       failed: 'Hệ thống chưa hoàn tất lưu trò chơi. Bạn hãy thử lại một lần nữa.',
       shareFailed: 'Trò chơi đã lưu nhưng chưa thể tạo mã chia sẻ. Vui lòng thử xuất bản lại.',
       invalid: 'Bạn hãy kiểm tra và điều chỉnh lại nội dung.',
+      unsafeImage: 'Có ảnh chưa đáp ứng tiêu chuẩn an toàn dành cho trẻ em. Bạn hãy thay ảnh khác rồi xuất bản lại.',
+      moderationUnavailable: 'Chưa kiểm tra được độ an toàn của ảnh. Bạn hãy thử xuất bản lại sau.',
       conflict: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa xuất bản được. Hãy kết thúc phòng chơi rồi thử lại. Nội dung bạn đang soạn vẫn được giữ.',
     },
     // AI làm lại một câu (UC-06). Câu 5a, 5b và thông báo thành công là nguyên văn theo SRS.
@@ -771,7 +753,6 @@ export const viText = {
       dialogTitle: 'Yêu cầu AI làm lại câu',
       intro: 'AI sẽ thiết kế lại riêng câu này. Các câu khác được giữ nguyên.',
       replaces: 'Ảnh, âm thanh và phần bạn đã sửa tay (chưa lưu) của câu này cũng sẽ được thay bằng bản mới. Bạn có thể hoàn tác sau đó.',
-      mockNote: 'Kết quả do AI mô phỏng, chưa phải AI thật.',
       voiceLine: 'Giọng đọc thuyết minh',
       feedbackLabel: 'Gợi ý điều chỉnh',
       feedbackHint: 'Không bắt buộc. Ví dụ: "làm cho câu hỏi dễ hơn", "đổi chủ đề khác".',
@@ -793,7 +774,6 @@ export const viText = {
       undone: 'Đã khôi phục câu cũ.',
     },
     // Game do AI mô phỏng tạo (A8): nhắc rõ trong trình soạn thảo, không chỉ ở trang tạo.
-    simulatedGame: 'Trò chơi này do AI mô phỏng tạo: các câu hỏi là bản mẫu của loại game này và có thể không khớp mô tả của bạn. Hãy sửa lại cho đúng bài học.',
     // Tải ảnh và âm thanh (UC-05 luồng 1a, 3a, 3b), gợi ý ảnh (FLD-11) và giọng đọc (FLD-12).
     media: {
       imageLegend: 'Ảnh minh họa',
@@ -881,8 +861,6 @@ export const viText = {
   room: {
     host: {
       title: 'Phòng thi đấu',
-      tabNote: 'Bản thử: học sinh vào bằng tab khác trên máy này',
-      openFailed: 'Chưa mở được phòng',
       unavailable: 'Phòng thi đấu chưa mở được',
     },
     started: 'Phòng đã bắt đầu',
@@ -1052,6 +1030,8 @@ export const viText = {
     unsupported: 'Trò chơi này chưa chơi được trên máy này. Hỏi thầy cô nhé.',
     nextQuestion: 'Câu tiếp theo',
     questionAudioReplay: 'Nghe lại câu hỏi',
+    optionsReplay: 'Nghe các đáp án',
+    music: 'Nhạc nền',
     seeResult: 'Xem kết quả',
     finishedTitle: 'Hoàn thành!',
     oddOneOutPrompt: 'Tìm thứ khác với các thứ còn lại',

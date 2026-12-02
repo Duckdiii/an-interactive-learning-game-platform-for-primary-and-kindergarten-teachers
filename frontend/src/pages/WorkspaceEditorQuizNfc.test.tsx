@@ -1,12 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import type { QuizQuestion } from '../types/game-dsl.types'
 import { validateQuestion } from '../utils/gameValidation'
 import { TYPE_LIMITS } from '../utils/questionSpecs'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Ghim bộ đếm ký tự dùng chung của `CheckedTextField` (đếm theo code point SAU chuẩn hóa NFC) trên một form KHÁC WORD_SCRAMBLE (QUIZ): cùng một từ tiếng Việt có dấu,
 // viết dạng dựng sẵn (NFC) hay dạng tổ hợp (NFD), phải cho CÙNG số đếm và CÙNG kết quả kiểm tra. Dùng chuỗi đúng bằng giới hạn để chênh lệch lộ ra: "ế" là 1 code point
@@ -24,13 +25,15 @@ async function openLoaded() {
   await screen.findByRole('textbox', { name: /Tên trò chơi/ })
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   setMockScenario('normal')
   localStorage.clear()
   vi.clearAllMocks()

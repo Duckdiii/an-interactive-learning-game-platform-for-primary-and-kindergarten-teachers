@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
-import { setMockScenario } from '../../../services/mock/mockRuntime'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
+import { setMockScenario } from '../../../test/mock/mockRuntime'
+import { stubMockUpload } from '../../../test/mockUpload'
 import CommonFieldsHarness from '../../../test/CommonFieldsHarness'
 import { createPendingProbe, createQuestionStore } from '../../../test/probes'
 import type { PendingProbe, QuestionStore } from '../../../test/probes'
@@ -15,9 +16,10 @@ const INVALID_FILE =
   'Tệp tải lên không đúng định dạng hỗ trợ (Ảnh cần là dạng PNG/JPG/WebP dưới 5MB, âm thanh thuyết minh cần là dạng MP3 dưới 10MB). Vui lòng chọn tệp tin khác.'
 const UNSAFE_FILE = 'Tệp tải lên không đáp ứng tiêu chuẩn an toàn nội dung dành cho môi trường giáo dục. Vui lòng chọn tệp khác.'
 
-const baseQuestion = (): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === 'QUIZ')!.questions[0])
+const baseQuestion = (): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === 'QUIZ')!.questions[1])
 
 let urls: BlobUrlTracker
+let upload: ReturnType<typeof stubMockUpload>
 let store: QuestionStore
 let pending: PendingProbe
 
@@ -37,13 +39,13 @@ const audioInput = () => screen.getByLabelText('Tải âm thanh lên')
 const confirmButton = () => screen.getByRole('button', { name: 'Xác nhận tải lên' })
 
 beforeEach(() => {
-  // Chỉ nhóm media mô phỏng: dịch vụ giả lập tải tệp (độ trễ 0 đã đặt trong test-setup), còn lại không đụng tới.
-  vi.stubEnv('VITE_USE_MOCK', 'media')
+  // Dịch vụ giả lập tải tệp (độ trễ 0 đã đặt trong test-setup).
+  upload = stubMockUpload()
   urls = trackBlobUrls()
 })
 afterEach(() => {
   urls.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  upload.restore()
   setMockScenario('normal')
 })
 
@@ -266,99 +268,7 @@ describe('tệp không an toàn hoặc lỗi mạng (UC-05 luồng 3b)', () => {
   })
 })
 
-describe('công cụ mô phỏng', () => {
-  it('có nhãn "Dữ liệu mô phỏng" khi nhóm media mô phỏng, và KHÔNG có gợi ý ảnh hay giọng đọc khi dùng backend thật', () => {
-    const { unmount } = renderForm()
-
-    expect(screen.getAllByText('Dữ liệu mô phỏng').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByRole('heading', { name: 'Gợi ý ảnh' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Giọng đọc' })).toBeInTheDocument()
-    unmount()
-
-    vi.stubEnv('VITE_USE_MOCK', 'none')
-    renderForm()
-
-    expect(screen.queryByText('Dữ liệu mô phỏng')).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Gợi ý ảnh' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Giọng đọc' })).not.toBeInTheDocument()
-    // Tải tệp lên thì luôn có.
-    expect(screen.getByRole('button', { name: 'Tải ảnh lên' })).toBeInTheDocument()
-  })
-
-  it('gợi ý ảnh: chưa có mô tả hình ảnh thì khóa nút, nói rõ cần nhập gì và ghi chú bộ lọc SafeSearch', () => {
-    renderForm({ visualPrompt: undefined })
-
-    const search = screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' })
-
-    expect(search).toBeDisabled()
-    expect(screen.getByText('Nhập "Mô tả hình ảnh" ở trên để nhận gợi ý.')).toBeInTheDocument()
-    expect(screen.getByText('Chỉ gợi ý ảnh đã qua bộ lọc an toàn Pexels SafeSearch.')).toBeInTheDocument()
-  })
-
-  it('gợi ý ảnh theo mô tả "con mèo": hiện ảnh mèo, chọn một ảnh thì imageUrl là đường dẫn của ảnh đó', async () => {
-    const user = newUser()
-
-    renderForm({ visualPrompt: 'con mèo', imageUrl: '/mock/dog.png' })
-    await user.click(screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' }))
-
-    expect(await screen.findByRole('img', { name: 'Con mèo' })).toHaveAttribute('src', '/mock/cat.png')
-    expect(screen.getAllByText('Nguồn: Pexels (mô phỏng)')).toHaveLength(2)
-    // Chỉ xem: chưa chọn thì câu chưa đổi.
-    expect(store.get().imageUrl).toBe('/mock/dog.png')
-
-    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này: Con mèo' }))
-
-    expect(store.get().imageUrl).toBe('/mock/cat.png')
-    expect(pending.begun).toBe(0)
-  })
-
-  it('gợi ý ảnh không có kết quả hoặc lỗi mạng thì nói rõ', async () => {
-    const user = newUser()
-
-    renderForm({ visualPrompt: 'con mèo' })
-    setMockScenario('empty')
-    await user.click(screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' }))
-    expect(await screen.findByText('Chưa có ảnh phù hợp. Hãy đổi mô tả hình ảnh.')).toBeInTheDocument()
-
-    setMockScenario('error')
-    await user.click(screen.getByRole('button', { name: 'Gợi ý ảnh theo mô tả' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
-  })
-
-  it('giọng đọc: mặc định nữ, chọn nam rồi tạo giọng đọc từ lời đọc thì âm thanh gắn vào câu kèm giọng đã chọn', async () => {
-    const user = newUser()
-
-    renderForm({ audioText: 'Có mấy quả táo?' })
-
-    expect(screen.getByRole('radio', { name: 'Giọng nữ' })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: 'Giọng nam' }))
-    expect(screen.getByRole('radio', { name: 'Giọng nam' })).toBeChecked()
-
-    await user.click(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' }))
-
-    await waitFor(() => expect(store.get().audioUrl).toBe('/mock/q1.wav?voice=MALE'))
-    expect(pending.active).toBe(0)
-    expect(pending.begun).toBe(1)
-  })
-
-  it('không có lời đọc thì chưa tạo được giọng đọc và có lời nhắn rõ ràng', () => {
-    renderForm({ audioText: undefined })
-
-    expect(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' })).toBeDisabled()
-    expect(screen.getByText('Nhập "Lời đọc" ở trên để tạo giọng đọc.')).toBeInTheDocument()
-  })
-
-  it('tạo giọng đọc lỗi: báo lỗi, giữ âm thanh cũ', async () => {
-    const user = newUser()
-
-    renderForm({ audioText: 'Xin chào', audioUrl: '/mock/q1.wav' })
-    setMockScenario('error')
-    await user.click(screen.getByRole('button', { name: 'Tạo giọng đọc từ lời đọc' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Không kết nối được máy chủ')
-    expect(store.get().audioUrl).toBe('/mock/q1.wav')
-  })
-
+describe('Pexels', () => {
   it('mở ImagePickerModal khi bấm Đổi ảnh từ Pexels', async () => {
     const user = newUser()
     renderForm({ imageUrl: 'https://old.jpg' })

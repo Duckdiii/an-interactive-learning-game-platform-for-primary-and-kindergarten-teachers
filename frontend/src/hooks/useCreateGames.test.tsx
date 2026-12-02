@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../context/AuthContext'
 import { createGames } from '../services/gamesService'
 import type { CreateGameOutcome } from '../services/gamesService'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
-import { mockApiError } from '../services/mock/mockErrors'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
+import { mockApiError } from '../test/mock/mockErrors'
 import { loginAsTeacher } from '../test/renderWithApp'
 import type { GameResponse } from '../types/game-response.types'
 import type { GenerateGameRequest } from '../utils/generateRequest'
@@ -252,7 +252,7 @@ describe('useCreateGames', () => {
   })
 
   it('loại không an toàn hoặc thiếu khối lớp/môn không bị gửi lại; chỉ còn loại như vậy thì không gọi dịch vụ lần nào', async () => {
-    const { mockApiError: apiError } = await import('../services/mock/mockErrors')
+    const { mockApiError: apiError } = await import('../test/mock/mockErrors')
 
     mockedCreate.mockResolvedValueOnce([fail('QUIZ', apiError(422, 'UNSAFE_CONTENT', 'x')), fail('MATCHING', apiError(504, 'AI_GENERATION_TIMEOUT', 'x'))])
 

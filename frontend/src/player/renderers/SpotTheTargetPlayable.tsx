@@ -12,6 +12,9 @@ import type { PlayableRendererProps } from './types'
  * - Khi chạm đúng: hiệu ứng ngôi sao lấp lánh và âm thanh chiến thắng
  * - Khi chạm sai: hiển thị vị trí đã chạm và khoanh vùng vị trí đáp án đúng
  */
+/** Ảnh hẹp hơn mức này coi là sprite (ảnh Kenney ~150px), không đủ nét để làm cả bức tranh. */
+const SPRITE_MAX_WIDTH = 600
+
 export default function SpotTheTargetPlayable({
   question,
   onSubmit,
@@ -30,10 +33,15 @@ export default function SpotTheTargetPlayable({
     deduced.background ||
     '/assets/themes/farm/bg-farm.svg'
 
+  const themeBackground = deduced.background || '/assets/themes/farm/bg-farm.svg'
+  // null khi chưa biết kích thước ảnh (chưa tải xong, hoặc môi trường không tải ảnh như test).
+  const [smallImage, setSmallImage] = useState<boolean | null>(null)
+
   const targetIcon = resolveAssetUrl(question.targetDescription)
 
   const handleContainerClick = async (e: React.MouseEvent<HTMLDivElement>) => {
-    if (submitting || result !== null) return
+    // Ảnh chưa hiện (đang tải) thì chưa nhận chạm: bé chưa thấy gì để tìm.
+    if (submitting || result !== null || smallImage === null) return
 
     const container = containerRef.current
     if (!container) return
@@ -110,13 +118,26 @@ export default function SpotTheTargetPlayable({
             void onSubmit({ x: 0.5, y: 0.5 })
           }
         }}
-        className="relative aspect-[16/9] w-full max-w-4xl rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
+        className="relative aspect-[16/9] w-[min(100%,56rem,calc(55dvh*16/9))] rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
       >
-        {/* Ảnh nền thế giới */}
+        {/* Ảnh nhỏ (sprite như ảnh Kenney) đặt trên nền chủ đề. */}
+        {smallImage ? (
+          <img src={themeBackground} alt="" className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
+        ) : null}
+        {/* Mọi ảnh phủ khung 16:9 bằng object-contain như ở trình soạn (SpotTheTargetForm) để tọa độ chạm khớp hitRegion;
+            ẩn tới khi biết kích thước để không nháy từ ảnh kéo giãn sang nền chủ đề. */}
         <img
           src={backgroundUrl}
           alt=""
-          className="h-full w-full object-cover pointer-events-none"
+          data-testid="spot-target-image"
+          onLoad={(e) => setSmallImage(e.currentTarget.naturalWidth < SPRITE_MAX_WIDTH)}
+          onError={() => setSmallImage(false)}
+          className={[
+            'absolute inset-0 h-full w-full pointer-events-none',
+            'object-contain',
+            smallImage ? '[image-rendering:pixelated]' : '',
+            smallImage === null ? 'invisible' : '',
+          ].join(' ')}
         />
 
         {/* Điểm bé vừa chạm */}

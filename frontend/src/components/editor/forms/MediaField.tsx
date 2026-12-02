@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent } from 'react'
 import { viText } from '../../../constants/viText'
-import { isMock } from '../../../config/mockMode'
 import { uploadMedia } from '../../../services/mediaService'
 import { uploadErrorMessage } from '../../../utils/mediaErrors'
 import { checkMediaFile, formatFileSize } from '../../../utils/mediaFile'
@@ -9,7 +8,6 @@ import type { MediaKind } from '../../../utils/mediaFile'
 import Button from '../../Button'
 import Dialog from '../../ui/Dialog'
 import Icon from '../../ui/Icon'
-import MockBadge from '../../ui/MockBadge'
 import { setMediaUrl } from './commonEditing'
 import type { MediaUrlField } from './commonEditing'
 import type { QuestionFormProps } from './formTypes'
@@ -19,29 +17,11 @@ import { useCancellableOperation } from '../../../hooks/useCancellableOperation'
 
 const text = viText.editor.media
 
-type Activity = 'upload' | 'tool'
-
-/** Những gì công cụ đi kèm (gợi ý ảnh, tạo giọng đọc) được dùng chung với ô tải tệp. */
-export interface MediaToolsApi {
-  op: ReturnType<typeof useCancellableOperation>
-  // Đang có thao tác của CÔNG CỤ chạy (không phải tải tệp).
-  toolActive: boolean
-  // Lỗi của thao tác công cụ vừa chạy (null nếu không có).
-  toolError: string | null
-  // Chạy một thao tác của công cụ: dùng chung bộ khóa với tải tệp nên hai việc không chạy chồng nhau.
-  runTool: ReturnType<typeof useCancellableOperation>['run']
-  // Gắn (hoặc gỡ, với undefined) đường dẫn vào câu hiện hành.
-  apply: (url: string | undefined) => void
-  // Có việc khác đang chạy: công cụ nên khóa nút.
-  disabled: boolean
-}
-
 interface MediaFieldProps {
   kind: MediaKind
   idPrefix: string
   url: string | undefined
   onUpdate: QuestionFormProps['onUpdate']
-  tools?: (api: MediaToolsApi) => ReactNode
 }
 
 interface Selected {
@@ -63,14 +43,13 @@ function revokeIfBlob(url: string) {
 // Ô ảnh hoặc âm thanh của một câu (UC-05 luồng 1a): nút "Tải tệp lên" -> hộp chọn tệp -> kiểm tra loại tệp bằng byte đầu -> "Xác nhận tải lên"
 // -> tải (có tiến trình, hủy được) và rà an toàn -> gắn đường dẫn vào CÂU HIỆN HÀNH bằng bản vá. Lỗi ở bất kỳ bước nào thì ảnh/âm thanh
 // đang có vẫn được giữ nguyên (luồng 3a, 3b).
-export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: MediaFieldProps) {
+export default function MediaField({ kind, idPrefix, url, onUpdate }: MediaFieldProps) {
   const field = FIELD[kind]
   const isImage = kind === 'image'
   const op = useCancellableOperation()
   const [selected, setSelected] = useState<Selected | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [canceled, setCanceled] = useState(false)
-  const [activity, setActivity] = useState<Activity>('upload')
   const [brokenUrl, setBrokenUrl] = useState<string | null>(null)
   const [showPexelsModal, setShowPexelsModal] = useState(false)
   const [zoomed, setZoomed] = useState(false)
@@ -109,16 +88,6 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
   }
 
   const apply = useCallback((next: string | undefined) => onUpdate((current) => setMediaUrl(current, field, next)), [onUpdate, field])
-
-  const { run } = op
-  const runTool: MediaToolsApi['runTool'] = useCallback(
-    (task, options) => {
-      setActivity('tool')
-
-      return run(task, options)
-    },
-    [run],
-  )
 
   const handleChoose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -161,7 +130,6 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
   const handleConfirm = async () => {
     if (!selected) return
 
-    setActivity('upload')
     setCanceled(false)
 
     const uploaded = await op.run(({ signal, onProgress }) => uploadMedia(selected.file, kind, { signal, onProgress }), {
@@ -199,9 +167,8 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
     inputRef.current?.click()
   }
 
-  const uploading = op.state.status === 'working' && activity === 'upload'
-  const toolActive = op.state.status === 'working' && activity === 'tool'
-  const error = op.state.status === 'error' && activity === 'upload' ? op.state.message : fileError
+  const uploading = op.state.status === 'working'
+  const error = op.state.status === 'error' ? op.state.message : fileError
   const legend = isImage ? text.imageLegend : text.audioLegend
   const kept = isImage ? text.keptImage : text.keptAudio
   const progress = op.state.status === 'working' ? op.state.progress : null
@@ -214,7 +181,6 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
         <p id={`${id}-hint`}>
           {isImage ? text.imageHint : text.audioHint} {text.safetyNote}
         </p>
-        {isMock('media') ? <MockBadge /> : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -269,7 +235,7 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
             />
           ) : (
             <div className="flex flex-wrap gap-2">
-              <Button id={`${id}-confirm`} type="button" aria-describedby={`${id}-selected`} onClick={() => void handleConfirm()} disabled={toolActive}>
+              <Button id={`${id}-confirm`} type="button" aria-describedby={`${id}-selected`} onClick={() => void handleConfirm()}>
                 {text.confirm}
               </Button>
               <Button type="button" variant="secondary" onClick={handleDiscardSelection}>
@@ -351,16 +317,6 @@ export default function MediaField({ kind, idPrefix, url, onUpdate, tools }: Med
         </Dialog>
       ) : null}
 
-      {tools
-        ? tools({
-            op,
-            toolActive,
-            toolError: op.state.status === 'error' && activity === 'tool' ? op.state.message : null,
-            runTool,
-            apply,
-            disabled: op.busy,
-          })
-        : null}
 
       {showPexelsModal ? (
         <ImagePickerModal

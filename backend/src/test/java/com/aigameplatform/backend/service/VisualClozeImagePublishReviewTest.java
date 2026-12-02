@@ -72,7 +72,9 @@ class VisualClozeImagePublishReviewTest {
 
     private GamePublicationService service(boolean rag) {
         return new GamePublicationService(games, validation, strategies, images, reviews, reviewerProvider, mapper,
-                rag, ORIGIN, "https://play.example/room", new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
+                rag, ORIGIN, "https://play.example/room", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
+                mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class),
+            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class));
     }
 
     @BeforeEach

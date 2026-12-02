@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
 import { GAME_TYPE_VALUES } from '../constants/labels'
 import { listGames } from './gamesService'
-import { resetMockGames } from './mock/mockGames'
-import { setMockScenario } from './mock/mockRuntime'
+import { resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
+import { stubMockBackend } from '../test/mockBackend'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
 
@@ -12,14 +13,13 @@ const NO_FILTERS = { subject: '', gradeLevel: '', status: '' }
 
 beforeEach(() => resetMockGames())
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  vi.restoreAllMocks()
   setMockScenario('normal')
   vi.clearAllMocks()
 })
 
 describe('listGames khi nhóm "games" KHÔNG mô phỏng', () => {
   it('gọi API thật với đúng bộ lọc và không dùng dữ liệu mẫu', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'ai,sessions')
     mockedGetGames.mockResolvedValue([])
 
     await expect(listGames({ subject: 'MATH', gradeLevel: '', status: 'DRAFT' })).resolves.toEqual([])
@@ -28,7 +28,6 @@ describe('listGames khi nhóm "games" KHÔNG mô phỏng', () => {
   })
 
   it('lỗi của API thật được giữ nguyên để giao diện báo lỗi', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'none')
     mockedGetGames.mockRejectedValue(new Error('máy chủ lỗi'))
 
     await expect(listGames(NO_FILTERS)).rejects.toThrow('máy chủ lỗi')
@@ -36,7 +35,7 @@ describe('listGames khi nhóm "games" KHÔNG mô phỏng', () => {
 })
 
 describe('listGames khi nhóm "games" đang mô phỏng', () => {
-  beforeEach(() => vi.stubEnv('VITE_USE_MOCK', 'games'))
+  beforeEach(() => stubMockBackend())
 
   it('không gọi API thật; trả game mẫu sắp theo updatedAt giảm dần', async () => {
     const games = await listGames(NO_FILTERS)

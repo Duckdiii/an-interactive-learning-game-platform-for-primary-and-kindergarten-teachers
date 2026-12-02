@@ -6,7 +6,7 @@ import RegenerateQuestionDialog from './RegenerateQuestionDialog'
 
 const noop = vi.fn()
 
-const props = { questionNumber: 2, working: false, mock: true, voiceLabel: 'Giọng nữ', onSubmit: noop, onCancelRequest: noop, onClose: noop }
+const props = { questionNumber: 2, working: false, voiceLabel: 'Giọng nữ', onSubmit: noop, onCancelRequest: noop, onClose: noop }
 
 describe('RegenerateQuestionDialog', () => {
   it('đã báo lỗi 5a: cha vẽ lại với một đối tượng lỗi MỚI (cùng nội dung) không được kéo tiêu điểm về ô gợi ý khi giáo viên đang ở nút khác', async () => {
@@ -45,7 +45,7 @@ describe('RegenerateQuestionDialog', () => {
   })
 
   it('không có nhãn mô phỏng hay dòng giọng đọc khi dùng AI thật', () => {
-    render(<RegenerateQuestionDialog {...props} mock={false} voiceLabel={null} failure={null} />)
+    render(<RegenerateQuestionDialog {...props} voiceLabel={null} failure={null} />)
 
     expect(screen.queryByText('Dữ liệu mô phỏng')).not.toBeInTheDocument()
     expect(screen.queryByText(/Giọng đọc thuyết minh/)).not.toBeInTheDocument()

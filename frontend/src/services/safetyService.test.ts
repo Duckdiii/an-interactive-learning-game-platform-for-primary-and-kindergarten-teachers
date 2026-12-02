@@ -1,13 +1,13 @@
 import { AxiosError } from 'axios'
 import axiosInstance from '../api/axiosInstance'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setMockScenario } from './mock/mockRuntime'
-import { mockCheckSafety } from './mock/safetyCheck'
+import { setMockScenario } from '../test/mock/mockRuntime'
+import { mockCheckSafety } from '../test/mock/safetyCheck'
 import { checkTextSafety } from './safetyService'
+import { stubMockBackend } from '../test/mockBackend'
 
 afterEach(() => {
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
 })
 
@@ -30,14 +30,13 @@ describe('mockCheckSafety', () => {
 
 describe('checkTextSafety', () => {
   it('nhóm editor đang mô phỏng thì dùng bộ lọc giả lập', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'editor')
+    stubMockBackend()
 
     await expect(checkTextSafety(['cảnh máu me'])).resolves.toEqual({ safe: false })
     await expect(checkTextSafety(['con mèo'])).resolves.toEqual({ safe: true })
   })
 
   it('gửi chữ tới backend và chỉ chấp nhận phản hồi xác nhận đã kiểm tra', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'none')
     const post = vi.spyOn(axiosInstance, 'post').mockResolvedValueOnce({ data: { success: true, data: { safe: true } } })
       .mockResolvedValueOnce({ data: { success: true } })
 
@@ -47,7 +46,6 @@ describe('checkTextSafety', () => {
   })
 
   it('phân biệt chữ bị từ chối với lỗi dịch vụ kiểm duyệt', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'none')
     const unsafe = Object.assign(new AxiosError('unsafe'), {
       response: { status: 422, data: { error: { code: 'UNSAFE_CONTENT' } } },
     })
@@ -59,7 +57,6 @@ describe('checkTextSafety', () => {
   })
 
   it('kịch bản lỗi mạng của mô phỏng thì ném lỗi để giao diện báo "chưa kiểm tra được"', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'editor')
     setMockScenario('error')
 
     await expect(checkTextSafety(['con mèo'])).rejects.toThrow()

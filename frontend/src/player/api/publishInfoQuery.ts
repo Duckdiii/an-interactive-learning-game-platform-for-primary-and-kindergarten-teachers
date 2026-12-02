@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
-import { getPlayerApi } from '.'
+import { getPlayerApi } from './'
 
 /** Query thông tin xuất bản dùng chung cho /join và /play/:shareCode. */
 export const publishInfoQuery = (shareCode: string) =>

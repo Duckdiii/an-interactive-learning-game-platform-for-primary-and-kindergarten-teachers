@@ -99,10 +99,13 @@ public class ContentSafetyCheck {
         return result.flagged() || !categoriesAtThreshold(result, activeThreshold()).isEmpty();
     }
 
+    /** Trần cứng: admin đặt ngưỡng cao hơn thì vẫn dùng mức này, để không nới kiểm duyệt đến mức vô hiệu. */
+    static final double MAX_THRESHOLD = 0.95;
+
     private double activeThreshold() {
         try {
             return aiConfigService == null ? AiConfigService.DEFAULT_MODERATION_THRESHOLD
-                    : aiConfigService.getActiveConfig().moderationThreshold();
+                    : Math.min(MAX_THRESHOLD, aiConfigService.getActiveConfig().moderationThreshold());
         } catch (DataAccessException | TransactionException e) {
             throw new ModerationUnavailableException("Không đọc được ngưỡng kiểm duyệt đang áp dụng", e);
         }

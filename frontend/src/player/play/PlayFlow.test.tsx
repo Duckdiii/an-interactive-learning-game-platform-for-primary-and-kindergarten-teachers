@@ -3,10 +3,11 @@ import { configure, act, fireEvent, render, screen, waitFor } from '@testing-lib
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
-import { MockPlayerApi } from '../api/mockPlayerApi'
+import { MockPlayerApi } from '../../test/mockPlayerApi'
+import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 import { setAudioLockSimulated } from '../audio/audioLock'
-import { mockApiError } from '../../services/mock/mockErrors'
-import { setMockScenario } from '../../services/mock/mockRuntime'
+import { mockApiError } from '../../test/mock/mockErrors'
+import { setMockScenario } from '../../test/mock/mockRuntime'
 
 // Đường chạy trọn vẹn của trang chơi với MockPlayerApi: vào chơi -> từng câu -> phản hồi -> màn xong. Konva thay bằng DOM thường.
 vi.mock('react-konva', () => ({
@@ -70,15 +71,19 @@ const next = async (name = 'Câu tiếp theo') => fireEvent.click(await screen.f
 // Trang chơi tải lười (Canvas, renderer): lần đầu trong file test có thể chậm hơn 1 giây mặc định của findBy.
 configure({ asyncUtilTimeout: 10_000 })
 
-beforeEach(() => vi.stubEnv('VITE_PLAYER_API', 'mock'))
+let playerApi: ReturnType<typeof stubMockPlayerApi>
+
+beforeEach(() => {
+  playerApi = stubMockPlayerApi()
+})
 afterEach(() => {
+  playerApi.restore()
   setMockScenario('normal')
   // Phiên đã lưu sống qua test (MockPlayerApi là một instance chung), nên phải xóa để test sau bắt đầu sạch.
   sessionStorage.clear()
   setAudioLockSimulated(false)
   vi.restoreAllMocks()
   vi.useRealTimers()
-  vi.stubEnv('VITE_PLAYER_API', '')
 })
 
 it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên chơi mô phỏng', async () => {

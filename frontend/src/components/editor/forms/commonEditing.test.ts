@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { GameType, QuestionDsl } from '../../../types/game-dsl.types'
 import { GAME_TYPES } from '../../../types/game-dsl.types'
 import { REQUIRED_COMMON_FIELDS, validateQuestion } from '../../../utils/gameValidation'
@@ -55,7 +55,7 @@ describe('trường chung', () => {
 
 describe('setMediaUrl', () => {
   it('gắn ảnh hoặc âm thanh vào câu mà không đụng các trường khác và không đổi bản cũ', () => {
-    const before = questionOf('QUIZ')
+    const before: QuestionDsl = { ...questionOf('QUIZ'), imageUrl: undefined }
     const withImage = setMediaUrl(before, 'imageUrl', '/mock/cat.png')
     const withBoth = setMediaUrl(withImage, 'audioUrl', '/mock/q1.wav')
 

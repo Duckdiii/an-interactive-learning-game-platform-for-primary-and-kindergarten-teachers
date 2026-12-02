@@ -1,21 +1,25 @@
 import { postRegenerateQuestion } from '../api/gamesApi'
-import { isMock } from '../config/mockMode'
+import type { GameType, QuestionDsl } from '../types/game-dsl.types'
 import type { RegeneratedQuestion } from '../types/regenerate.types'
-import { mockRegenerateQuestion } from './mock/mockAi'
-import type { MockRegenerateRequest } from './mock/mockAi'
+import type { VoiceGender } from './mediaService'
 
-export type RegenerateQuestionRequest = MockRegenerateRequest
+export interface RegenerateQuestionRequest {
+  gameId: string
+  questionId: string
+  gameType: GameType
+  current: QuestionDsl
+  feedback: string
+  voice: VoiceGender
+}
 
 /**
- * Yêu cầu AI làm lại MỘT câu (UC-06). Nhóm `ai` đang mô phỏng thì dùng AI giả lập; ngược lại gọi `POST .../regenerate`.
+ * Yêu cầu AI làm lại MỘT câu (UC-06). Gọi `POST .../regenerate`.
  *
  * - Kết quả chưa được lưu: nơi gọi tự ghép vào bản đang soạn.
  * - Không tự thử lại: Backend đã gọi lại dịch vụ AI tối đa 2 lần trước khi báo lỗi (xem `REGENERATE_QUESTION_TIMEOUT_MS`).
  * - Backend nhận giọng đọc và tự đọc nội dung câu hiện tại từ bản đã lưu.
  */
 export function regenerateQuestion(request: RegenerateQuestionRequest, options: { signal?: AbortSignal } = {}): Promise<RegeneratedQuestion> {
-  if (isMock('ai')) return mockRegenerateQuestion(request, options.signal)
-
   const { current, gameType, gameId, questionId, feedback } = request
   const withImageReview =
     (gameType === 'VISUAL_CLOZE' && 'sceneImageUrl' in current) ||

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getPublishSettingsApi, PublishSettingsNotSupportedError } from './index'
-import { MockPublishSettingsApi, resetMockPublishSettings } from './mockPublishSettingsApi'
+import { MockPublishSettingsApi, resetMockPublishSettings } from '../../test/mockPublishSettingsApi'
 import { RealPublishSettingsApi } from './realPublishSettingsApi'
 
 beforeEach(() => {
@@ -31,11 +31,7 @@ describe('MockPublishSettingsApi', () => {
 })
 
 describe('getPublishSettingsApi', () => {
-  it('theo cờ nhóm editor', async () => {
-    vi.stubEnv('VITE_USE_MOCK', 'editor')
-    expect(await getPublishSettingsApi()).toBeInstanceOf(MockPublishSettingsApi)
-
-    vi.stubEnv('VITE_USE_MOCK', 'none')
+  it('luôn trả API thật', async () => {
     expect(await getPublishSettingsApi()).toBeInstanceOf(RealPublishSettingsApi)
   })
 })

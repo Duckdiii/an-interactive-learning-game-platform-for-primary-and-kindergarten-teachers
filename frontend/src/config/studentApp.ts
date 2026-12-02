@@ -1,7 +1,7 @@
 import { safeHttpUrl } from '../utils/safeUrl'
 
 // Địa chỉ gốc của TRANG HỌC SINH (nơi học sinh mở mã chia sẻ). shareUrl do Backend trả về luôn được ưu tiên; biến môi trường
-// VITE_STUDENT_APP_BASE_URL chỉ là dự phòng cho dữ liệu mô phỏng (và khi Backend chưa trả shareUrl). Trang đích (/play/:shareCode) do nhóm
+// VITE_STUDENT_APP_BASE_URL chỉ là dự phòng khi Backend chưa trả shareUrl. Trang đích (/play/:shareCode) do nhóm
 // phụ trách phần học sinh làm (xem docs/decisions.md), nên hiện liên kết chỉ để sao chép.
 
 /** Địa chỉ gốc, không có dấu "/" cuối. Biến trống hoặc không phải http(s) thì dùng chính địa chỉ đang mở ứng dụng. */

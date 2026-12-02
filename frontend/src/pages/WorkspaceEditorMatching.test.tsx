@@ -1,12 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
 import { autosaved } from '../test/autosave'
 import { timingBox } from '../test/editorTiming'
+import { stubMockBackend } from '../test/mockBackend'
 
 // Lỗi hiện ngay dưới ô nằm trong khung "Sửa câu"; khối "Sẵn sàng xuất bản?" ở cột phải cũng nhắc lại cùng câu.
 const editPane = () => document.getElementById('editor-pane-preview') as HTMLElement
@@ -55,13 +56,15 @@ beforeAll(async () => {
   await import('../components/editor/PlayTestPanel')
 }, 120_000)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

@@ -1,6 +1,5 @@
 import { QRCodeSVG } from 'qrcode.react'
 import type { ReactNode } from 'react'
-import { isMock } from '../../config/mockMode'
 import { Link } from 'react-router-dom'
 import { resolveShareUrl } from '../../config/studentApp'
 import { presentPath, roomHostPath } from '../../routes/paths'
@@ -9,14 +8,12 @@ import { usePublishSettings } from '../../hooks/usePublishSettings'
 import { resolveAgeBand } from '../../player/profile/resolveUiProfile'
 import type { AgeBand } from '../../player/profile/types'
 import { getPlayableRenderer } from '../../player/renderers'
-import { usesMockRoom } from '../../player/room/getRoomApi'
 import type { GameType } from '../../types/game-dsl.types'
 import type { PublishResult } from '../../types/publish.types'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import Button from '../Button'
 import { buttonClass } from '../buttonStyles'
 import Dialog from '../ui/Dialog'
-import MockBadge from '../ui/MockBadge'
 import QrCode from '../ui/QrCode'
 import CopyField from './CopyField'
 import ParentMessage from './ParentMessage'
@@ -108,7 +105,6 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
             <p id="share-intro" className="mt-1 text-base font-bold text-ink-soft">
               {text.howToPlay}
             </p>
-            {isMock('editor') ? <MockBadge className="mt-2" /> : null}
           </div>
         </div>
 
@@ -137,7 +133,7 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
               </Button>
             )}
             <p id="room-reason" className="text-sm text-ink-soft">
-              {roomReady ? usesMockRoom() ? room.tabNote : 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
+              {roomReady ? 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
             </p>
           </OptionCard>
 
@@ -152,7 +148,6 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
             </div>
             <CopyField id="share-code" label={text.codeLabel} value={result.shareCode} />
             {url ? <CopyField id="share-link" label={text.linkLabel} value={url} /> : null}
-            {url && isMock('editor') ? <p className="text-sm text-ink-soft">{viText.qr.mockNote}</p> : null}
             <Button type="button" variant="accent" onClick={() => window.print()} className="mt-auto">
               {home.print}
             </Button>

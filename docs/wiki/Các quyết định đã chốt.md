@@ -17,7 +17,7 @@ Thiết kế: `docs/superpowers/specs/2026-11-07-pipeline-v2-design.md`.
 
 ## Dữ liệu mô phỏng
 
-- Mock nằm ở `services/`, luôn có nhãn. Cờ `VITE_USE_MOCK` theo nhóm endpoint; nhóm có backend thật luôn gọi thật; bật khi dev, tắt khi build.
+- Không còn chế độ mô phỏng trong ứng dụng (gỡ hết 2026-12-01): mọi service gọi backend thật. Dữ liệu mẫu chỉ nằm ở `frontend/src/test/` và chỉ test dùng.
 
 ## Tạo game
 

@@ -51,7 +51,7 @@ import tools.jackson.databind.json.JsonMapper;
         WordScrambleGameDslFactory.class, MatchingGameDslFactory.class, MemoryCardGameDslFactory.class,
         DragDropGameDslFactory.class, OrderingGameDslFactory.class, VisualClozeGameDslFactory.class,
         AiOutputValidator.class, GameDslSchemaRegistry.class, SchemaGameValidator.class,
-        BusinessRuleGameValidator.class, SafetyGameValidator.class, com.aigameplatform.backend.service.validation.ContentSafetyCheck.class, BlockedWordList.class,
+        BusinessRuleGameValidator.class, com.aigameplatform.backend.service.validation.MediaUrlPolicy.class, SafetyGameValidator.class, com.aigameplatform.backend.service.validation.ContentSafetyCheck.class, BlockedWordList.class,
         OpenAiModerationClient.class, GameValidationService.class, QuizRule.class, AudioVisualMatchRule.class,
         OddOneOutRule.class, WordScrambleRule.class, MatchingRule.class, MemoryCardRule.class, DragDropRule.class,
         OrderingRule.class, VisualClozeRule.class})

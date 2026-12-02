@@ -28,6 +28,7 @@ public class BlockedWordList {
 
     private final AtomicReference<List<Term>> termsRef = new AtomicReference<>(List.of());
     private final AtomicReference<List<String>> rawWordsRef = new AtomicReference<>(List.of());
+    private final List<String> baseline;
 
     @Autowired
     public BlockedWordList(@Value("${app.moderation.blocked-words-location}") Resource resource) {
@@ -36,6 +37,7 @@ public class BlockedWordList {
 
     public BlockedWordList(List<String> words) {
         reload(words);
+        this.baseline = rawWordsRef.get();
     }
 
     public void reload(List<String> words) {
@@ -59,6 +61,11 @@ public class BlockedWordList {
 
     public List<String> getWords() {
         return rawWordsRef.get();
+    }
+
+    /** Từ cấm gốc nạp từ file lúc khởi động; quản trị viên thêm được nhưng không gỡ được các từ này. */
+    public List<String> getBaseline() {
+        return baseline;
     }
 
     /** @return từ cấm đầu tiên xuất hiện trong văn bản, nếu có */

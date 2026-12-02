@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postGenerateNarrationFeedback, postGenerateNarrationPreview } from '../../api/gamesApi'
-import { buildMockGameContents } from '../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../test/mock/gameFixtures'
 import type { AnswerPayload, AnswerResult } from '../../types/game-student.types'
 import type { GameResponse } from '../../types/game-response.types'
 import { resolveUiProfile } from '../profile/resolveUiProfile'

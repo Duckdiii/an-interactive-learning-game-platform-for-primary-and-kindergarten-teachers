@@ -2,8 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { scrambleLetters, seededRandom, splitLetters } from '../components/editor/forms/scrambleEditing'
-import { getMockGame, resetMockGames, saveMockGame } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import type { WordScrambleQuestion } from '../types/game-dsl.types'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -35,6 +35,7 @@ const shown = () => within(lettersGroup()).queryAllByRole('listitem').map((item)
 const reshuffleButton = () => screen.getByRole('button', { name: 'Xáo lại' })
 const listItems = () => within(screen.getByRole('list', { name: 'Danh sách câu hỏi' })).getAllByRole('button')
 import { timingBox } from '../test/editorTiming'
+import { stubMockBackend } from '../test/mockBackend'
 const key = (letters: ReadonlyArray<string>) => letters.map((letter) => letter.toUpperCase()).join('')
 const sortedKey = (letters: ReadonlyArray<string>) => [...letters].map((letter) => letter.toUpperCase()).sort().join('')
 const sortedWord = (word: string) => sortedKey(splitLetters(word))
@@ -55,14 +56,16 @@ beforeAll(async () => {
   await import('../components/editor/PlayTestPanel')
 }, 120_000)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
+  backend.restore()
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()

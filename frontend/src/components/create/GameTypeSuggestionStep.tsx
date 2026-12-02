@@ -6,7 +6,6 @@ import { TOP_FIT_SCORE } from '../../services/gameTypeSuggestionService'
 import Button from '../Button'
 import ErrorNotice from '../ui/ErrorNotice'
 import GameTypeCover from '../ui/GameTypeCover'
-import MockBadge from '../ui/MockBadge'
 
 interface GameTypeSuggestionStepProps {
   status: 'pending' | 'error' | 'success'
@@ -44,7 +43,7 @@ export default function GameTypeSuggestionStep({
     <section aria-label={text.suggestPick} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-base font-bold text-ink-soft">{context}</p>
-        <MockBadge />
+        <span className="inline-flex items-center rounded-full bg-sun-soft px-3 py-1 text-sm font-bold text-ink ring-1 ring-sun">{text.suggestSampleNote}</span>
       </div>
 
       {status === 'pending' ? <SuggestionSkeleton /> : null}

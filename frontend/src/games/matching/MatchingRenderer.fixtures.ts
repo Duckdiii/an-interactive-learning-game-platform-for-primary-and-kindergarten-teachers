@@ -52,7 +52,7 @@ export const mockMatchingStudentCorrect = [
 
 /**
  * Ba kiểu thẻ trong cùng một màn: chữ kèm ảnh (apple, cat), chỉ chữ (táo, dog...), và chỉ ảnh (hình con chó,
- * chỉ có `visualPrompt` làm chữ dự phòng nếu ảnh chưa tải). Ảnh là tệp giả trong `public/mock/`.
+ * chỉ có `visualPrompt` làm chữ dự phòng nếu ảnh chưa tải). Đường dẫn ảnh là giả (không có tệp thật).
  */
 export const mockMatchingQuestionWithImages: MatchingQuestion = {
   id: 'q2',

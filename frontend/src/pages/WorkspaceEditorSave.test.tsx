@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames, setMockGameLocked } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, setMockGameLocked } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { clearDraft, loadDraft, saveDraft } from '../utils/draftStorage'
 import { storeSession } from '../utils/authStorage'
@@ -21,6 +21,7 @@ vi.mock('use-image', () => ({
   default: () => [undefined],
 }))
 import { AUTOSAVE_WAIT, autosaved } from '../test/autosave'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A1: sửa tên/chủ đề, "chưa lưu", Lưu bản nháp, kiểm tra trước khi lưu (UC-04 5a), lỗi lưu, 409, sao lưu và khôi phục.
 // mock-game-2 là bản nháp, mock-game-1 là game đã đăng.
@@ -39,14 +40,16 @@ async function openLoaded(gameId: string) {
   return view
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
+  backend.restore()
   vi.restoreAllMocks()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   setMockScenario('normal')
   localStorage.clear()
 })

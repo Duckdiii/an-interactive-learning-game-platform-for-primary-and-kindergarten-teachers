@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.entity.session;
 
+import com.aigameplatform.backend.entity.ClassroomStudent;
 import com.aigameplatform.backend.entity.interaction.PlayInteractionDetail;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -21,6 +22,11 @@ public class Participant {
     private String id;
 
     private String studentNickname;
+
+    // Có khi phiên gắn lớp đã nhập danh sách: học sinh chọn tên trong lớp thay vì gõ biệt danh. Xóa học sinh khỏi lớp thì cột này về null.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "classroom_student_id")
+    private ClassroomStudent classroomStudent;
 
     private int score;
 

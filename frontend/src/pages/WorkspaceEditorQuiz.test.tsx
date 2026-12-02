@@ -1,13 +1,14 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import * as safety from '../services/safetyService'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
 import { autosaved } from '../test/autosave'
 import { timingBox } from '../test/editorTiming'
+import { stubMockBackend } from '../test/mockBackend'
 
 
 // Lỗi hiện ngay dưới ô nằm trong khung "Sửa câu"; khối "Sẵn sàng xuất bản?" ở cột phải cũng nhắc lại cùng câu.
@@ -54,13 +55,15 @@ beforeAll(async () => {
   await import('../components/editor/PlayTestPanel')
 }, 120_000)
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   setMockScenario('normal')
   localStorage.clear()
   vi.clearAllMocks()
@@ -292,14 +295,6 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(questionBox()).toHaveValue('Cảnh máu me trong hình?')
     // Bộ đếm "đang áp dụng" giảm ở lượt vẽ kế tiếp sau khi lỗi hiện ra nên chờ một nhịp.
     await waitFor(() => expect(screen.getByText('Đã tự lưu')).toBeInTheDocument())
-  })
-
-  it('có nhãn "Dữ liệu mô phỏng" ở chỗ kiểm tra từ ngữ (bộ lọc là giả lập)', async () => {
-    await openLoaded(QUIZ_ID)
-
-    const note = screen.getByText('Từ ngữ được kiểm tra cho phù hợp với trẻ nhỏ.')
-
-    expect(within(note.parentElement as HTMLElement).getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
   })
 
   it('lưu: nội dung đã sửa (chữ, đáp án đúng, thời gian) được ghi vào kho', async () => {

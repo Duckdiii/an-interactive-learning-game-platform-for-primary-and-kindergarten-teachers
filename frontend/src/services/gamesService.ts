@@ -1,21 +1,12 @@
 import { getGames, postGenerateGame } from '../api/gamesApi'
-import { isMock } from '../config/mockMode'
 import type { AnyGameResponse } from '../types/game-response.types'
 import type { GameFilters, GameSummary } from '../types/game-summary.types'
 import { GenerateBlockedError } from '../utils/generateErrors'
 import { MAX_GAMES_PER_REQUEST } from '../utils/generateRequest'
 import type { GenerateGameRequest } from '../utils/generateRequest'
-import { listMockGames } from './mock/mockGames'
-import { mockGenerateGame } from './mock/mockGenerate'
-import { runMock } from './mock/mockRuntime'
 
-// Lớp service cho nhóm endpoint `games`: nhóm đang mô phỏng thì trả dữ liệu mẫu, ngược lại gọi API thật. Giao diện chỉ
-// gọi các hàm ở đây, nên khi backend sẵn sàng chỉ cần tắt cờ `games`, không phải sửa trang nào.
-
-export async function listGames(filters: GameFilters): Promise<GameSummary[]> {
-  if (!isMock('games')) return getGames(filters)
-
-  return runMock((scenario) => (scenario === 'empty' ? [] : listMockGames(filters)))
+export function listGames(filters: GameFilters): Promise<GameSummary[]> {
+  return getGames(filters)
 }
 
 // Kết quả RIÊNG của từng loại game đã chọn: một loại lỗi không làm mất game của loại khác.
@@ -24,9 +15,6 @@ export type CreateGameOutcome =
   | { ok: false; gameType: string; error: unknown }
 
 function generateOne(request: GenerateGameRequest, signal?: AbortSignal): Promise<AnyGameResponse> {
-  // Nhóm "ai" đang mô phỏng thì dùng AI giả lập. Game mô phỏng nằm trong kho mô phỏng nên nhóm games và editor phải mô phỏng cùng.
-  if (isMock('ai')) return mockGenerateGame(request, signal)
-
   // Lệch contract có chủ đích (xem utils/generateRequest.ts): giao diện cho bỏ trống khối lớp và môn, nhưng openapi.yaml bắt buộc. Không gọi API thật khi thiếu.
   if (!request.subject || !request.gradeLevel) return Promise.reject(new GenerateBlockedError())
 

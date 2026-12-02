@@ -1,16 +1,13 @@
 import axiosInstance from '../api/axiosInstance'
-import { isMock } from '../config/mockMode'
 import type { ApiSuccessResponse } from '../types/api'
 import { parseApiError } from '../utils/apiError'
-import { mockCheckSafety } from './mock/safetyCheck'
-import type { SafetyVerdict } from './mock/safetyCheck'
-import { runMock } from './mock/mockRuntime'
 
-export type { SafetyVerdict }
+export interface SafetyVerdict {
+  safe: boolean
+}
 
 /** Kiểm duyệt chữ trước khi đưa vào bản nháp (UC-05 2a). */
 export async function checkTextSafety(texts: ReadonlyArray<string>): Promise<SafetyVerdict> {
-  if (isMock('editor')) return runMock(() => mockCheckSafety(texts))
   if (texts.every((text) => text.trim() === '')) return { safe: true }
 
   try {

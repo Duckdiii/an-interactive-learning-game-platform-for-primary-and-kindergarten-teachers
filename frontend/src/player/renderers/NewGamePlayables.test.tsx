@@ -27,6 +27,7 @@ describe('the remaining three self-practice game renderers', () => {
     render(<Spot question={{
       id: 'q1', timeLimitSeconds: 30, points: 10, visualPrompt: 'a farm scene', targetDescription: 'rooster',
     }} profile={PROFILES.hocSinh} onSubmit={onSubmit} />)
+    fireEvent.load(screen.getByTestId('spot-target-image'))
 
     fireEvent.click(screen.getByRole('button', { name: 'Bức tranh tìm kiếm rooster' }), { clientX: 40, clientY: 70 })
 

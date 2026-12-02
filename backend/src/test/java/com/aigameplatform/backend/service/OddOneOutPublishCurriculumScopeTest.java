@@ -60,7 +60,9 @@ class OddOneOutPublishCurriculumScopeTest {
             new GameplaySettings(1.5), List.of());
     private final GamePublicationService service = new GamePublicationService(games, validation, strategies,
             mock(SceneImageLoader.class), reviews, reviewers, mapper, true,
-            "http://localhost:5173", "http://localhost:5173/play", new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
+            "http://localhost:5173", "http://localhost:5173/play", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
+            mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class),
+            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class));
 
     @BeforeEach void setup() {
         Teacher owner = new Teacher();

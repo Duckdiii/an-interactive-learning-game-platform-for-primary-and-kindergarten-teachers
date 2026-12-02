@@ -8,11 +8,15 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.GameRepository;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
+import com.aigameplatform.backend.service.media.LoadedSceneImage;
+import com.aigameplatform.backend.service.media.PublishedImageMirror;
+import com.aigameplatform.backend.service.media.PublishedImageSafety;
 import com.aigameplatform.backend.service.media.SceneImageLoader;
 import com.aigameplatform.backend.service.media.InvalidSceneImageException;
 import com.aigameplatform.backend.service.media.SceneImageUnavailableException;
 import com.aigameplatform.backend.service.strategy.GameContentStrategyRegistry;
 import com.aigameplatform.backend.service.validation.GameValidationService;
+import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import com.aigameplatform.backend.service.validation.ValidationReport;
 import com.aigameplatform.backend.service.curriculum.review.GameCurriculumReviewService;
 import com.aigameplatform.backend.service.curriculum.review.CurriculumEvidence;
@@ -34,6 +38,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class GamePublicationService {
     private static final char[] CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".toCharArray();
     private static final int MAX_OPTION_IMAGES = 32;
+    private static final int MAX_EXTERNAL_IMAGES = 64;
+    private static final long MAX_EXTERNAL_IMAGE_BYTES = 64L * 1024 * 1024;
     private static final long MAX_OPTION_IMAGE_BYTES = 32L * 1024 * 1024;
     private final GameRepository games;
     private final GameValidationService validation;
@@ -47,6 +53,8 @@ public class GamePublicationService {
     private final SecureRandom random = new SecureRandom();
     private final String shareBaseUrl;
     private final com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog;
+    private final PublishedImageSafety imageSafety;
+    private final PublishedImageMirror imageMirror;
 
     public GamePublicationService(GameRepository games, GameValidationService validation,
             GameContentStrategyRegistry strategies, SceneImageLoader imageLoader,
@@ -56,8 +64,11 @@ public class GamePublicationService {
             // bắt buộc env thật để không phát cho phụ huynh link http://localhost:5173/play/... .
             @Value("${app.player.browser-origin}") String browserOrigin,
             @Value("${app.player.share-base-url}") String shareBaseUrl,
-            com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog) {
+            com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog, PublishedImageSafety imageSafety,
+            PublishedImageMirror imageMirror) {
         this.notoCatalog = notoCatalog;
+        this.imageSafety = imageSafety;
+        this.imageMirror = imageMirror;
         this.games = games;
         this.validation = validation;
         this.strategies = strategies;
@@ -86,11 +97,17 @@ public class GamePublicationService {
         if (!report.valid()) throw new ApiException(ErrorCode.VALIDATION_ERROR,
                 report.errors().stream().map(e -> e.path() + " " + e.message()).findFirst().orElse("Invalid game DSL"));
         GameDsl dsl = report.game();
+        // Ảnh nguồn ngoài đã tải và qua kiểm duyệt, chờ chép vào kho hệ thống sau khi mọi bước kiểm xong.
+        Map<String, LoadedSceneImage> externalImages = new java.util.LinkedHashMap<>();
         if (dsl.gameType() != game.getGameType()) throw new ApiException(ErrorCode.VALIDATION_ERROR,
                 "gameType cannot change during publish");
+        // Mọi ảnh nguồn ngoài (mọi chế độ chơi) phải qua kiểm duyệt trước các bước còn lại, kể cả bước AI rà nội dung.
+        moderateExternalImages(MediaUrlPolicy.imageUrlsIn(mapper.valueToTree(dsl)), externalImages);
         if (dsl instanceof com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl odd
-                && odd.effectiveMode() == com.aigameplatform.backend.entity.enums.OddOneOutMode.IMAGE)
+                && odd.effectiveMode() == com.aigameplatform.backend.entity.enums.OddOneOutMode.IMAGE) {
+            // Ảnh nguồn ngoài đã được kiểm duyệt ở bước chung phía trên.
             verifyContentForPublish(odd, gameId, principal.teacherId(), null, Map.of());
+        }
         if (dsl instanceof com.aigameplatform.backend.dto.dsl.AudioVisualMatchGameDsl audioVisual) {
             validateAudioVisualImages(audioVisual);
             verifyContentForPublish(audioVisual, gameId, principal.teacherId(), null, Map.of());
@@ -103,6 +120,14 @@ public class GamePublicationService {
             validateImage(visual, gameId, principal.teacherId());
             game.setVisualClozeMode(visual.effectiveMode() == VisualClozeMode.IMAGE ? VisualClozeMode.IMAGE : null);
         }
+        boolean mirrored = !externalImages.isEmpty();
+        if (mirrored) {
+            // Game xuất bản trỏ tới bản chép trong kho hệ thống, không trỏ tới host ngoài có thể đổi nội dung về sau.
+            Map<String, String> copies = new java.util.HashMap<>();
+            externalImages.forEach((url, image) -> copies.put(url, imageMirror.store(image)));
+            candidate = replaceUrls(mapper.valueToTree(dsl), copies);
+            dsl = mapper.treeToValue(candidate, dsl.getClass());
+        }
         game.setTitle(dsl.metadata().title());
         game.setTopic(dsl.metadata().topic());
         game.setSubject(dsl.metadata().subject());
@@ -111,10 +136,13 @@ public class GamePublicationService {
         game.setQuestionNum(dsl.questions().size());
         // Keep persisted question IDs and their narration assets when publishing the saved questions.
         if (!candidate.path("questions").equals(savedContent.path("questions"))) {
+            // Đã chép ảnh: câu cũ trỏ tới ảnh ngoài phải bị đánh dấu retired chứ không xóa, vì kết quả phiên đã đóng còn trỏ tới chúng.
+            if (mirrored) game.setStatus(GameStatus.PUBLISHED);
             game.replaceQuestions(strategies.get(dsl.gameType()).parseToQuestions(dsl));
         }
         game.setStatus(GameStatus.PUBLISHED);
-        game.setShareCode(uniqueShareCode());
+        // Xuất bản lại sau khi về nháp thì giữ mã chia sẻ cũ để link đã phát cho lớp vẫn dùng được.
+        if (game.getShareCode() == null || game.getShareCode().isBlank()) game.setShareCode(uniqueShareCode());
         return publishResult(edited ? curriculumReviews.saveEditedGame(game, principal.teacherId()) : games.saveAndFlush(game));
     }
 
@@ -145,6 +173,47 @@ public class GamePublicationService {
         }
         if (decision == null || !decision.accepted())
             throw new GeneratedContentUnverifiedException("PUBLISH_CONTENT_NOT_VERIFIED");
+    }
+
+    /** Thay giá trị imageUrl/sceneImageUrl theo bảng {@code copies} (khóa là URL cũ đã cắt khoảng trắng). */
+    private static JsonNode replaceUrls(JsonNode node, Map<String, String> copies) {
+        if (node.isObject()) {
+            var object = (tools.jackson.databind.node.ObjectNode) node;
+            for (var field : java.util.List.copyOf(object.propertyNames())) {
+                JsonNode value = object.get(field);
+                String replacement = value.isString() && ("imageUrl".equals(field) || "sceneImageUrl".equals(field))
+                        ? copies.get(value.asString().trim()) : null;
+                if (replacement != null) object.put(field, replacement);
+                else replaceUrls(value, copies);
+            }
+        } else if (node.isArray()) {
+            node.forEach(child -> replaceUrls(child, copies));
+        }
+        return node;
+    }
+
+    /** Tải về và kiểm duyệt mọi ảnh nguồn ngoài (ảnh tải lên, danh mục hình, Pexels bỏ qua); giữ lại để chép vào kho. */
+    private void moderateExternalImages(java.util.Collection<String> imageUrls, Map<String, LoadedSceneImage> externalImages) {
+        var urls = imageUrls.stream().filter(imageSafety::needsModeration).map(String::trim)
+                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        if (urls.size() > MAX_EXTERNAL_IMAGES)
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Too many external images to publish");
+        long totalBytes = 0;
+        for (String url : urls) {
+            try {
+                var image = imageLoader.load(URI.create(url), browserOrigin);
+                totalBytes += image.bytes().length;
+                if (totalBytes > MAX_EXTERNAL_IMAGE_BYTES)
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, "External images exceed the total publish size limit");
+                imageSafety.requireSafe(image);
+                externalImages.put(url, image);
+            } catch (InvalidSceneImageException | IllegalArgumentException invalid) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR, "An image is invalid or unavailable to the browser", invalid);
+            } catch (SceneImageUnavailableException unavailable) {
+                throw new ApiException(ErrorCode.SCENE_IMAGE_UNAVAILABLE,
+                        "Image service is unavailable; retry publish later", unavailable);
+            }
+        }
     }
 
     private void validateAudioVisualImages(com.aigameplatform.backend.dto.dsl.AudioVisualMatchGameDsl dsl) {

@@ -43,21 +43,24 @@ public class OpenAiModerationClient implements ContentModerationClient {
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
+    private final String transcribeModel;
 
     @Autowired
     public OpenAiModerationClient(
             @Value("${app.moderation.openai.base-url}") String baseUrl,
             @Value("${app.moderation.openai.api-key:}") String apiKey,
             @Value("${app.moderation.openai.model}") String model,
+            @Value("${app.moderation.openai.transcribe-model}") String transcribeModel,
             @Value("${app.moderation.openai.timeout-seconds}") long timeoutSeconds) {
-        this(RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(timeoutSeconds)), apiKey, model);
+        this(RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(timeoutSeconds)), apiKey, model, transcribeModel);
     }
 
     /** Dùng cho test: truyền builder đã gắn máy chủ giả. */
-    OpenAiModerationClient(RestClient.Builder builder, String apiKey, String model) {
+    OpenAiModerationClient(RestClient.Builder builder, String apiKey, String model, String transcribeModel) {
         this.restClient = builder.build();
         this.apiKey = apiKey == null ? "" : apiKey.strip();
         this.model = model;
+        this.transcribeModel = transcribeModel;
     }
 
     private static JdkClientHttpRequestFactory requestFactory(long timeoutSeconds) {
@@ -116,7 +119,7 @@ public class OpenAiModerationClient implements ContentModerationClient {
     public String transcribeMp3(byte[] audio) {
         requireConfigured();
         var parts = new LinkedMultiValueMap<String, Object>();
-        parts.add("model", "gpt-transcribe");
+        parts.add("model", transcribeModel);
         parts.add("file", new ByteArrayResource(audio) {
             @Override
             public String getFilename() {

@@ -22,27 +22,32 @@ import tools.jackson.databind.json.JsonMapper;
 public class PexelsClient {
 
     private static final Logger log = LoggerFactory.getLogger(PexelsClient.class);
-    private static final String PEXELS_API_BASE_URL = "https://api.pexels.com/v1/search";
-
     private final String apiKey;
+    private final String baseUrl;
+    private final boolean fallbackEnabled;
     private final JsonMapper mapper;
     private final HttpClient httpClient;
 
     @Autowired
-    public PexelsClient(@Value("${app.pexels.api-key:}") String apiKey, JsonMapper mapper) {
-        this(apiKey, mapper, HttpClient.newBuilder()
+    public PexelsClient(@Value("${app.pexels.api-key:}") String apiKey,
+            @Value("${app.pexels.base-url}") String baseUrl,
+            @Value("${app.pexels.fallback-enabled:false}") boolean fallbackEnabled,
+            JsonMapper mapper) {
+        this(apiKey, baseUrl, fallbackEnabled, mapper, HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build());
     }
 
-    public PexelsClient(String apiKey, JsonMapper mapper, HttpClient httpClient) {
+    public PexelsClient(String apiKey, String baseUrl, boolean fallbackEnabled, JsonMapper mapper, HttpClient httpClient) {
+        this.baseUrl = baseUrl;
+        this.fallbackEnabled = fallbackEnabled;
         this.apiKey = apiKey != null ? apiKey.trim() : "";
         this.mapper = mapper;
         this.httpClient = httpClient;
     }
 
     public List<PexelsImageDto> search(String query, int perPage) {
-        return search(query, perPage, true);
+        return search(query, perPage, fallbackEnabled);
     }
 
     public List<PexelsImageDto> searchOnline(String query, int perPage) {
@@ -63,7 +68,7 @@ public class PexelsClient {
 
         try {
             String encodedQuery = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
-            String url = PEXELS_API_BASE_URL + "?query=" + encodedQuery + "&per_page=" + limit;
+            String url = baseUrl + "?query=" + encodedQuery + "&per_page=" + limit;
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))

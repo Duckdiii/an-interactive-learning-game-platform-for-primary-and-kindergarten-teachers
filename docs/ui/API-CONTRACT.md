@@ -13,7 +13,7 @@ Căn cứ: `docs/ui/SPEC.md` mục 5, `docs/openapi/openapi.yaml` (REST API Cont
 - Vì vậy phần lớn các mục dưới đây chia làm hai loại:
   - **Loại A**: đã có trong `openapi.yaml` ở trạng thái `planned`, Frontend chỉ cần Backend cài đúng spec (mục 1).
   - **Loại B**: spec chưa có hoặc chưa đủ cho giao diện mới; cần bổ sung (mục 2 trở đi).
-- Trong lúc chờ, Frontend chạy bằng dữ liệu mô phỏng (cờ `VITE_USE_MOCK`, nhóm `sessions`, `results`), mô phỏng đúng các hình dạng JSON ghi ở đây.
+- Frontend không còn chế độ mô phỏng (gỡ 2026-12-01): endpoint Backend chưa cài thì màn hình hiện trạng thái trống hoặc "Sắp có". Test dùng bản giả trong `frontend/src/test/` theo đúng các hình dạng JSON ghi ở đây.
 
 Quy ước chung (giữ nguyên contract hiện có): vỏ `{ "success": true, "data": ... }` / `{ "success": false, "error": { "code", "message", "details?" } }`; học sinh gửi header `X-Participant-Id`; giáo viên gửi `Authorization: Bearer`.
 

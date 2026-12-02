@@ -17,6 +17,27 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — Khai báo 429 cho từng endpoint theo nhận xét, không rà mọi nơi gọi bộ giới hạn
+- Lỗi: lần sửa trước thêm 429 cho narration/preview và understand nhưng bỏ sót `GET /media/pexels-search` (controller gọi `acquireWindow`) và `POST /games/prepare` (service gọi `acquire`); khi sửa mô tả Pexels lại giữ câu "trả ảnh dự phòng" trong khi mặc định `PEXELS_FALLBACK_ENABLED=false` trả danh sách rỗng.
+- Phát hiện nhờ: AI Review PR #103 lần 2 (Pexels), `contract-guardian` (`/games/prepare`, mô tả ảnh dự phòng).
+- Nguyên nhân gốc: sửa theo đúng endpoint được nêu thay vì grep `acquire(`/`acquireWindow(` để tìm mọi endpoint có thể trả 429; viết lại mô tả mà không đọc `PexelsClient`.
+- Cách chặn: đổi hoặc thêm giới hạn tần suất thì grep mọi nơi gọi `AiRequestRateLimiter` và đối chiếu từng endpoint với `openapi.yaml`. Ứng viên tầng 2 (chưa làm): test liệt kê endpoint dùng bộ giới hạn và kiểm spec có `'429'`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-03 — Thêm điều kiện chặn chạm vào renderer mà không grep mọi test bấm vào nó; ghi tài liệu khác với code
+- Lỗi: (1) thêm "ảnh chưa tải thì bỏ qua chạm" vào `SpotTheTargetPlayable` nhưng chỉ sửa test trong `renderers.test.tsx`; `NewGamePlayables.test.tsx` bấm khi chưa tải nên đỏ, và E2E `renderer-gameplay.spec.ts` có thể bấm trước khi ảnh hiện. (2) Đổi luôn `understand` sang `acquireWindow` dù chỉ narration cần chạy song song. (3) Trước đó: spec ghi "400 khi có quá 32 ảnh" trong khi code là 64; mục lessons-inbox 2026-12-01 ghi đã đổi narration/understand sang `acquireWindow` khi code chưa đổi.
+- Phát hiện nhờ: `test-verifier` (1), `backend-architect-reviewer` (2), AI Review PR #103 rồi `pr-triage` (3).
+- Nguyên nhân gốc: không grep nơi dùng component/`getByRole` của renderer trước khi đổi hành vi; mở rộng phạm vi sửa sang chỗ không có lỗi; viết mô tả (spec, bài học) theo ý định thay vì đọc lại code đã viết.
+- Cách chặn: đã có test máy cho (1) và cho hành vi narration (test gọi lồng, chứng minh đỏ khi quay lại `acquire`). Quy tắc: đổi điều kiện nhận thao tác của renderer thì grep mọi test và e2e dùng renderer đó; viết số liệu vào spec/bài học thì trích từ hằng số trong code. Ứng viên tầng 2: test so con số giới hạn ảnh trong `openapi.yaml` với `MAX_EXTERNAL_IMAGES`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-02 — Thêm mã lỗi vào `openapi.yaml` mà không chạy toàn bộ vitest frontend
+- Lỗi: thêm `SCENE_IMAGE_UNAVAILABLE` vào enum mã lỗi của `openapi.yaml` nhưng không thêm câu tiếng Việt ở `frontend/src/constants/errorMessages.ts`; `apiError.test.ts` (đối chiếu mọi mã lỗi trong spec) đỏ trên CI PR #103.
+- Phát hiện nhờ: CI job "Frontend lint & build".
+- Nguyên nhân gốc: chỉ chạy `publishErrors.test.ts` (file mình sửa) thay vì toàn bộ vitest, nên không thấy test đọc `openapi.yaml`.
+- Cách chặn: đã có test máy (`apiError.test.ts`); sửa `openapi.yaml` thì chạy toàn bộ `npm run test` trước khi báo xong.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-11-22 — Đổi hành vi `RealHomeApi.getGameInsights` mà không chạy test của trang dùng nó
 - Lỗi: `getGameInsights` chuyển từ "ném HomeApiNotSupportedError" sang gọi API thật, nhưng `ResultsPage.test.tsx` vẫn có ca "bản thật chưa hỗ trợ" dựa vào hành vi cũ; chỉ chạy vitest ở `src/api` và `src/services/home` nên không thấy test đỏ.
 - Phát hiện nhờ: subagent `test-verifier` chạy toàn bộ vitest.
@@ -421,4 +442,18 @@ Mẫu một mục:
 - Phát hiện nhờ: run đầu của PR #84 và các lần chạy thử bằng workflow_dispatch (dry_run).
 - Nguyên nhân gốc: không đối chiếu mọi nơi agent đọc chỉ dẫn (prompt và schema) khi đổi hành vi; không nghĩ đến thứ tự merge của chính hệ thống; chạy thử ít lần.
 - Cách chặn: khi thêm script mà workflow cần từ `trusted/`, thêm file đó vào danh sách của `boot` (đã làm, có test); test kiểm prompt và schema không mâu thuẫn về chia phần (đã làm); với hành vi của agent thì chạy thử nhiều lần trước khi kết luận. Còn thiếu: xử lý phần `incomplete` chập chờn (Lớp 2 hoặc chạy lại phần đó).
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-01 — Thêm giới hạn "một lượt chạy cùng lúc" vào generate mà không kiểm cách frontend gọi
+- Lỗi: bọc `GameService.generate` bằng `AiRequestRateLimiter.acquire` (một lượt đồng thời mỗi giáo viên, chung khóa với revise). Frontend gửi tối đa 3 lệnh generate song song khi chọn nhiều loại game, nên lệnh thứ 2 và 3 bị 429; xem thử giọng đọc và `understand` cũng chung khóa nên chặn nhầm nhau.
+- Phát hiện nhờ: `reviewer` (đọc `createGames` ở frontend); test cũ dùng limiter giả nên không bắt được.
+- Nguyên nhân gốc: thêm giới hạn cho endpoint mà không grep nơi gọi ở frontend và không kiểm khóa dùng chung với thao tác khác.
+- Cách chặn: đã đổi sang `acquireWindow` (chỉ cửa sổ trượt, khóa riêng `generate:`/`narration:`/`understand:`) và thêm test dùng limiter thật cho generate. Quy tắc chung: thêm giới hạn tần suất vào endpoint thì grep chỗ gọi và dùng limiter thật trong test.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-02 — Khẳng định hành vi của một bước mà chưa đọc thân hàm
+- Lỗi: nói rằng bước xuất bản "tải ảnh về" cho cả VISUAL_CLOZE và ODD_ONE_OUT, theo comment trong `MediaUrlPolicy`; thực tế ODD_ONE_OUT không tải ảnh. Sau đó đặt nhầm chỗ chứa ảnh của ODD_ONE_OUT (`question.imageUrl` thay vì `items[].imageUrl`) và quên OpenAI không nhận BMP.
+- Phát hiện nhờ: tự đọc `GamePublicationService` và `TextChoiceDsl` khi cài đặt; `reviewer` (BMP) và `contract-guardian` (thông báo lỗi frontend).
+- Nguyên nhân gốc: tin comment và tên hàm thay vì đọc thân hàm; không đối chiếu DSL record trước khi viết vòng lặp.
+- Cách chặn: trước khi kết luận "SRS và code lệch/khớp ở bước X", đọc thân hàm của bước X và record DSL liên quan; test mới phải có ca cho từng nguồn ảnh.
 - Trạng thái: CHỜ DUYỆT

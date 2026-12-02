@@ -8,7 +8,6 @@ import type { GenerateFailure } from '../../utils/generateErrors'
 import Button from '../Button'
 import { buttonClass } from '../buttonStyles'
 import Icon from '../ui/Icon'
-import MockBadge from '../ui/MockBadge'
 
 interface CreateGamesProgressProps {
   // Các loại giáo viên đã chọn, theo thứ tự.
@@ -17,8 +16,6 @@ interface CreateGamesProgressProps {
   canceled: boolean
   created: Readonly<Record<string, AnyGameResponse>>
   failures: Readonly<Record<string, GenerateFailure>>
-  // Kết quả do AI mô phỏng: nhắc rõ nội dung chỉ là bản mẫu.
-  mock: boolean
   onRetry: () => void
   onCancel: () => void
 }
@@ -28,7 +25,7 @@ const text = viText.generator
 // Kết quả từng loại khi tạo game bằng AI: đang tạo, đã tạo (có lối mở), hoặc lỗi riêng của loại đó. Chỉ hiện khi đã có kết quả hay đang chạy.
 // `forwardRef` để trang đưa tiêu điểm vào khối này khi có lỗi một phần hoặc khi đã hủy.
 const CreateGamesProgress = forwardRef<HTMLDivElement, CreateGamesProgressProps>(function CreateGamesProgress(
-  { types, creating, canceled, created, failures, mock, onRetry, onCancel },
+  { types, creating, canceled, created, failures, onRetry, onCancel },
   ref,
 ) {
   const titleId = useId()
@@ -47,9 +44,7 @@ const CreateGamesProgress = forwardRef<HTMLDivElement, CreateGamesProgressProps>
         <h3 id={titleId} className="text-xl font-extrabold">
           {title}
         </h3>
-        {mock ? <MockBadge /> : null}
       </div>
-      {mock ? <p className="text-base text-ink-soft">{text.mockCreatedNote}</p> : null}
 
       <ul className="space-y-2">
         {types.map((type) => {

@@ -2,14 +2,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setMockScenario } from '../../services/mock/mockRuntime'
+import { setMockScenario } from '../../test/mock/mockRuntime'
 import App from '../../App'
-import { MockPlayerApi } from '../api/mockPlayerApi'
+import { MockPlayerApi } from '../../test/mockPlayerApi'
+import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 import JoinPage from './JoinPage'
 
 const findByPin = vi.hoisted(() => vi.fn())
 
-vi.mock('../room/getRoomApi', () => ({ getRoomApi: async () => ({ findByPin }), usesMockRoom: () => true }))
+vi.mock('../room/liveRoomApi', () => ({ findLiveRoom: findByPin }))
 
 function PlayStub() {
   return <p>đã sang {useParams().shareCode}</p>
@@ -45,13 +46,15 @@ const enter = (value: string) => {
 
 configure({ asyncUtilTimeout: 10_000 })
 
+let playerApi: ReturnType<typeof stubMockPlayerApi>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_PLAYER_API', 'mock')
+  playerApi = stubMockPlayerApi()
   findByPin.mockReset()
   findByPin.mockResolvedValue(null)
 })
 afterEach(() => {
-  vi.stubEnv('VITE_PLAYER_API', '')
+  playerApi.restore()
   vi.restoreAllMocks()
   setMockScenario('normal')
 })

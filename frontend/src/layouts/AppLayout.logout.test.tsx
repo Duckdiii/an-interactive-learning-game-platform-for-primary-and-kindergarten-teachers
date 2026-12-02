@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
 import App from '../App'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
 import { loginAsTeacher, makeGame, renderWithProviders } from '../test/renderWithApp'
 import { storeSession } from '../utils/authStorage'
 import { loadDraft, saveDraft } from '../utils/draftStorage'
-import { resetMockGames } from '../services/mock/mockGames'
+import { resetMockGames } from '../test/mock/mockGames'
+import { stubMockBackend } from '../test/mockBackend'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
 vi.mock('../api/authApi', () => ({ logoutTeacher: vi.fn().mockResolvedValue(undefined) }))
@@ -16,11 +17,14 @@ vi.mock('../pages/dev/CanvasSandbox', () => ({ default: () => null }))
 
 const mockedGetGames = vi.mocked(getGames)
 
+let backend: ReturnType<typeof stubMockBackend> | undefined
+
 beforeEach(() => {
   loginAsTeacher()
   mockedGetGames.mockResolvedValue([makeGame(1)])
 })
 afterEach(() => {
+  backend?.restore()
   localStorage.clear()
   vi.clearAllMocks()
 })
@@ -45,12 +49,11 @@ describe('đăng xuất trên máy dùng chung', () => {
 })
 
 describe('đăng xuất khi đang soạn dở', () => {
-  afterEach(() => vi.stubEnv('VITE_USE_MOCK', 'none'))
 
   it('không ghi lại bản sao lưu sau khi đã xóa sạch (dọn dẹp lúc rời trang không được phép ghi)', async () => {
     const user = userEvent.setup()
 
-    vi.stubEnv('VITE_USE_MOCK', 'editor')
+    backend = stubMockBackend()
     resetMockGames()
     renderWithProviders(<App />, '/workspace/editor?gameId=mock-game-2')
 

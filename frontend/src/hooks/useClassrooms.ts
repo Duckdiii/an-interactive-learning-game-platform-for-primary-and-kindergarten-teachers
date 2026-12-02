@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createClassroom, deleteClassroom, fetchClassrooms, updateClassroom } from '../api/classroomsApi'
+import { createClassroom, deleteClassroom, fetchClassroomStudents, fetchClassrooms, replaceClassroomStudents, updateClassroom } from '../api/classroomsApi'
 import type { ClassroomInput } from '../types/classroom.types'
 import { useTeacherIdentity } from './useTeacherIdentity'
 
@@ -30,4 +30,17 @@ export function useClassroomActions() {
     }),
     remove: useMutation({ mutationFn: (classroomId: string) => deleteClassroom(classroomId), onSuccess: refresh }),
   }
+}
+
+export function useClassroomStudents(classroomId: string) {
+  return useQuery({ queryKey: ['classroom-students', classroomId], queryFn: () => fetchClassroomStudents(classroomId), retry: 1 })
+}
+
+export function useReplaceClassroomStudents(classroomId: string) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (students: { studentId?: string; displayName: string }[]) => replaceClassroomStudents(classroomId, students),
+    onSuccess: (saved) => queryClient.setQueryData(['classroom-students', classroomId], saved),
+  })
 }

@@ -63,7 +63,6 @@ const DETAIL: QuestionInsightDetail = {
 
 function useInsights(
   produce: (sessionType?: InsightsSessionType, range?: InsightsRange) => Promise<GameInsights>,
-  isSample = true,
   detail: () => Promise<QuestionInsightDetail> = () => Promise.resolve(DETAIL),
 ) {
   const getGameInsights = vi.fn((_gameId: string, sessionType?: InsightsSessionType, range?: InsightsRange) =>
@@ -76,7 +75,7 @@ function useInsights(
     getGameInsights,
     getQuestionInsights,
   }
-  mockedGetHomeApi.mockResolvedValue({ api, isSample })
+  mockedGetHomeApi.mockResolvedValue(api)
 
   return Object.assign(getGameInsights, { getQuestionInsights })
 }
@@ -162,7 +161,6 @@ describe('Trang Kết quả', () => {
       expect(review.getByText('Câu 4: “CHỊ”')).toBeInTheDocument()
       expect(review.getByText('Chỉ 41% bạn đúng. Lỗi hay gặp: ghép thành “CHI”.')).toBeInTheDocument()
       expect(screen.getByText(/Chỉ thống kê theo biệt danh/)).toBeInTheDocument()
-      expect(screen.getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
     })
 
     it('nút Tạo game ôn tập chỉ mang tên game, khối lớp và môn, không có câu trả lời của học sinh', async () => {
@@ -342,7 +340,7 @@ describe('Trang Kết quả', () => {
     })
 
     it('endpoint báo chưa hỗ trợ: "Chưa có số liệu", không báo lỗi', async () => {
-      useInsights(() => Promise.reject(new HomeApiNotSupportedError('GET /games/{gameId}/insights')), false)
+      useInsights(() => Promise.reject(new HomeApiNotSupportedError('GET /games/{gameId}/insights')))
       renderResults('/results?gameId=g1')
 
       expect(await screen.findByText('Chưa có số liệu')).toBeInTheDocument()

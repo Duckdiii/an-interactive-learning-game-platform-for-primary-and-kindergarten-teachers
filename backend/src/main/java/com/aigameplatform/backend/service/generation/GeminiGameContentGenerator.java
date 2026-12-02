@@ -119,12 +119,12 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                 throw new AiServiceUnavailableException("Image input is supported only for Visual Cloze");
             }
             var scene = attempt.imageInput().sceneImage();
-            systemPrompt = visualCloze.buildImagePrompt(attempt.topic(), attempt.subject(), attempt.gradeLevel(),
+            systemPrompt = visualCloze.buildImagePrompt(PromptData.topicData(attempt.topic()), attempt.subject(), attempt.gradeLevel(),
                     attempt.curriculumContext(), scene.width(), scene.height(), attempt.imageInput().optionImages()
                             .stream().map(asset -> new com.aigameplatform.backend.dto.request.GenerateGameRequest.OptionImage(
                                     asset.imageUrl(), asset.visualPrompt())).toList());
         } else {
-            systemPrompt = strategy.buildPrompt(attempt.topic(), attempt.subject(), attempt.gradeLevel(),
+            systemPrompt = strategy.buildPrompt(PromptData.topicData(attempt.topic()), attempt.subject(), attempt.gradeLevel(),
                     attempt.curriculumContext());
         }
         if (attempt.oddImageMode()) {

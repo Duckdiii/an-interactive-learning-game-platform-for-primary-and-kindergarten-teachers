@@ -39,6 +39,8 @@ class SessionServiceTest {
     private final SimpMessagingTemplate messagingTemplate = mock(SimpMessagingTemplate.class);
     private final com.aigameplatform.backend.service.classroom.ClassroomService classroomService = mock(com.aigameplatform.backend.service.classroom.ClassroomService.class);
 
+    private final com.aigameplatform.backend.service.classroom.SessionRoster roster = mock(com.aigameplatform.backend.service.classroom.SessionRoster.class);
+
     private SessionService service;
 
     private final AuthenticatedTeacher teacherAuth = new AuthenticatedTeacher("teacher-1", "teacher@example.com", "s1");
@@ -49,7 +51,7 @@ class SessionServiceTest {
     void setUp() {
         service = new SessionService(
                 sessions, games, teachers, participants, teams, scores,
-                blockedWordList, liveArenaService, leaderboardRegistry, messagingTemplate, classroomService);
+                blockedWordList, liveArenaService, leaderboardRegistry, messagingTemplate, classroomService, roster);
 
         service.configureJoinBaseUrl("https://play.example.test//join");
 
@@ -338,6 +340,50 @@ class SessionServiceTest {
         assertThat(result.participantId()).isNotNull();
         assertThat(session.getParticipants()).hasSize(1);
         verify(liveArenaService).addParticipant(eq("session-1"), any());
+    }
+
+    private static com.aigameplatform.backend.entity.ClassroomStudent classStudent(String id, String name) {
+        var student = new com.aigameplatform.backend.entity.ClassroomStudent();
+        student.setId(id);
+        student.setDisplayName(name);
+
+        return student;
+    }
+
+    private SoloSession classSession() {
+        SoloSession session = new SoloSession();
+        session.setId("session-1");
+        session.setGame(game);
+        session.setStatus(SessionStatus.WAITING);
+        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+
+        return session;
+    }
+
+    @Test
+    void classRosterJoinUsesTheStudentNameAndLinksTheStudent() {
+        var an = classStudent("st-1", "Bé An");
+        SoloSession session = classSession();
+        when(roster.pick(session, "st-1")).thenReturn(an);
+
+        JoinResult result = service.joinSession("session-1", new JoinRequest(null, null, "st-1"));
+
+        assertThat(result.nickname()).isEqualTo("Bé An");
+        assertThat(session.getParticipants()).singleElement().satisfies(p -> {
+            assertThat(p.getClassroomStudent()).isSameAs(an);
+            assertThat(p.getStudentNickname()).isEqualTo("Bé An");
+        });
+    }
+
+    @Test
+    void aRosterRejectionStopsTheJoinWithoutAddingAParticipant() {
+        SoloSession session = classSession();
+        when(roster.pick(session, "st-1")).thenThrow(new ApiException(ErrorCode.CONFLICT, "Tên đã có bạn vào phòng"));
+
+        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-1")))
+                .isInstanceOf(ApiException.class)
+                .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+        assertThat(session.getParticipants()).isEmpty();
     }
 
     @Test

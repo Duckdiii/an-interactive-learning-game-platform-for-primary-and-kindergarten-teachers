@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMockGame, resetMockGames, saveMockGame } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
+import { stubMockUpload } from '../test/mockUpload'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { pngFile, trackBlobUrls } from '../test/mediaFiles'
 import type { BlobUrlTracker } from '../test/mediaFiles'
@@ -10,8 +11,9 @@ import { loadDraft } from '../utils/draftStorage'
 import { toContent } from '../utils/gameContent'
 import WorkspaceEditor from './WorkspaceEditor'
 import { autosaved } from '../test/autosave'
+import { stubMockBackend } from '../test/mockBackend'
 
-// A5: tải ảnh và âm thanh trong trang soạn thảo thật: khóa Lưu trong lúc tải, không đưa tệp nhị phân vào bản sao lưu, giọng đọc giữ khi đổi câu.
+// A5: tải ảnh và âm thanh trong trang soạn thảo thật: khóa Lưu trong lúc tải, không đưa tệp nhị phân vào bản sao lưu.
 // mock-game-2 là MATCHING (bản nháp), có 3 câu.
 const GAME_ID = 'mock-game-2'
 const OWNER = 't1'
@@ -29,16 +31,21 @@ async function openLoaded() {
 }
 
 let urls: BlobUrlTracker
+let upload: ReturnType<typeof stubMockUpload>
+
+let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,media')
+  backend = stubMockBackend()
+  upload = stubMockUpload()
   loginAsTeacher()
   resetMockGames()
   urls = trackBlobUrls()
 })
 afterEach(() => {
+  backend.restore()
   urls.restore()
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  upload.restore()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()
@@ -132,19 +139,5 @@ describe('trình soạn thảo: tải ảnh', () => {
     expect(screen.queryByRole('img', { name: 'Ảnh minh họa hiện tại' })).not.toBeInTheDocument()
     await user.click(listItems()[0])
     expect(screen.queryByRole('img', { name: 'Ảnh minh họa hiện tại' })).not.toBeInTheDocument()
-  })
-})
-
-describe('trình soạn thảo: giọng đọc', () => {
-  it('giọng đã chọn được giữ khi đổi sang câu khác', async () => {
-    const user = newUser()
-
-    await openLoaded()
-    expect(screen.getByRole('radio', { name: 'Giọng nữ' })).toBeChecked()
-    await user.click(screen.getByRole('radio', { name: 'Giọng nam' }))
-
-    await user.click(listItems()[1])
-
-    expect(screen.getByRole('radio', { name: 'Giọng nam' })).toBeChecked()
   })
 })

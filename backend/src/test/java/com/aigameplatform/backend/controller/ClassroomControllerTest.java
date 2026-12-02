@@ -19,7 +19,10 @@ import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.exception.GlobalExceptionHandler;
 import com.aigameplatform.backend.exception.UnsafeContentException;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
+import com.aigameplatform.backend.dto.classroom.ClassroomStudentDto;
+import com.aigameplatform.backend.dto.classroom.ClassroomStudentsRequest;
 import com.aigameplatform.backend.service.classroom.ClassroomService;
+import com.aigameplatform.backend.service.classroom.ClassroomStudentService;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +44,9 @@ class ClassroomControllerTest {
     @Mock
     private ClassroomService classrooms;
 
+    @Mock
+    private ClassroomStudentService students;
+
     private MockMvc mvc;
     private final AuthenticatedTeacher teacher = new AuthenticatedTeacher("teacher-1", "teacher@example.com", "s1");
 
@@ -48,7 +54,7 @@ class ClassroomControllerTest {
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new ClassroomController(classrooms))
+        mvc = MockMvcBuilders.standaloneSetup(new ClassroomController(classrooms, students))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
@@ -71,6 +77,36 @@ class ClassroomControllerTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data[0].classroomId").value("c1"))
                 .andExpect(jsonPath("$.data[0].className").value("1A"));
+    }
+
+    @Test
+    void listStudentsReturnsTheClassRoster() throws Exception {
+        when(students.list("teacher-1", "c1")).thenReturn(List.of(new ClassroomStudentDto("st-1", "Bé An")));
+
+        mvc.perform(get("/api/classrooms/c1/students"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].studentId").value("st-1"))
+                .andExpect(jsonPath("$.data[0].displayName").value("Bé An"));
+    }
+
+    @Test
+    void replaceStudentsSavesTheNewList() throws Exception {
+        when(students.replace(eq("teacher-1"), eq("c1"), any(ClassroomStudentsRequest.class)))
+                .thenReturn(List.of(new ClassroomStudentDto("st-1", "Bé An")));
+
+        mvc.perform(put("/api/classrooms/c1/students").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"students\":[{\"displayName\":\"Bé An\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].displayName").value("Bé An"));
+    }
+
+    @Test
+    void replaceStudentsRejectsAMissingListAndATooLongName() throws Exception {
+        mvc.perform(put("/api/classrooms/c1/students").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(put("/api/classrooms/c1/students").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"students\":[{\"displayName\":\"" + "x".repeat(31) + "\"}]}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

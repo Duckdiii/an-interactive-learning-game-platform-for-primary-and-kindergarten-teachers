@@ -298,7 +298,7 @@ function MatchingBoard(props: MatchingRendererProps) {
   return (
     <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight} onScaleChange={setScale}>
       <Layer>
-        <SceneBackground height={layout.stageHeight} time={time} />
+        <SceneBackground height={layout.stageHeight} />
         {layout.illustrationY !== null && <QuestionIllustration image={illustration} y={layout.illustrationY} />}
 
         {layout.headingY !== null && headingText ? <QuestionPanel y={layout.headingY} height={headingHeight} /> : null}

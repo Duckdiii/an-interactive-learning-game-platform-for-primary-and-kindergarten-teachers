@@ -2,7 +2,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import Icon from '../components/ui/Icon'
-import MockBanner from '../components/ui/MockBanner'
 import type { IconName } from '../components/ui/Icon'
 import { viText } from '../constants/viText'
 import { useAuth } from '../hooks/useAuth'
@@ -156,7 +155,6 @@ export default function AppLayout() {
             location.pathname.startsWith('/workspace/editor') ? 'w-full max-w-[1780px]' : 'max-w-5xl',
           ].join(' ')}
         >
-          <MockBanner />
           <Outlet />
         </div>
       </main>

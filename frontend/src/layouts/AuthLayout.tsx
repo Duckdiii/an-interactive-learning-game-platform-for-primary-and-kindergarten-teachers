@@ -84,9 +84,9 @@ export default function AuthLayout() {
       <section className="relative flex min-w-0 flex-col items-center px-6 py-8 sm:px-10 lg:justify-center lg:pt-20 lg:pb-12">
         <Link
           to={ROUTES.join}
-          className="mb-4 inline-flex min-h-11 items-center self-end rounded-full bg-surface px-4 text-sm font-extrabold text-ink shadow-card lg:absolute lg:right-4 lg:top-4 lg:mb-0"
+          className="mb-4 inline-flex min-h-11 items-center gap-1 self-end rounded-full bg-surface px-4 text-sm font-extrabold text-ink shadow-card lg:absolute lg:right-4 lg:top-4 lg:mb-0"
         >
-          {viText.auth.studentLink} <span aria-hidden="true">›</span>
+          {viText.auth.studentLink}<span aria-hidden="true">›</span>
         </Link>
         <Card padding="lg" className="w-full min-w-0 max-w-md">
           <nav

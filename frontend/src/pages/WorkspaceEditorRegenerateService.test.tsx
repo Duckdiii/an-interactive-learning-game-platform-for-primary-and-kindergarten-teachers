@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postRegenerateGame } from '../api/gamesApi'
 import { regenerateQuestion } from '../services/aiService'
-import { buildMockGameContents } from '../services/mock/gameFixtures'
-import { mockApiError } from '../services/mock/mockErrors'
-import { createMockGame, getMockGame, resetMockGames } from '../services/mock/mockGames'
+import { buildMockGameContents } from '../test/mock/gameFixtures'
+import { mockApiError } from '../test/mock/mockErrors'
+import { createMockGame, getMockGame, resetMockGames } from '../test/mock/mockGames'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import type { QuestionDsl, VisualClozeImageQuestionDsl } from '../types/game-dsl.types'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A6.3: hộp thoại làm việc với dịch vụ AI do test điều khiển (kết quả không hợp lệ, hủy, Esc, không tự thử lại, khóa khi còn chữ chưa áp).
 vi.mock('../api/gamesApi', async (importOriginal) => ({
@@ -46,21 +47,22 @@ async function openDialog(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByRole('dialog', {}, SLOW)
 }
 
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor,ai')
+  backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
   mockedRegenerate.mockResolvedValue({ question: goodQuestion(), gameType: 'QUIZ' })
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   localStorage.clear()
   vi.clearAllMocks()
 })
 
 it('xem trước toàn bộ game và chỉ lưu khi nhấn Lưu bản nháp', async () => {
-  vi.stubEnv('VITE_USE_MOCK', 'editor')
   const original = getMockGame(GAME_ID)
   vi.mocked(postRegenerateGame).mockResolvedValue({
     ...original,

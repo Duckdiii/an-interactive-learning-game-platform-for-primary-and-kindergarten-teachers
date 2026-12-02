@@ -50,12 +50,18 @@ public class SafetyAdminService {
                     blockedWordEntityRepository.saveAll(newEntities);
                 }
             } else {
-                List<String> dbWords = entities.stream().map(BlockedWordEntity::getWord).toList();
-                blockedWordList.reload(dbWords);
+                // DB có thể thiếu từ gốc (admin gỡ từ phiên bản cũ, hoặc file gốc có từ mới): luôn nạp cả bộ gốc.
+                blockedWordList.reload(withBaseline(entities.stream().map(BlockedWordEntity::getWord).toList()));
             }
         } catch (Exception e) {
             // In test environments or when DB table not yet migrated during early bean creation
         }
+    }
+
+    private List<String> withBaseline(List<String> words) {
+        var merged = new java.util.TreeSet<>(words);
+        merged.addAll(blockedWordList.getBaseline());
+        return List.copyOf(merged);
     }
 
     @Transactional(readOnly = true)
@@ -78,9 +84,9 @@ public class SafetyAdminService {
         List<String> cleanWords = request.words().stream()
                 .map(String::strip)
                 .filter(w -> !w.isEmpty() && !w.startsWith("#"))
-                .distinct()
-                .sorted()
                 .toList();
+        // Danh sách thay thế luôn chứa bộ từ cấm gốc: một tài khoản admin bị chiếm không xóa sạch được lớp chặn từ khóa.
+        cleanWords = withBaseline(cleanWords);
 
         blockedWordEntityRepository.deleteAll();
 

@@ -11,7 +11,7 @@ export function resolveLiveArenaWsUrl(): string {
   const base =
     envWs ||
     (envApi ? envApi.replace(/\/api\/?$/, '') : '') ||
-    (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8088')
+    (typeof window !== 'undefined' ? window.location.origin : '')
   return `${base.replace(/\/+$/, '')}/ws/live-arena`
 }
 

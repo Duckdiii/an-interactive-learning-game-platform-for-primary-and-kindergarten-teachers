@@ -1,23 +1,30 @@
 import { screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { GAME_TYPES } from '../types/game-dsl.types'
-import { createMockGame, resetMockGames } from '../services/mock/mockGames'
+import { createMockGame, resetMockGames } from '../test/mock/mockGames'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
+import { stubMockAi } from '../test/mockAi'
 import { clearNewGames, isNewGame, markNewGames } from '../utils/newGames'
 import WorkspaceEditor from './WorkspaceEditor'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A8.2: mở trình soạn thảo từ game vừa tạo bằng AI mô phỏng: game hợp lệ theo bản trả về làm mốc (đúng quy tắc F4/A1), banner nhắc đây là bản mẫu, hết dấu "Mới".
 const SLOW = { timeout: 5000 }
-const BANNER = /Trò chơi này do AI mô phỏng tạo: các câu hỏi là bản mẫu/
+
+let ai: ReturnType<typeof stubMockAi>
+
+let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'ai,games,editor')
+  backend = stubMockBackend()
+  ai = stubMockAi()
   loginAsTeacher()
   resetMockGames()
   clearNewGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
+  ai.restore()
   clearNewGames()
   localStorage.clear()
 })
@@ -33,20 +40,6 @@ async function openCreated(gameType: string) {
 }
 
 describe('mở game vừa tạo bằng AI mô phỏng', () => {
-  it('có banner nhắc nội dung chỉ là bản mẫu (ngay trên trình soạn thảo, kèm nhãn "Dữ liệu mô phỏng")', async () => {
-    await openCreated('QUIZ')
-
-    expect(screen.getByText(BANNER)).toBeInTheDocument()
-    expect(screen.getByText(BANNER).closest('[role="note"]')).toHaveTextContent('Dữ liệu mô phỏng')
-  })
-
-  it('game mẫu có sẵn của kho thì KHÔNG có banner này', async () => {
-    renderWithProviders(<WorkspaceEditor />, '/workspace/editor?gameId=mock-game-1')
-    await screen.findByRole('textbox', { name: /Tên trò chơi/ }, SLOW)
-
-    expect(screen.queryByText(BANNER)).not.toBeInTheDocument()
-  })
-
   it('mở game thì hết dấu "Mới" của game đó (chỉ game đó)', async () => {
     const other = createMockGame({ gameType: 'MATCHING' })
 

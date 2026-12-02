@@ -16,7 +16,6 @@ const post = vi.spyOn(axiosInstance, 'post')
 const suggest = vi.mocked(suggestGameTypes)
 
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
   post.mockReset()
   post.mockResolvedValue({ data: { data: { idea: 'Dạy bé nhận biết hình vuông và hình tròn.' } } } as never)
   suggest.mockReset()

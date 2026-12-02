@@ -5,7 +5,7 @@ import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Bé (Mầm non, lớp 1): sao thay số, nhân vật ở góc, vùng chơi chiếm cả màn, không đồng hồ, không điểm. Không có nút tạm dừng (phím Esc vẫn chạy). */
-export default function BeShell({ title, progress, mascot, feedback, showHotkeyHint, embedded, children }: ShellProps) {
+export default function BeShell({ title, progress, mascot, feedback, showHotkeyHint, extraControls, embedded, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const { progress: icons } = theme
@@ -36,6 +36,7 @@ export default function BeShell({ title, progress, mascot, feedback, showHotkeyH
             </span>
           ))}
         </p>
+        {extraControls}
         {mascot ? <div>{mascot}</div> : null}
       </header>
       <main className="relative z-10 flex flex-1 flex-col play-safe-x [--play-pad-x:0px]">

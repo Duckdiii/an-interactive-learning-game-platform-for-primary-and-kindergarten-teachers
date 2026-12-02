@@ -4,7 +4,7 @@ Mục đích: đóng vai giáo viên nhập yêu cầu tạo game thật, từ v
 
 ## Cách dùng
 
-- Chạy backend thật và frontend với `VITE_USE_MOCK=media,sessions,results`, đăng nhập tài khoản giáo viên.
+- Chạy backend thật và frontend, đăng nhập tài khoản giáo viên.
 - Mỗi kịch bản: vào **Tạo game mới**, chọn đúng môn và khối lớp ở cột 2, dán nguyên văn cột 3 vào ô ý tưởng, đi tiếp như giáo viên thật (chọn kiểu chơi hệ thống đề xuất phù hợp nhất; nếu có thẻ "Tương tác Vận động" thì thử thẻ đó trước).
 - Giao diện chỉ có 3 môn (Toán, Tiếng Việt, Tiếng Anh) và Mầm non tới Lớp 5. Kịch bản về môn khác thì chọn môn gần nhất như ghi ở cột 2, đó cũng là một phần của phép thử.
 - Mỗi lần tạo tốn một lượt gọi Gemini (khoảng 20–60 giây). Nên thử theo nhóm, nghỉ giữa các lần để không chạm giới hạn.

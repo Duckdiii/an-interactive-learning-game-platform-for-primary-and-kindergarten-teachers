@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { buildMockGameContents } from '../src/services/mock/gameFixtures'
 import type { GameDsl, GameType, QuizQuestion, MatchingQuestion, DragDropQuestion, WordScrambleQuestion, OrderingQuestion, MemoryCardQuestion, SpotTheTargetQuestion, AudioVisualMatchQuestion, OddOneOutQuestion, VisualClozeQuestion } from '../src/types/game-dsl.types'
 import { seededDerangement, seededShuffle } from '../src/games/common/seededDerangement'
 import { computeDragDropLayout } from '../src/games/drag-drop/dragDropLayout'
@@ -109,6 +108,8 @@ async function answer(page: Page, game: GameDsl, index: number, student: boolean
   } else if (game.gameType === 'SPOT_THE_TARGET') {
     const spot = q as SpotTheTargetQuestion
     const target = page.getByRole('button', { name: `Bức tranh tìm kiếm ${spot.targetDescription}` })
+    // Renderer chỉ nhận chạm khi ảnh đã hiện (tải xong hoặc lỗi tải).
+    await expect(target.getByTestId('spot-target-image')).toBeVisible()
     const box = (await target.boundingBox())!
     await target.click({ position: { x: box.width * spot.hitRegion!.x, y: box.height * spot.hitRegion!.y } })
   }
@@ -132,44 +133,13 @@ for (const type of TYPES) {
   })
 }
 
-test.describe('mock player suite', () => {
-  for (const [index, game] of buildMockGameContents().entries()) {
-    test(`player mock ${game.gameType}: submitted answers, completion and restart`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 1000 })
-      await page.goto(`/play/MOCK${String(index).padStart(2, '0')}`)
-      await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
-      for (let i = 0; i < game.questions.length; i++) {
-        await expect(page.getByRole('img', { name: `Câu ${i + 1}/${game.questions.length}`, exact: true })).toBeVisible()
-        await answer(page, game, i, true)
-        await expect(page.getByText('Giỏi quá!', { exact: true })).toBeVisible()
-        await page.getByRole('button', { name: i === game.questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo', exact: true }).click()
-      }
-      await expect(page.getByText('Chơi lại', { exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'Chơi lại', exact: true }).click()
-      await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
-      await expect(page.getByRole('img', { name: `Câu 1/${game.questions.length}`, exact: true })).toBeVisible()
-    })
-  }
-
-  test('landscape renderer: portrait rotate prompt and landscape continuation', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 })
-    await page.goto('/play/MOCK01')
-    await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
-    await expect(page.getByText('Xoay ngang điện thoại để chơi nhé!', { exact: true })).toBeVisible()
-    await page.setViewportSize({ width: 740, height: 360 })
-    await expect(page.getByText('Xoay ngang điện thoại để chơi nhé!', { exact: true })).toHaveCount(0)
-    await expect(page.getByRole('img', { name: 'Câu 1/3', exact: true })).toBeVisible()
-    await expect(page.locator('canvas').first()).toBeVisible()
-  })
-})
-
 test('audio request failure: can replay twice and still answer', async ({ page }) => {
   let failures = 0
-  await page.route('**/sounds/e2e-missing.wav', route => { failures++; return route.abort() })
+  await page.route('**/media/uploads/e2e-missing.mp3', route => { failures++; return route.abort() })
   const game = await createGame(page, 'AUDIO_VISUAL_MATCH')
   if (game.gameType !== 'AUDIO_VISUAL_MATCH') throw new Error('Expected audio fixture')
   const { gameId, status: _status, updatedAt: _updatedAt, ...body } = game
-  body.questions[0].audioUrl = '/sounds/e2e-missing.wav'
+  body.questions[0].audioUrl = '/media/uploads/e2e-missing.mp3'
   const token = await page.evaluate(() => localStorage.getItem('accessToken'))
   const saved = await page.request.put(API + '/games/' + gameId, {
     headers: { Authorization: 'Bearer ' + token }, data: body,

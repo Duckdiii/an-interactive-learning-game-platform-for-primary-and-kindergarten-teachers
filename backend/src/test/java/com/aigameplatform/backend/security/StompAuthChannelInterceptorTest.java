@@ -116,6 +116,13 @@ class StompAuthChannelInterceptorTest {
         assertThat(interceptor.preSend(subscribe("/user/queue/kicked", "p-1"), null)).isNotNull();
         // Kênh không chứa id (bảng xếp hạng, câu hỏi, trạng thái) học sinh vẫn nghe được.
         assertThat(interceptor.preSend(subscribe("/topic/session/sess/leaderboard", "p-1"), null)).isNotNull();
+        assertThat(interceptor.preSend(subscribe("/topic/session/sess/state", "teacher-1"), null)).isNotNull();
+        // Người không thuộc phiên (học sinh phiên khác, giáo viên khác) không nghe được kênh chung của phiên này.
+        registry.addOrUpdate("other", new ParticipantDto("p-9", "Bé Bình", true));
+        for (String user : new String[] {"p-9", "teacher-2"}) {
+            assertThatThrownBy(() -> interceptor.preSend(subscribe("/topic/session/sess/leaderboard", user), null))
+                    .as(user).isInstanceOf(AccessDeniedException.class);
+        }
     }
 
     @Test

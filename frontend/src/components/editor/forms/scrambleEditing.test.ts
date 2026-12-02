@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { WordScrambleQuestion } from '../../../types/game-dsl.types'
 import { validateQuestion } from '../../../utils/gameValidation'
 import { canReshuffle, isValidScramble, otherArrangementCount, reshuffle, scrambleLetters, seededRandom, setCorrectWord, splitLetters } from './scrambleEditing'

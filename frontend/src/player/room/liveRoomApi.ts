@@ -13,6 +13,12 @@ interface LiveTeam {
   memberCount: number
 }
 
+export interface StudentChoice {
+  studentId: string
+  displayName: string
+  taken: boolean
+}
+
 interface LiveRoom {
   sessionId: string
   gameTitle: string
@@ -20,6 +26,8 @@ interface LiveRoom {
   status: RoomStatus
   groupingStrategy: GroupingStrategy | null
   teams: LiveTeam[]
+  // Danh sách lớp để học sinh chọn tên; rỗng khi phòng không gắn lớp hoặc lớp chưa nhập danh sách.
+  students?: StudentChoice[]
 }
 
 export interface OpenLiveRoom {
@@ -79,9 +87,9 @@ export async function controlLiveRoom(sessionId: string, action: RoomAction) {
   return response.data.data
 }
 
-export async function joinLiveRoom(sessionId: string, nickname: string, teamId?: string) {
+export async function joinLiveRoom(sessionId: string, who: { nickname: string } | { studentId: string }, teamId?: string) {
   const response = await axiosInstance.post<ApiSuccessResponse<{ participantId: string; nickname: string; team: LiveTeam | null }>>(
-    `${sessionPath(sessionId)}/join`, { nickname, teamId }, config,
+    `${sessionPath(sessionId)}/join`, { ...who, teamId }, config,
   )
   return { sessionId, ...response.data.data }
 }

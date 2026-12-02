@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildMockGameContents } from '../../../services/mock/gameFixtures'
+import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { OddOneOutQuestion } from '../../../types/game-dsl.types'
 import { validateQuestion } from '../../../utils/gameValidation'
 import { addItem, canAddItem, canRemoveItem, oddIndexOf, positionId, removeItem, setItemText, setOddItem } from './oddOneOutEditing'

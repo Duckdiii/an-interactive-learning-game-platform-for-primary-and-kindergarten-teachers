@@ -7,13 +7,15 @@ import { fetchClassrooms } from '../api/classroomsApi'
 import { fetchSavedSuggestions, fetchTeacherProfile } from '../api/teacherProfileApi'
 import { buildGenerateRequest } from '../utils/generateRequest'
 import { rankGameTypes, suggestGameTypes } from '../services/gameTypeSuggestionService'
-import { getMockGenerateCalls, resetMockGenerate, setMockGenerateFailure } from '../services/mock/mockGenerate'
-import { getMockGame, listMockGames, resetMockGames } from '../services/mock/mockGames'
-import { setMockScenario } from '../services/mock/mockRuntime'
+import { getMockGenerateCalls, resetMockGenerate, setMockGenerateFailure } from '../test/mock/mockGenerate'
+import { stubMockAi } from '../test/mockAi'
+import { getMockGame, listMockGames, resetMockGames } from '../test/mock/mockGames'
+import { setMockScenario } from '../test/mock/mockRuntime'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { clearNewGames, isNewGame } from '../utils/newGames'
 import CreateGamePage from './CreateGamePage'
 import MyGamesPage from './MyGamesPage'
+import { stubMockBackend } from '../test/mockBackend'
 
 // A8.2: nút "Tạo N trò chơi" gọi AI mô phỏng: một game thì vào trình soạn thảo, nhiều game thì về danh sách có dấu "Mới"; lỗi một phần, thử lại phần thiếu, hủy.
 vi.mock('../services/gameTypeSuggestionService', async (original) => ({
@@ -25,11 +27,21 @@ vi.mock('../api/classroomsApi', () => ({ fetchClassrooms: vi.fn() }))
 vi.mock('../api/teacherProfileApi')
 vi.mock('../utils/generateRequest', { spy: true })
 
+// Đọc giáo án là việc của máy chủ: test trả thẳng ý tưởng đã nhập để đi tiếp tới bước đề xuất.
+vi.mock('../hooks/usePrepareLesson', () => ({
+  usePrepareLesson: () => ({
+    error: null,
+    preparing: false,
+    prepare: async (input: { idea?: string }) => ({ idea: input.idea ?? 'Ý tưởng rút ra từ giáo án' }),
+    reset: () => undefined,
+  }),
+}))
+
 const mockedSuggest = vi.mocked(suggestGameTypes)
 const IDEA = 'Đếm số lượng con vật cho các bé'
 const NO_FILTERS = { subject: '', gradeLevel: '', status: '' }
 const SLOW = { timeout: 5000 }
-const SUGGESTED = rankGameTypes({ idea: IDEA, gradeLevel: '', subject: '' }).map((item) => item.type)
+const SUGGESTED = rankGameTypes({ idea: IDEA, gradeLevel: 'GRADE_1', subject: 'MATH' }).map((item) => item.type)
 
 function Probe() {
   const location = useLocation()
@@ -68,16 +80,25 @@ const probe = () => screen.getByTestId('location').textContent ?? ''
 
 // Điền ý tưởng kèm giáo án rồi sang bước đề xuất (chờ có thẻ "Dùng kiểu này"); không có giáo án thì đường mô tả sang khung chat.
 async function toSuggestions(user: ReturnType<typeof userEvent.setup>) {
+  // Giáo án cần có môn và khối.
+  if (!screen.queryByRole('button', { name: /^Lớp [1-5]$/, pressed: true })) await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
+  if (!screen.queryByRole('button', { name: 'Toán', pressed: true })) await user.click(screen.getByRole('button', { name: 'Toán' }))
   fireEvent.change(screen.getByLabelText('Ý tưởng bài học'), { target: { value: IDEA } })
   const lesson = new File(['x'], 'giao-an.pdf', { type: 'application/pdf' })
   fireEvent.change(document.getElementById('create-file') as HTMLInputElement, { target: { files: [lesson] } })
   await user.click(screen.getByRole('button', { name: 'Để AI soạn giúp' }))
+  await user.click(await screen.findByRole('button', { name: 'Xác nhận ý tưởng và chọn kiểu chơi' }))
   await screen.findByRole('heading', { name: 'AI đề xuất kiểu chơi cho bài này' })
   await screen.findAllByRole('button', { name: /^Dùng kiểu này:/ })
 }
 
+let ai: ReturnType<typeof stubMockAi>
+
+let backend: ReturnType<typeof stubMockBackend>
+
 beforeEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'ai,games,editor')
+  backend = stubMockBackend()
+  ai = stubMockAi()
   mockedSuggest.mockReset()
   mockedSuggest.mockImplementation(async (input) => rankGameTypes(input))
   loginAsTeacher()
@@ -90,7 +111,8 @@ beforeEach(() => {
   clearNewGames()
 })
 afterEach(() => {
-  vi.stubEnv('VITE_USE_MOCK', 'none')
+  backend.restore()
+  ai.restore()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   clearNewGames()
@@ -274,6 +296,7 @@ describe('lỗi một phần và thử lại', () => {
     await user.click(screen.getByRole('button', { name: 'Sửa mô tả' }))
     setMockGenerateFailure(SUGGESTED[0], null)
     await user.click(screen.getByRole('button', { name: 'Để AI soạn giúp' }))
+    await user.click(await screen.findByRole('button', { name: 'Xác nhận ý tưởng và chọn kiểu chơi' }))
     await screen.findAllByRole('button', { name: /^Dùng kiểu này:/ })
 
     // Đề xuất lại: kết quả lỗi của lần trước đã bị quên.
@@ -354,29 +377,6 @@ describe('hủy giữa chừng', () => {
 
     expect(listMockGames(NO_FILTERS)).toHaveLength(10)
     expect(isNewGame('mock-game-11')).toBe(false)
-  })
-})
-
-describe('nhãn mô phỏng', () => {
-  it('khi đang tạo và khi có lỗi một phần, khối kết quả có nhãn "Dữ liệu mô phỏng" và nhắc nội dung chỉ là bản mẫu', async () => {
-    vi.stubEnv('VITE_MOCK_LATENCY_MS', '100')
-
-    const user = userEvent.setup()
-
-    setMockGenerateFailure(SUGGESTED[0], 'timeout')
-    renderFlow()
-    await toSuggestions(user)
-    await user.click(createButton())
-
-    const panel = await screen.findByRole('group', { name: /AI đang soạn trò chơi/ })
-
-    expect(within(panel).getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
-
-    const results = (await screen.findByRole('heading', { name: 'Có trò chơi chưa tạo được' }, SLOW)).closest('div[tabindex="-1"]') as HTMLElement
-
-    expect(within(results).getByText('Dữ liệu mô phỏng')).toBeInTheDocument()
-    expect(within(results).getByText(/bản mẫu, có thể không khớp mô tả của bạn/)).toBeInTheDocument()
-    expect(within(results).getByText(gameTypeLabel(SUGGESTED[0]))).toBeInTheDocument()
   })
 })
 

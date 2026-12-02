@@ -78,7 +78,7 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
           role="region"
           aria-label={text.hitRegionLegend}
           onClick={handleImageClick}
-          className="relative w-full aspect-video max-h-96 rounded-xl border-2 border-dashed border-ink/20 bg-paper overflow-hidden flex items-center justify-center cursor-crosshair select-none focus:outline-none focus:border-sun"
+          className="relative mx-auto aspect-video w-[min(100%,calc(24rem*16/9))] rounded-xl border-2 border-dashed border-ink/20 bg-paper overflow-hidden flex items-center justify-center cursor-crosshair select-none focus:outline-none focus:border-sun"
         >
           {imageUrl ? (
             <img

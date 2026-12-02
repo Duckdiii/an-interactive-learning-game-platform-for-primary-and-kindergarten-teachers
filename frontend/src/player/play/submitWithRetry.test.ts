@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mockApiError } from '../../services/mock/mockErrors'
+import { mockApiError } from '../../test/mock/mockErrors'
 import { submitWithRetry } from './submitWithRetry'
 
 const netError = () => new AxiosError('Network Error', 'ERR_NETWORK')

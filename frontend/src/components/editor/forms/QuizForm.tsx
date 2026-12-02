@@ -1,10 +1,8 @@
-import { isMock } from '../../../config/mockMode'
 import { viText } from '../../../constants/viText'
 import type { QuizQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
-import MockBadge from '../../ui/MockBadge'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
@@ -63,13 +61,6 @@ export default function QuizForm({ gameType, question: raw, issues, onUpdate }: 
 
   return (
     <div className="space-y-5">
-      {isMock('editor') ? (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-          <span>{text.safetyNote}</span>
-          <MockBadge />
-        </p>
-      ) : null}
-
       <CheckedTextField
         id="quiz-question-text"
         label={text.questionTextLabel}

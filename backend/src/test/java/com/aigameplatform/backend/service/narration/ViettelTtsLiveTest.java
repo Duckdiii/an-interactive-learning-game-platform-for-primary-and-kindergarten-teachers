@@ -13,7 +13,7 @@ class ViettelTtsLiveTest {
         String token = System.getenv("VIETTEL_TTS_TOKEN");
         assertThat(token).isNotBlank();
 
-        var audio = new ViettelTtsClient(RestClient.builder(), token, new Mp3AudioValidator())
+        var audio = new ViettelTtsClient(RestClient.builder(), "https://viettelai.vn/tts/speech_synthesis", token, new Mp3AudioValidator())
                 .synthesizeVietnamese("Xin chào các em, chúng ta cùng chơi nhé!");
 
         assertThat(audio.audio()).isNotEmpty();

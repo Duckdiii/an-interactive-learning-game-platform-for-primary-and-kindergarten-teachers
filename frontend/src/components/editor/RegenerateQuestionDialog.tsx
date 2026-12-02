@@ -6,7 +6,6 @@ import type { RegenerateFailure } from '../../utils/regenerateErrors'
 import Button from '../Button'
 import Dialog from '../ui/Dialog'
 import Icon from '../ui/Icon'
-import MockBadge from '../ui/MockBadge'
 import { textareaClass } from '../ui/formStyles'
 import OperationStatus from './forms/OperationStatus'
 
@@ -19,8 +18,6 @@ interface RegenerateQuestionDialogProps {
   questionNumber: number
   working: boolean
   failure: RegenerateFailure | null
-  // Kết quả do AI mô phỏng: gắn nhãn "Dữ liệu mô phỏng".
-  mock: boolean
   voice?: { value: VoiceGender; onChange: (value: VoiceGender) => void }
   voiceLabel: string | null
   onSubmit: (feedback: string) => void
@@ -34,7 +31,7 @@ const RETRYABLE: ReadonlyArray<RegenerateFailure['kind']> = ['busy', 'rateLimite
 const NOT_RETRYABLE: ReadonlyArray<RegenerateFailure['kind']> = ['notSaved', 'locked']
 
 // Hộp thoại "Yêu cầu AI làm lại" (UC-06 bước 2, 3): nhập gợi ý điều chỉnh rồi "Xác nhận tạo lại". Các nhánh lỗi 5a, 5b hiện ngay trong hộp, câu cũ luôn giữ nguyên.
-export default function RegenerateQuestionDialog({ questionNumber, working, failure, mock, voice, voiceLabel, onSubmit, onCancelRequest, onClose }: RegenerateQuestionDialogProps) {
+export default function RegenerateQuestionDialog({ questionNumber, working, failure, voice, voiceLabel, onSubmit, onCancelRequest, onClose }: RegenerateQuestionDialogProps) {
   const [feedback, setFeedback] = useState('')
   const size = [...feedback].length
   const tooLong = size > REGENERATE_FEEDBACK_MAX
@@ -77,12 +74,6 @@ export default function RegenerateQuestionDialog({ questionNumber, working, fail
           ) : voiceLabel ? (
             <p>
               {text.voiceLine}: <strong className="text-ink">{voiceLabel}</strong>
-            </p>
-          ) : null}
-          {mock ? (
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <MockBadge />
-              <span>{text.mockNote}</span>
             </p>
           ) : null}
         </div>
