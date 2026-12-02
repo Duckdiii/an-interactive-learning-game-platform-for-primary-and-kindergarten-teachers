@@ -133,11 +133,11 @@ for (const type of TYPES) {
 
 test('audio request failure: can replay twice and still answer', async ({ page }) => {
   let failures = 0
-  await page.route('**/sounds/e2e-missing.wav', route => { failures++; return route.abort() })
+  await page.route('**/media/uploads/e2e-missing.mp3', route => { failures++; return route.abort() })
   const game = await createGame(page, 'AUDIO_VISUAL_MATCH')
   if (game.gameType !== 'AUDIO_VISUAL_MATCH') throw new Error('Expected audio fixture')
   const { gameId, status: _status, updatedAt: _updatedAt, ...body } = game
-  body.questions[0].audioUrl = '/sounds/e2e-missing.wav'
+  body.questions[0].audioUrl = '/media/uploads/e2e-missing.mp3'
   const token = await page.evaluate(() => localStorage.getItem('accessToken'))
   const saved = await page.request.put(API + '/games/' + gameId, {
     headers: { Authorization: 'Bearer ' + token }, data: body,
