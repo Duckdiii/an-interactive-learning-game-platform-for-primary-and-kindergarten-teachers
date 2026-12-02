@@ -5,6 +5,7 @@ import Button from '../Button'
 import ErrorNotice from '../ui/ErrorNotice'
 
 const MAX_STUDENTS = 200
+const MAX_NAME_LENGTH = 30
 
 /** Mỗi dòng một tên. Tên trùng với tên cũ giữ nguyên studentId để kết quả các lần chơi vẫn nối với em đó. */
 export default function RosterEditor({ classroomId, className }: { classroomId: string; className: string }) {
@@ -16,6 +17,13 @@ export default function RosterEditor({ classroomId, className }: { classroomId: 
   const value = draft ?? stored
   const lines = value.split('\n').map((line) => line.trim()).filter(Boolean)
   const tooMany = lines.length > MAX_STUDENTS
+  // Kiểm tra trước khi lưu, cùng luật với backend, để báo đúng dòng sai thay vì lỗi chung sau khi bấm Lưu.
+  const tooLong = lines.find((line) => line.length > MAX_NAME_LENGTH)
+  const duplicate = lines.find((line, index) => lines.findIndex((other) => other.toLowerCase() === line.toLowerCase()) !== index)
+  const lineError = tooLong
+    // Chỉ trích 30 ký tự đầu: thông báo (role=alert) không đổi theo từng phím gõ thêm nên trình đọc màn hình không đọc lại liên tục.
+    ? `Tên "${tooLong.slice(0, MAX_NAME_LENGTH)}…" dài quá ${MAX_NAME_LENGTH} ký tự, cô rút gọn giúp em nhé.`
+    : duplicate ? `Tên "${duplicate}" bị trùng, cô thêm chữ hoặc số để phân biệt nhé.` : null
 
   const submit = () => {
     const idByName = new Map(query.data?.map((student) => [student.displayName.toLowerCase(), student.studentId]))
@@ -35,10 +43,11 @@ export default function RosterEditor({ classroomId, className }: { classroomId: 
         aria-describedby={'roster-hint-' + classroomId} className="w-full rounded-xl border border-line p-2"
         onChange={(event) => { setDraft(event.target.value); setSaved(false) }} />
       <p className="text-sm text-ink-soft">{lines.length} / {MAX_STUDENTS} học sinh</p>
+      {lineError ? <ErrorNotice message={lineError} /> : null}
       {query.isError ? <ErrorNotice message="Chưa tải được danh sách học sinh." /> : null}
       {error ? <ErrorNotice message={error.code === 'UNSAFE_CONTENT' ? 'Có tên chưa phù hợp, cô đổi lại giúp em nhé.' : error.message} /> : null}
       {saved ? <p role="status">Đã lưu danh sách học sinh.</p> : null}
-      <Button variant="secondary" disabled={draft === null || tooMany || save.isPending || query.isPending} onClick={submit}>
+      <Button variant="secondary" disabled={draft === null || tooMany || lineError !== null || save.isPending || query.isPending} onClick={submit}>
         {save.isPending ? 'Đang lưu...' : 'Lưu danh sách'}
       </Button>
     </div>

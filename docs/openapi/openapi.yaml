@@ -385,6 +385,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/UnprocessableContent'
+        '429':
+          description: Quá 10 yêu cầu mỗi phút của cùng giáo viên, hoặc yêu cầu trước của giáo viên chưa xong.
+          $ref: '#/components/responses/RateLimited'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
         '504':
@@ -1067,7 +1070,9 @@ paths:
       summary: Tìm ảnh minh họa trên Pexels để đổi ảnh trong Workspace Editor (UC-05)
       description: |
         Backend làm proxy gọi Pexels để khóa API không lộ ra trình duyệt. Chưa cấu hình `PEXELS_API_KEY`
-        hoặc bị giới hạn lượt gọi thì trả danh sách ảnh dự phòng an toàn, không báo lỗi.
+        hoặc Pexels giới hạn lượt gọi thì không báo lỗi: trả danh sách rỗng, hoặc danh sách ảnh dự phòng an toàn
+        nếu bật `PEXELS_FALLBACK_ENABLED` (mặc định tắt).
+        Riêng giới hạn của hệ thống (30 lượt tìm mỗi phút cho mỗi giáo viên) thì trả 429.
       x-status: implemented
       security:
         - bearerAuth: []
@@ -1109,6 +1114,9 @@ paths:
                             photographer: { type: string }
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Quá 30 lượt tìm ảnh mỗi phút của cùng giáo viên.
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
 

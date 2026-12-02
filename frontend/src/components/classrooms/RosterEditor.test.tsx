@@ -41,4 +41,34 @@ describe('RosterEditor', () => {
       { studentId: undefined, displayName: 'Cúc' },
     ]))
   })
+
+  it('báo tên trùng (không phân biệt hoa thường) và không cho lưu', async () => {
+    const user = userEvent.setup()
+    renderEditor()
+    const box = await screen.findByLabelText(/Danh sách học sinh lớp 1A/)
+    await screen.findByDisplayValue(/An/)
+
+    await user.clear(box)
+    await user.type(box, 'An{Enter}an')
+
+    expect(screen.getByText(/Tên "an" bị trùng/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu danh sách' })).toBeDisabled()
+  })
+
+  it('nhận đúng 30 ký tự, báo lỗi và không cho lưu từ ký tự thứ 31', async () => {
+    const user = userEvent.setup()
+    renderEditor()
+    const box = await screen.findByLabelText(/Danh sách học sinh lớp 1A/)
+    await screen.findByDisplayValue(/An/)
+
+    await user.clear(box)
+    await user.type(box, 'a'.repeat(30))
+    expect(screen.queryByText(/dài quá/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu danh sách' })).toBeEnabled()
+
+    await user.type(box, 'a')
+
+    expect(screen.getByText(/dài quá 30 ký tự/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lưu danh sách' })).toBeDisabled()
+  })
 })

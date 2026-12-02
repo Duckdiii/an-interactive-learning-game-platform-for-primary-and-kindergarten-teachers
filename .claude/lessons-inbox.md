@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — Khai báo 429 cho từng endpoint theo nhận xét, không rà mọi nơi gọi bộ giới hạn
+- Lỗi: lần sửa trước thêm 429 cho narration/preview và understand nhưng bỏ sót `GET /media/pexels-search` (controller gọi `acquireWindow`) và `POST /games/prepare` (service gọi `acquire`); khi sửa mô tả Pexels lại giữ câu "trả ảnh dự phòng" trong khi mặc định `PEXELS_FALLBACK_ENABLED=false` trả danh sách rỗng.
+- Phát hiện nhờ: AI Review PR #103 lần 2 (Pexels), `contract-guardian` (`/games/prepare`, mô tả ảnh dự phòng).
+- Nguyên nhân gốc: sửa theo đúng endpoint được nêu thay vì grep `acquire(`/`acquireWindow(` để tìm mọi endpoint có thể trả 429; viết lại mô tả mà không đọc `PexelsClient`.
+- Cách chặn: đổi hoặc thêm giới hạn tần suất thì grep mọi nơi gọi `AiRequestRateLimiter` và đối chiếu từng endpoint với `openapi.yaml`. Ứng viên tầng 2 (chưa làm): test liệt kê endpoint dùng bộ giới hạn và kiểm spec có `'429'`.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — Thêm điều kiện chặn chạm vào renderer mà không grep mọi test bấm vào nó; ghi tài liệu khác với code
 - Lỗi: (1) thêm "ảnh chưa tải thì bỏ qua chạm" vào `SpotTheTargetPlayable` nhưng chỉ sửa test trong `renderers.test.tsx`; `NewGamePlayables.test.tsx` bấm khi chưa tải nên đỏ, và E2E `renderer-gameplay.spec.ts` có thể bấm trước khi ảnh hiện. (2) Đổi luôn `understand` sang `acquireWindow` dù chỉ narration cần chạy song song. (3) Trước đó: spec ghi "400 khi có quá 32 ảnh" trong khi code là 64; mục lessons-inbox 2026-12-01 ghi đã đổi narration/understand sang `acquireWindow` khi code chưa đổi.
 - Phát hiện nhờ: `test-verifier` (1), `backend-architect-reviewer` (2), AI Review PR #103 rồi `pr-triage` (3).
