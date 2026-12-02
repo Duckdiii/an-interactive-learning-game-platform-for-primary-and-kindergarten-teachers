@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — Thêm điều kiện chặn chạm vào renderer mà không grep mọi test bấm vào nó; ghi tài liệu khác với code
+- Lỗi: (1) thêm "ảnh chưa tải thì bỏ qua chạm" vào `SpotTheTargetPlayable` nhưng chỉ sửa test trong `renderers.test.tsx`; `NewGamePlayables.test.tsx` bấm khi chưa tải nên đỏ, và E2E `renderer-gameplay.spec.ts` có thể bấm trước khi ảnh hiện. (2) Đổi luôn `understand` sang `acquireWindow` dù chỉ narration cần chạy song song. (3) Trước đó: spec ghi "400 khi có quá 32 ảnh" trong khi code là 64; mục lessons-inbox 2026-12-01 ghi đã đổi narration/understand sang `acquireWindow` khi code chưa đổi.
+- Phát hiện nhờ: `test-verifier` (1), `backend-architect-reviewer` (2), AI Review PR #103 rồi `pr-triage` (3).
+- Nguyên nhân gốc: không grep nơi dùng component/`getByRole` của renderer trước khi đổi hành vi; mở rộng phạm vi sửa sang chỗ không có lỗi; viết mô tả (spec, bài học) theo ý định thay vì đọc lại code đã viết.
+- Cách chặn: đã có test máy cho (1) và cho hành vi narration (test gọi lồng, chứng minh đỏ khi quay lại `acquire`). Quy tắc: đổi điều kiện nhận thao tác của renderer thì grep mọi test và e2e dùng renderer đó; viết số liệu vào spec/bài học thì trích từ hằng số trong code. Ứng viên tầng 2: test so con số giới hạn ảnh trong `openapi.yaml` với `MAX_EXTERNAL_IMAGES`.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-02 — Thêm mã lỗi vào `openapi.yaml` mà không chạy toàn bộ vitest frontend
 - Lỗi: thêm `SCENE_IMAGE_UNAVAILABLE` vào enum mã lỗi của `openapi.yaml` nhưng không thêm câu tiếng Việt ở `frontend/src/constants/errorMessages.ts`; `apiError.test.ts` (đối chiếu mọi mã lỗi trong spec) đỏ trên CI PR #103.
 - Phát hiện nhờ: CI job "Frontend lint & build".

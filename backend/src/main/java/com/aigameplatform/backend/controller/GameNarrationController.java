@@ -35,11 +35,10 @@ public class GameNarrationController {
             @Valid @RequestBody PreviewRequest request,
             @AuthenticationPrincipal AuthenticatedTeacher teacher) {
         if (teacher == null) throw new ApiException(ErrorCode.UNAUTHORIZED, "Authentication required");
-        // Mỗi lần xem thử tốn một lượt TTS có phí. Khóa riêng để xem thử giọng đọc không chặn việc sinh/sửa game (cùng khóa không tiền tố).
-        try (AiRequestRateLimiter.Permit permit = requests.acquire("narration:" + teacher.teacherId(), 10,
-                "Đang tạo giọng đọc cho câu trước, vui lòng đợi xong rồi thử lại")) {
-            return ApiResponse.ok(narration.generate(gameId, request.questionId(), teacher));
-        }
+        // Mỗi lần xem thử tốn một lượt TTS có phí: giới hạn 10 lượt/phút theo khóa riêng (không chặn sinh/sửa game).
+        // Chỉ cửa sổ trượt, không "một lượt cùng lúc": chơi thử chuyển câu nhanh thì lệnh trước còn chạy ở server.
+        requests.acquireWindow("narration:" + teacher.teacherId(), 10);
+        return ApiResponse.ok(narration.generate(gameId, request.questionId(), teacher));
     }
 
     @PostMapping("/{gameId}/narration/feedback")

@@ -6,7 +6,7 @@
   {"key":"register","path":"/register","state":"real","checks":["frontend/e2e/teacher-flow.spec.ts"]},
   {"key":"workspace","path":"/workspace","state":"real","checks":["frontend/e2e/teacher-flow.spec.ts"],"limit":"Listing/reopen only; not every management action."},
   {"key":"workspaceEditor","path":"/workspace/editor","state":"real","checks":["frontend/e2e/teacher-flow.spec.ts","frontend/e2e/renderer-gameplay.spec.ts","frontend/e2e/cpf-gameplay.spec.ts"],"limit":"Real game persistence/fake AI; preview grading local; final runtime results in verification report."},
-  {"key":"play","path":"/play/:shareCode","state":"mock","checks":["frontend/src/player/play/PlayFlow.test.tsx","frontend/e2e/renderer-gameplay.spec.ts"],"limit":"Browser gameplay uses mock sessions/grading; real shared-game runtime is outside this evidence."},
+  {"key":"play","path":"/play/:shareCode","state":"mixed","checks":["frontend/src/player/play/PlayFlow.test.tsx","frontend/src/player/api/realPlayerApi.test.ts"],"limit":"Real player API; unit coverage with fakes. No browser e2e of /play (renderer-gameplay.spec.ts covers editor preview only)."},
   {"key":"join","path":"/join","state":"real","checks":["frontend/src/player/pages/JoinPage.test.tsx","frontend/src/player/api/realPlayerApi.test.ts"],"limit":"No live room acceptance."},
   {"key":"roomJoin","path":"/join/:pin","state":"mixed","checks":["frontend/src/player/room/LiveRoomJoin.test.tsx","frontend/e2e/teacher-flow.spec.ts"],"limit":"Unit cases with fakes and real HTTP Live Arena guest scenarios with synthetic data."},
   {"key":"present","path":"/present/:gameId","state":"mixed","checks":["frontend/src/player/play/PlayFlow.test.tsx"],"limit":"Runtime unit coverage only; presentation UI not live-certified."},

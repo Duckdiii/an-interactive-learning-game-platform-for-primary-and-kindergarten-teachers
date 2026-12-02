@@ -51,7 +51,7 @@ public class AiRequestRateLimiter {
         return () -> running.remove(key);
     }
 
-    /** Chỉ đếm theo cửa sổ trượt, cho phép chạy song song (tạo nhiều game một lần gửi tối đa 3 lệnh cùng lúc). */
+    /** Chỉ đếm theo cửa sổ trượt, cho phép chạy song song: generate (tối đa 3 lệnh cùng lúc), Pexels, xem thử giọng đọc. */
     public void acquireWindow(String key, int limit) {
         record(key, limit);
     }

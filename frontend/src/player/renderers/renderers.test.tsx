@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GAME_TYPES } from '../../types/game-dsl.types'
 import type { StudentGame } from '../../types/game-student.types'
@@ -362,19 +362,63 @@ describe('OrderingPlayable với MockPlayerApi', () => {
   })
 })
 describe('SpotTheTargetPlayable với MockPlayerApi', () => {
-  it('chạm vào vùng tranh: nộp tọa độ x, y, máy chủ chấm kết quả', async () => {
-    const { api, sessionId, game } = await startSession('MOCK06')
+  const renderSpot = async (onSubmit = vi.fn()) => {
+    const { game } = await startSession('MOCK06')
     const SpotTarget = getPlayableRenderer('SPOT_THE_TARGET')!
     const question = (game as Extract<StudentGame, { gameType: 'SPOT_THE_TARGET' }>).questions[0]
-    const onSubmit = vi.fn((answer) => api.submitInteraction(sessionId, question.id, answer))
-
     render(<SpotTarget question={question} profile={PROFILES.hocSinh} onSubmit={onSubmit} />)
+    return { question, image: screen.getByTestId('spot-target-image'), board: screen.getByRole('button', { name: /Bức tranh tìm kiếm/ }) }
+  }
+  const loadImage = (image: HTMLElement, naturalWidth: number) => {
+    Object.defineProperty(image, 'naturalWidth', { value: naturalWidth })
+    fireEvent.load(image)
+  }
 
-    const board = screen.getByRole('button', { name: /Bức tranh tìm kiếm/ })
+  it('chạm vào vùng tranh: nộp tọa độ x, y, máy chủ chấm kết quả', async () => {
+    const { api, sessionId } = await startSession('MOCK06')
+    const onSubmit = vi.fn()
+    const { question, image, board } = await renderSpot(onSubmit)
+    onSubmit.mockImplementation((answer) => api.submitInteraction(sessionId, question.id, answer))
+    loadImage(image, 1200)
+
     fireEvent.click(board, { clientX: 30, clientY: 55 })
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toHaveProperty('x')
     expect(onSubmit.mock.calls[0][0]).toHaveProperty('y')
+  })
+
+  it('ảnh chưa tải xong thì chưa nhận chạm', async () => {
+    const onSubmit = vi.fn()
+    const { image, board } = await renderSpot(onSubmit)
+    expect(image.className).toContain('invisible')
+
+    fireEvent.click(board, { clientX: 30, clientY: 55 })
+
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('ảnh sprite phủ cả khung trên nền chủ đề (không thu nhỏ) để tọa độ chạm khớp vùng đúng ở trình soạn', async () => {
+    const { image } = await renderSpot()
+    loadImage(image, 150)
+
+    await waitFor(() => expect(image.className).not.toContain('invisible'))
+    for (const cls of ['inset-0', 'h-full', 'w-full']) expect(image.className.split(' ')).toContain(cls)
+    expect(image.className).toContain('object-contain')
+    expect(image.className).not.toContain('3/5')
+    expect(image.parentElement!.querySelectorAll('img').length).toBe(2)
+  })
+
+  it('ảnh lớn cũng object-contain như trình soạn; ảnh lỗi tải vẫn hiện để bé chơi được', async () => {
+    const big = await renderSpot()
+    loadImage(big.image, 1200)
+    await waitFor(() => expect(big.image.className).not.toContain('invisible'))
+    expect(big.image.className).toContain('object-contain')
+    expect(big.image.className).not.toContain('object-cover')
+    cleanup()
+
+    const broken = await renderSpot()
+    fireEvent.error(broken.image)
+    await waitFor(() => expect(broken.image.className).not.toContain('invisible'))
   })
 })

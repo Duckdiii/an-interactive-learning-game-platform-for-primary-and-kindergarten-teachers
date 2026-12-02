@@ -495,6 +495,9 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Quá 10 yêu cầu mỗi phút của cùng giáo viên, hoặc yêu cầu trước của giáo viên chưa xong.
+          $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
         '504':
@@ -681,6 +684,9 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429':
+          description: Quá 10 lần xem thử mỗi phút của cùng giáo viên (cho phép nhiều lần xem thử chạy song song).
+          $ref: '#/components/responses/RateLimited'
         '503': { description: Dịch vụ giọng đọc chưa sẵn sàng. }
 
   /games/{gameId}/narration/feedback:
@@ -734,7 +740,7 @@ paths:
         Game VISUAL_CLOZE và ODD_ONE_OUT chế độ ảnh: ảnh từ nguồn ngoài hệ thống (https tùy ý, không phải
         tệp tải lên, danh mục hình hay Pexels) được tải về, kiểm duyệt nội dung rồi chép vào kho hệ thống trước khi xuất bản; URL ảnh trong game được thay bằng bản chép.
         422 `UNSAFE_CONTENT` khi có ảnh bị gắn cờ; 503 `SERVICE_UNAVAILABLE` khi chưa kiểm duyệt được
-        (chặn, không cho qua); 503 `SCENE_IMAGE_UNAVAILABLE` khi không tải được ảnh; 400 khi có quá 32 ảnh
+        (chặn, không cho qua); 503 `SCENE_IMAGE_UNAVAILABLE` khi không tải được ảnh; 400 khi có quá 64 ảnh
         từ nguồn ngoài. Game không chuyển sang `PUBLISHED`.
 
         Game `CUSTOM`: chưa có dạng dành cho học sinh và phiên chơi cho CPF, nên xuất bản game `CUSTOM`

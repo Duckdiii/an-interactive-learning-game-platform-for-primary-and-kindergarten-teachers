@@ -108,6 +108,8 @@ async function answer(page: Page, game: GameDsl, index: number, student: boolean
   } else if (game.gameType === 'SPOT_THE_TARGET') {
     const spot = q as SpotTheTargetQuestion
     const target = page.getByRole('button', { name: `Bức tranh tìm kiếm ${spot.targetDescription}` })
+    // Renderer chỉ nhận chạm khi ảnh đã hiện (tải xong hoặc lỗi tải).
+    await expect(target.getByTestId('spot-target-image')).toBeVisible()
     const box = (await target.boundingBox())!
     await target.click({ position: { x: box.width * spot.hitRegion!.x, y: box.height * spot.hitRegion!.y } })
   }
