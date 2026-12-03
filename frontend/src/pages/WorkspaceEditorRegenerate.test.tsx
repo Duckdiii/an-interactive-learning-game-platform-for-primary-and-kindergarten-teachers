@@ -20,7 +20,7 @@ vi.mock('react-konva', () => ({
 vi.mock('use-image', () => ({
   default: () => [undefined],
 }))
-import { autosaved } from '../test/autosave'
+import { AUTOSAVE_WAIT, autosaved } from '../test/autosave'
 import { timingBox } from '../test/editorTiming'
 import { stubMockAi } from '../test/mockAi'
 import { stubMockBackend } from '../test/mockBackend'
@@ -333,6 +333,8 @@ describe('câu chưa lưu trên máy chủ (404)', () => {
   it('nút khóa (aria-disabled, vẫn tới được bằng bàn phím), ghi "Hãy lưu trước" ngay dưới nút, bấm không mở hộp thoại; câu đã lưu thì bấm được', async () => {
     const user = userEvent.setup()
 
+    // Mọi lần lưu bị 409 nên q4 chắc chắn còn chưa lưu suốt test (tự lưu chạy sau 2 giây, máy chậm thì kịp lưu q4 trước lúc kiểm).
+    setMockGameLocked(MATCHING_ID, true)
     await openWithUnsavedQuestion(user)
 
     expect(trigger()).toHaveAttribute('aria-disabled', 'true')
@@ -353,8 +355,8 @@ describe('câu chưa lưu trên máy chủ (404)', () => {
   it('lưu xong thì câu mới có trên máy chủ và nút mở khóa', async () => {
     const user = userEvent.setup()
 
+    // Trạng thái khóa trước khi lưu đã kiểm ở test trên (với lưu bị chặn); ở đây tự lưu có thể xong trước cả lúc kiểm.
     await openWithUnsavedQuestion(user)
-    expect(trigger()).toHaveAttribute('aria-disabled', 'true')
 
     await autosaved()
 
@@ -390,7 +392,9 @@ describe('các nhánh khác', () => {
     await user.click(within(notice()).getByRole('button', { name: 'Hoàn tác' }))
 
     expect(listButtons()[0].textContent).toContain('47 điểm')
-    expect(screen.getByText('Sắp tự lưu...')).toBeInTheDocument()
+    // Cuối cùng máy chủ giữ bản 47 điểm. Không kiểm nhãn "Sắp tự lưu..." hay một lệnh lưu sau Hoàn tác: máy chậm thì bản 47 điểm
+    // đã tự lưu xong trước lúc nhờ AI, Hoàn tác trả về đúng bản đó nên không còn gì để lưu.
+    await waitFor(() => expect(getMockGame(QUIZ_ID).questions[0].points).toBe(47), AUTOSAVE_WAIT)
   })
 
   it('đóng hộp thoại đang có lỗi rồi mở lại thì sạch lỗi và không còn gợi ý cũ', async () => {
