@@ -112,6 +112,39 @@ describe('CpfRenderer', () => {
     expect(screen.getByText(`2/${game.content.rounds.length}`)).toBeInTheDocument()
   })
 
+  it('sang màn nào cũng chạy lại hiệu ứng chuyển cảnh, chỉ trên khung Stage (pháo giấy fixed nằm ngoài)', async () => {
+    const game = load('race-multiplication')
+    render(<CpfRenderer mode="preview" game={game} />)
+    const scene = screen.getByTestId('cpf-scene')
+    const removeSpy = vi.spyOn(scene.classList, 'remove')
+    expect(scene).not.toHaveClass('question-in')
+    const total = game.content.rounds.length
+
+    // Chơi hết các màn (đúng thì sang ngay, sai thì sang sau 1,5 giây), kể cả màn hình hoàn thành.
+    for (let shown = 2; shown <= total + 1; shown++) {
+      await tapChoice(game, 'c1')
+      await act(async () => {
+        vi.advanceTimersByTime(1500)
+      })
+      if (shown <= total) expect(screen.getByText(`${shown}/${total}`)).toBeInTheDocument()
+    }
+    expect(screen.getAllByText('Hoàn thành! Bé giỏi quá!').length).toBeGreaterThan(0)
+    // Mỗi lần sang màn gỡ lớp rồi gắn lại; thiếu bước gỡ thì từ lần thứ hai hoạt ảnh không chạy lại.
+    expect(removeSpy.mock.calls.filter(([name]) => name === 'question-in')).toHaveLength(total)
+    expect(scene).toHaveClass('question-in')
+    // Pháo giấy (fixed, phủ cả màn hình) không nằm trong khung đang trượt.
+    const confetti = screen.getByTestId('confetti-canvas')
+    expect(scene.contains(confetti)).toBe(false)
+  })
+
+  it('review: đổi màn xem lại thì không có hiệu ứng chuyển cảnh', () => {
+    const game = load('race-multiplication')
+    const { rerender } = render(<CpfRenderer mode="review" game={game} roundIndex={0} />)
+    rerender(<CpfRenderer mode="review" game={game} roundIndex={1} />)
+    expect(screen.getByText(`2/${game.content.rounds.length}`)).toBeInTheDocument()
+    expect(screen.getByTestId('cpf-scene')).not.toHaveClass('question-in')
+  })
+
   it('play: chấm qua onAnswered (không dùng answerKey) và sang màn khi đúng', async () => {
     const { answerKey: _hidden, ...student } = load('race-multiplication')
     const onAnswered = vi.fn().mockResolvedValue({ isCorrect: true, correctChoiceIds: ['c2'] })

@@ -144,6 +144,20 @@ export default function CpfRenderer(props: CpfRendererProps) {
     setFrame((f) => f + 1)
   }, [game, state.roundIndex, mode])
 
+  // Sang màn mới: màn trượt vào như các game thường (lớp question-in trong index.css, tự tắt khi giảm chuyển động).
+  // Gắn lại lớp thay vì đổi key để không dựng lại Stage (ảnh Konva phải tải lại, màn chớp trống).
+  const sceneRef = useRef<HTMLDivElement>(null)
+  const shownRoundRef = useRef(state.roundIndex)
+  useEffect(() => {
+    const el = sceneRef.current
+    if (shownRoundRef.current === state.roundIndex || !el) return
+    shownRoundRef.current = state.roundIndex
+    if (mode === 'review') return
+    el.classList.remove('question-in')
+    void el.offsetWidth // ép trình duyệt tính lại để hoạt ảnh chạy lại từ đầu
+    el.classList.add('question-in')
+  }, [state.roundIndex, mode])
+
   // Sai ở PICK_ONE: chỉ đáp án đúng một lúc rồi sang màn.
   useEffect(() => {
     if (state.phase !== 'reveal') return
@@ -447,6 +461,8 @@ export default function CpfRenderer(props: CpfRendererProps) {
 
   return (
     <div className="relative">
+      {/* Chỉ khung Stage trượt: hoạt ảnh giữ transform nên phần tử fixed bên trong (pháo giấy) sẽ bị nhốt trong khung. */}
+      <div ref={sceneRef} data-testid="cpf-scene">
       <ResponsiveStage width={CPF_STAGE_WIDTH} height={CPF_STAGE_HEIGHT}>
         <Layer onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
           <Background assetId={game.world.backgroundId} />
@@ -491,6 +507,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
           />
         </Layer>
       </ResponsiveStage>
+      </div>
       <ConfettiEffect active={celebrate} onComplete={() => setCelebrate(false)} />
       {state.phase === 'finished' && mode !== 'review' ? (
         <div className="mt-3 flex justify-center">
