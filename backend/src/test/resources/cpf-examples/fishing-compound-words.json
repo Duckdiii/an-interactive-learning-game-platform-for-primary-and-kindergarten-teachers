@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "kind": "CPF",
   "metadata": { "title": "Câu cá từ ghép", "subject": "VIETNAMESE", "gradeLevel": "GRADE_2", "topic": "Nhận biết từ ghép" },
-  "world": { "backgroundId": "bg.ocean", "mascotId": "mascot.mimi" },
+  "world": { "backgroundId": "bg.ocean", "mascotId": "mascot.sam" },
   "content": {
     "instruction": "Chạm vào chú cá mang từ ghép để câu lên thuyền nhé!",
     "rounds": [

@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "kind": "CPF",
   "metadata": { "title": "Bắn cung phép cộng", "subject": "MATH", "gradeLevel": "GRADE_1", "topic": "Phép cộng trong phạm vi 10" },
-  "world": { "backgroundId": "bg.jungle", "mascotId": "mascot.sam" },
+  "world": { "backgroundId": "bg.jungle", "mascotId": "mascot.mimi" },
   "content": {
     "instruction": "Kéo căng dây cung rồi thả để bắn vào bia có kết quả đúng!",
     "rounds": [

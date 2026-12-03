@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "kind": "CPF",
   "metadata": { "title": "Thỏ nhặt cà rốt", "subject": "MATH", "gradeLevel": "KINDERGARTEN", "topic": "Nhận biết số trong phạm vi 5" },
-  "world": { "backgroundId": "bg.farm", "mascotId": "mascot.mimi" },
+  "world": { "backgroundId": "bg.farm", "mascotId": "mascot.pippy" },
   "content": {
     "instruction": "Bé chạm vào củ cà rốt để thỏ chạy tới nhặt nhé!",
     "rounds": [
