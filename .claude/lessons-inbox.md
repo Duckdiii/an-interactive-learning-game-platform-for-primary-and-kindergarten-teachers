@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — Báo lỗi "canvas CPF dùng sai font" dựa trên file không được gắn vào trang nào
+- Lỗi: rà font thấy `UI_SPECS.fontFamily = "Nunito"` (services/pipeline/assetPalette.ts) không khớp `@font-face "Nunito Variable"`, đo trên trình duyệt rồi báo người dùng là "canvas CPF rơi về font hệ thống". Nhưng `CpfUniversalCanvas`, `FarmQuizCanvas`, `ArcheryCpfCanvas` không được trang nào nạp; renderer CPF thật là `games/cpf/CpfRenderer.tsx` (dùng Arial mặc định của Konva).
+- Phát hiện nhờ: chính agent, khi bắt đầu sửa và grep nơi nạp component.
+- Nguyên nhân gốc: suy ra "đây là canvas CPF" từ tên file/thư mục và việc grep `fontFamily`, không lần ngược từ trang/route xuống component đang chạy.
+- Cách chặn: trước khi kết luận một component gây lỗi người dùng thấy, grep nơi import nó tới tận `App.tsx`/route (hoặc dùng CodeGraph tìm caller); không có caller thì nói rõ là code không dùng. Ứng viên tầng 2: depcruise luật "orphan" cho `services/pipeline/renderers/`.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — Từ khóa cụm là tiền tố của cụm khác ("xem lịch" khớp "xem lịch sử")
 - Lỗi: thêm tờ lịch, đã bỏ "lịch" đứng riêng nhưng vẫn để "xem lịch", khớp "xem lịch sử", "xem lịch học", "xem lịch thi đấu bóng đá" (tờ lịch xếp trên bóng đá).
 - Phát hiện nhờ: `reviewer` (chạy `KeywordAssetRetriever` thật với khoảng 45 câu).

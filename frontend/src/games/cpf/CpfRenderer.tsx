@@ -8,6 +8,7 @@ import { ConfettiEffect } from '../common/ConfettiEffect'
 import { DEFAULT_PALETTE } from '../common/palette'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { soundBus } from '../common/sound'
+import { useCanvasFont } from '../common/useCanvasFont'
 import { assetUrl, fallbackColor } from './cpfAssets'
 import {
   applyCheck,
@@ -60,6 +61,7 @@ interface Shot {
 
 export default function CpfRenderer(props: CpfRendererProps) {
   const { game, mode } = props
+  const font = useCanvasFont()
   const entities = useMemo(() => new Map<string, CpfEntity>(game.entities.map((e) => [e.id, e])), [game])
   const grader: CpfGrader = useMemo(
     () => (props.mode === 'play' ? props.onAnswered : localGrader(props.game)),
@@ -414,6 +416,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
                 done={inst.locked && Boolean(inst.choiceId)}
                 wiggle={effectsRef.current.find((e) => e.name === 'WIGGLE' && e.key === inst.key)}
                 now={now}
+                font={font}
               />
             ) : null,
           )}
@@ -439,6 +442,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
             roundLabel={`${Math.min(state.roundIndex + 1, game.content.rounds.length)}/${game.content.rounds.length}`}
             score={score}
             mascotId={game.world.mascotId}
+            font={font}
           />
         </Layer>
       </ResponsiveStage>
@@ -466,13 +470,14 @@ function Background({ assetId }: { assetId: string }) {
   )
 }
 
-function Sprite({ inst, isChoice, glow, done, wiggle, now }: {
+function Sprite({ inst, isChoice, glow, done, wiggle, now, font }: {
   inst: CpfInstance
   isChoice: boolean
   glow: boolean
   done: boolean
   wiggle?: Effect
   now: number
+  font: string
 }) {
   const [image] = useImage(assetUrl(inst.assetId) ?? '')
   // Lắc nhẹ khi sai (không rung mạnh, docs mục 3.6).
@@ -485,13 +490,13 @@ function Sprite({ inst, isChoice, glow, done, wiggle, now }: {
       ) : (
         <Rect width={inst.w} height={inst.h} cornerRadius={20} fill={fallbackColor(inst.assetId)} stroke={DEFAULT_PALETTE.ink} strokeWidth={3} />
       )}
-      {isChoice && inst.label ? <LabelBadge label={inst.label} itemWidth={inst.w} itemHeight={inst.h} /> : null}
+      {isChoice && inst.label ? <LabelBadge label={inst.label} itemWidth={inst.w} itemHeight={inst.h} font={font} /> : null}
     </Group>
   )
 }
 
 /** Nhãn lựa chọn trên nền trắng viền đậm: đọc rõ trên mọi màu hình (chạy thật, chữ trắng trên táo đỏ khó đọc). */
-function LabelBadge({ label, itemWidth, itemHeight }: { label: string; itemWidth: number; itemHeight: number }) {
+function LabelBadge({ label, itemWidth, itemHeight, font }: { label: string; itemWidth: number; itemHeight: number; font: string }) {
   const short = label.length <= 3
   const fontSize = label.length > 6 ? 26 : 36
   // Ước lượng bề rộng chữ (~0,62 cỡ chữ mỗi ký tự, chữ đậm): ô 64 cố định cắt mất "bàn" thành "b…" khi chạy thật.
@@ -502,7 +507,7 @@ function LabelBadge({ label, itemWidth, itemHeight }: { label: string; itemWidth
       <Rect width={width} height={height} cornerRadius={height / 2} fill={DEFAULT_PALETTE.surface} opacity={0.95}
         stroke={DEFAULT_PALETTE.ink} strokeWidth={3} />
       <Text text={label} width={width} height={height} align="center" verticalAlign="middle" fontSize={fontSize}
-        fontStyle="bold" fill={DEFAULT_PALETTE.ink} wrap="none" ellipsis />
+        fontFamily={font} fontStyle="bold" fill={DEFAULT_PALETTE.ink} wrap="none" ellipsis />
     </Group>
   )
 }
@@ -531,7 +536,7 @@ function EffectShape({ effect, now }: { effect: Effect; now: number }) {
   return null
 }
 
-function Hud({ prompt, roundLabel, score, mascotId }: { prompt: string; roundLabel: string; score: number; mascotId?: string }) {
+function Hud({ prompt, roundLabel, score, mascotId, font }: { prompt: string; roundLabel: string; score: number; mascotId?: string; font: string }) {
   const [mascot] = useImage(assetUrl(mascotId) ?? '')
   return (
     <Group>
@@ -540,10 +545,10 @@ function Hud({ prompt, roundLabel, score, mascotId }: { prompt: string; roundLab
       {/* Nút nghe lại câu hỏi, chạm bao nhiêu lần cũng được (vùng chạm ≥ 64px). */}
       <Circle x={HUD_AUDIO.x + HUD_AUDIO.size / 2} y={HUD_AUDIO.y + HUD_AUDIO.size / 2} radius={HUD_AUDIO.size / 2} fill={DEFAULT_PALETTE.primary} />
       <Text x={HUD_AUDIO.x} y={HUD_AUDIO.y + 18} width={HUD_AUDIO.size} align="center" text="🔊" fontSize={34} listening={false} />
-      <Text x={110} y={18} width={CPF_STAGE_WIDTH - 420} height={CPF_HUD_HEIGHT - 30} text={prompt} fontSize={34} fontStyle="bold"
+      <Text x={110} y={18} width={CPF_STAGE_WIDTH - 420} height={CPF_HUD_HEIGHT - 30} text={prompt} fontSize={34} fontFamily={font} fontStyle="bold"
         fill={DEFAULT_PALETTE.ink} verticalAlign="middle" wrap="word" listening={false} />
-      <Text x={CPF_STAGE_WIDTH - 300} y={36} width={120} align="right" text={roundLabel} fontSize={30} fill={DEFAULT_PALETTE.ink} listening={false} />
-      <Text x={CPF_STAGE_WIDTH - 170} y={36} width={80} text={`⭐ ${score}`} fontSize={30} fill={DEFAULT_PALETTE.ink} listening={false} />
+      <Text x={CPF_STAGE_WIDTH - 300} y={36} width={120} align="right" text={roundLabel} fontSize={30} fontFamily={font} fill={DEFAULT_PALETTE.ink} listening={false} />
+      <Text x={CPF_STAGE_WIDTH - 170} y={36} width={80} text={`⭐ ${score}`} fontSize={30} fontFamily={font} fill={DEFAULT_PALETTE.ink} listening={false} />
       {mascot ? <KonvaImage image={mascot} x={CPF_STAGE_WIDTH - 90} y={10} width={80} height={80} listening={false} /> : null}
     </Group>
   )
