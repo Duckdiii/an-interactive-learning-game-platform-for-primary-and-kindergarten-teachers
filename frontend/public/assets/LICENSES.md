@@ -5,6 +5,11 @@
 | `animals/`, `fruits/`, `objects/`, `numbers/`, `themes/`, `mascots/` | [OpenMoji](https://openmoji.org/), the open-source emoji and icon project | CC BY-SA 4.0 |
 | `fluent/` | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), kiểu Flat | MIT |
 | `sfx/kenney/` | [Kenney, Interface Sounds](https://kenney.nl/assets/interface-sounds) | CC0 1.0 |
+| `noto/` | [Google Noto Emoji](https://github.com/googlefonts/noto-emoji/tree/main/2D/svg), SVG 2D (15 hình chọn lọc cho game Khác loại bằng hình) | Apache 2.0 |
+
+## Google Noto Emoji (Apache 2.0)
+
+Copyright 2013 Google, Inc. Phát hành theo Apache License 2.0; toàn văn ở `noto/LICENSE`, ghi chú nguồn ở `noto/NOTICE.txt`. Bản gốc lưu ở thư mục tài nguyên game của nhóm (`noto_download/odd_one_out_20261112`).
 
 ## OpenMoji (CC BY-SA 4.0)
 
