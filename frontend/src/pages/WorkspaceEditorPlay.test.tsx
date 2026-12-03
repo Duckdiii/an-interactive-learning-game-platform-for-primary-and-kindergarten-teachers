@@ -152,6 +152,8 @@ describe('trình soạn thảo: tải màn chơi thử bị lỗi (UC-03 3b)', (
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(playTestPanelLoader, 'load').mockRejectedValueOnce(new Error('ChunkLoadError: mạng chập chờn'))
 
+    // Đọc tên gốc trước khi gõ: máy chậm thì tự lưu kịp ghi tên mới vào kho trước lúc kiểm.
+    const originalTitle = getMockGame(QUIZ_ID).metadata.title
     await openLoaded(QUIZ_ID)
     await user.type(titleBox(), ' (thử)')
     await user.click(playButton())
@@ -164,7 +166,7 @@ describe('trình soạn thảo: tải màn chơi thử bị lỗi (UC-03 3b)', (
 
     // Quay lại chỉnh sửa: nội dung đang soạn còn nguyên.
     await user.click(screen.getByRole('button', { name: 'Quay lại chỉnh sửa' }))
-    expect(titleBox()).toHaveValue(`${getMockGame(QUIZ_ID).metadata.title} (thử)`)
+    expect(titleBox()).toHaveValue(`${originalTitle} (thử)`)
 
     // Mạng đã ổn: bấm Chơi thử lần nữa thì mở được (lần tải lỗi không bị ghi nhớ mãi).
     await user.click(playButton())

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import QuizRenderer from './QuizRenderer'
 import { mockQuizQuestion, mockQuizQuestionNoMedia } from './QuizRenderer.fixtures'
 
@@ -113,13 +114,15 @@ describe('QuizRenderer', () => {
     expect(howlCtorMock).not.toHaveBeenCalled()
   })
 
-  it('đo chiều cao câu hỏi theo đúng chữ, cỡ chữ và độ rộng đang vẽ', () => {
+  it('đo chiều cao câu hỏi theo đúng chữ, cỡ chữ, độ rộng và font đang vẽ', () => {
     render(<QuizRenderer question={mockQuizQuestion} mode="preview" />)
 
     expect(measureMock).toHaveBeenCalledWith({
       text: mockQuizQuestion.questionText,
       fontSize: 32,
       width: 720,
+      // jsdom không có document.fonts nên hook trả font dự phòng; node Text vẽ cùng font này.
+      fontFamily: CANVAS_FALLBACK_FONT_FAMILY,
     })
   })
 

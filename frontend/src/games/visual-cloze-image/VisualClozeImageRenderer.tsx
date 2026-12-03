@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DragEvent, TouchEvent } from 'react'
-import { Group, Image as KonvaImage, Layer, Rect, Stage, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Layer, Rect, Stage } from 'react-konva'
+import Text from '../common/CanvasText'
 import useImage from 'use-image'
 import { useGamePalette } from '../common/useGamePalette'
 import OptionImage from '../audio-visual-match/OptionImage'

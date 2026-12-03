@@ -1,4 +1,5 @@
-import { Group, Rect, Text } from 'react-konva'
+import { Group, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
 import { STAGE_WIDTH } from '../common/mediaLayout'
 import { useGamePalette } from '../common/useGamePalette'
 import { CONFIRM_BUTTON_HEIGHT, CONFIRM_BUTTON_WIDTH } from './matchingLayout'

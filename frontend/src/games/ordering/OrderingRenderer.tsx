@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Group, Image as KonvaImage, Layer, Rect, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Layer, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
+import { useCanvasFont } from '../common/useCanvasFont'
 import useImage from 'use-image'
 import confetti from 'canvas-confetti'
 import { viText } from '../../constants/viText'
@@ -74,6 +76,7 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
   const promptText =
     question.audioText ?? viText.present.play.hintByType.ORDERING ?? 'Bé hãy sắp xếp theo thứ tự đúng nhé!'
 
+  const font = useCanvasFont()
   const promptHeight = useMemo(() => {
     return (
       measureWrappedTextHeight({
@@ -81,9 +84,10 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
         fontSize: 24,
         width: STAGE_WIDTH - 40,
         fontStyle: 'bold',
+        fontFamily: font,
       }) ?? 36
     )
-  }, [promptText])
+  }, [promptText, font])
 
   // Chuẩn hoá danh sách các bước
   const rawSteps = useMemo<OrderingDisplayStep[]>(() => {

@@ -92,6 +92,29 @@ nốt nhạc;fluent-object-music-note;
 cái bàn;custom-object-table;
 đàn ghi-ta;fluent-object-guitar;
 xúc xắc;fluent-object-dice;
+que tính;custom-object-que-tinh;Toán lớp 1
+bé đếm 7 que tính;custom-object-que-tinh;
+bó que tính;custom-object-bo-que-tinh;một chục, phải thắng que tính
+một bó que tính;custom-object-bo-que-tinh;
+cục tẩy;custom-object-cuc-tay;
+cục gôm;custom-object-cuc-tay;
+sợi dây;custom-object-soi-day;
+sợi dây dài hơn;custom-object-soi-day;so dài ngắn
+giơ tay lên;-;tay khác tẩy
+đây là cái gì;-;đây khác dây
+bỏ quê lên phố;-;bỏ quê khác bó que
+con sói đây rồi;-;sói đây khác sợi dây
+sói dậy;-;sói dậy khác sợi dây
+thuốc tẩy;-;chất tẩy không phải cục tẩy
+tờ lịch;fluent-object-tear-off-calendar;Toán lớp 1, xem lịch
+nhìn tờ lịch hôm nay là thứ mấy;fluent-object-tear-off-calendar;
+cuốn lịch treo tường;fluent-object-tear-off-calendar;
+gia đình đi du lịch;-;du lịch không phải tờ lịch
+bài học lịch sử;-;lịch sử không phải tờ lịch
+em chào hỏi lịch sự;-;lịch sự không phải tờ lịch
+em xem lịch sử Việt Nam;-;xem lịch sử không phải xem tờ lịch
+em xem lịch học trên bảng;-;lịch học không phải tờ lịch
+xem lịch thi đấu bóng đá;fluent-object-soccer;lịch thi đấu không phải tờ lịch
 # --- thiên nhiên, không gian
 cái cây;fluent-object-tree;
 cây lúa;fluent-plant-rice;

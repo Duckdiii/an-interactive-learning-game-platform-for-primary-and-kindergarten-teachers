@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -132,8 +134,49 @@ class CpfGenerationServiceTest {
 
         JsonNode game = service(ai).generate("Câu cá từ ghép", Subject.VIETNAMESE, GradeLevel.GRADE_2);
 
-        assertThat(game.path("world").has("mascotId")).isFalse();
+        assertThat(game.path("entities").get(1).has("motion")).isFalse();
+        // mascotId null coi như bỏ trống, nên được điền nhân vật mặc định của nền biển.
+        assertThat(game.path("world").path("mascotId").asString()).isEqualTo("mascot.sam");
         assertThat(ai.attempts).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"bg.ocean, mascot.sam", "bg.river, mascot.sam", "bg.space, mascot.leo", "bg.farm, mascot.pippy",
+            "bg.jungle, mascot.mimi", "bg.road, mascot.mimi"})
+    void missingMascotIsFilledFromTheBackground(String background, String mascot) throws IOException {
+        ObjectNode answer = (ObjectNode) MAPPER.readTree(example("catch-even-apples"));
+        ((ObjectNode) answer.get("world")).put("backgroundId", background).remove("mascotId");
+        var ai = new ScriptedGenerator(MAPPER.writeValueAsString(answer));
+
+        JsonNode game = service(ai).generate("Bắt táo", Subject.MATH, GradeLevel.GRADE_1);
+
+        assertThat(game.path("world").path("mascotId").asString()).isEqualTo(mascot);
+    }
+
+    @Test
+    void revisionWithoutMascotIsNotRefilled() throws IOException {
+        // Giáo viên xin "bỏ bạn nhân vật đi": AI bỏ mascotId thì code không điền lại.
+        String current = example("catch-even-apples");
+        ObjectNode answer = (ObjectNode) MAPPER.readTree(current);
+        ((ObjectNode) answer.get("world")).remove("mascotId");
+        var ai = new ScriptedGenerator(MAPPER.writeValueAsString(answer));
+        var revision = new com.aigameplatform.backend.service.generation.Revision(current, "bỏ bạn nhân vật ở góc đi", null, null);
+
+        JsonNode game = service(ai).generate("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, revision);
+
+        assertThat(game.path("world").has("mascotId")).isFalse();
+    }
+
+    @Test
+    void mascotChosenByTheAiIsKeptEvenIfItIsNotTheDefault() throws IOException {
+        // Giáo viên có thể xin nhân vật khác ("bạn rùa đi hái táo"): code không đổi lựa chọn của AI.
+        ObjectNode answer = (ObjectNode) MAPPER.readTree(example("catch-even-apples"));
+        ((ObjectNode) answer.get("world")).put("backgroundId", "bg.farm").put("mascotId", "mascot.sam");
+        var ai = new ScriptedGenerator(MAPPER.writeValueAsString(answer));
+
+        JsonNode game = service(ai).generate("Bạn rùa đi hái táo", Subject.MATH, GradeLevel.GRADE_1);
+
+        assertThat(game.path("world").path("mascotId").asString()).isEqualTo("mascot.sam");
     }
 
     @Test

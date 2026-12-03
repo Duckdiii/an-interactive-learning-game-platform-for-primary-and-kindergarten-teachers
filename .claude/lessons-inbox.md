@@ -17,6 +17,35 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — `sed -i` đổi cả file CRLF sang LF; mất `\` khi ghi Java qua script heredoc
+- Lỗi: (1) sửa một chữ trong `CpfRenderer.tsx` (CRLF) bằng `sed -i` của Git Bash, cả file thành LF (diff sẽ đổi mọi dòng); (2) ghi `"(?m)^- music\\."` vào test Java qua script Node trong heredoc, ra `\.` (escape không hợp lệ), test không biên dịch được. Ngoài ra các script Node viết file bằng LF làm 5 file CRLF khác thành LF; `reviewer` báo.
+- Phát hiện nhờ: chính agent (`file` báo mất CRLF; `mvnw` báo lỗi biên dịch), `reviewer` (5 file còn lại).
+- Nguyên nhân gốc: dùng lệnh sửa nhanh trên file của repo mà không giữ kiểu xuống dòng; (2) lặp lại lỗi đã ghi ở `docs/corrections.md` 2026-11-15 (công cụ gộp `\\`).
+- Cách chặn: sửa file của repo bằng Edit; nếu dùng script thì đọc kiểu xuống dòng gốc và ghi lại đúng kiểu đó, kiểm `git ls-files --eol` trước khi báo xong. Chuỗi có `\` thì ghi bằng Edit. Ứng viên tầng 2: script kiểm `w/lf` cho file có `i/lf w/crlf` ở HEAD.
+- Lặp lại cùng ngày (2 lần nữa): dòng log 361 ghi đường dẫn `D:\Data\...` qua script heredoc mất hết `\`; test `CanvasText.test.tsx` thêm bằng `cat >> <<'EOF'` có `/\\/g` thành `/\/g` (vitest báo lỗi cú pháp). Lần 3 trong ngày nên là ứng viên tầng 2: hook `block-node-eval.mjs` hiện chỉ chặn heredoc không nháy; mở rộng cảnh báo cả heredoc có nháy chứa `\\` khi ghi vào file trong repo.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-03 — Báo lỗi "canvas CPF dùng sai font" dựa trên file không được gắn vào trang nào
+- Lỗi: rà font thấy `UI_SPECS.fontFamily = "Nunito"` (services/pipeline/assetPalette.ts) không khớp `@font-face "Nunito Variable"`, đo trên trình duyệt rồi báo người dùng là "canvas CPF rơi về font hệ thống". Nhưng `CpfUniversalCanvas`, `FarmQuizCanvas`, `ArcheryCpfCanvas` không được trang nào nạp; renderer CPF thật là `games/cpf/CpfRenderer.tsx` (dùng Arial mặc định của Konva).
+- Phát hiện nhờ: chính agent, khi bắt đầu sửa và grep nơi nạp component.
+- Nguyên nhân gốc: suy ra "đây là canvas CPF" từ tên file/thư mục và việc grep `fontFamily`, không lần ngược từ trang/route xuống component đang chạy.
+- Cách chặn: trước khi kết luận một component gây lỗi người dùng thấy, grep nơi import nó tới tận `App.tsx`/route (hoặc dùng CodeGraph tìm caller); không có caller thì nói rõ là code không dùng. Ứng viên tầng 2: depcruise luật "orphan" cho `services/pipeline/renderers/`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-03 — Từ khóa cụm là tiền tố của cụm khác ("xem lịch" khớp "xem lịch sử")
+- Lỗi: thêm tờ lịch, đã bỏ "lịch" đứng riêng nhưng vẫn để "xem lịch", khớp "xem lịch sử", "xem lịch học", "xem lịch thi đấu bóng đá" (tờ lịch xếp trên bóng đá).
+- Phát hiện nhờ: `reviewer` (chạy `KeywordAssetRetriever` thật với khoảng 45 câu).
+- Nguyên nhân gốc: chỉ viết câu bẫy cho từ đứng riêng, không thử từ khóa cụm khi có từ đi sau.
+- Cách chặn: mỗi từ khóa mới, thử cả "<từ khóa> + từ ghép thường gặp" (lịch → lịch sử, lịch học, lịch trình) trước khi thêm câu dương. Ứng viên tầng 2: test sinh tự động câu bẫy từ danh sách từ ghép. Cùng loại với mục "Sợi dây" bên dưới (lần 2 trong ngày).
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-03 — Thêm hình vào danh mục với nhãn không ngoặc, quên nhãn cũng là từ khóa
+- Lỗi: đặt nhãn "Sợi dây" (không ngoặc) cho `custom-object-soi-day` trong khi chú thích ngay trên ghi "dây chỉ khớp dạng có dấu"; nhãn tự thành từ khóa `soi day` khớp "con sói đây rồi". Thêm từ khóa có dấu "tẩy" đứng riêng khớp cả "thuốc tẩy". Câu bẫy viết cho CSV không chạm đúng chỗ trùng âm thật.
+- Phát hiện nhờ: `reviewer` (chạy `KeywordAssetRetriever` thật trên câu biên).
+- Nguyên nhân gốc: không đối chiếu quy tắc đã ghi ở wiki khảo sát asset mục 15 ("nhãn không ngoặc cũng thành từ khóa"); viết câu bẫy theo từ đoán chứ không theo từ khóa thật sinh ra trong JSON.
+- Cách chặn: thêm hình có từ trùng âm khi bỏ dấu thì đặt nhãn có ngoặc và viết câu bẫy từ chính các từ khóa trong `game-asset-catalog.json` vừa sinh. Ứng viên tầng 2 (chưa làm): test trong `gameAssetCatalog.test.ts` báo lỗi khi nhãn không ngoặc của mục có `exactKeywords` sinh ra từ khóa không dấu.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — Khai báo 429 cho từng endpoint theo nhận xét, không rà mọi nơi gọi bộ giới hạn
 - Lỗi: lần sửa trước thêm 429 cho narration/preview và understand nhưng bỏ sót `GET /media/pexels-search` (controller gọi `acquireWindow`) và `POST /games/prepare` (service gọi `acquire`); khi sửa mô tả Pexels lại giữ câu "trả ảnh dự phòng" trong khi mặc định `PEXELS_FALLBACK_ENABLED=false` trả danh sách rỗng.
 - Phát hiện nhờ: AI Review PR #103 lần 2 (Pexels), `contract-guardian` (`/games/prepare`, mô tả ảnh dự phòng).

@@ -2,7 +2,7 @@
   "schemaVersion": "2.0.0",
   "kind": "CPF",
   "metadata": { "title": "Đua xe bảng nhân 2", "subject": "MATH", "gradeLevel": "GRADE_2", "topic": "Bảng nhân 2" },
-  "world": { "backgroundId": "bg.road", "mascotId": "mascot.leo" },
+  "world": { "backgroundId": "bg.road", "mascotId": "mascot.mimi" },
   "content": {
     "instruction": "Chạm vào biển có kết quả đúng để xe chạy về đích!",
     "rounds": [

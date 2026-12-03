@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Layer, Text } from 'react-konva'
+import { Layer } from 'react-konva'
+import Text from '../common/CanvasText'
+import { useCanvasFont } from '../common/useCanvasFont'
 import type { QuizQuestion } from '../../types/game-dsl.types'
 import type { StudentQuizQuestion } from '../../types/game-student.types'
 import type { AnswerResult } from '../common/answerResult'
@@ -74,14 +76,16 @@ export default function QuizRenderer(props: QuizRendererProps) {
 
   // Đo chiều cao thật của câu hỏi (Konva wrap theo từ nên số dòng khó ước lượng). Đo bằng useMemo,
   // không dùng setState trong effect; đo không được thì layout tự quay về phép ước lượng.
+  const font = useCanvasFont()
   const measuredQuestionHeight = useMemo(
     () =>
       measureWrappedTextHeight({
         text: question.questionText,
         fontSize: QUESTION_FONT_SIZE,
         width: QUESTION_TEXT_WIDTH,
+        fontFamily: font,
       }),
-    [question.questionText],
+    [question.questionText, font],
   )
 
   // Vật và bố cục theo cách trình bày của game; chưa có nơi cung cấp (vd. xem trước cũ) thì theo thế giới và lưới cũ.

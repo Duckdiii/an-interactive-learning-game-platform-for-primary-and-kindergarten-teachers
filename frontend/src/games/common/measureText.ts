@@ -7,6 +7,8 @@ interface MeasureTextOptions {
   width: number
   /** Kiểu chữ của node thật (ví dụ `'bold'`): chữ đậm rộng hơn nên wrap khác chữ thường. */
   fontStyle?: string
+  /** Font của node thật (ví dụ font của `useCanvasFont`): font khác thì bề rộng glyph khác. */
+  fontFamily?: string
 }
 
 /**
@@ -20,9 +22,10 @@ export function measureWrappedTextHeight({
   fontSize,
   width,
   fontStyle,
+  fontFamily,
 }: MeasureTextOptions): number | null {
   try {
-    const node = new Konva.Text({ text, fontSize, width, ...(fontStyle ? { fontStyle } : {}) })
+    const node = new Konva.Text({ text, fontSize, width, ...(fontStyle ? { fontStyle } : {}), ...(fontFamily ? { fontFamily } : {}) })
     const height = node.height()
     node.destroy()
     return Number.isFinite(height) && height > 0 ? height : null

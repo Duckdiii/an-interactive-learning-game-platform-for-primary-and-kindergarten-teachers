@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <defs>
+    <linearGradient id="roadSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#DBEAFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#roadSky)"/>
+  <circle cx="260" cy="170" r="85" fill="#FDE047"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="900" cy="150" rx="120" ry="40"/><ellipse cx="980" cy="125" rx="80" ry="45"/>
+    <ellipse cx="1550" cy="220" rx="110" ry="36"/>
+  </g>
+  <path d="M0 520 Q480 420 960 500 T1920 480 V700 H0Z" fill="#A7F3D0"/>
+  <rect y="600" width="1920" height="480" fill="#4ADE80"/>
+  <rect y="700" width="1920" height="260" fill="#4B5563"/>
+  <rect y="700" width="1920" height="16" fill="#F8FAFC"/>
+  <rect y="944" width="1920" height="16" fill="#F8FAFC"/>
+  <g fill="#FACC15">
+    <rect x="40" y="822" width="140" height="16" rx="8"/><rect x="300" y="822" width="140" height="16" rx="8"/>
+    <rect x="560" y="822" width="140" height="16" rx="8"/><rect x="820" y="822" width="140" height="16" rx="8"/>
+    <rect x="1080" y="822" width="140" height="16" rx="8"/><rect x="1340" y="822" width="140" height="16" rx="8"/>
+    <rect x="1600" y="822" width="140" height="16" rx="8"/><rect x="1860" y="822" width="140" height="16" rx="8"/>
+  </g>
+  <g>
+    <rect x="1720" y="700" width="40" height="260" fill="#FFFFFF"/>
+    <g fill="#111827">
+      <rect x="1720" y="700" width="20" height="20"/><rect x="1740" y="720" width="20" height="20"/><rect x="1720" y="740" width="20" height="20"/><rect x="1740" y="760" width="20" height="20"/>
+      <rect x="1720" y="780" width="20" height="20"/><rect x="1740" y="800" width="20" height="20"/><rect x="1720" y="820" width="20" height="20"/><rect x="1740" y="840" width="20" height="20"/>
+      <rect x="1720" y="860" width="20" height="20"/><rect x="1740" y="880" width="20" height="20"/><rect x="1720" y="900" width="20" height="20"/><rect x="1740" y="920" width="20" height="20"/>
+      <rect x="1720" y="940" width="20" height="20"/>
+    </g>
+  </g>
+  <g>
+    <rect x="300" y="520" width="30" height="120" fill="#92400E"/><circle cx="315" cy="490" r="75" fill="#16A34A"/>
+    <rect x="1100" y="530" width="30" height="110" fill="#92400E"/><circle cx="1115" cy="500" r="70" fill="#15803D"/>
+  </g>
+  <g fill="#F87171"><rect x="600" y="620" width="18" height="70"/><path d="M618 620 l60 18 -60 18Z"/></g>
+  <g fill="#F472B6"><circle cx="500" cy="1020" r="14"/><circle cx="1400" cy="1010" r="14"/></g>
+  <g fill="#FACC15"><circle cx="900" cy="1030" r="14"/></g>
+</svg>

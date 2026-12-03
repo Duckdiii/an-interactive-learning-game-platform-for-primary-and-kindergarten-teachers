@@ -1,4 +1,5 @@
-import { Group, Image as KonvaImage, Rect, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Rect } from 'react-konva'
+import Text from './CanvasText'
 import useImage from 'use-image'
 import type { PresentationLayout, TextChoice } from '../../types/game-dsl.types'
 import { bob, breathe, burstParticle, easeOutBack, progress, wiggle } from './motion'

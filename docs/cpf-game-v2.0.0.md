@@ -54,8 +54,8 @@ Giống DSL v1.0.0: `title` (1–100), `subject` (`MATH`, `VIETNAMESE`, `ENGLISH
 | Trường | Bắt buộc | Ý nghĩa |
 |---|---|---|
 | `backgroundId` | có | Nền, dạng `bg.*` |
-| `mascotId` | không | Nhân vật dẫn đường đứng góc màn, dạng `mascot.*` |
-| `musicId` | không | Nhạc nền, dạng `music.*` |
+| `mascotId` | không | Nhân vật dẫn đường đứng góc màn, dạng `mascot.*`. Game mới mà AI bỏ trống thì backend điền theo `backgroundId` (bảng trong `CpfPromptBuilder`); khi sửa game thì không điền, để giáo viên bỏ được nhân vật |
+| `musicId` | không | Nhạc nền, dạng `music.*`. Bỏ trống thì renderer chọn nhạc theo `backgroundId` |
 
 ### 3.3 `content`
 | Trường | Ý nghĩa |
@@ -172,9 +172,9 @@ Như DSL v1.0.0 mục 7: Lớp 1, 2 lỗi thì gọi lại AI tối đa 2 lần 
 
 Dạng `nhóm.tên`. Nhóm của vật: `animal`, `fruit`, `object`, `vehicle`, `sea`, `space`, `jungle`, `farm`, `ui`; nền `bg`; mascot `mascot`; nhạc `music`.
 
-Danh mục id hợp lệ (nguồn duy nhất, Lớp 2 kiểm và prompt AI liệt kê): `backend/src/main/resources/cpf/asset-catalog.json`. Frontend `frontend/src/games/cpf/cpfAssets.ts` ánh xạ id sang file; id có trong danh mục mà chưa có file thì runtime vẽ hình thay thế có nhãn. Chưa có id nhóm `music` nên `musicId` hiện luôn bị Lớp 2 từ chối.
+Danh mục id hợp lệ (nguồn duy nhất, Lớp 2 kiểm và prompt AI liệt kê): `backend/src/main/resources/cpf/asset-catalog.json`. Frontend `frontend/src/games/cpf/cpfAssets.ts` ánh xạ id sang file; id có trong danh mục mà chưa có file thì runtime vẽ hình thay thế có nhãn. Nhóm `music` không được liệt kê trong prompt AI và schema đầu ra của AI không có `musicId`: AI không chọn nhạc. Game không có `musicId` thì renderer chọn nhạc theo nền (`musicIdFor` trong `cpfAssets.ts`). Nhạc phát lặp, nhỏ, nhỏ hơn nữa khi đang đọc đề; HUD có nút bật/tắt (vùng chạm 70px). Mode `play` bật sẵn, `preview` tắt sẵn, `review` không có nhạc.
 
-Đã có file trong `frontend/public/assets/` (đặt id ở Pha 1): nền `bg.farm`, `bg.ocean`, `bg.jungle`, `bg.space`; mascot `leo`, `mimi`, `pippy`, `sam`; con vật, hoa quả, `object.car`, `object.star`, `sea.clownfish`, `sea.turtle`... Chưa có, 5 ví dụ đang dùng, cần thêm ở Pha 1: `object.basket`, `object.boat`, `object.bow`, `object.target`, `object.sign`, `object.box`, `bg.road`.
+Danh mục có 129 id: nền 6, mascot 4, `music` 5, `animal` 13, `fruit` 8, `object` 46, `vehicle` 9, `farm` 9, `jungle` 9, `sea` 9, `space` 5, `ui` 6. Mọi id đều có file trong `frontend/public/assets/`. Ngày 2026-12-03 thêm 47 id trỏ vào hình đã có trong danh mục chung của 10 loại game (ví dụ diều, bướm, ong, cá voi, tàu hỏa, xe buýt, mầm cây, hoa hướng dương, bình tưới) và 6 id quần áo (áo thun, váy, áo ấm, tất, giày, mũ len), chọn theo các mô tả CPF trong bộ 40 mô tả (mục 8). Cùng ngày thêm 7 id tải từ Fluent Emoji cho các mô tả còn thiếu hình: thùng rác, hòn đảo, hòn đá, ngọn núi, khung thành, phao, con sóng. Sau đó vẽ thêm nền `bg.road` (trước đó là hình thay thế), `bg.river`, tủ quần áo, cọc ném vòng và thêm nhóm `ui` (cúp, huy chương, dấu tích, hai mũi tên, ánh lấp lánh; tải từ Fluent Emoji). Cùng ngày thêm 5 bản nhạc nền CC0 từ OpenGameArt (`music.happy`, `music.cute`, `music.calm`, `music.playful`, `music.energetic`; tâm trạng đặt theo tên và thẻ của bản nhạc). Test `frontend/src/games/cpf/cpfAssets.test.ts` chặn id không có file, ánh xạ thừa và đường dẫn trỏ tới file không tồn tại. Không có nhóm cây và quần áo: cây, hoa, quần áo xếp vào `object` (trừ `jungle.tree`, `farm.rice` có sẵn theo cảnh); con vật theo cảnh vào `farm`, `jungle`, `sea`, còn lại vào `animal`.
 
 ## 6. Chấm điểm
 

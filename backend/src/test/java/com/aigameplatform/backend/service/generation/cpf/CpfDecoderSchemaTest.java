@@ -59,6 +59,53 @@ class CpfDecoderSchemaTest {
     }
 
     @Test
+    void systemPromptDoesNotOfferMusicIds() {
+        // Schema đầu ra của AI không có musicId; liệt kê music.* chỉ làm AI đặt nhầm vào backgroundId/assetId.
+        var prompts = new CpfPromptBuilder(new CpfAssetCatalog(MAPPER));
+
+        String system = prompts.systemPrompt(new CpfGenerationAttempt("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, 1, null, List.of()));
+
+        assertThat(system).contains("- bg.farm:").doesNotContainPattern("(?m)^- music\\.");
+    }
+
+    @Test
+    void systemPromptMapsEveryBackgroundToAMascotInTheCatalog() {
+        var catalog = new CpfAssetCatalog(MAPPER);
+        var prompts = new CpfPromptBuilder(catalog);
+
+        String system = prompts.systemPrompt(new CpfGenerationAttempt("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, 1, null, List.of()));
+        String rule = system.lines().filter(l -> l.contains("Mặc định chọn mascot theo nền")).findFirst().orElseThrow();
+
+        // Đọc cặp "bg.a, bg.b dùng mascot.x" thành bảng nền → mascot.
+        var mascotByBackground = new java.util.HashMap<String, String>();
+        java.util.regex.Pattern.compile("((?:bg\\.[a-z0-9_]+(?:, )?)+) dùng (mascot\\.[a-z0-9_]+)").matcher(rule).results()
+                .forEach(m -> java.util.Arrays.stream(m.group(1).split(", ")).forEach(bg -> mascotByBackground.put(bg, m.group(2))));
+
+        // Thêm nền mới vào danh mục thì phải chọn mascot cho nền đó trong prompt.
+        assertThat(mascotByBackground.keySet())
+                .containsExactlyInAnyOrderElementsOf(catalog.labels().keySet().stream().filter(id -> id.startsWith("bg.")).toList());
+        assertThat(catalog.labels().keySet()).containsAll(mascotByBackground.values());
+        // Chỉ là mặc định: giáo viên nêu nhân vật khác thì AI phải theo giáo viên.
+        assertThat(rule).contains("thì theo giáo viên");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"catch-even-apples", "race-multiplication", "fishing-compound-words", "archery-addition",
+            "sort-land-water-animals", "rabbit-pick-carrots"})
+    void examplesFollowTheMascotRuleInThePrompt(String name) throws Exception {
+        String system = new CpfPromptBuilder(new CpfAssetCatalog(MAPPER))
+                .systemPrompt(new CpfGenerationAttempt("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, 1, null, List.of()));
+        String rule = system.lines().filter(l -> l.contains("Mặc định chọn mascot theo nền")).findFirst().orElseThrow();
+        try (InputStream in = getClass().getResourceAsStream("/cpf-examples/" + name + ".json")) {
+            var world = MAPPER.readTree(in).get("world");
+            // Ví dụ là mẫu cho người đọc và cho e2e: phải theo đúng cặp nền → mascot mà prompt dặn AI.
+            assertThat(rule).contains(world.get("backgroundId").asText());
+            assertThat(rule).containsPattern("\\b" + java.util.regex.Pattern.quote(world.get("backgroundId").asText())
+                    + "(?:, bg\\.[a-z0-9_]+)* dùng " + java.util.regex.Pattern.quote(world.get("mascotId").asText()));
+        }
+    }
+
+    @Test
     void overlongIdeaIsCutToTheContractLimit() {
         var prompts = new CpfPromptBuilder(new CpfAssetCatalog(MAPPER));
         String idea = "a".repeat(5000);

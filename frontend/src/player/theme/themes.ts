@@ -71,7 +71,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       id: 'owl',
       name: 'Cú mèo',
       mascotBase: '🦉',
-      mascotAvatar: '/assets/mascots/leo.svg',
+      mascotAvatar: '/assets/fluent/animal-owl.svg',
       bgUrl: '/assets/themes/space/bg-space.svg',
       progress: { filled: '⭐', empty: '☆' },
     },

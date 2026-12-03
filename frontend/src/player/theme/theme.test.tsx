@@ -94,3 +94,17 @@ describe('Mascot', () => {
     expect(screen.getByRole('img')).toHaveTextContent('🐝')
   })
 })
+
+describe('ảnh nhân vật của theme', () => {
+  it('mọi theme trỏ tới file ảnh có thật trong public/', async () => {
+    const { existsSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const publicDir = join(__dirname, '..', '..', '..', 'public')
+    const missing = [...THEMES.values()].filter((t) => t.mascotAvatar && !existsSync(join(publicDir, t.mascotAvatar))).map((t) => t.id)
+    expect(missing).toEqual([])
+  })
+
+  it('theme Cú mèo dùng hình con cú, không mượn hình tên lửa của Leo', () => {
+    expect(THEMES.get('owl')?.mascotAvatar).toBe('/assets/fluent/animal-owl.svg')
+  })
+})

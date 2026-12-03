@@ -1,4 +1,5 @@
-import { Group, Rect, Text } from 'react-konva'
+import { Group, Rect } from 'react-konva'
+import Text from './CanvasText'
 import { STAGE_WIDTH } from './mediaLayout'
 import { useGamePalette } from './useGamePalette'
 

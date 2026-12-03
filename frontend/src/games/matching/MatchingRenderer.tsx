@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Layer, Text } from 'react-konva'
+import { Layer } from 'react-konva'
+import Text from '../common/CanvasText'
+import { useCanvasFont } from '../common/useCanvasFont'
 import type { MatchingQuestion } from '../../types/game-dsl.types'
 import type { MatchingStudentQuestion } from '../../types/game-student.types'
 import { measureWrappedTextHeight } from '../common/measureText'
@@ -129,11 +131,12 @@ function MatchingBoard(props: MatchingRendererProps) {
 
   // ---- bố cục (đo chữ thật, đo không được thì ước lượng) ----
   const headingText = question.audioText
+  const font = useCanvasFont()
   const headingHeight = useMemo(() => {
     if (!headingText) return 0
-    const measured = measureWrappedTextHeight({ text: headingText, fontSize: HEADING_FONT_SIZE, width: HEADING_WIDTH })
+    const measured = measureWrappedTextHeight({ text: headingText, fontSize: HEADING_FONT_SIZE, width: HEADING_WIDTH, fontFamily: font })
     return (measured ?? estimateTextHeight(headingText, HEADING_FONT_SIZE, HEADING_WIDTH)) + HEADING_PADDING
-  }, [headingText])
+  }, [headingText, font])
 
   // Thẻ có ảnh tải lỗi báo về đây: khi đó thẻ hiện chữ dự phòng (`visualPrompt`) thay ảnh, có thể dài hơn chỗ
   // đã chừa cho ảnh, nên phải tính lại chiều cao hàng. Khoá gồm cả cột vì ở dạng giáo viên hai cột dùng
@@ -153,12 +156,12 @@ function MatchingBoard(props: MatchingRendererProps) {
         const { text, hasImage } = sideDisplay(item.content, failedImages.has(key))
         const width = cardTextWidth(hasImage)
         const textHeight = text
-          ? (measureWrappedTextHeight({ text, fontSize: CARD_FONT_SIZE, width, fontStyle: 'bold' }) ??
+          ? (measureWrappedTextHeight({ text, fontSize: CARD_FONT_SIZE, width, fontStyle: 'bold', fontFamily: font }) ??
             estimateTextHeight(text, CARD_FONT_SIZE, width))
           : 0
         return cardContentHeight({ hasImage, textHeight })
       }),
-    [view, failedImages],
+    [view, failedImages, font],
   )
 
   // Hệ số co do ResponsiveStage đo (1 trước khi đo xong); chỉ dùng để nới chiều cao hàng theo `minTouchPx`.

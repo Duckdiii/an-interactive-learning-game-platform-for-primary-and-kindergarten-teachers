@@ -359,6 +359,14 @@ export const ASSET_CATALOG: readonly AssetItem[] = [
   { id: 'custom-scene-cho-que', name: 'Chợ quê (chợ làng)', category: 'objects', url: '/assets/custom/scene-cho-que.svg', keywords: [], matchKeywords: ['village market', 'market'], exactKeywords: ['chợ quê', 'chợ phiên', 'chợ'] },
   { id: 'custom-scene-tiem-banh', name: 'Tiệm bánh', category: 'objects', url: '/assets/custom/scene-tiem-banh.svg', keywords: [], matchKeywords: ['tiem banh', 'cua hang banh', 'bakery', 'cake shop'] },
   { id: 'custom-scene-ao', name: 'Cái ao (ao làng)', category: 'objects', url: '/assets/custom/scene-ao.svg', keywords: [], matchKeywords: ['pond'], exactKeywords: ['ao', 'cái ao', 'ao làng', 'ao cá'] },
+  // Đồ dùng Toán lớp 1 (đo nhu cầu 2026-12-03). "tẩy", "dây" bỏ dấu trùng "tay", "đây" nên chỉ khớp dạng có dấu;
+  // nhãn có ngoặc để không tự thành từ khóa không dấu ("Sợi dây" sẽ thành "soi day", khớp "sói đây").
+  { id: 'custom-object-que-tinh', name: 'Que tính', category: 'objects', url: '/assets/custom/object-que-tinh.svg', keywords: [], matchKeywords: ['que tinh', 'counting stick', 'counting sticks'] },
+  { id: 'custom-object-bo-que-tinh', name: 'Bó que tính (một chục que)', category: 'objects', url: '/assets/custom/object-bo-que-tinh.svg', keywords: [], matchKeywords: ['bo que tinh', 'bundle of sticks'], exactKeywords: ['bó que', 'chục que tính'] },
+  { id: 'custom-object-cuc-tay', name: 'Cục tẩy (cục gôm)', category: 'objects', url: '/assets/custom/object-cuc-tay.svg', keywords: [], matchKeywords: ['eraser'], exactKeywords: ['cục tẩy', 'cục gôm', 'gôm'] },
+  { id: 'custom-object-soi-day', name: 'Sợi dây (dây thừng)', category: 'objects', url: '/assets/custom/object-soi-day.svg', keywords: [], matchKeywords: ['rope'], exactKeywords: ['sợi dây', 'dây thừng', 'sợi dây thừng'] },
+  // "lịch" đứng riêng khớp "du lịch", "lịch sử"; "xem lịch" khớp "xem lịch sử", "xem lịch thi đấu" nên chỉ dùng cụm chỉ đồ vật.
+  { id: 'fluent-object-tear-off-calendar', name: 'Tờ lịch (lịch bóc)', category: 'objects', url: '/assets/fluent/object-tear-off-calendar.svg', keywords: [], matchKeywords: ['tear-off calendar', 'wall calendar'], exactKeywords: ['tờ lịch', 'lịch tờ', 'lịch bóc', 'cuốn lịch', 'quyển lịch', 'lịch treo tường'] },
 ]
 
 /** Chuẩn hóa xâu chữ: bỏ dấu tiếng Việt, ký tự đặc biệt, chuyển chữ thường */

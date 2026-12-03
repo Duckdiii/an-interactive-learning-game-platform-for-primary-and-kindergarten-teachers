@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Group, Image as KonvaImage, Rect, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
 import useImage from 'use-image'
 import type { PairSide } from '../../types/game-dsl.types'
 import { bob, burstParticle, easeOutBack, progress, wiggle } from '../common/motion'
