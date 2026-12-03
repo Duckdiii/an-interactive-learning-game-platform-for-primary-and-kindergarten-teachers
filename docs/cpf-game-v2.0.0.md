@@ -54,7 +54,7 @@ Giống DSL v1.0.0: `title` (1–100), `subject` (`MATH`, `VIETNAMESE`, `ENGLISH
 | Trường | Bắt buộc | Ý nghĩa |
 |---|---|---|
 | `backgroundId` | có | Nền, dạng `bg.*` |
-| `mascotId` | không | Nhân vật dẫn đường đứng góc màn, dạng `mascot.*`. Game mới mà AI bỏ trống thì backend điền theo `backgroundId` (bảng trong `CpfPromptBuilder`); khi sửa game thì không điền, để giáo viên bỏ được nhân vật |
+| `mascotId` | không | Nhân vật dẫn đường đứng góc màn, dạng `mascot.*`. Game mới mà AI bỏ trống thì backend điền theo `backgroundId` (bảng trong `CpfPromptBuilder`); khi sửa game thì không điền, để giáo viên bỏ được nhân vật. Khi sửa mà đổi nền, AI giữ nguyên mascot, mascot đó là mặc định của nền cũ và yêu cầu sửa không nhắc nhân vật (tên mascot, "nhân vật", "mascot"), thì backend đổi sang mặc định của nền mới |
 | `musicId` | không | Nhạc nền, dạng `music.*`. Bỏ trống thì renderer chọn nhạc theo `backgroundId` |
 
 ### 3.3 `content`

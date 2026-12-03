@@ -26,7 +26,7 @@ public class CpfPromptBuilder {
             GradeLevel.GRADE_4, "học sinh lớp 4: số nhiều chữ số, phân số đơn giản",
             GradeLevel.GRADE_5, "học sinh lớp 5: số thập phân, tỉ số phần trăm đơn giản");
 
-    /** Nhân vật mặc định theo nền: prompt dặn AI theo bảng này, {@link CpfGenerationService} tự điền khi AI bỏ trống mascotId. */
+    /** Nhân vật mặc định theo nền: prompt dặn AI theo bảng này, {@link CpfGenerationService} tự điền khi AI bỏ trống mascotId ở game mới, và đổi mascot cũ khi sửa mà đổi nền. */
     private static final List<Map.Entry<String, List<String>>> MASCOT_BY_BACKGROUND = List.of(
             Map.entry("mascot.sam", List.of("bg.ocean", "bg.river")),
             Map.entry("mascot.leo", List.of("bg.space")),

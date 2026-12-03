@@ -25,6 +25,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -165,6 +166,52 @@ class CpfGenerationServiceTest {
         JsonNode game = service(ai).generate("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, revision);
 
         assertThat(game.path("world").has("mascotId")).isFalse();
+    }
+
+    @ParameterizedTest(name = "sửa {0}+{1} → AI trả {2}+{3} → {4}")
+    @CsvSource({
+            // Đổi nền, AI giữ mascot mặc định của nền cũ: đổi theo nền mới.
+            "bg.ocean,  mascot.sam,   bg.space,  mascot.sam,   mascot.leo",
+            "bg.farm,   mascot.pippy, bg.jungle, mascot.pippy, mascot.mimi",
+            // Mascot cũ không phải mặc định của nền cũ: giáo viên đã chọn, giữ.
+            "bg.farm,   mascot.sam,   bg.space,  mascot.sam,   mascot.sam",
+            // AI đã tự đổi mascot: giữ lựa chọn của AI.
+            "bg.ocean,  mascot.sam,   bg.space,  mascot.pippy, mascot.pippy",
+            // Hai nền cùng mặc định: giữ.
+            "bg.ocean,  mascot.sam,   bg.river,  mascot.sam,   mascot.sam",
+    })
+    void revisionThatChangesTheBackgroundSwapsAStaleDefaultMascot(String oldBg, String oldMascot, String newBg,
+            String answerMascot, String expected) throws IOException {
+        assertThat(reviseMascot(oldBg, oldMascot, newBg, answerMascot, "đổi sang nền khác")).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"đổi sang vũ trụ nhưng giữ bạn Sam", "sang vũ trụ, giữ nguyên nhân vật", "đổi nền, mascot để như cũ"})
+    void revisionThatNamesTheCharacterKeepsTheAiChoice(String instruction) throws IOException {
+        assertThat(reviseMascot("bg.ocean", "mascot.sam", "bg.space", "mascot.sam", instruction)).isEqualTo("mascot.sam");
+    }
+
+    @Test
+    void malformedCurrentGameSkipsTheMascotSwapInsteadOfFailing() throws IOException {
+        ObjectNode answer = (ObjectNode) MAPPER.readTree(example("catch-even-apples"));
+        var ai = new ScriptedGenerator(MAPPER.writeValueAsString(answer));
+        var revision = new com.aigameplatform.backend.service.generation.Revision("{bad", "đổi nền", null, null);
+
+        JsonNode game = service(ai).generate("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, revision);
+
+        assertThat(game.path("world").path("mascotId").asString()).isEqualTo(answer.path("world").path("mascotId").asString());
+    }
+
+    private String reviseMascot(String oldBg, String oldMascot, String newBg, String answerMascot, String instruction)
+            throws IOException {
+        ObjectNode current = (ObjectNode) MAPPER.readTree(example("catch-even-apples"));
+        ((ObjectNode) current.get("world")).put("backgroundId", oldBg).put("mascotId", oldMascot);
+        ObjectNode answer = current.deepCopy();
+        ((ObjectNode) answer.get("world")).put("backgroundId", newBg).put("mascotId", answerMascot);
+        var ai = new ScriptedGenerator(MAPPER.writeValueAsString(answer));
+        var revision = new com.aigameplatform.backend.service.generation.Revision(
+                MAPPER.writeValueAsString(current), instruction, null, null);
+        return service(ai).generate("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, revision).path("world").path("mascotId").asString();
     }
 
     @Test

@@ -10,6 +10,7 @@ import com.aigameplatform.backend.service.validation.ValidationError;
 import com.aigameplatform.backend.service.validation.cpf.CpfValidationReport;
 import com.aigameplatform.backend.service.validation.cpf.CpfValidationService;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -65,11 +66,12 @@ public class CpfGenerationService {
         CpfContentGenerator generator = generatorProvider.getIfAvailable();
         if (generator == null) throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
 
+        JsonNode previousGame = previousGameForMascotSwap(revision);
         String previousOutput = null;
         List<ValidationError> previousErrors = List.of();
         for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
             String raw = callAi(generator, new CpfGenerationAttempt(idea, subject, gradeLevel, attempt, previousOutput, previousErrors, revision, classroomContext));
-            CpfValidationReport report = validate(raw, subject, gradeLevel, revision == null);
+            CpfValidationReport report = validate(raw, subject, gradeLevel, revision == null, previousGame);
             if (report.valid()) return report.game();
             if (report.unsafe()) {
                 log.warn("Game CPF bị Lớp 3 từ chối (lần thử {})", attempt);
@@ -96,7 +98,7 @@ public class CpfGenerationService {
         }
     }
 
-    private CpfValidationReport validate(String raw, Subject subject, GradeLevel gradeLevel, boolean newGame) {
+    private CpfValidationReport validate(String raw, Subject subject, GradeLevel gradeLevel, boolean newGame, JsonNode previousGame) {
         JsonNode json;
         try {
             json = raw == null || raw.isBlank() ? null : jsonMapper.readTree(raw);
@@ -104,7 +106,7 @@ public class CpfGenerationService {
             return validation.validate(raw);
         }
         if (json instanceof ObjectNode game) {
-            normalize(game, subject, gradeLevel, newGame);
+            normalize(game, subject, gradeLevel, newGame, previousGame);
         }
         return json == null ? validation.validate(raw) : validation.validate(json);
     }
@@ -113,7 +115,7 @@ public class CpfGenerationService {
      * Môn và khối lớp lấy theo yêu cầu của giáo viên, không tin AI. Decoder có thể trả null cho trường tùy chọn; bỏ đi để
      * schema chặt xét như trường vắng mặt.
      */
-    private static void normalize(ObjectNode game, Subject subject, GradeLevel gradeLevel, boolean newGame) {
+    private static void normalize(ObjectNode game, Subject subject, GradeLevel gradeLevel, boolean newGame, JsonNode previousGame) {
         removeNulls(game);
         if (game.path("metadata") instanceof ObjectNode metadata) {
             metadata.put("subject", subject.name());
@@ -123,6 +125,9 @@ public class CpfGenerationService {
         // Khi sửa thì không điền: giáo viên có thể vừa xin bỏ nhân vật.
         if (newGame && game.path("world") instanceof ObjectNode world && !world.has("mascotId")) {
             CpfPromptBuilder.defaultMascot(world.path("backgroundId").asString("")).ifPresent(mascot -> world.put("mascotId", mascot));
+        }
+        if (previousGame != null && game.path("world") instanceof ObjectNode world) {
+            replaceStaleMascot(world, previousGame.path("world"));
         }
         // Trẻ mầm non chưa theo kịp vật chạy nhanh: hạ FAST xuống MEDIUM thay vì bắt AI thử lại (Lớp 2 vẫn chặn nếu lọt).
         if (gradeLevel == GradeLevel.KINDERGARTEN) {
@@ -165,6 +170,39 @@ public class CpfGenerationService {
         if (allowed == null) return;
         action.remove(action.propertyNames().stream().filter(name -> !allowed.contains(name)).toList());
         if ("EFFECT".equals(type) && hasSubject && !action.has("at")) action.put("at", "$subject");
+    }
+
+    /**
+     * Game hiện tại để đối chiếu mascot khi sửa; null (không đổi mascot) nếu là game mới hoặc yêu cầu sửa có nhắc tới
+     * nhân vật, vì khi đó AI đã theo lời giáo viên (ví dụ "đổi sang vũ trụ nhưng giữ bạn Sam").
+     */
+    private JsonNode previousGameForMascotSwap(Revision revision) {
+        if (revision == null || revision.currentGame() == null) return null;
+        JsonNode previousGame;
+        try {
+            previousGame = jsonMapper.readTree(revision.currentGame());
+        } catch (JacksonException e) {
+            return null; // Bước phụ: game cũ hỏng thì bỏ qua, không làm hỏng lượt sửa.
+        }
+        String instruction = revision.instruction() == null ? "" : revision.instruction().toLowerCase(Locale.ROOT);
+        String oldName = previousGame.path("world").path("mascotId").asString("").replace("mascot.", "");
+        // shortcut: chỉ dò tên trong id mascot và chữ "nhân vật"/"mascot" ở lượt sửa này; cần dò cả lịch sử hay tên loài thì dùng nhãn trong danh mục asset.
+        boolean mentionsCharacter = instruction.contains("nhân vật") || instruction.contains("mascot")
+                || (!oldName.isEmpty() && instruction.contains(oldName));
+        return mentionsCharacter ? null : previousGame;
+    }
+
+    /**
+     * Khi sửa mà đổi nền, AI có thể giữ nguyên mascot cũ. Chỉ đổi khi mascot vẫn đúng là mặc định của nền cũ: mascot
+     * khác mặc định là giáo viên đã chọn, giữ lại.
+     */
+    private static void replaceStaleMascot(ObjectNode world, JsonNode previousWorld) {
+        String oldBackground = previousWorld.path("backgroundId").asString("");
+        String oldMascot = previousWorld.path("mascotId").asString("");
+        String newBackground = world.path("backgroundId").asString("");
+        if (oldBackground.equals(newBackground) || !oldMascot.equals(world.path("mascotId").asString(""))) return;
+        if (!CpfPromptBuilder.defaultMascot(oldBackground).map(oldMascot::equals).orElse(false)) return;
+        CpfPromptBuilder.defaultMascot(newBackground).ifPresent(mascot -> world.put("mascotId", mascot));
     }
 
     private static void removeNulls(JsonNode node) {
