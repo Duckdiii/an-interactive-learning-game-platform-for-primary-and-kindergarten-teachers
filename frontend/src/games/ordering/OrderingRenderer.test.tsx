@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import OrderingRenderer from './OrderingRenderer'
+import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import {
   makeStudentOrderingFixture,
   mockOrderingTeethQuestion,
@@ -29,8 +30,9 @@ vi.mock('canvas-confetti', () => ({
   default: vi.fn(),
 }))
 
+const measureMock = vi.hoisted(() => vi.fn((): number | null => 40))
 vi.mock('../common/measureText', () => ({
-  measureWrappedTextHeight: () => 40,
+  measureWrappedTextHeight: measureMock,
 }))
 
 describe('OrderingRenderer Component', () => {
@@ -102,5 +104,15 @@ describe('OrderingRenderer Component', () => {
     expect(screen.getByText('Chải răng thật sạch')).toBeInTheDocument()
     // Ở mode review không hiển thị nút Xong rồi!
     expect(screen.queryByText('Xong rồi!')).toBeNull()
+  })
+})
+
+describe('OrderingRenderer: đo chữ', () => {
+  it('đo chữ bằng đúng font node Text đang vẽ (jsdom không có document.fonts nên là font dự phòng)', () => {
+    measureMock.mockClear()
+    render(<OrderingRenderer mode="preview" question={mockOrderingTeethQuestion} />)
+    expect(measureMock).toHaveBeenCalled()
+    for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
+      expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
   })
 })

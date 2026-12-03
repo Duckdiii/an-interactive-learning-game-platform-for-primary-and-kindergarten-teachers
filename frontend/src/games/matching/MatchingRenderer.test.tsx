@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MatchingQuestion } from '../../types/game-dsl.types'
 import MatchingRenderer from './MatchingRenderer'
+import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import {
   mockMatchingQuestion,
   mockMatchingStudentCorrect,
@@ -56,8 +57,9 @@ vi.mock('../common/sound', () => ({
 }))
 
 // jsdom không có Canvas nên Konva không đo được chữ; mock về null để layout dùng phép ước lượng.
+const measureMock = vi.hoisted(() => vi.fn((): number | null => null))
 vi.mock('../common/measureText', () => ({
-  measureWrappedTextHeight: () => null,
+  measureWrappedTextHeight: measureMock,
 }))
 
 const PAIR_SOUND = '/sounds/pair-matched.wav'
@@ -518,5 +520,15 @@ describe('MatchingRenderer', () => {
       expect(solidLines()).toHaveLength(0)
       expect(dashedLines()).toHaveLength(3)
     })
+  })
+})
+
+describe('MatchingRenderer: đo chữ', () => {
+  it('đo chữ bằng đúng font node Text đang vẽ (jsdom không có document.fonts nên là font dự phòng)', () => {
+    measureMock.mockClear()
+    render(<MatchingRenderer mode="preview" question={mockMatchingQuestion} />)
+    expect(measureMock).toHaveBeenCalled()
+    for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
+      expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
   })
 })

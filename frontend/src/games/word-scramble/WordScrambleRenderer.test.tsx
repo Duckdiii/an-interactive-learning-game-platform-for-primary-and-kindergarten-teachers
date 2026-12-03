@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import WordScrambleRenderer from './WordScrambleRenderer'
+import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import type { WordScrambleQuestion } from '../../types/game-dsl.types'
 
 vi.mock('react-konva', () => ({
@@ -23,8 +24,9 @@ vi.mock('canvas-confetti', () => ({
   default: vi.fn(),
 }))
 
+const measureMock = vi.hoisted(() => vi.fn((): number | null => 40))
 vi.mock('../common/measureText', () => ({
-  measureWrappedTextHeight: () => 40,
+  measureWrappedTextHeight: measureMock,
 }))
 
 const sampleQuestion: WordScrambleQuestion = {
@@ -129,5 +131,15 @@ describe('WordScrambleRenderer Component', () => {
     // Resolve with result
     resolveAnswer!({ isCorrect: true, correctWord: 'CÁ' })
     expect(await screen.findByText(/Tuyệt vời/)).toBeInTheDocument()
+  })
+})
+
+describe('WordScrambleRenderer: đo chữ', () => {
+  it('đo chữ bằng đúng font node Text đang vẽ (jsdom không có document.fonts nên là font dự phòng)', () => {
+    measureMock.mockClear()
+    render(<WordScrambleRenderer mode="preview" question={sampleQuestion} />)
+    expect(measureMock).toHaveBeenCalled()
+    for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
+      expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
   })
 })

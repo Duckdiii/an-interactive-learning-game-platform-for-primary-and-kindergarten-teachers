@@ -1,4 +1,5 @@
-import { Group, Rect, Text } from 'react-konva'
+import { Group, Rect } from 'react-konva'
+import Text from './CanvasText'
 import { useGamePalette } from './useGamePalette'
 import { AUDIO_BUTTON_HEIGHT, AUDIO_BUTTON_WIDTH, STAGE_WIDTH } from './mediaLayout'
 import { useQuestionAudio } from './useQuestionAudio'

@@ -26,6 +26,14 @@ describe('useCanvasFont', () => {
     expect(load).toHaveBeenCalledWith(expect.stringContaining('"Nunito Variable"'), expect.stringContaining('ơ'))
   })
 
+  it('font đã tải sẵn thì dùng Nunito ngay từ lần vẽ đầu, không gọi tải lại', () => {
+    const load = vi.fn(() => Promise.resolve([{}]))
+    Object.defineProperty(document, 'fonts', { value: { load, check: () => true }, configurable: true })
+    const { result } = renderHook(() => useCanvasFont())
+    expect(result.current).toBe(CANVAS_FONT_FAMILY)
+    expect(load).not.toHaveBeenCalled()
+  })
+
   it('giữ font dự phòng khi không tìm thấy font hoặc tải lỗi', async () => {
     mockFonts(() => Promise.resolve([]))
     const notFound = renderHook(() => useCanvasFont())

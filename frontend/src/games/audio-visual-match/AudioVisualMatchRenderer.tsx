@@ -1,6 +1,7 @@
 import confetti from 'canvas-confetti'
 import { useEffect, useRef, useState } from 'react'
-import { Layer, Text } from 'react-konva'
+import { Layer } from 'react-konva'
+import Text from '../common/CanvasText'
 import type { AnswerResult, StudentAudioVisualMatchQuestion } from '../../types/game-student.types'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import ResponsiveStage from '../common/ResponsiveStage'

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import DragDropRenderer from './DragDropRenderer'
+import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import type { DragDropQuestion } from '../../types/game-dsl.types'
 
 vi.mock('react-konva', () => ({
@@ -26,8 +27,9 @@ vi.mock('canvas-confetti', () => ({
   default: vi.fn(),
 }))
 
+const measureMock = vi.hoisted(() => vi.fn((): number | null => 40))
 vi.mock('../common/measureText', () => ({
-  measureWrappedTextHeight: () => 40,
+  measureWrappedTextHeight: measureMock,
 }))
 
 const sampleQuestion: DragDropQuestion = {
@@ -196,5 +198,15 @@ describe('DragDropRenderer Component', () => {
     expect(await screen.findByText('Đúng: Dưới nước')).toBeInTheDocument()
     // Does NOT show correct label for 'Thỏ' because Thỏ was correctly placed in 'land'
     expect(screen.queryByText('Đúng: Trên cạn')).toBeNull()
+  })
+})
+
+describe('DragDropRenderer: đo chữ', () => {
+  it('đo chữ bằng đúng font node Text đang vẽ (jsdom không có document.fonts nên là font dự phòng)', () => {
+    measureMock.mockClear()
+    render(<DragDropRenderer mode="preview" question={sampleQuestion} />)
+    expect(measureMock).toHaveBeenCalled()
+    for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
+      expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
   })
 })

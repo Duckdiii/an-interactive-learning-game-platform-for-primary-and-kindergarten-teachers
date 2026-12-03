@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Group, Layer, Line, Rect, Text } from 'react-konva'
+import { Group, Layer, Line, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
+import { useCanvasFont } from '../common/useCanvasFont'
 import { viText } from '../../constants/viText'
 import ConfirmButton from '../common/ConfirmButton'
 import { measureWrappedTextHeight } from '../common/measureText'
@@ -34,6 +36,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.wordScramble.prompt
+  const font = useCanvasFont()
 
   const promptHeight = useMemo(() => {
     return (
@@ -42,9 +45,10 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
         fontSize: 24,
         width: STAGE_WIDTH - 40,
         fontStyle: 'bold',
+        fontFamily: font,
       }) ?? 36
     )
-  }, [promptText])
+  }, [promptText, font])
 
   // Xây dựng danh sách LetterTile độc lập với id duy nhất để hỗ trợ các chữ cái trùng nhau
   const tiles = useMemo<LetterTile[]>(() => {

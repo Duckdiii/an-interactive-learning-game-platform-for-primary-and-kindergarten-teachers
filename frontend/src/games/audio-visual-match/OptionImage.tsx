@@ -1,4 +1,5 @@
-import { Group, Image as KonvaImage, Rect, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
 import useImage from 'use-image'
 import type { StudentImageOption } from '../../types/game-student.types'
 import { useGamePalette } from '../common/useGamePalette'

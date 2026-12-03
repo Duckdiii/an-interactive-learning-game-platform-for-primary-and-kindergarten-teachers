@@ -22,6 +22,7 @@ Mẫu một mục:
 - Phát hiện nhờ: chính agent (`file` báo mất CRLF; `mvnw` báo lỗi biên dịch), `reviewer` (5 file còn lại).
 - Nguyên nhân gốc: dùng lệnh sửa nhanh trên file của repo mà không giữ kiểu xuống dòng; (2) lặp lại lỗi đã ghi ở `docs/corrections.md` 2026-11-15 (công cụ gộp `\\`).
 - Cách chặn: sửa file của repo bằng Edit; nếu dùng script thì đọc kiểu xuống dòng gốc và ghi lại đúng kiểu đó, kiểm `git ls-files --eol` trước khi báo xong. Chuỗi có `\` thì ghi bằng Edit. Ứng viên tầng 2: script kiểm `w/lf` cho file có `i/lf w/crlf` ở HEAD.
+- Lặp lại cùng ngày (2 lần nữa): dòng log 361 ghi đường dẫn `D:\Data\...` qua script heredoc mất hết `\`; test `CanvasText.test.tsx` thêm bằng `cat >> <<'EOF'` có `/\\/g` thành `/\/g` (vitest báo lỗi cú pháp). Lần 3 trong ngày nên là ứng viên tầng 2: hook `block-node-eval.mjs` hiện chỉ chặn heredoc không nháy; mở rộng cảnh báo cả heredoc có nháy chứa `\\` khi ghi vào file trong repo.
 - Trạng thái: CHỜ DUYỆT
 
 ### 2026-12-03 — Báo lỗi "canvas CPF dùng sai font" dựa trên file không được gắn vào trang nào

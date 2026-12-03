@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Group, Image as KonvaImage, Layer, Rect, Text } from 'react-konva'
+import { Group, Image as KonvaImage, Layer, Rect } from 'react-konva'
+import Text from '../common/CanvasText'
+import { useCanvasFont } from '../common/useCanvasFont'
 import useImage from 'use-image'
 import { viText } from '../../constants/viText'
 import ConfirmButton from '../common/ConfirmButton'
@@ -32,6 +34,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.dragDrop.prompt
+  const font = useCanvasFont()
 
   const promptHeight = useMemo(() => {
     return (
@@ -40,9 +43,10 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
         fontSize: 24,
         width: STAGE_WIDTH - 40,
         fontStyle: 'bold',
+        fontFamily: font,
       }) ?? 36
     )
-  }, [promptText])
+  }, [promptText, font])
 
   const items = useMemo<DragDropDisplayItem[]>(() => {
     return question.items.map((item) => ({
