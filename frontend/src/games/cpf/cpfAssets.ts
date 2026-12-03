@@ -113,6 +113,14 @@ const ASSET_FILES: Record<string, string> = {
   'object.socks': '/assets/fluent/clothes-socks.svg',
   'object.shoes': '/assets/fluent/clothes-shoes.svg',
   'object.beanie': '/assets/custom/clothes-beanie.svg',
+  // Tải thêm từ Fluent Emoji (MIT) cho các mô tả CPF mẫu: cho cá voi ăn, thuyền tới đảo, thỏ qua sông, leo núi, đá bóng, ném vòng.
+  'object.trash_bin': '/assets/fluent/object-wastebasket.svg',
+  'object.island': '/assets/fluent/object-desert-island.svg',
+  'object.rock': '/assets/fluent/object-rock.svg',
+  'object.mountain': '/assets/fluent/object-mountain.svg',
+  'object.soccer_goal': '/assets/fluent/object-goal-net.svg',
+  'object.ring_buoy': '/assets/fluent/object-ring-buoy.svg',
+  'object.wave': '/assets/fluent/object-water-wave.svg',
 }
 
 /** Đường dẫn file của asset, hoặc null khi manifest chưa có (vẽ hình thay thế). */
