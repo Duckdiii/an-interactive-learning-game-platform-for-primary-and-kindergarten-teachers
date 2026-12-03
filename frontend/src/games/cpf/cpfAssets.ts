@@ -159,6 +159,51 @@ export function musicIdFor(world: { backgroundId: string; musicId?: string }): s
   return world.musicId ?? MUSIC_BY_BACKGROUND[world.backgroundId]
 }
 
+// Tiếng vật thật (CC0/Public Domain, xem LICENSES.md) phát khi trẻ chạm, bắt hoặc thả vật. Không thuộc contract CPF:
+// frontend tự gắn theo assetId; vật không có tiếng rõ ràng (cá sấu, cá heo, đồ vật...) thì im.
+const OBJECT_SOUNDS: Record<string, string> = {
+  'animal.cat': 'cat.mp3',
+  'animal.dog': 'dog.mp3',
+  'animal.duck': 'duck.mp3',
+  'animal.bird': 'bird.mp3',
+  'animal.frog': 'frog.mp3',
+  'animal.bee': 'bee.mp3',
+  'animal.owl': 'owl.mp3',
+  'animal.parrot': 'parrot.mp3',
+  'animal.penguin': 'penguin.ogg',
+  'farm.chicken': 'chicken.mp3',
+  'farm.cow': 'cow.mp3',
+  'farm.pig': 'pig.mp3',
+  'farm.sheep': 'sheep.mp3',
+  'farm.horse': 'horse.mp3',
+  'farm.goat': 'goat.mp3',
+  'jungle.elephant': 'elephant.ogg',
+  'jungle.monkey': 'monkey.mp3',
+  'jungle.tiger': 'tiger.mp3',
+  'jungle.lion': 'lion.ogg',
+  'jungle.snake': 'snake.mp3',
+  'sea.whale': 'whale.ogg',
+  'vehicle.bus': 'bus.mp3',
+  'vehicle.truck': 'truck.mp3',
+  'vehicle.motorcycle': 'motorcycle.mp3',
+  'vehicle.bicycle': 'bicycle.mp3',
+  'vehicle.airplane': 'airplane.mp3',
+  'vehicle.train': 'train.mp3',
+  'vehicle.ship': 'ship.mp3',
+  'vehicle.helicopter': 'helicopter.mp3',
+  'vehicle.tractor': 'tractor.mp3',
+  'space.rocket': 'rocket.mp3',
+  'space.ufo': 'ufo.ogg',
+}
+
+/** Đường dẫn tiếng vật thật của asset, hoặc null khi vật không có tiếng. */
+export function objectSoundUrl(assetId: string | undefined): string | null {
+  const file = assetId && OBJECT_SOUNDS[assetId]
+  return file ? `/assets/sfx/objects/object-${file}` : null
+}
+
+export const OBJECT_SOUND_IDS: readonly string[] = Object.keys(OBJECT_SOUNDS)
+
 export const KNOWN_ASSET_IDS: readonly string[] = Object.keys(ASSET_FILES)
 
 // Màu nền thay thế theo nhóm asset (lấy từ bảng màu chung, không viết cứng mã màu) để vật thiếu hình vẫn phân biệt được nhóm.

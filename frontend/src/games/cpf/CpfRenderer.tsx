@@ -10,8 +10,9 @@ import { DEFAULT_PALETTE } from '../common/palette'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { soundBus } from '../common/sound'
 import { useCanvasFont } from '../common/useCanvasFont'
-import { assetUrl, fallbackColor, musicIdFor } from './cpfAssets'
+import { assetUrl, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
 import { useCpfMusic } from './cpfMusic'
+import { playObjectSound, stopObjectSound } from './cpfObjectSound'
 import {
   applyCheck,
   currentRound,
@@ -43,6 +44,7 @@ const EFFECT_MS = 800
 const SHOT_SPEED = 900
 const MIN_PULL = 30
 const HUD_AUDIO = { x: 20, y: 20, size: 70 }
+const OBJECT_SOUND_LEAD_MS = 350
 
 interface Effect {
   id: number
@@ -112,6 +114,17 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const effectSeq = useRef(0)
   const progressRef = useRef(progress)
   progressRef.current = progress
+  const soundTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>())
+
+  // Rời game thì không để tiếng vật hay tiếng phản hồi đang chờ phát lạc sang màn khác.
+  useEffect(() => {
+    const timers = soundTimersRef.current
+    return () => {
+      for (const t of timers) clearTimeout(t)
+      timers.clear()
+      stopObjectSound()
+    }
+  }, [])
 
   const round = currentRound(game, state)
   const locked = mode === 'review' || state.phase !== 'playing'
@@ -159,19 +172,29 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const resolveRef = (ref: string, subject: CpfInstance) =>
     ref === '$subject' ? subject : instancesRef.current.find((i) => i.entityId === ref)
 
-  const runSimple = (action: CpfSimpleAction, subject: CpfInstance) => {
+  const runSimple = (action: CpfSimpleAction, subject: CpfInstance, feedbackAt = 0) => {
     switch (action.type) {
       case 'EFFECT': {
         const target = resolveRef(action.at, subject)
         addEffect(action.name, target, target?.key)
         return
       }
-      case 'SOUND':
-        if (action.name === 'CORRECT') soundBus.playCorrect()
-        else if (action.name === 'GENTLE_WRONG') soundBus.playWrong()
-        else if (action.name === 'POP') soundBus.playPop()
-        else soundBus.playSling()
+      case 'SOUND': {
+        const play = () => {
+          if (action.name === 'CORRECT') soundBus.playCorrect()
+          else if (action.name === 'GENTLE_WRONG') soundBus.playWrong()
+          else if (action.name === 'POP') soundBus.playPop()
+          else soundBus.playSling()
+        }
+        const wait = feedbackAt - Date.now()
+        if (wait <= 0) return play()
+        const timer = setTimeout(() => {
+          soundTimersRef.current.delete(timer)
+          play()
+        }, wait)
+        soundTimersRef.current.add(timer)
         return
+      }
       case 'SCORE':
         setScore((s) => s + action.add)
         return
@@ -202,9 +225,12 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const runRule = async (rule: CpfRule, subject: CpfInstance, zoneId?: string) => {
     const roundNow = currentRound(game, stateRef.current)
     if (!roundNow || stateRef.current.phase !== 'playing' || busyRef.current) return
+    // Tiếng vật thật đi trước, kể cả khi trẻ chọn sai; tiếng đúng/sai của luật phát sau một nhịp tính từ lúc tiếng vật bắt đầu
+    // (ở mode play, thời gian chờ Backend chấm đã tính vào nhịp đó).
+    const feedbackAt = playObjectSound(objectSoundUrl(subject.assetId)) ? Date.now() + OBJECT_SOUND_LEAD_MS : 0
     for (const action of rule.do) {
       if (action.type !== 'CHECK') {
-        runSimple(action, subject)
+        runSimple(action, subject, feedbackAt)
         continue
       }
       if (!subject.choiceId) continue
@@ -220,7 +246,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
       } finally {
         busyRef.current = false
       }
-      for (const followUp of result.isCorrect ? action.onCorrect : action.onWrong) runSimple(followUp, subject)
+      for (const followUp of result.isCorrect ? action.onCorrect : action.onWrong) runSimple(followUp, subject, feedbackAt)
       afterCheck(roundNow.task, subject, zoneId, result.isCorrect)
       setState((s) => applyCheck(game, s, pick, result))
     }
