@@ -61,4 +61,6 @@ Ghi chú (2026-12-03): thêm `fluent/object-tear-off-calendar.svg` (tờ lịch)
 
 Ghi chú (2026-12-03): thêm 7 hình cho danh mục asset CPF vào `fluent/` (`object-wastebasket`, `object-desert-island`, `object-rock`, `object-mountain`, `object-goal-net`, `object-ring-buoy`, `object-water-wave`), tải từ [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) kiểu Flat, giấy phép MIT.
 
+Ghi chú (2026-12-03): thêm 4 hình tự vẽ vào `custom/` cho danh mục asset CPF (`object-wardrobe`, `object-ring-toss`, `bg-river`, `bg-road`), SVG vẽ riêng cho dự án; và 6 icon nhóm `ui` vào `fluent/` (`ui-trophy`, `ui-medal`, `ui-check`, `ui-arrow-left`, `ui-arrow-right`, `ui-sparkles`), tải từ [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) kiểu Flat, giấy phép MIT.
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.

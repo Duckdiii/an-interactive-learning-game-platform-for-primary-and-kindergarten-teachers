@@ -6,6 +6,7 @@
     { "id": "bg.jungle", "label": "nền rừng" },
     { "id": "bg.space", "label": "nền vũ trụ" },
     { "id": "bg.road", "label": "nền đường đua" },
+    { "id": "bg.river", "label": "nền dòng sông" },
     { "id": "mascot.leo", "label": "bạn sư tử Leo" },
     { "id": "mascot.mimi", "label": "bạn mèo Mimi" },
     { "id": "mascot.pippy", "label": "bạn chim Pippy" },
@@ -115,6 +116,14 @@
     { "id": "object.mountain", "label": "ngọn núi" },
     { "id": "object.soccer_goal", "label": "khung thành" },
     { "id": "object.ring_buoy", "label": "cái phao (vòng phao)" },
-    { "id": "object.wave", "label": "con sóng" }
+    { "id": "object.wave", "label": "con sóng" },
+    { "id": "object.wardrobe", "label": "tủ quần áo" },
+    { "id": "object.ring_toss", "label": "cọc ném vòng" },
+    { "id": "ui.trophy", "label": "cúp vàng" },
+    { "id": "ui.medal", "label": "huy chương" },
+    { "id": "ui.check", "label": "dấu tích đúng" },
+    { "id": "ui.arrow_left", "label": "mũi tên sang trái" },
+    { "id": "ui.arrow_right", "label": "mũi tên sang phải" },
+    { "id": "ui.sparkles", "label": "ánh lấp lánh" }
   ]
 }

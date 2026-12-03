@@ -9,6 +9,8 @@ const ASSET_FILES: Record<string, string> = {
   'bg.ocean': '/assets/themes/ocean/bg-ocean.svg',
   'bg.jungle': '/assets/themes/jungle/bg-jungle.svg',
   'bg.space': '/assets/themes/space/bg-space.svg',
+  'bg.road': '/assets/custom/bg-road.svg',
+  'bg.river': '/assets/custom/bg-river.svg',
   'mascot.leo': '/assets/mascots/leo.svg',
   'mascot.mimi': '/assets/mascots/mimi.svg',
   'mascot.pippy': '/assets/mascots/pippy.svg',
@@ -121,6 +123,15 @@ const ASSET_FILES: Record<string, string> = {
   'object.soccer_goal': '/assets/fluent/object-goal-net.svg',
   'object.ring_buoy': '/assets/fluent/object-ring-buoy.svg',
   'object.wave': '/assets/fluent/object-water-wave.svg',
+  // Tự vẽ (tủ quần áo, cọc ném vòng) và nhóm ui tải từ Fluent Emoji (MIT): cúp, huy chương, dấu tích, mũi tên, lấp lánh.
+  'object.wardrobe': '/assets/custom/object-wardrobe.svg',
+  'object.ring_toss': '/assets/custom/object-ring-toss.svg',
+  'ui.trophy': '/assets/fluent/ui-trophy.svg',
+  'ui.medal': '/assets/fluent/ui-medal.svg',
+  'ui.check': '/assets/fluent/ui-check.svg',
+  'ui.arrow_left': '/assets/fluent/ui-arrow-left.svg',
+  'ui.arrow_right': '/assets/fluent/ui-arrow-right.svg',
+  'ui.sparkles': '/assets/fluent/ui-sparkles.svg',
 }
 
 /** Đường dẫn file của asset, hoặc null khi manifest chưa có (vẽ hình thay thế). */

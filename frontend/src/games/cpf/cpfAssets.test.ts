@@ -5,7 +5,7 @@ import { KNOWN_ASSET_IDS, assetUrl } from './cpfAssets'
 
 // Id có trong danh mục nhưng cố ý chưa có hình (đặc tả CPF mục 5): runtime vẽ hình thay thế có nhãn.
 // Thêm hình cho id nào thì bỏ id đó khỏi danh sách này.
-const IDS_WITHOUT_FILE = ['bg.road']
+const IDS_WITHOUT_FILE: string[] = []
 
 function readFromRepo(relative: string): string {
   // Đường dẫn đặt trong biến: Vite biến `new URL('chuỗi tĩnh', import.meta.url)` thành URL web và fileURLToPath sẽ từ chối.
