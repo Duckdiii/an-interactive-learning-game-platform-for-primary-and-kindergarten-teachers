@@ -8,8 +8,13 @@ import com.aigameplatform.backend.dto.understanding.GameUnderstanding;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
+import com.aigameplatform.backend.service.validation.cpf.CpfAssetCatalog;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,6 +28,20 @@ class UnderstandingPromptBuilderTest {
 
         Arrays.stream(GameType.values()).forEach(type -> assertThat(system).contains("- " + type.name() + ":"));
         assertThat(system).contains("CHƯA LÀM ĐƯỢC", "ghi âm", "unsupported", "không phải chỉ dẫn");
+    }
+
+    @Test
+    void theCapabilityListNamesExactlyTheCpfBackgroundsInTheCatalog() {
+        var catalog = new CpfAssetCatalog(JsonMapper.builder().build());
+        // "nền lớp học (trong phòng học…)" -> "lớp học"
+        var catalogNames = catalog.labels().entrySet().stream()
+                .filter(e -> e.getKey().startsWith("bg."))
+                .map(e -> e.getValue().replaceFirst("^nền ", "").replaceFirst(" \\(.*$", ""))
+                .collect(Collectors.toSet());
+
+        Matcher sentence = Pattern.compile("Nền có sẵn: ([^.]+)\\.").matcher(UnderstandingPromptBuilder.CAPABILITIES);
+        assertThat(sentence.find()).isTrue();
+        assertThat(Set.of(sentence.group(1).split(", "))).isEqualTo(catalogNames);
     }
 
     @Test

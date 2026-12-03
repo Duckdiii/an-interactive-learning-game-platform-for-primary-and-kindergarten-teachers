@@ -30,8 +30,8 @@ public class CpfPromptBuilder {
     private static final List<Map.Entry<String, List<String>>> MASCOT_BY_BACKGROUND = List.of(
             Map.entry("mascot.sam", List.of("bg.ocean", "bg.river")),
             Map.entry("mascot.leo", List.of("bg.space")),
-            Map.entry("mascot.pippy", List.of("bg.farm")),
-            Map.entry("mascot.mimi", List.of("bg.jungle", "bg.road")));
+            Map.entry("mascot.pippy", List.of("bg.farm", "bg.village_market")),
+            Map.entry("mascot.mimi", List.of("bg.jungle", "bg.road", "bg.classroom", "bg.schoolyard")));
 
     static Optional<String> defaultMascot(String backgroundId) {
         return MASCOT_BY_BACKGROUND.stream().filter(e -> e.getValue().contains(backgroundId)).map(Map.Entry::getKey).findFirst();
@@ -66,6 +66,7 @@ public class CpfPromptBuilder {
             VẬT (entities, tối đa 10 khai báo)
             - id vật: chữ thường, số, gạch dưới, bắt đầu bằng chữ (ví dụ apples, basket). Không chuỗi nào được rỗng.
             - assetId của vật và của lựa chọn chỉ thuộc nhóm animal, fruit, object, vehicle, sea, space, jungle, farm, ui; bg.* chỉ cho world.backgroundId, mascot.* chỉ cho world.mascotId.
+            - Chọn world.backgroundId theo nơi trò chơi diễn ra trong ý tưởng (đi chợ, mua bán là bg.village_market; giờ ra chơi ngoài trời ở trường là bg.schoolyard; học trong phòng là bg.classroom). Ngữ cảnh lớp học chỉ là dữ liệu về bài học, không quyết định nền.
             {MASCOT_RULE}
             - Chép đúng id trong DANH MỤC ASSET, không tự ghép nhóm với tên (xe ô tô là object.car, ngựa là farm.horse, không có vehicle.car hay animal.horse). Lựa chọn không có hình hợp nghĩa thì bỏ assetId của lựa chọn đó, không mượn hình khác nghĩa.
             - Không ghi tọa độ. Vị trí: placement.region (TOP, MIDDLE, BOTTOM, LEFT, RIGHT, CENTER) và arrangement (SINGLE, ROW, GRID, SCATTER).

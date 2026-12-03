@@ -72,4 +72,6 @@ Ghi chú (2026-12-03): thêm 5 bản nhạc nền vào `music/` cho CPF, tải t
 
 Ghi chú (2026-12-03): thêm 32 tiếng vật thật vào `sfx/objects/` (`object-<tên>.mp3|ogg`, con vật, phương tiện, tên lửa, đĩa bay) cho CPF. Mọi file là CC0 1.0 hoặc Public Domain, đã kiểm nhãn trên trang của từng file: 26 file từ [Freesound](https://freesound.org) (bản xem trước HQ của bản gốc cùng giấy phép), voi, sư tử, cá voi từ [Wikimedia Commons](https://commons.wikimedia.org), chim cánh cụt, tàu hỏa, đĩa bay từ [OpenGameArt](https://opengameart.org). Danh sách từng file kèm trang nguồn và tác giả: `SOURCES.md` trong thư mục tài nguyên game của nhóm (`sfx/`).
 
+Ghi chú (2026-12-04): thêm 3 nền cảnh Việt Nam tự vẽ vào `custom/` cho CPF (`bg-classroom` lớp học, `bg-schoolyard` sân trường, `bg-village-market` chợ quê), SVG vẽ riêng cho dự án, không dùng nguồn bên ngoài. Bản gốc ở thư mục tài nguyên game của nhóm (`custom_drawn`).
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.

@@ -143,7 +143,8 @@ class CpfGenerationServiceTest {
 
     @ParameterizedTest
     @CsvSource({"bg.ocean, mascot.sam", "bg.river, mascot.sam", "bg.space, mascot.leo", "bg.farm, mascot.pippy",
-            "bg.jungle, mascot.mimi", "bg.road, mascot.mimi"})
+            "bg.jungle, mascot.mimi", "bg.road, mascot.mimi", "bg.classroom, mascot.mimi", "bg.schoolyard, mascot.mimi",
+            "bg.village_market, mascot.pippy"})
     void missingMascotIsFilledFromTheBackground(String background, String mascot) throws IOException {
         ObjectNode answer = (ObjectNode) MAPPER.readTree(example("catch-even-apples"));
         ((ObjectNode) answer.get("world")).put("backgroundId", background).remove("mascotId");
@@ -173,6 +174,9 @@ class CpfGenerationServiceTest {
             // Đổi nền, AI giữ mascot mặc định của nền cũ: đổi theo nền mới.
             "bg.ocean,  mascot.sam,   bg.space,  mascot.sam,   mascot.leo",
             "bg.farm,   mascot.pippy, bg.jungle, mascot.pippy, mascot.mimi",
+            "bg.classroom, mascot.mimi, bg.ocean, mascot.mimi, mascot.sam",
+            // Nông trại sang chợ quê cùng mặc định Pippy: giữ.
+            "bg.farm,   mascot.pippy, bg.village_market, mascot.pippy, mascot.pippy",
             // Mascot cũ không phải mặc định của nền cũ: giáo viên đã chọn, giữ.
             "bg.farm,   mascot.sam,   bg.space,  mascot.sam,   mascot.sam",
             // AI đã tự đổi mascot: giữ lựa chọn của AI.

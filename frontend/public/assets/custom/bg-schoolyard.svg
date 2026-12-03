@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <!-- Nền sân trường, vẽ riêng cho dự án: dãy lớp tường vàng nhạt mái ngói, cột cờ, cây phượng. Sân để trống; tường, biển, cờ vẽ nhạt để vật trong game (kể cả vật vàng, ngôi sao) không bị lẫn. -->
+  <defs>
+    <linearGradient id="yardSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#yardSky)"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="300" cy="230" rx="110" ry="36"/><ellipse cx="370" cy="205" rx="70" ry="40"/>
+    <ellipse cx="1350" cy="215" rx="100" ry="34"/><ellipse cx="1410" cy="192" rx="64" ry="36"/>
+  </g>
+  <!-- dãy lớp học hai tầng -->
+  <polygon points="380,330 960,250 1540,330" fill="#F2B79A"/>
+  <rect x="420" y="330" width="1080" height="320" fill="#FEF3C7"/>
+  <rect x="420" y="480" width="1080" height="16" fill="#FFF9E6"/>
+  <rect x="420" y="634" width="1080" height="16" fill="#EEDFC0"/>
+  <g fill="#FFFFFF">
+    <rect x="440" y="340" width="18" height="300"/><rect x="620" y="340" width="18" height="300"/><rect x="800" y="340" width="18" height="300"/>
+    <rect x="1102" y="340" width="18" height="300"/><rect x="1282" y="340" width="18" height="300"/><rect x="1462" y="340" width="18" height="300"/>
+  </g>
+  <g fill="#BAE6FD" stroke="#FFFFFF" stroke-width="6">
+    <rect x="490" y="370" width="90" height="80" rx="6"/><rect x="670" y="370" width="90" height="80" rx="6"/>
+    <rect x="1160" y="370" width="90" height="80" rx="6"/><rect x="1340" y="370" width="90" height="80" rx="6"/>
+    <rect x="490" y="525" width="90" height="80" rx="6"/><rect x="670" y="525" width="90" height="80" rx="6"/>
+    <rect x="1160" y="525" width="90" height="80" rx="6"/><rect x="1340" y="525" width="90" height="80" rx="6"/>
+  </g>
+  <rect x="890" y="510" width="140" height="140" rx="8" fill="#E9CFA4"/>
+  <path d="M960 510 V650" stroke="#D4B283" stroke-width="6"/>
+  <rect x="870" y="360" width="180" height="70" rx="10" fill="#DBEAFE"/>
+  <g fill="#93C5FD"><circle cx="915" cy="395" r="10"/><circle cx="960" cy="395" r="10"/><circle cx="1005" cy="395" r="10"/></g>
+  <!-- bồn cây chạy dọc chân nhà -->
+  <rect x="380" y="640" width="1160" height="40" rx="20" fill="#C2E8C3"/>
+  <!-- sân -->
+  <rect y="660" width="1920" height="420" fill="#F3E3C3"/>
+  <path d="M0 660 H1920" stroke="#E2CFA5" stroke-width="6"/>
+  <g stroke="#E8D6B0" stroke-width="4" opacity="0.8">
+    <path d="M0 800 H1920 M0 950 H1920 M320 660 L180 1080 M960 660 V1080 M1600 660 L1740 1080"/>
+  </g>
+  <!-- cột cờ -->
+  <rect x="1716" y="190" width="12" height="520" rx="6" fill="#9CA3AF"/>
+  <circle cx="1722" cy="186" r="12" fill="#FBBF24"/>
+  <rect x="1728" y="200" width="120" height="80" fill="#DA251D" opacity="0.4"/>
+  <polygon points="1790,216 1795.4,232.6 1812.8,232.6 1798.7,242.8 1804.1,259.4 1790,249.2 1775.9,259.4 1781.3,242.8 1767.2,232.6 1784.6,232.6" fill="#FFFF00" opacity="0.4"/>
+  <rect x="1690" y="700" width="64" height="22" rx="6" fill="#D1D5DB"/>
+  <!-- cây phượng -->
+  <path d="M190 760 C200 640 180 560 210 470 H250 C270 560 250 640 270 760 Z" fill="#92400E"/>
+  <g fill="#A7DCA9">
+    <ellipse cx="160" cy="420" rx="150" ry="90"/><ellipse cx="310" cy="400" rx="140" ry="95"/><ellipse cx="230" cy="340" rx="140" ry="80"/>
+  </g>
+  <!-- hoa phượng phủ kín tán; màu nhạt để vật đỏ trong game (quả táo, quả dâu) đặt lên vẫn nổi rõ -->
+  <g fill="#FCA5A5">
+    <ellipse cx="110" cy="400" rx="62" ry="40"/><ellipse cx="250" cy="330" rx="80" ry="44"/><ellipse cx="360" cy="400" rx="66" ry="42"/>
+    <ellipse cx="200" cy="440" rx="58" ry="30"/><ellipse cx="170" cy="340" rx="44" ry="28"/>
+  </g>
+  <g fill="#FDBA74">
+    <ellipse cx="80" cy="430" rx="30" ry="18"/><ellipse cx="300" cy="300" rx="36" ry="20"/><ellipse cx="320" cy="440" rx="34" ry="18"/>
+    <ellipse cx="220" cy="390" rx="30" ry="18"/>
+  </g>
+  <ellipse cx="230" cy="770" rx="90" ry="16" fill="#E2CFA5"/>
+</svg>
