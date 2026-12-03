@@ -69,7 +69,7 @@ public class CpfGenerationService {
         List<ValidationError> previousErrors = List.of();
         for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
             String raw = callAi(generator, new CpfGenerationAttempt(idea, subject, gradeLevel, attempt, previousOutput, previousErrors, revision, classroomContext));
-            CpfValidationReport report = validate(raw, subject, gradeLevel);
+            CpfValidationReport report = validate(raw, subject, gradeLevel, revision == null);
             if (report.valid()) return report.game();
             if (report.unsafe()) {
                 log.warn("Game CPF bị Lớp 3 từ chối (lần thử {})", attempt);
@@ -96,7 +96,7 @@ public class CpfGenerationService {
         }
     }
 
-    private CpfValidationReport validate(String raw, Subject subject, GradeLevel gradeLevel) {
+    private CpfValidationReport validate(String raw, Subject subject, GradeLevel gradeLevel, boolean newGame) {
         JsonNode json;
         try {
             json = raw == null || raw.isBlank() ? null : jsonMapper.readTree(raw);
@@ -104,7 +104,7 @@ public class CpfGenerationService {
             return validation.validate(raw);
         }
         if (json instanceof ObjectNode game) {
-            normalize(game, subject, gradeLevel);
+            normalize(game, subject, gradeLevel, newGame);
         }
         return json == null ? validation.validate(raw) : validation.validate(json);
     }
@@ -113,11 +113,16 @@ public class CpfGenerationService {
      * Môn và khối lớp lấy theo yêu cầu của giáo viên, không tin AI. Decoder có thể trả null cho trường tùy chọn; bỏ đi để
      * schema chặt xét như trường vắng mặt.
      */
-    private static void normalize(ObjectNode game, Subject subject, GradeLevel gradeLevel) {
+    private static void normalize(ObjectNode game, Subject subject, GradeLevel gradeLevel, boolean newGame) {
         removeNulls(game);
         if (game.path("metadata") instanceof ObjectNode metadata) {
             metadata.put("subject", subject.name());
             metadata.put("gradeLevel", gradeLevel.name());
+        }
+        // Game mới mà AI bỏ trống nhân vật thì điền theo nền; AI đã chọn thì giữ, vì có thể là nhân vật giáo viên yêu cầu.
+        // Khi sửa thì không điền: giáo viên có thể vừa xin bỏ nhân vật.
+        if (newGame && game.path("world") instanceof ObjectNode world && !world.has("mascotId")) {
+            CpfPromptBuilder.defaultMascot(world.path("backgroundId").asString("")).ifPresent(mascot -> world.put("mascotId", mascot));
         }
         // Trẻ mầm non chưa theo kịp vật chạy nhanh: hạ FAST xuống MEDIUM thay vì bắt AI thử lại (Lớp 2 vẫn chặn nếu lọt).
         if (gradeLevel == GradeLevel.KINDERGARTEN) {

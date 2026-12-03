@@ -5,7 +5,9 @@ import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.service.generation.PromptData;
 import com.aigameplatform.backend.service.validation.ValidationError;
 import com.aigameplatform.backend.service.validation.cpf.CpfAssetCatalog;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +25,22 @@ public class CpfPromptBuilder {
             GradeLevel.GRADE_3, "học sinh lớp 3: bảng nhân chia 2-9, số trong phạm vi 1000",
             GradeLevel.GRADE_4, "học sinh lớp 4: số nhiều chữ số, phân số đơn giản",
             GradeLevel.GRADE_5, "học sinh lớp 5: số thập phân, tỉ số phần trăm đơn giản");
+
+    /** Nhân vật mặc định theo nền: prompt dặn AI theo bảng này, {@link CpfGenerationService} tự điền khi AI bỏ trống mascotId. */
+    private static final List<Map.Entry<String, List<String>>> MASCOT_BY_BACKGROUND = List.of(
+            Map.entry("mascot.sam", List.of("bg.ocean", "bg.river")),
+            Map.entry("mascot.leo", List.of("bg.space")),
+            Map.entry("mascot.pippy", List.of("bg.farm")),
+            Map.entry("mascot.mimi", List.of("bg.jungle", "bg.road")));
+
+    static Optional<String> defaultMascot(String backgroundId) {
+        return MASCOT_BY_BACKGROUND.stream().filter(e -> e.getValue().contains(backgroundId)).map(Map.Entry::getKey).findFirst();
+    }
+
+    private static final String MASCOT_RULE = "- Mặc định chọn mascot theo nền: "
+            + MASCOT_BY_BACKGROUND.stream().map(e -> String.join(", ", e.getValue()) + " dùng " + e.getKey()).collect(Collectors.joining("; "))
+            + ". Giáo viên nêu nhân vật khác (trong ý tưởng hoặc yêu cầu sửa) thì theo giáo viên; khi sửa mà đổi nền và giáo viên không nhắc"
+            + " nhân vật thì chọn lại mascot theo nền mới.";
 
     private static final String RULES = """
             Bạn thiết kế trò chơi học tập cho trẻ em Việt Nam theo định dạng CPF Game v2.0.0. Chỉ trả về JSON đúng schema.
@@ -48,7 +66,7 @@ public class CpfPromptBuilder {
             VẬT (entities, tối đa 10 khai báo)
             - id vật: chữ thường, số, gạch dưới, bắt đầu bằng chữ (ví dụ apples, basket). Không chuỗi nào được rỗng.
             - assetId của vật và của lựa chọn chỉ thuộc nhóm animal, fruit, object, vehicle, sea, space, jungle, farm, ui; bg.* chỉ cho world.backgroundId, mascot.* chỉ cho world.mascotId.
-            - Mặc định chọn mascot theo nền: bg.ocean, bg.river dùng mascot.sam; bg.space dùng mascot.leo; bg.farm dùng mascot.pippy; bg.jungle, bg.road dùng mascot.mimi. Giáo viên nêu nhân vật khác (trong ý tưởng hoặc yêu cầu sửa) thì theo giáo viên; khi sửa mà đổi nền và giáo viên không nhắc nhân vật thì chọn lại mascot theo nền mới.
+            {MASCOT_RULE}
             - Chép đúng id trong DANH MỤC ASSET, không tự ghép nhóm với tên (xe ô tô là object.car, ngựa là farm.horse, không có vehicle.car hay animal.horse). Lựa chọn không có hình hợp nghĩa thì bỏ assetId của lựa chọn đó, không mượn hình khác nghĩa.
             - Không ghi tọa độ. Vị trí: placement.region (TOP, MIDDLE, BOTTOM, LEFT, RIGHT, CENTER) và arrangement (SINGLE, ROW, GRID, SCATTER).
             - bindTo "choices": một vật cho mỗi lựa chọn của màn (mang nhãn lựa chọn). bindTo "zones": một vật cho mỗi nhóm, chỉ khi có màn SORT. Vật có bindTo không dùng arrangement SINGLE.
@@ -97,7 +115,7 @@ public class CpfPromptBuilder {
             - rules tối đa 8; mỗi do tối đa 6; onCorrect và onWrong mỗi mảng tối đa 4 (thường: 1 EFFECT + 1 SOUND + ADVANCE hoặc REMOVE).
             - Có vật PROGRESS thì mọi màn PICK_ONE và có ADVANCE trong onCorrect.
             - EFFECT luôn có at; SCORE chỉ có add; mỗi hành động chỉ có các trường của loại đó.
-            """;
+            """.replace("{MASCOT_RULE}", MASCOT_RULE);
 
     private final CpfAssetCatalog assets;
 
