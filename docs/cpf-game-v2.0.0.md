@@ -174,7 +174,7 @@ Dạng `nhóm.tên`. Nhóm của vật: `animal`, `fruit`, `object`, `vehicle`, 
 
 Danh mục id hợp lệ (nguồn duy nhất, Lớp 2 kiểm và prompt AI liệt kê): `backend/src/main/resources/cpf/asset-catalog.json`. Frontend `frontend/src/games/cpf/cpfAssets.ts` ánh xạ id sang file; id có trong danh mục mà chưa có file thì runtime vẽ hình thay thế có nhãn. Chưa có id nhóm `music` nên `musicId` hiện luôn bị Lớp 2 từ chối.
 
-Đã có file trong `frontend/public/assets/` (đặt id ở Pha 1): nền `bg.farm`, `bg.ocean`, `bg.jungle`, `bg.space`; mascot `leo`, `mimi`, `pippy`, `sam`; con vật, hoa quả, `object.car`, `object.star`, `sea.clownfish`, `sea.turtle`... Chưa có, 5 ví dụ đang dùng, cần thêm ở Pha 1: `object.basket`, `object.boat`, `object.bow`, `object.target`, `object.sign`, `object.box`, `bg.road`.
+Danh mục có 108 id: nền 5, mascot 4, `animal` 13, `fruit` 8, `object` 37, `vehicle` 9, `farm` 9, `jungle` 9, `sea` 9, `space` 5; nhóm `ui` chưa có id. Mọi id đều có file trong `frontend/public/assets/`, trừ `bg.road` (vẽ hình thay thế). Ngày 2026-12-03 thêm 47 id trỏ vào hình đã có trong danh mục chung của 10 loại game (ví dụ diều, bướm, ong, cá voi, tàu hỏa, xe buýt, mầm cây, hoa hướng dương, bình tưới) và 6 id quần áo (áo thun, váy, áo ấm, tất, giày, mũ len), chọn theo các mô tả CPF trong bộ 40 mô tả (mục 8). Test `frontend/src/games/cpf/cpfAssets.test.ts` chặn id không có file, ánh xạ thừa và đường dẫn trỏ tới file không tồn tại. Không có nhóm cây và quần áo: cây, hoa, quần áo xếp vào `object` (trừ `jungle.tree`, `farm.rice` có sẵn theo cảnh); con vật theo cảnh vào `farm`, `jungle`, `sea`, còn lại vào `animal`.
 
 ## 6. Chấm điểm
 

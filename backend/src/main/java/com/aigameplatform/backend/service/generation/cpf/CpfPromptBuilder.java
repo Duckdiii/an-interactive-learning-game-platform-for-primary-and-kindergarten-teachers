@@ -48,6 +48,7 @@ public class CpfPromptBuilder {
             VẬT (entities, tối đa 10 khai báo)
             - id vật: chữ thường, số, gạch dưới, bắt đầu bằng chữ (ví dụ apples, basket). Không chuỗi nào được rỗng.
             - assetId của vật và của lựa chọn chỉ thuộc nhóm animal, fruit, object, vehicle, sea, space, jungle, farm, ui; bg.* chỉ cho world.backgroundId, mascot.* chỉ cho world.mascotId.
+            - Chép đúng id trong DANH MỤC ASSET, không tự ghép nhóm với tên (xe ô tô là object.car, ngựa là farm.horse, không có vehicle.car hay animal.horse). Lựa chọn không có hình hợp nghĩa thì bỏ assetId của lựa chọn đó, không mượn hình khác nghĩa.
             - Không ghi tọa độ. Vị trí: placement.region (TOP, MIDDLE, BOTTOM, LEFT, RIGHT, CENTER) và arrangement (SINGLE, ROW, GRID, SCATTER).
             - bindTo "choices": một vật cho mỗi lựa chọn của màn (mang nhãn lựa chọn). bindTo "zones": một vật cho mỗi nhóm, chỉ khi có màn SORT. Vật có bindTo không dùng arrangement SINGLE.
             - Ngân sách hiển thị: mỗi khai báo bindTo "choices" tính bằng số lựa chọn của màn nhiều lựa chọn nhất, bindTo "zones" tính bằng số nhóm nhiều nhất, vật thường tính 1; tổng phải ≤ 15. Thường chỉ cần một khai báo bindTo "choices".
