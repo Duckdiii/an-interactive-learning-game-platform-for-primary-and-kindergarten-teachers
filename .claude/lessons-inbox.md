@@ -17,6 +17,20 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — Từ khóa cụm là tiền tố của cụm khác ("xem lịch" khớp "xem lịch sử")
+- Lỗi: thêm tờ lịch, đã bỏ "lịch" đứng riêng nhưng vẫn để "xem lịch", khớp "xem lịch sử", "xem lịch học", "xem lịch thi đấu bóng đá" (tờ lịch xếp trên bóng đá).
+- Phát hiện nhờ: `reviewer` (chạy `KeywordAssetRetriever` thật với khoảng 45 câu).
+- Nguyên nhân gốc: chỉ viết câu bẫy cho từ đứng riêng, không thử từ khóa cụm khi có từ đi sau.
+- Cách chặn: mỗi từ khóa mới, thử cả "<từ khóa> + từ ghép thường gặp" (lịch → lịch sử, lịch học, lịch trình) trước khi thêm câu dương. Ứng viên tầng 2: test sinh tự động câu bẫy từ danh sách từ ghép. Cùng loại với mục "Sợi dây" bên dưới (lần 2 trong ngày).
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-03 — Thêm hình vào danh mục với nhãn không ngoặc, quên nhãn cũng là từ khóa
+- Lỗi: đặt nhãn "Sợi dây" (không ngoặc) cho `custom-object-soi-day` trong khi chú thích ngay trên ghi "dây chỉ khớp dạng có dấu"; nhãn tự thành từ khóa `soi day` khớp "con sói đây rồi". Thêm từ khóa có dấu "tẩy" đứng riêng khớp cả "thuốc tẩy". Câu bẫy viết cho CSV không chạm đúng chỗ trùng âm thật.
+- Phát hiện nhờ: `reviewer` (chạy `KeywordAssetRetriever` thật trên câu biên).
+- Nguyên nhân gốc: không đối chiếu quy tắc đã ghi ở wiki khảo sát asset mục 15 ("nhãn không ngoặc cũng thành từ khóa"); viết câu bẫy theo từ đoán chứ không theo từ khóa thật sinh ra trong JSON.
+- Cách chặn: thêm hình có từ trùng âm khi bỏ dấu thì đặt nhãn có ngoặc và viết câu bẫy từ chính các từ khóa trong `game-asset-catalog.json` vừa sinh. Ứng viên tầng 2 (chưa làm): test trong `gameAssetCatalog.test.ts` báo lỗi khi nhãn không ngoặc của mục có `exactKeywords` sinh ra từ khóa không dấu.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — Khai báo 429 cho từng endpoint theo nhận xét, không rà mọi nơi gọi bộ giới hạn
 - Lỗi: lần sửa trước thêm 429 cho narration/preview và understand nhưng bỏ sót `GET /media/pexels-search` (controller gọi `acquireWindow`) và `POST /games/prepare` (service gọi `acquire`); khi sửa mô tả Pexels lại giữ câu "trả ảnh dự phòng" trong khi mặc định `PEXELS_FALLBACK_ENABLED=false` trả danh sách rỗng.
 - Phát hiện nhờ: AI Review PR #103 lần 2 (Pexels), `contract-guardian` (`/games/prepare`, mô tả ảnh dự phòng).

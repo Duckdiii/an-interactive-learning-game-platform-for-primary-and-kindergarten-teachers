@@ -55,4 +55,8 @@ Ghi chú (2026-11-13): thêm 52 biểu tượng vào `fluent/` (con vật, ngư�
 
 Ghi chú (2026-11-13): thêm 11 con vật từ cùng gói Animal Pack vào `kenney/animals/` (gà con, cá sấu, khỉ đột, hà mã, nai sừng tấm, kỳ lân biển, vẹt, tê giác, con lười, hải mã, cá voi), kiểu Round outline, CC0 1.0.
 
+Ghi chú (2026-12-03): thêm 4 hình tự vẽ vào `custom/` cho Toán lớp 1 (que tính, bó que tính, cục tẩy, sợi dây), SVG vẽ riêng cho dự án, không dùng nguồn bên ngoài.
+
+Ghi chú (2026-12-03): thêm `fluent/object-tear-off-calendar.svg` (tờ lịch), tải từ [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) kiểu Flat, giấy phép MIT.
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.

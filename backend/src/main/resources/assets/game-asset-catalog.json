@@ -280,6 +280,11 @@
     { "id": "custom-object-exit-sign", "label": "Biển lối ra", "url": "/assets/custom/object-exit-sign.svg", "group": "object", "family": "custom", "keywords": ["exit", "exit sign", "emergency exit"], "exactKeywords": ["lối ra", "lối thoát", "lối ra vào"] },
     { "id": "custom-scene-cho-que", "label": "Chợ quê (chợ làng)", "url": "/assets/custom/scene-cho-que.svg", "group": "scene", "family": "custom", "keywords": ["village market", "market"], "exactKeywords": ["chợ quê", "chợ phiên", "chợ"] },
     { "id": "custom-scene-tiem-banh", "label": "Tiệm bánh", "url": "/assets/custom/scene-tiem-banh.svg", "group": "scene", "family": "custom", "keywords": ["tiem banh", "cua hang banh", "bakery", "cake shop"], "exactKeywords": [] },
-    { "id": "custom-scene-ao", "label": "Cái ao (ao làng)", "url": "/assets/custom/scene-ao.svg", "group": "scene", "family": "custom", "keywords": ["pond"], "exactKeywords": ["ao", "cái ao", "ao làng", "ao cá"] }
+    { "id": "custom-scene-ao", "label": "Cái ao (ao làng)", "url": "/assets/custom/scene-ao.svg", "group": "scene", "family": "custom", "keywords": ["pond"], "exactKeywords": ["ao", "cái ao", "ao làng", "ao cá"] },
+    { "id": "custom-object-que-tinh", "label": "Que tính", "url": "/assets/custom/object-que-tinh.svg", "group": "school", "family": "custom", "keywords": ["que tinh", "counting stick", "counting sticks"], "exactKeywords": [] },
+    { "id": "custom-object-bo-que-tinh", "label": "Bó que tính (một chục que)", "url": "/assets/custom/object-bo-que-tinh.svg", "group": "school", "family": "custom", "keywords": ["bo que tinh", "bundle of sticks"], "exactKeywords": ["bó que", "chục que tính"] },
+    { "id": "custom-object-cuc-tay", "label": "Cục tẩy (cục gôm)", "url": "/assets/custom/object-cuc-tay.svg", "group": "school", "family": "custom", "keywords": ["eraser"], "exactKeywords": ["cục tẩy", "cục gôm", "gôm"] },
+    { "id": "custom-object-soi-day", "label": "Sợi dây (dây thừng)", "url": "/assets/custom/object-soi-day.svg", "group": "object", "family": "custom", "keywords": ["rope"], "exactKeywords": ["sợi dây", "dây thừng", "sợi dây thừng"] },
+    { "id": "fluent-object-tear-off-calendar", "label": "Tờ lịch (lịch bóc)", "url": "/assets/fluent/object-tear-off-calendar.svg", "group": "object", "family": "fluent", "keywords": ["tear-off calendar", "wall calendar"], "exactKeywords": ["tờ lịch", "lịch tờ", "lịch bóc", "cuốn lịch", "quyển lịch", "lịch treo tường"] }
   ]
 }

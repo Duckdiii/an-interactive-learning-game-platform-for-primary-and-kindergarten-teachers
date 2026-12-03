@@ -1,7 +1,7 @@
 # Khảo sát kho asset và độ phủ
 
 > **Nguồn**: số đo của phiên chính ngày 2026-11-12 trên thư mục asset đã tải (ngoài repo), `frontend/src/utils/assetResolver.ts`, `docs/Kịch bản/Kịch bản tạo game/100 kịch bản tạo game.md`, và danh sách thư mục của repo `microsoft/fluentui-emoji` trên GitHub (chỉ đọc tên thư mục).
-> **Cập nhật**: 2026-11-12
+> **Cập nhật**: 2026-12-03 (mục 17: đo nhu cầu Toán lớp 1)
 > **Liên kết liên quan**: [[Tìm và chọn assets phù hợp cho game]], [[Tiêu chuẩn Đồ họa và Asset Pipeline]], [[Trải nghiệm cho trẻ]]
 
 Kết quả giai đoạn 1 (phân loại gói) và giai đoạn 2 (đo độ phủ) của nhóm "thiếu asset". Mục đích: biết kho hiện tại và các gói đã tải lấp được bao nhiêu nhu cầu thật, trước khi tải thêm hay gắn nhãn hàng loạt. Đây là **số đo thô bằng script**, đọc kỹ mục "Giới hạn" trước khi dùng số liệu.
@@ -397,3 +397,45 @@ Thiếu 64 mục. Gợi ý nguồn bổ sung (nhận định của người vi�
 **Còn thiếu (khoảng 8 mục).** Đường, hạt giống (chỉ có cây non), hơi nước, đồ dùng gia đình (chén, thìa, nồi), chạy và nhảy, hát, khởi động thể dục (có hình tập thể dục nhưng từ khóa "khởi động" đã bỏ vì khớp nhầm câu thường), Hồ Gươm.
 
 **Chưa làm.** Chưa xem 16 hình trong màn chơi thật; chưa chạy lại kịch bản thật.
+
+## 17. Đo nhu cầu tiểu học: mới đo được Toán lớp 1 (2026-12-03)
+
+**Dữ liệu đọc được.** Trong `backend/src/main/resources/curriculum/` chỉ `primary/math-grade1/` đọc được (23 chuẩn đầu ra Toán lớp 1). Toán lớp 2 đến 5, Tiếng Việt, Tiếng Anh nằm trong `spike/`, vẫn bị luật `deny` trong `.claude/settings.json` chặn đọc (không có lý do ghi trong docs), nên **chưa đo**. Đây là phần nhu cầu lớn nhất còn chưa biết, vì môn Tiếng Việt và Tiếng Anh nặng từ vựng có hình.
+
+**Cách đo.** Như mục 14: người viết rút tay mục cần hình từ 23 chuẩn (R = nêu rõ trong chuẩn, S = suy ra từ chuẩn, C = vẽ bằng code nên không cần ảnh), script tạm `scripts/tmp/measure-primary-coverage.mjs` (không nằm trong repo, `scripts/tmp/` bị `.gitignore`) in hình ứng viên khớp theo nhãn và từ khóa của `game-asset-catalog.json` (lúc đo có **280 mục**), rồi soát tay. Đã loại các khớp nhầm do bỏ dấu: "que" ra chợ quê, "tẩy" ra dâu tây và bàn tay, "dây" ra đồng hồ báo thức, "lập phương" ra nước đá.
+
+**Kết quả: Toán lớp 1 cần ít hình, kho gần đủ.** Phần lớn chuẩn là số, phép tính, hình học, đồng hồ: vẽ bằng code hoặc không cần ảnh.
+
+| Mục | Loại | Kết quả |
+|---|---|---|
+| Thước kẻ (đo cm) | R | Có `fluent-object-ruler` |
+| Khối lập phương qua vật thật | R | Có `fluent-object-dice` (xúc xắc) |
+| Khối hộp chữ nhật qua vật thật | R | Có `fluent-object-box`, `fluent-object-gift` |
+| Bàn tay, bàn chân (đo gang tay, bước chân) | R | Có `fluent-body-hand`, `fluent-body-foot` |
+| Đồ dùng học tập | R | Có ba lô, bút chì, thước, quyển sách |
+| **Lịch tờ** (ngày trong tuần, xem lịch) | R | **Thiếu**. Fluent có Calendar, Tear-off calendar (chưa kiểm hình) |
+| Đồng hồ kim; hình vuông, tròn, tam giác, chữ nhật | C | Vẽ bằng code (đồng hồ còn có hình Fluent) |
+| Bút chì, quyển sách, bàn, ghế, quả bóng, con mèo, quả và con vật để đếm | S | Có |
+| Hộp sữa | S | Gần đúng: `fluent-food-milk` là cốc sữa |
+| Khối gỗ xếp hình | S | Gần đúng: viên gạch (đã biết từ mục 8) |
+| **Que tính, bó que tính (một chục)** | S | **Thiếu**, không có emoji; tự vẽ hoặc vẽ bằng code như hình học |
+| **Cục tẩy** | S | **Thiếu**, không có emoji; tự vẽ |
+| **Sợi dây, dải ruy băng** (so dài, ngắn) | S | **Thiếu**. Fluent có Ribbon, Thread, Knot (chưa kiểm hình) |
+
+Tổng (bỏ 2 mục C): **20 mục, có 13, gần đúng 2, thiếu 5**. Mục nêu rõ: 6/7 có, chỉ thiếu lịch tờ.
+
+**Nhận định.** Que tính và bó que tính là đồ dùng quen thuộc nhất của Toán lớp 1 ở Việt Nam (học chục và đơn vị), nên đáng làm trước. Vì chỉ là các que thẳng, có thể vẽ bằng code trong renderer (đúng số lượng, bó theo chục) thay vì ảnh tĩnh; chưa quyết.
+
+**Giới hạn.** Danh sách 22 mục do người viết chọn tay, mục S là suy đoán. Chưa xem hình các ứng viên Fluent nêu trên. Kết quả không suy rộng được cho các môn và lớp chưa đo.
+
+**Chưa làm.** Đo `spike/` (Toán 2 đến 5, Tiếng Việt, Tiếng Anh): người dùng quyết định tạm bỏ qua (2026-12-03) sau khi chưa gỡ được luật chặn; làm lại khi gỡ luật hoặc có danh sách từ nguồn khác.
+
+### 17.1 Lấp chỗ thiếu của Toán lớp 1 (2026-12-03)
+
+- **Tự vẽ 4 SVG** vào `frontend/public/assets/custom/` (khung 32x32, màu phẳng Material, không viền): que tính (4 que nhiều màu), bó que tính (10 que buộc dây đỏ, để học chục), cục tẩy (hồng và xanh), sợi dây (dây thừng lượn sóng). Chọn ảnh tĩnh thay vì vẽ que tính bằng code trong renderer, vì nhỏ hơn và dùng được ngay qua `imageUrl`; vẽ đúng số que theo đáp án bằng code vẫn là hướng mở.
+- **Sợi dây vẽ thay ruy băng Fluent**: emoji Ribbon là cái nơ thắt, không phải dải dài để so dài, ngắn.
+- **Danh mục 280 lên 284 hình.** Que tính, bó que tính, cục tẩy vào nhóm `school`; sợi dây vào `object`. "tẩy", "gôm", "bó que", "sợi dây" chỉ khớp dạng có dấu (bỏ dấu trùng "tay", "bỏ quê", "đây").
+- **Bộ đo** `retrieval-eval.csv`: đúng **215/215**, câu thường sạch **43/43** (thêm 8 ca dương và 6 câu bẫy: giơ tay lên, đây là cái gì, bỏ quê lên phố, con sói đây rồi, sói dậy, thuốc tẩy). `reviewer` bắt được nhãn "Sợi dây" không ngoặc tự thành từ khóa `soi day` khớp "con sói đây"; đã đổi nhãn thành "Sợi dây (dây thừng)", bỏ từ khóa "tẩy" đứng riêng (khớp thuốc tẩy) và "string".
+- **Xem hình** ở cỡ lớn và 40px bằng Edge chạy ngầm: vẽ lại một lần (cục tẩy lòi vệt màu ngoài góc, sợi dây quá mảnh ở cỡ nhỏ). Sợi dây ở cỡ nhỏ có thể trông giống con sâu; cần người duyệt.
+- **Lịch tờ** (người dùng đồng ý tải): biểu tượng Fluent "Tear-off calendar" kiểu Flat (MIT, 2.775 byte, chỉ có `<path>`) lưu thành `fluent/object-tear-off-calendar.svg`, nhãn "Tờ lịch (lịch bóc)". Danh mục lên **285 hình**. Không dùng "lịch" đứng riêng (khớp du lịch, lịch sử, lịch sự) và không dùng "xem lịch" (`reviewer` chạy thật thấy khớp "xem lịch sử", "xem lịch học", "xem lịch thi đấu bóng đá"); chỉ giữ cụm chỉ đồ vật: tờ lịch, lịch tờ, lịch bóc, cuốn lịch, quyển lịch, lịch treo tường. Bộ đo sau cùng: đúng **219/219**, sạch **48/48**.
+- **Kết quả Toán lớp 1 sau khi lấp:** 20 mục, có 18, gần đúng 2 (hộp sữa, khối gỗ), thiếu 0.
