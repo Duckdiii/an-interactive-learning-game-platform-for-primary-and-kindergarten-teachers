@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { KNOWN_ASSET_IDS, assetUrl, musicIdFor } from './cpfAssets'
+import { KNOWN_ASSET_IDS, OBJECT_SOUND_IDS, assetUrl, musicIdFor, objectSoundUrl } from './cpfAssets'
 
 // Id có trong danh mục nhưng cố ý chưa có hình (đặc tả CPF mục 5): runtime vẽ hình thay thế có nhãn.
 // Thêm hình cho id nào thì bỏ id đó khỏi danh sách này.
@@ -48,5 +48,16 @@ describe('cpfAssets: khớp danh mục asset CPF của backend', () => {
       return !fs.existsSync(fileURLToPath(new URL(relative, import.meta.url)))
     })
     expect(absent).toEqual([])
+  })
+
+  it('tiếng vật thật chỉ gắn với id trong danh mục và trỏ tới file có thật; vật không có tiếng thì null', () => {
+    expect(OBJECT_SOUND_IDS.filter((id) => !catalogIds.includes(id))).toEqual([])
+    const absent = OBJECT_SOUND_IDS.filter((id) => {
+      const relative = '../../../public' + objectSoundUrl(id)
+      return !fs.existsSync(fileURLToPath(new URL(relative, import.meta.url)))
+    })
+    expect(absent).toEqual([])
+    expect(objectSoundUrl('jungle.crocodile')).toBeNull()
+    expect(objectSoundUrl(undefined)).toBeNull()
   })
 })

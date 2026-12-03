@@ -4,6 +4,8 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CpfGame } from '../../types/cpf-game.types'
 import CpfRenderer from './CpfRenderer'
+import type { CpfCheckResult } from './cpfEngine'
+import { soundBus } from '../common/sound'
 import { CPF_MUSIC_BUTTON } from './cpfLayout'
 import { CPF_MUSIC_DUCKED_VOLUME, CPF_MUSIC_VOLUME } from './cpfMusic'
 import { buildInstances } from './cpfScene'
@@ -45,6 +47,10 @@ vi.mock('howler', () => ({
   },
 }))
 vi.mock('../../services/pipeline/assetBank', () => ({ speakVietnamese: (text: string, onEnd?: () => void) => speak(text, onEnd) }))
+// Tiếng vật thật có test riêng (cpfObjectSound.test.ts); ở đây chỉ kiểm renderer gọi đúng tiếng và cho phản hồi đi sau.
+const objectSound = vi.hoisted(() => vi.fn((url: string | null) => url !== null))
+const stopObject = vi.hoisted(() => vi.fn())
+vi.mock('./cpfObjectSound', () => ({ playObjectSound: objectSound, stopObjectSound: stopObject }))
 
 const EXAMPLES_DIR = join(__dirname, '../../../../backend/src/test/resources/cpf-examples')
 const load = (name: string) => JSON.parse(readFileSync(join(EXAMPLES_DIR, `${name}.json`), 'utf8')) as CpfGame
@@ -104,6 +110,39 @@ describe('CpfRenderer', () => {
       vi.advanceTimersByTime(1500)
     })
     expect(screen.getByText(`2/${game.content.rounds.length}`)).toBeInTheDocument()
+  })
+
+  it('sang màn nào cũng chạy lại hiệu ứng chuyển cảnh, chỉ trên khung Stage (pháo giấy fixed nằm ngoài)', async () => {
+    const game = load('race-multiplication')
+    render(<CpfRenderer mode="preview" game={game} />)
+    const scene = screen.getByTestId('cpf-scene')
+    const removeSpy = vi.spyOn(scene.classList, 'remove')
+    expect(scene).not.toHaveClass('question-in')
+    const total = game.content.rounds.length
+
+    // Chơi hết các màn (đúng thì sang ngay, sai thì sang sau 1,5 giây), kể cả màn hình hoàn thành.
+    for (let shown = 2; shown <= total + 1; shown++) {
+      await tapChoice(game, 'c1')
+      await act(async () => {
+        vi.advanceTimersByTime(1500)
+      })
+      if (shown <= total) expect(screen.getByText(`${shown}/${total}`)).toBeInTheDocument()
+    }
+    expect(screen.getAllByText('Hoàn thành! Bé giỏi quá!').length).toBeGreaterThan(0)
+    // Mỗi lần sang màn gỡ lớp rồi gắn lại; thiếu bước gỡ thì từ lần thứ hai hoạt ảnh không chạy lại.
+    expect(removeSpy.mock.calls.filter(([name]) => name === 'question-in')).toHaveLength(total)
+    expect(scene).toHaveClass('question-in')
+    // Pháo giấy (fixed, phủ cả màn hình) không nằm trong khung đang trượt.
+    const confetti = screen.getByTestId('confetti-canvas')
+    expect(scene.contains(confetti)).toBe(false)
+  })
+
+  it('review: đổi màn xem lại thì không có hiệu ứng chuyển cảnh', () => {
+    const game = load('race-multiplication')
+    const { rerender } = render(<CpfRenderer mode="review" game={game} roundIndex={0} />)
+    rerender(<CpfRenderer mode="review" game={game} roundIndex={1} />)
+    expect(screen.getByText(`2/${game.content.rounds.length}`)).toBeInTheDocument()
+    expect(screen.getByTestId('cpf-scene')).not.toHaveClass('question-in')
   })
 
   it('play: chấm qua onAnswered (không dùng answerKey) và sang màn khi đúng', async () => {
@@ -212,6 +251,57 @@ describe('CpfRenderer', () => {
     for (const [choice, zone] of [['c1', 'z1'], ['c2', 'z2'], ['c3', 'z1'], ['c4', 'z2']]) await dragTo(game, choice, zone)
 
     expect(screen.getByText('Hoàn thành! Bé giỏi quá!')).toBeInTheDocument()
+  })
+
+  it('thả sai con mèo vẫn kêu tiếng mèo trước, tiếng sai nhẹ nhàng đi sau; con cá không có tiếng thì phản hồi ngay', async () => {
+    const game = load('sort-land-water-animals')
+    const wrong = vi.spyOn(soundBus, 'playWrong').mockImplementation(() => {})
+    const correct = vi.spyOn(soundBus, 'playCorrect').mockImplementation(() => {})
+    render(<CpfRenderer mode="preview" game={game} />)
+
+    await dragTo(game, 'c1', 'z2')
+    expect(objectSound).toHaveBeenLastCalledWith('/assets/sfx/objects/object-cat.mp3')
+    expect(wrong).not.toHaveBeenCalled()
+    await act(async () => {
+      vi.advanceTimersByTime(400)
+    })
+    expect(wrong).toHaveBeenCalledTimes(1)
+
+    await dragTo(game, 'c2', 'z2')
+    expect(objectSound).toHaveBeenLastCalledWith(null)
+    expect(correct).toHaveBeenCalledTimes(1)
+    wrong.mockRestore()
+    correct.mockRestore()
+  })
+
+  it('rời game ngay sau khi thả: tiếng phản hồi đang chờ bị hủy và tiếng vật dừng', async () => {
+    const game = load('sort-land-water-animals')
+    const wrong = vi.spyOn(soundBus, 'playWrong').mockImplementation(() => {})
+    const { unmount } = render(<CpfRenderer mode="preview" game={game} />)
+
+    await dragTo(game, 'c1', 'z2')
+    unmount()
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(wrong).not.toHaveBeenCalled()
+    expect(stopObject).toHaveBeenCalled()
+    wrong.mockRestore()
+  })
+
+  it('play: Backend chấm lâu hơn nhịp chờ thì tiếng phản hồi phát ngay khi có kết quả', async () => {
+    const { answerKey: _hidden, ...student } = load('sort-land-water-animals')
+    const correct = vi.spyOn(soundBus, 'playCorrect').mockImplementation(() => {})
+    const onAnswered = vi.fn(() => new Promise<CpfCheckResult>((resolve) => setTimeout(() => resolve({ isCorrect: true }), 500)))
+    render(<CpfRenderer mode="play" game={student} onAnswered={onAnswered} />)
+
+    await dragTo(student as CpfGame, 'c1', 'z1')
+    expect(objectSound).toHaveBeenLastCalledWith('/assets/sfx/objects/object-cat.mp3')
+    await act(async () => {
+      vi.advanceTimersByTime(500)
+    })
+    expect(correct).toHaveBeenCalledTimes(1)
+    correct.mockRestore()
   })
 
   it('review: mở đúng màn được chỉ định và vẫn nghe lại được câu hỏi dù đang khóa', async () => {

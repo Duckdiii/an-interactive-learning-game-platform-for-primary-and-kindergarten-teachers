@@ -10,8 +10,9 @@ import { DEFAULT_PALETTE } from '../common/palette'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { soundBus } from '../common/sound'
 import { useCanvasFont } from '../common/useCanvasFont'
-import { assetUrl, fallbackColor, musicIdFor } from './cpfAssets'
+import { assetUrl, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
 import { useCpfMusic } from './cpfMusic'
+import { playObjectSound, stopObjectSound } from './cpfObjectSound'
 import {
   applyCheck,
   currentRound,
@@ -43,6 +44,7 @@ const EFFECT_MS = 800
 const SHOT_SPEED = 900
 const MIN_PULL = 30
 const HUD_AUDIO = { x: 20, y: 20, size: 70 }
+const OBJECT_SOUND_LEAD_MS = 350
 
 interface Effect {
   id: number
@@ -112,6 +114,17 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const effectSeq = useRef(0)
   const progressRef = useRef(progress)
   progressRef.current = progress
+  const soundTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>())
+
+  // Rời game thì không để tiếng vật hay tiếng phản hồi đang chờ phát lạc sang màn khác.
+  useEffect(() => {
+    const timers = soundTimersRef.current
+    return () => {
+      for (const t of timers) clearTimeout(t)
+      timers.clear()
+      stopObjectSound()
+    }
+  }, [])
 
   const round = currentRound(game, state)
   const locked = mode === 'review' || state.phase !== 'playing'
@@ -130,6 +143,20 @@ export default function CpfRenderer(props: CpfRendererProps) {
     walkRef.current = null
     setFrame((f) => f + 1)
   }, [game, state.roundIndex, mode])
+
+  // Sang màn mới: màn trượt vào như các game thường (lớp question-in trong index.css, tự tắt khi giảm chuyển động).
+  // Gắn lại lớp thay vì đổi key để không dựng lại Stage (ảnh Konva phải tải lại, màn chớp trống).
+  const sceneRef = useRef<HTMLDivElement>(null)
+  const shownRoundRef = useRef(state.roundIndex)
+  useEffect(() => {
+    const el = sceneRef.current
+    if (shownRoundRef.current === state.roundIndex || !el) return
+    shownRoundRef.current = state.roundIndex
+    if (mode === 'review') return
+    el.classList.remove('question-in')
+    void el.offsetWidth // ép trình duyệt tính lại để hoạt ảnh chạy lại từ đầu
+    el.classList.add('question-in')
+  }, [state.roundIndex, mode])
 
   // Sai ở PICK_ONE: chỉ đáp án đúng một lúc rồi sang màn.
   useEffect(() => {
@@ -159,19 +186,29 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const resolveRef = (ref: string, subject: CpfInstance) =>
     ref === '$subject' ? subject : instancesRef.current.find((i) => i.entityId === ref)
 
-  const runSimple = (action: CpfSimpleAction, subject: CpfInstance) => {
+  const runSimple = (action: CpfSimpleAction, subject: CpfInstance, feedbackAt = 0) => {
     switch (action.type) {
       case 'EFFECT': {
         const target = resolveRef(action.at, subject)
         addEffect(action.name, target, target?.key)
         return
       }
-      case 'SOUND':
-        if (action.name === 'CORRECT') soundBus.playCorrect()
-        else if (action.name === 'GENTLE_WRONG') soundBus.playWrong()
-        else if (action.name === 'POP') soundBus.playPop()
-        else soundBus.playSling()
+      case 'SOUND': {
+        const play = () => {
+          if (action.name === 'CORRECT') soundBus.playCorrect()
+          else if (action.name === 'GENTLE_WRONG') soundBus.playWrong()
+          else if (action.name === 'POP') soundBus.playPop()
+          else soundBus.playSling()
+        }
+        const wait = feedbackAt - Date.now()
+        if (wait <= 0) return play()
+        const timer = setTimeout(() => {
+          soundTimersRef.current.delete(timer)
+          play()
+        }, wait)
+        soundTimersRef.current.add(timer)
         return
+      }
       case 'SCORE':
         setScore((s) => s + action.add)
         return
@@ -202,9 +239,12 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const runRule = async (rule: CpfRule, subject: CpfInstance, zoneId?: string) => {
     const roundNow = currentRound(game, stateRef.current)
     if (!roundNow || stateRef.current.phase !== 'playing' || busyRef.current) return
+    // Tiếng vật thật đi trước, kể cả khi trẻ chọn sai; tiếng đúng/sai của luật phát sau một nhịp tính từ lúc tiếng vật bắt đầu
+    // (ở mode play, thời gian chờ Backend chấm đã tính vào nhịp đó).
+    const feedbackAt = playObjectSound(objectSoundUrl(subject.assetId)) ? Date.now() + OBJECT_SOUND_LEAD_MS : 0
     for (const action of rule.do) {
       if (action.type !== 'CHECK') {
-        runSimple(action, subject)
+        runSimple(action, subject, feedbackAt)
         continue
       }
       if (!subject.choiceId) continue
@@ -220,7 +260,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
       } finally {
         busyRef.current = false
       }
-      for (const followUp of result.isCorrect ? action.onCorrect : action.onWrong) runSimple(followUp, subject)
+      for (const followUp of result.isCorrect ? action.onCorrect : action.onWrong) runSimple(followUp, subject, feedbackAt)
       afterCheck(roundNow.task, subject, zoneId, result.isCorrect)
       setState((s) => applyCheck(game, s, pick, result))
     }
@@ -421,6 +461,8 @@ export default function CpfRenderer(props: CpfRendererProps) {
 
   return (
     <div className="relative">
+      {/* Chỉ khung Stage trượt: hoạt ảnh giữ transform nên phần tử fixed bên trong (pháo giấy) sẽ bị nhốt trong khung. */}
+      <div ref={sceneRef} data-testid="cpf-scene">
       <ResponsiveStage width={CPF_STAGE_WIDTH} height={CPF_STAGE_HEIGHT}>
         <Layer onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
           <Background assetId={game.world.backgroundId} />
@@ -465,6 +507,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
           />
         </Layer>
       </ResponsiveStage>
+      </div>
       <ConfettiEffect active={celebrate} onComplete={() => setCelebrate(false)} />
       {state.phase === 'finished' && mode !== 'review' ? (
         <div className="mt-3 flex justify-center">
