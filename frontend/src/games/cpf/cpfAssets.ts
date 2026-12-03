@@ -15,6 +15,12 @@ const ASSET_FILES: Record<string, string> = {
   'mascot.mimi': '/assets/mascots/mimi.svg',
   'mascot.pippy': '/assets/mascots/pippy.svg',
   'mascot.sam': '/assets/mascots/sam.svg',
+  // Nhạc nền CC0 (OpenGameArt), xem LICENSES.md.
+  'music.happy': '/assets/music/music-happy.mp3',
+  'music.cute': '/assets/music/music-cute.ogg',
+  'music.calm': '/assets/music/music-calm.ogg',
+  'music.playful': '/assets/music/music-playful.ogg',
+  'music.energetic': '/assets/music/music-energetic.ogg',
   'animal.bird': '/assets/animals/bird.svg',
   'animal.cat': '/assets/animals/cat.svg',
   'animal.dog': '/assets/animals/dog.svg',
@@ -137,6 +143,20 @@ const ASSET_FILES: Record<string, string> = {
 /** Đường dẫn file của asset, hoặc null khi manifest chưa có (vẽ hình thay thế). */
 export function assetUrl(assetId: string | undefined): string | null {
   return (assetId && ASSET_FILES[assetId]) || null
+}
+
+// Game không chọn musicId thì lấy nhạc theo nền (AI không sinh musicId: schema đầu ra của AI không có trường này).
+const MUSIC_BY_BACKGROUND: Record<string, string> = {
+  'bg.farm': 'music.cute',
+  'bg.ocean': 'music.calm',
+  'bg.jungle': 'music.playful',
+  'bg.space': 'music.calm',
+  'bg.road': 'music.energetic',
+  'bg.river': 'music.happy',
+}
+
+export function musicIdFor(world: { backgroundId: string; musicId?: string }): string | undefined {
+  return world.musicId ?? MUSIC_BY_BACKGROUND[world.backgroundId]
 }
 
 export const KNOWN_ASSET_IDS: readonly string[] = Object.keys(ASSET_FILES)

@@ -105,7 +105,9 @@ public class CpfPromptBuilder {
     }
 
     public String systemPrompt(CpfGenerationAttempt attempt) {
+        // Nhạc không gửi cho AI: schema đầu ra của AI không có musicId, renderer tự chọn nhạc theo nền.
         String assetList = assets.labels().entrySet().stream()
+                .filter(e -> !e.getKey().startsWith("music."))
                 .map(e -> "- " + e.getKey() + ": " + e.getValue())
                 .collect(Collectors.joining("\n"));
         return RULES

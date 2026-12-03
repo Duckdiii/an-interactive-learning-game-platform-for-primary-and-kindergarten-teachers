@@ -63,4 +63,6 @@ Ghi chú (2026-12-03): thêm 7 hình cho danh mục asset CPF vào `fluent/` (`o
 
 Ghi chú (2026-12-03): thêm 4 hình tự vẽ vào `custom/` cho danh mục asset CPF (`object-wardrobe`, `object-ring-toss`, `bg-river`, `bg-road`), SVG vẽ riêng cho dự án; và 6 icon nhóm `ui` vào `fluent/` (`ui-trophy`, `ui-medal`, `ui-check`, `ui-arrow-left`, `ui-arrow-right`, `ui-sparkles`), tải từ [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) kiểu Flat, giấy phép MIT.
 
+Ghi chú (2026-12-03): thêm 5 bản nhạc nền vào `music/` cho CPF, tải từ [OpenGameArt](https://opengameart.org), giấy phép CC0 1.0 (đã kiểm nhãn trên từng trang): `music-cute.ogg` (Zane Little Music, [Flowerbed Fields Loop](https://opengameart.org/content/flowerbed-fields-loop)), `music-happy.mp3` (TinyWorlds, [Happy Adventure Loop](https://opengameart.org/content/happy-adventure-loop)), `music-calm.ogg` (pmiller, [Calm Track](https://opengameart.org/content/calm-track)), `music-playful.ogg` và `music-energetic.ogg` (qubodup, cùng một [trang OpenGameArt](https://opengameart.org/node/174263)). Bản gốc lưu ở thư mục tài nguyên game của nhóm (`music_download/cc0_20261203`).
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.

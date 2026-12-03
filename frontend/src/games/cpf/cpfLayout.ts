@@ -8,6 +8,29 @@ export const CPF_STAGE_HEIGHT = 720
 export const CPF_HUD_HEIGHT = 110
 /** Lớn hơn 64px của quy ước chạm, chừa chỗ cho nhãn chữ trên vật. */
 export const CPF_MIN_ITEM_SIZE = 80
+/** Ô chữ đề bài trong HUD (giữa nút nghe lại và nút nhạc). */
+export const CPF_PROMPT_BOX = { x: 110, y: 18, width: CPF_STAGE_WIDTH - 500, height: CPF_HUD_HEIGHT - 30 }
+/** Nút bật/tắt nhạc nền ngay sau ô đề bài, trước số màn; vùng chạm 70px (≥ 64px). */
+export const CPF_MUSIC_BUTTON = { x: CPF_PROMPT_BOX.x + CPF_PROMPT_BOX.width + 10, y: 20, size: 70 }
+/**
+ * Cỡ chữ đề bài, lớn nhất trước. Ở cỡ nhỏ nhất, đề 120 ký tự (giới hạn schema) toàn chữ rộng nhất của bảng chữ tiếng Việt
+ * (m/M, đo Nunito đậm ≈ 0,88 cỡ chữ) vẫn nằm trong 3 dòng. Chữ ngoài bảng chữ như W lặp lại có thể vượt: renderer thêm dấu …
+ */
+export const CPF_PROMPT_FONT_SIZES = [34, 30, 26, 22] as const
+// Bề rộng trung bình một ký tự chữ đậm so với cỡ chữ, dùng khi không đo được (jsdom); đo thật với nhãn tiếng Việt ra 0,47–0,62.
+const PROMPT_CHAR_WIDTH = 0.62
+
+/**
+ * Cỡ chữ lớn nhất để đề bài nằm gọn trong ô HUD. Konva bỏ các dòng vượt chiều cao ô, nên đề dài mà giữ cỡ 34
+ * sẽ mất dòng cuối. `measure` trả chiều cao đã ngắt dòng ở một cỡ chữ, hoặc null nếu không đo được.
+ */
+export function fitPromptFontSize(text: string, measure: (fontSize: number) => number | null): number {
+  for (const size of CPF_PROMPT_FONT_SIZES) {
+    const height = measure(size) ?? Math.ceil((text.length * size * PROMPT_CHAR_WIDTH) / CPF_PROMPT_BOX.width) * size
+    if (height <= CPF_PROMPT_BOX.height) return size
+  }
+  return CPF_PROMPT_FONT_SIZES[CPF_PROMPT_FONT_SIZES.length - 1]
+}
 const MAX_ITEM_SIZE = 150
 const SINGLE_ITEM_SIZE = 170
 const GAP = 24

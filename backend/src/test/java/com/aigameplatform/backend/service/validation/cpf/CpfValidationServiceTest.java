@@ -220,6 +220,13 @@ class CpfValidationServiceTest {
                 "$.content.rounds[0].choices[0].assetId", "danh mục");
     }
 
+    @Test
+    void rejectsMusicIdUsedAsImage() throws IOException {
+        // music.* có trong danh mục nên Lớp 2 không chặn; nhóm của id sai ô phải bị schema (Lớp 1) chặn.
+        assertRejectedAt(mutated(CATCH, g -> ((ObjectNode) g.get("world")).put("backgroundId", "music.happy")), "$.world.backgroundId", "");
+        assertRejectedAt(mutated(CATCH, g -> entity(g, 0).put("assetId", "music.happy")), "$.entities[0].assetId", "");
+    }
+
     // ---- Lớp 2: tham chiếu và khả năng chơi ----
 
     @Test
@@ -389,9 +396,14 @@ class CpfValidationServiceTest {
     }
 
     @Test
-    void rejectsMusicBecauseCatalogHasNoMusicYet() throws IOException {
-        assertOnlyError(mutated(CATCH, g -> ((ObjectNode) g.get("world")).put("musicId", "music.happy")),
+    void rejectsMusicNotInCatalog() throws IOException {
+        assertOnlyError(mutated(CATCH, g -> ((ObjectNode) g.get("world")).put("musicId", "music.not_in_catalog")),
                 "$.world.musicId", "danh mục");
+    }
+
+    @Test
+    void acceptsMusicFromCatalog() throws IOException {
+        assertThat(errorsOf(mutated(CATCH, g -> ((ObjectNode) g.get("world")).put("musicId", "music.happy")))).isEmpty();
     }
 
     @Test

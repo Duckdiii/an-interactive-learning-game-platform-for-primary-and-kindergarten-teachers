@@ -4,6 +4,8 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CpfGame } from '../../types/cpf-game.types'
 import CpfRenderer from './CpfRenderer'
+import { CPF_MUSIC_BUTTON } from './cpfLayout'
+import { CPF_MUSIC_DUCKED_VOLUME, CPF_MUSIC_VOLUME } from './cpfMusic'
 import { buildInstances } from './cpfScene'
 
 // jsdom không có Canvas: mock react-konva thành DOM; Layer giữ lại handler con trỏ để test bấm theo tọa độ sân khấu.
@@ -30,7 +32,19 @@ vi.mock('react-konva', () => {
 })
 vi.mock('use-image', () => ({ default: () => [undefined] }))
 const speak = vi.fn()
-vi.mock('../../services/pipeline/assetBank', () => ({ speakVietnamese: (text: string) => speak(text) }))
+const music = vi.hoisted(() => ({ play: vi.fn(), pause: vi.fn(), volume: vi.fn() }))
+vi.mock('howler', () => ({
+  Howl: class {
+    play = music.play
+    pause = music.pause
+    playing = () => false
+    volume = music.volume
+    on = vi.fn()
+    once = vi.fn()
+    unload = vi.fn()
+  },
+}))
+vi.mock('../../services/pipeline/assetBank', () => ({ speakVietnamese: (text: string, onEnd?: () => void) => speak(text, onEnd) }))
 
 const EXAMPLES_DIR = join(__dirname, '../../../../backend/src/test/resources/cpf-examples')
 const load = (name: string) => JSON.parse(readFileSync(join(EXAMPLES_DIR, `${name}.json`), 'utf8')) as CpfGame
@@ -65,6 +79,9 @@ describe('CpfRenderer', () => {
   afterEach(() => {
     vi.useRealTimers()
     speak.mockClear()
+    music.play.mockClear()
+    music.pause.mockClear()
+    music.volume.mockClear()
   })
 
   it('preview: vẽ câu hỏi màn 1, bộ đếm màn và nhãn các lựa chọn', () => {
@@ -145,6 +162,46 @@ describe('CpfRenderer', () => {
     expect(speak).not.toHaveBeenCalled()
   })
 
+  it('nhạc nền: play bật sẵn, chạm nút thì tắt; preview tắt sẵn; review không có nút', async () => {
+    const { answerKey: _hidden, ...student } = load('race-multiplication')
+    const { unmount } = render(<CpfRenderer mode="play" game={student} onAnswered={vi.fn()} />)
+    expect(screen.getByText('🎵')).toBeInTheDocument()
+    expect(music.play).toHaveBeenCalled()
+
+    await act(async () => {
+      layer.down?.(pointerAt(CPF_MUSIC_BUTTON.x + CPF_MUSIC_BUTTON.size / 2, CPF_MUSIC_BUTTON.y + CPF_MUSIC_BUTTON.size / 2))
+    })
+    expect(screen.getByText('🔇')).toBeInTheDocument()
+    expect(music.pause).toHaveBeenCalled()
+    unmount()
+
+    const game = load('race-multiplication')
+    music.play.mockClear()
+    const preview = render(<CpfRenderer mode="preview" game={game} />)
+    expect(screen.getByText('🔇')).toBeInTheDocument()
+    expect(music.play).not.toHaveBeenCalled()
+    preview.unmount()
+
+    render(<CpfRenderer mode="review" game={game} />)
+    expect(screen.queryByText('🔇')).not.toBeInTheDocument()
+    expect(screen.queryByText('🎵')).not.toBeInTheDocument()
+  })
+
+  it('nhạc nhỏ lại khi đọc đề; lời cũ bị cắt ngang báo xong muộn không làm nhạc to lại khi câu mới còn đọc', async () => {
+    const { answerKey: _hidden, ...student } = load('race-multiplication')
+    render(<CpfRenderer mode="play" game={student} onAnswered={vi.fn()} />)
+    const replay = async () => act(async () => layer.down?.(pointerAt(40, 40)))
+
+    await replay()
+    await replay()
+    expect(music.volume.mock.calls).toEqual([[CPF_MUSIC_DUCKED_VOLUME], [CPF_MUSIC_DUCKED_VOLUME]])
+    const [first, second] = speak.mock.calls.map((c) => c[1] as () => void)
+    act(() => first())
+    expect(music.volume).toHaveBeenLastCalledWith(CPF_MUSIC_DUCKED_VOLUME)
+    act(() => second())
+    expect(music.volume).toHaveBeenLastCalledWith(CPF_MUSIC_VOLUME)
+  })
+
   it('preview SORT: thả sai nhóm không xong màn; thả đúng hết các vật thì hoàn thành', async () => {
     const game = load('sort-land-water-animals')
     render(<CpfRenderer mode="preview" game={game} />)
@@ -165,6 +222,6 @@ describe('CpfRenderer', () => {
     await act(async () => {
       layer.down?.(pointerAt(40, 40))
     })
-    expect(speak).toHaveBeenCalledWith(game.content.rounds[1].prompt)
+    expect(speak).toHaveBeenCalledWith(game.content.rounds[1].prompt, expect.any(Function))
   })
 })

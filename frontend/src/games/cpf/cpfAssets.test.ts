@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { KNOWN_ASSET_IDS, assetUrl } from './cpfAssets'
+import { KNOWN_ASSET_IDS, assetUrl, musicIdFor } from './cpfAssets'
 
 // Id có trong danh mục nhưng cố ý chưa có hình (đặc tả CPF mục 5): runtime vẽ hình thay thế có nhãn.
 // Thêm hình cho id nào thì bỏ id đó khỏi danh sách này.
@@ -31,6 +31,13 @@ describe('cpfAssets: khớp danh mục asset CPF của backend', () => {
       expect(catalogIds).toContain(id)
       expect(assetUrl(id)).toBeNull()
     }
+  })
+
+  it('mọi nền trong danh mục đều có nhạc mặc định có file; musicId của game được ưu tiên', () => {
+    const backgrounds = catalogIds.filter((id) => id.startsWith('bg.'))
+    expect(backgrounds.length).toBeGreaterThan(0)
+    for (const backgroundId of backgrounds) expect(assetUrl(musicIdFor({ backgroundId })), backgroundId).toBeTruthy()
+    expect(musicIdFor({ backgroundId: 'bg.farm', musicId: 'music.energetic' })).toBe('music.energetic')
   })
 
   it('mọi đường dẫn trỏ tới file có thật trong public/', () => {

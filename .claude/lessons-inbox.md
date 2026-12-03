@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-03 — `sed -i` đổi cả file CRLF sang LF; mất `\` khi ghi Java qua script heredoc
+- Lỗi: (1) sửa một chữ trong `CpfRenderer.tsx` (CRLF) bằng `sed -i` của Git Bash, cả file thành LF (diff sẽ đổi mọi dòng); (2) ghi `"(?m)^- music\\."` vào test Java qua script Node trong heredoc, ra `\.` (escape không hợp lệ), test không biên dịch được. Ngoài ra các script Node viết file bằng LF làm 5 file CRLF khác thành LF; `reviewer` báo.
+- Phát hiện nhờ: chính agent (`file` báo mất CRLF; `mvnw` báo lỗi biên dịch), `reviewer` (5 file còn lại).
+- Nguyên nhân gốc: dùng lệnh sửa nhanh trên file của repo mà không giữ kiểu xuống dòng; (2) lặp lại lỗi đã ghi ở `docs/corrections.md` 2026-11-15 (công cụ gộp `\\`).
+- Cách chặn: sửa file của repo bằng Edit; nếu dùng script thì đọc kiểu xuống dòng gốc và ghi lại đúng kiểu đó, kiểm `git ls-files --eol` trước khi báo xong. Chuỗi có `\` thì ghi bằng Edit. Ứng viên tầng 2: script kiểm `w/lf` cho file có `i/lf w/crlf` ở HEAD.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — Báo lỗi "canvas CPF dùng sai font" dựa trên file không được gắn vào trang nào
 - Lỗi: rà font thấy `UI_SPECS.fontFamily = "Nunito"` (services/pipeline/assetPalette.ts) không khớp `@font-face "Nunito Variable"`, đo trên trình duyệt rồi báo người dùng là "canvas CPF rơi về font hệ thống". Nhưng `CpfUniversalCanvas`, `FarmQuizCanvas`, `ArcheryCpfCanvas` không được trang nào nạp; renderer CPF thật là `games/cpf/CpfRenderer.tsx` (dùng Arial mặc định của Konva).
 - Phát hiện nhờ: chính agent, khi bắt đầu sửa và grep nơi nạp component.

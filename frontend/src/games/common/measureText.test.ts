@@ -45,6 +45,12 @@ describe('measureWrappedTextHeight', () => {
     expect(textCtor).toHaveBeenCalledWith({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold' })
   })
 
+  it('truyền fontFamily cho node tạm khi có (font khác thì bề rộng glyph khác)', () => {
+    measureWrappedTextHeight({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold', fontFamily: '"Nunito Variable", sans-serif' })
+
+    expect(textCtor).toHaveBeenCalledWith({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold', fontFamily: '"Nunito Variable", sans-serif' })
+  })
+
   it('trả null khi Konva ném lỗi (không đo được, ví dụ không có Canvas)', () => {
     nextHeight = () => {
       throw new Error('measureText is not available')

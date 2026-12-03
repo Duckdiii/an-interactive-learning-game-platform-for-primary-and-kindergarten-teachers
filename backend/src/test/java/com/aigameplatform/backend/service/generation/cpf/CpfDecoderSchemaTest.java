@@ -59,6 +59,16 @@ class CpfDecoderSchemaTest {
     }
 
     @Test
+    void systemPromptDoesNotOfferMusicIds() {
+        // Schema đầu ra của AI không có musicId; liệt kê music.* chỉ làm AI đặt nhầm vào backgroundId/assetId.
+        var prompts = new CpfPromptBuilder(new CpfAssetCatalog(MAPPER));
+
+        String system = prompts.systemPrompt(new CpfGenerationAttempt("Bắt táo", Subject.MATH, GradeLevel.GRADE_1, 1, null, List.of()));
+
+        assertThat(system).contains("- bg.farm:").doesNotContainPattern("(?m)^- music\\.");
+    }
+
+    @Test
     void overlongIdeaIsCutToTheContractLimit() {
         var prompts = new CpfPromptBuilder(new CpfAssetCatalog(MAPPER));
         String idea = "a".repeat(5000);
