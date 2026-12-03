@@ -59,3 +59,4 @@ Mỗi dòng: `ngày | thao tác | nội dung`. Chỉ thêm, không sửa dòng c
 - 2026-12-03 | nạp | Thêm mục 17 vào [[Khảo sát kho asset và độ phủ]]: đo nhu cầu hình của Toán lớp 1 (20 mục: có 13, gần đúng 2, thiếu 5 gồm lịch tờ, que tính, bó que tính, cục tẩy, sợi dây); Toán 2 đến 5, Tiếng Việt, Tiếng Anh trong `curriculum/spike/` bị luật deny chặn nên chưa đo.
 - 2026-12-03 | sửa | Thêm mục 17.1 vào [[Khảo sát kho asset và độ phủ]]: tự vẽ 4 hình Toán lớp 1 (que tính, bó que tính, cục tẩy, sợi dây), danh mục 284 hình, bộ đo 215/215 và 43/43; lịch tờ chờ tải Fluent.
 - 2026-12-03 | sửa | Mục 17.1 của [[Khảo sát kho asset và độ phủ]]: thêm lịch tờ (Fluent Tear-off calendar), danh mục 285 hình, bộ đo 219/219 và 48/48; Toán lớp 1 không còn mục thiếu.
+- 2026-12-03 | sửa | Thêm mục 17.2 vào [[Khảo sát kho asset và độ phủ]]: duyệt 31 hình tự vẽ, vẽ lại sợi dây, cây bàng, bánh rán; hoa lan, rau dền chờ sửa nhẹ.

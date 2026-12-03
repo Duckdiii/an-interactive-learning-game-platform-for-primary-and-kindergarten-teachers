@@ -439,3 +439,17 @@ Tổng (bỏ 2 mục C): **20 mục, có 13, gần đúng 2, thiếu 5**. Mục 
 - **Xem hình** ở cỡ lớn và 40px bằng Edge chạy ngầm: vẽ lại một lần (cục tẩy lòi vệt màu ngoài góc, sợi dây quá mảnh ở cỡ nhỏ). Sợi dây ở cỡ nhỏ có thể trông giống con sâu; cần người duyệt.
 - **Lịch tờ** (người dùng đồng ý tải): biểu tượng Fluent "Tear-off calendar" kiểu Flat (MIT, 2.775 byte, chỉ có `<path>`) lưu thành `fluent/object-tear-off-calendar.svg`, nhãn "Tờ lịch (lịch bóc)". Danh mục lên **285 hình**. Không dùng "lịch" đứng riêng (khớp du lịch, lịch sử, lịch sự) và không dùng "xem lịch" (`reviewer` chạy thật thấy khớp "xem lịch sử", "xem lịch học", "xem lịch thi đấu bóng đá"); chỉ giữ cụm chỉ đồ vật: tờ lịch, lịch tờ, lịch bóc, cuốn lịch, quyển lịch, lịch treo tường. Bộ đo sau cùng: đúng **219/219**, sạch **48/48**.
 - **Kết quả Toán lớp 1 sau khi lấp:** 20 mục, có 18, gần đúng 2 (hộp sữa, khối gỗ), thiếu 0.
+
+### 17.2 Duyệt chất lượng 31 hình tự vẽ (2026-12-03)
+
+Xem từng hình ở cỡ 128px và 40px (Edge chạy ngầm). Kết quả: 26 hình giữ nguyên, 3 hình vẽ lại, 2 hình nên sửa nhẹ (chưa làm).
+
+| Hình | Lỗi | Đã sửa |
+|---|---|---|
+| Sợi dây (`object-soi-day`) | Lượn sóng, có đốt, ở cỡ nhỏ trông như con sâu | Dây dài hơi chùng, vân xoắn chéo, hai đầu tưa sợi |
+| Cây bàng (`plant-bang`) | Tán hình tháp có chấm đỏ, cam, trông như cây thông Noel | Tán tầng xòe ngang, thân to, bỏ chấm màu |
+| Bánh rán (`food-banh-ran`) | Hình tròn dẹt có vết cắn, giống bánh quy | Viên tròn vàng nâu có mè |
+
+- Nên sửa nhẹ: hoa lan (cánh nhạt, mất ở 40px), rau dền (cuống hồng quá gắt).
+- Phong cách chung khớp Fluent Flat; chỉ lệch nhỏ là 4 hình cảnh có nền ô bo góc còn tiệm bánh thì không.
+- Chỉ đổi nội dung SVG, giữ tên tệp, nên danh mục và bộ đo không đổi.

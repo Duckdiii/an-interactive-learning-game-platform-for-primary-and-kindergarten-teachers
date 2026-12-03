@@ -1,11 +1,18 @@
 <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-<defs>
-<mask id="dr-m"><rect width="32" height="32" fill="white"/><circle cx="26" cy="7" r="6" fill="black"/></mask>
-<clipPath id="dr-c"><circle cx="16" cy="17" r="13"/></clipPath>
-</defs>
-<g mask="url(#dr-m)">
-<circle cx="16" cy="17" r="13" fill="#F3D9A4"/>
-<circle cx="16" cy="17" r="10.8" fill="#C98A3B"/>
-<ellipse cx="12.5" cy="13.2" rx="5.2" ry="3" fill="#E0AA5C" transform="rotate(-30 12.5 13.2)"/>
+<ellipse cx="16" cy="29.2" rx="9" ry="1.5" fill="#E0E0E0"/>
+<circle cx="16" cy="16.5" r="12" fill="#B86E24"/>
+<circle cx="15.1" cy="15.6" r="10.8" fill="#E09A3E"/>
+<ellipse cx="11.6" cy="11.2" rx="4" ry="2.4" fill="#F2C26F" transform="rotate(-35 11.6 11.2)"/>
+<g fill="#FFF3D6">
+<ellipse cx="17.5" cy="8.6" rx=".9" ry=".5" transform="rotate(20 17.5 8.6)"/>
+<ellipse cx="21.6" cy="11.4" rx=".9" ry=".5" transform="rotate(-30 21.6 11.4)"/>
+<ellipse cx="8.4" cy="17" rx=".9" ry=".5" transform="rotate(60 8.4 17)"/>
+<ellipse cx="13" cy="18.6" rx=".9" ry=".5" transform="rotate(-15 13 18.6)"/>
+<ellipse cx="18.2" cy="15" rx=".9" ry=".5" transform="rotate(40 18.2 15)"/>
+<ellipse cx="23.4" cy="17.6" rx=".9" ry=".5" transform="rotate(-50 23.4 17.6)"/>
+<ellipse cx="10.6" cy="22.6" rx=".9" ry=".5" transform="rotate(25 10.6 22.6)"/>
+<ellipse cx="16.4" cy="23.2" rx=".9" ry=".5" transform="rotate(-40 16.4 23.2)"/>
+<ellipse cx="21" cy="22" rx=".9" ry=".5" transform="rotate(10 21 22)"/>
+<ellipse cx="14.4" cy="12.2" rx=".9" ry=".5" transform="rotate(-60 14.4 12.2)"/>
 </g>
-<g clip-path="url(#dr-c)"><circle cx="26" cy="7" r="7.2" stroke="#7B2D1F" stroke-width="2.4"/><circle cx="26" cy="7" r="9.2" stroke="#F3D9A4" stroke-width="1.8"/></g></svg>
+</svg>
