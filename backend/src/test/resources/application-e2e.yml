@@ -11,6 +11,8 @@ app:
     required: false
     openai:
       api-key: ""
+  pexels:
+    api-key: ""
   curriculum-rag:
     enabled: false
   ai:

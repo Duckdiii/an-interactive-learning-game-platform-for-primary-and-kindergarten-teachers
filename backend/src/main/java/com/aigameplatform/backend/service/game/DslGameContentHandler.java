@@ -7,7 +7,7 @@ import com.aigameplatform.backend.dto.dsl.VisualClozeGameDsl;
 import com.aigameplatform.backend.dto.dsl.VisualClozeQuestionDsl;
 import com.aigameplatform.backend.dto.request.GenerateGameRequest;
 import com.aigameplatform.backend.dto.request.RegenerateGameRequest;
-import com.aigameplatform.backend.service.media.RegenerationIllustrations;
+import com.aigameplatform.backend.service.media.QuestionIllustrationEnricher;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 import com.aigameplatform.backend.service.validation.GameDslSchemaRegistry;
 import com.aigameplatform.backend.dto.understanding.ChatTurn;
@@ -36,6 +36,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
@@ -54,7 +55,9 @@ public class DslGameContentHandler implements GameContentHandler {
     private final GameContentStrategyRegistry strategies;
     private final JsonMapper jsonMapper;
     private final ObjectProvider<GameAudioEnricher> audioEnrichers;
-    private final RegenerationIllustrations illustrations;
+    private final QuestionIllustrationEnricher illustrations;
+    // Đồng bộ: Gemini + ảnh + TTS phải xong trong 60 giây trang tạo game chờ (GENERATE_GAME_TIMEOUT_MS).
+    private static final Duration FIRST_GENERATION_IMAGE_BUDGET = Duration.ofSeconds(10);
 
     public DslGameContentHandler(GameGenerationService generation, GameValidationService validation,
             GameContentStrategyRegistry strategies, JsonMapper jsonMapper) {
@@ -69,7 +72,7 @@ public class DslGameContentHandler implements GameContentHandler {
     @Autowired
     public DslGameContentHandler(GameGenerationService generation, GameValidationService validation,
             GameContentStrategyRegistry strategies, JsonMapper jsonMapper, ObjectProvider<GameAudioEnricher> audioEnrichers,
-            RegenerationIllustrations illustrations) {
+            QuestionIllustrationEnricher illustrations) {
         this.illustrations = illustrations;
         this.audioEnrichers = audioEnrichers;
         this.generation = generation;
@@ -97,7 +100,10 @@ public class DslGameContentHandler implements GameContentHandler {
         GenerationResult result = classroomContext == null ? generation.generateResult(type, request)
                 : generation.generateWithClassroom(type, request, classroomContext);
         GameDsl dsl = result.game();
-        return new GeneratedContent(dsl.metadata().title(), dsl.schemaVersion(), strategies.get(type).parseToQuestions(dsl),
+        List<QuestionGame> questions = strategies.get(type).parseToQuestions(dsl);
+        // Gắn ảnh thật Pexels như khi sinh lại, nhưng có hạn giờ vì lệnh sinh chạy đồng bộ.
+        if (illustrations != null) illustrations.enrich(questions, FIRST_GENERATION_IMAGE_BUDGET);
+        return new GeneratedContent(dsl.metadata().title(), dsl.schemaVersion(), questions,
                 PresentationDsl.toEntity(dsl.metadata().presentation()), result, dsl.metadata().topic(),
                 visualClozeModeOf(dsl), oddOneOutModeOf(dsl));
     }
