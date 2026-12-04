@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <!-- Nền lớp học, vẽ riêng cho dự án. Mọi chi tiết đều nhạt và không vẽ đồ vật có trong danh mục (đồng hồ, sách, mặt trời) để vật trong game nổi rõ và không bị nhầm. -->
+  <defs>
+    <linearGradient id="classWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF7D6"/>
+      <stop offset="100%" stop-color="#FEF3C7"/>
+    </linearGradient>
+    <linearGradient id="classWindow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#classWall)"/>
+  <!-- dây cờ trang trí -->
+  <path d="M0 190 Q480 240 960 190 T1920 190" fill="none" stroke="#A16207" stroke-width="4"/>
+  <g opacity="0.45">
+    <polygon points="80,200 140,206 108,262" fill="#F87171"/><polygon points="240,214 300,218 268,274" fill="#FBBF24"/>
+    <polygon points="400,222 460,224 428,280" fill="#34D399"/><polygon points="560,224 620,222 590,280" fill="#60A5FA"/>
+    <polygon points="1300,222 1360,224 1328,280" fill="#F87171"/><polygon points="1460,218 1520,214 1490,272" fill="#FBBF24"/>
+    <polygon points="1620,208 1680,202 1652,262" fill="#34D399"/><polygon points="1780,196 1840,192 1812,250" fill="#60A5FA"/>
+  </g>
+  <!-- cửa sổ hai bên -->
+  <g>
+    <rect x="90" y="300" width="300" height="300" rx="14" fill="#FFFFFF"/>
+    <rect x="106" y="316" width="268" height="268" rx="8" fill="url(#classWindow)"/>
+    <path d="M240 316 V584 M106 450 H374" stroke="#FFFFFF" stroke-width="12"/>
+    <ellipse cx="190" cy="390" rx="46" ry="16" fill="#FFFFFF" opacity="0.9"/>
+    <rect x="1530" y="300" width="300" height="300" rx="14" fill="#FFFFFF"/>
+    <rect x="1546" y="316" width="268" height="268" rx="8" fill="url(#classWindow)"/>
+    <path d="M1680 316 V584 M1546 450 H1814" stroke="#FFFFFF" stroke-width="12"/>
+  </g>
+  <!-- bảng (vẽ nhạt vì nằm giữa vùng chơi) -->
+  <rect x="560" y="280" width="800" height="390" rx="18" fill="#E3C08A"/>
+  <rect x="582" y="302" width="756" height="346" rx="10" fill="#DCEFE3"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
+    <circle cx="700" cy="400" r="40"/>
+    <path d="M700 340 V350 M700 450 V460 M640 400 H650 M750 400 H760 M658 358 l7 7 M735 435 l7 7 M742 358 l-7 7 M665 435 l-7 7"/>
+    <path d="M1100 520 L1160 450 L1220 520 Z M1112 520 V590 H1208 V520"/>
+    <path d="M1145 590 V550 H1175 V590"/>
+    <path d="M820 560 q30 -40 60 0 t60 0 t60 0"/>
+  </g>
+  <rect x="600" y="664" width="720" height="16" rx="6" fill="#D6A867"/>
+  <rect x="660" y="654" width="44" height="12" rx="4" fill="#FFFFFF"/>
+  <rect x="740" y="656" width="36" height="10" rx="4" fill="#FDE68A"/>
+  <!-- chân tường và sàn gỗ -->
+  <rect y="720" width="1920" height="30" fill="#FDE68A"/>
+  <rect y="750" width="1920" height="330" fill="#EBCB9B"/>
+  <g stroke="#D9B47E" stroke-width="5">
+    <path d="M0 830 H1920 M0 920 H1920 M0 1010 H1920"/>
+    <path d="M320 750 V830 M900 750 V830 M1500 750 V830 M160 830 V920 M640 830 V920 M1200 830 V920 M1760 830 V920 M420 920 V1010 M1000 920 V1010 M1620 920 V1010 M240 1010 V1080 M820 1010 V1080 M1380 1010 V1080"/>
+  </g>
+  <!-- chậu cây góc trái, kệ tủ góc phải (để trống, không vẽ sách) -->
+  <path d="M150 760 L170 700 H250 L270 760 Z" fill="#F6C9A6"/>
+  <g fill="#B7E0B8"><ellipse cx="185" cy="660" rx="30" ry="48"/><ellipse cx="235" cy="650" rx="30" ry="56"/><ellipse cx="210" cy="620" rx="26" ry="50"/></g>
+  <rect x="1640" y="610" width="200" height="150" rx="8" fill="#E3C08A"/>
+  <rect x="1656" y="626" width="168" height="54" fill="#FEF3C7"/><rect x="1656" y="692" width="168" height="54" fill="#FEF3C7"/>
+</svg>

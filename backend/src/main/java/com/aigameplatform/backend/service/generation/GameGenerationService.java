@@ -221,9 +221,10 @@ public class GameGenerationService {
                 }
             }
 
-            log.info("Lần thử {} làm lại câu hỏi cho {} chưa hợp lệ: {} lỗi", attemptNumber, type, errors.size());
             previousOutput = raw;
             previousErrors = errors.stream().limit(MAX_FEEDBACK_ERRORS).toList();
+            log.info("Lần thử {} làm lại câu hỏi cho {} chưa hợp lệ: {} lỗi, tại {}", attemptNumber, type, errors.size(),
+                    previousErrors.stream().map(ValidationError::path).toList());
         }
 
         throw new AiGenerationTimeoutException("AI chưa sinh được câu hỏi hợp lệ sau " + (maxRetries + 1) + " lần thử");
@@ -377,9 +378,11 @@ public class GameGenerationService {
                 }
             }
 
-            log.info("Lần thử {} cho {} chưa hợp lệ: {} lỗi", attemptNumber, type, errors.size());
             previousOutput = raw;
             previousErrors = errors.stream().limit(MAX_FEEDBACK_ERRORS).toList();
+            // Chỉ ghi đường dẫn lỗi (như CPF): thông báo có thể chứa chữ AI sinh từ ý tưởng giáo viên.
+            log.info("Lần thử {} cho {} chưa hợp lệ: {} lỗi, tại {}", attemptNumber, type, errors.size(),
+                    previousErrors.stream().map(ValidationError::path).toList());
         }
         if (lastPassed != null) {
             log.info("Các lần sinh lại sau bước rà chính tả đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");

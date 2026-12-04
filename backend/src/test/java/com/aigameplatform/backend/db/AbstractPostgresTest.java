@@ -21,7 +21,7 @@ import org.testcontainers.utility.DockerImageName;
         // Placeholder bắt buộc của application.yml; URL thật do @ServiceConnection cấp.
         "DB_URL=jdbc:postgresql://unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
         "JWT_SECRET=test-only-signing-key-not-valid-for-any-deployment",
-        "app.moderation.required=false", "app.moderation.openai.api-key=",
+        "app.moderation.required=false", "app.moderation.openai.api-key=", "app.pexels.api-key=",
         "app.curriculum-rag.enabled=false", "app.ai.gemini.game-generation.enabled=false"})
 @Import(AbstractPostgresTest.Containers.class)
 // Không dùng @EnabledIf: nó không @Inherited nên đặt ở lớp cha không có tác dụng với lớp con (đã thử: điều kiện false vẫn chạy).

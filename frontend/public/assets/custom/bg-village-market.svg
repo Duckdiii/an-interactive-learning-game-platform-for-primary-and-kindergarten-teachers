@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <!-- Nền chợ quê, vẽ riêng cho dự án: sạp mái lá, thúng rổ, nón lá, cây đa, ruộng lúa xa. Lối đi giữa để trống; hàng hóa phủ vải, mặt trời và ruộng nhạt màu để không lẫn với vật trong game. -->
+  <defs>
+    <linearGradient id="marketSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#E0F2FE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#marketSky)"/>
+  <circle cx="1180" cy="230" r="60" fill="#FEF9C3"/>
+  <g fill="#FFFFFF" opacity="0.9">
+    <ellipse cx="560" cy="220" rx="110" ry="34"/><ellipse cx="630" cy="196" rx="70" ry="38"/>
+  </g>
+  <!-- ruộng lúa và lũy tre phía xa -->
+  <path d="M0 470 Q480 420 960 460 T1920 450 V620 H0Z" fill="#E2F5C8"/>
+  <path d="M0 520 Q500 490 1000 520 T1920 510 V620 H0Z" fill="#D3EDB4"/>
+  <g fill="#B5DBA6">
+    <ellipse cx="60" cy="440" rx="50" ry="110"/><ellipse cx="130" cy="460" rx="44" ry="90"/>
+    <ellipse cx="1010" cy="450" rx="40" ry="80"/><ellipse cx="1060" cy="465" rx="36" ry="66"/>
+  </g>
+  <!-- cây đa -->
+  <g>
+    <g fill="#86C98F">
+      <ellipse cx="1660" cy="330" rx="230" ry="120"/><ellipse cx="1500" cy="380" rx="140" ry="90"/><ellipse cx="1820" cy="380" rx="140" ry="90"/>
+    </g>
+    <path d="M1610 720 C1620 600 1590 500 1630 400 H1700 C1730 500 1700 600 1720 720 Z" fill="#78350F"/>
+    <g stroke="#92400E" stroke-width="5" fill="none" opacity="0.8">
+      <path d="M1460 420 V560 M1520 440 V600 M1800 430 V590 M1860 410 V540 M1560 430 V520"/>
+    </g>
+  </g>
+  <!-- đất chợ -->
+  <rect y="600" width="1920" height="480" fill="#EBCB9B"/>
+  <path d="M0 600 H1920" stroke="#D9B47E" stroke-width="6"/>
+  <g fill="#D9B47E" opacity="0.7">
+    <ellipse cx="520" cy="900" rx="60" ry="10"/><ellipse cx="1300" cy="980" rx="70" ry="12"/><ellipse cx="900" cy="1040" rx="50" ry="9"/>
+  </g>
+  <!-- sạp mái lá bên trái -->
+  <g>
+    <rect x="130" y="500" width="14" height="230" fill="#92400E"/><rect x="566" y="500" width="14" height="230" fill="#92400E"/>
+    <polygon points="90,510 355,400 620,510" fill="#D97706"/>
+    <g stroke="#B45309" stroke-width="5"><path d="M160 500 L355 412 M260 506 L355 420 M450 506 L355 420 M550 500 L355 412"/></g>
+    <rect x="110" y="640" width="490" height="30" rx="6" fill="#B45309"/>
+    <ellipse cx="200" cy="640" rx="56" ry="20" fill="#A16207"/>
+    <ellipse cx="200" cy="626" rx="48" ry="18" fill="#F5E1C0"/>
+    <ellipse cx="350" cy="640" rx="60" ry="20" fill="#A16207"/>
+    <ellipse cx="350" cy="626" rx="52" ry="18" fill="#F5E1C0"/>
+    <ellipse cx="500" cy="640" rx="56" ry="20" fill="#A16207"/>
+    <ellipse cx="500" cy="626" rx="48" ry="18" fill="#F5E1C0"/>
+  </g>
+  <!-- sạp bán nón lá ở giữa phải -->
+  <g>
+    <rect x="1080" y="540" width="14" height="190" fill="#92400E"/><rect x="1406" y="540" width="14" height="190" fill="#92400E"/>
+    <polygon points="1040,550 1250,460 1460,550" fill="#CA8A04"/>
+    <g stroke="#A16207" stroke-width="5"><path d="M1110 540 L1250 470 M1390 540 L1250 470"/></g>
+    <rect x="1060" y="660" width="380" height="28" rx="6" fill="#B45309"/>
+    <g fill="#FDE68A" stroke="#D97706" stroke-width="3">
+      <polygon points="1100,660 1150,610 1200,660"/><polygon points="1200,660 1250,606 1300,660"/><polygon points="1300,660 1350,610 1400,660"/>
+    </g>
+  </g>
+  <!-- quang gánh và thúng ở tiền cảnh góc phải -->
+  <path d="M1580 850 Q1720 820 1860 850" stroke="#92400E" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M1600 852 L1590 900 M1600 852 L1620 900 M1840 852 L1830 900 M1840 852 L1860 900" stroke="#78350F" stroke-width="4"/>
+  <ellipse cx="1605" cy="915" rx="52" ry="22" fill="#A16207"/><ellipse cx="1845" cy="915" rx="52" ry="22" fill="#A16207"/>
+  <ellipse cx="1605" cy="902" rx="44" ry="14" fill="#F5E1C0"/>
+  <ellipse cx="1845" cy="902" rx="44" ry="14" fill="#F5E1C0"/>
+</svg>

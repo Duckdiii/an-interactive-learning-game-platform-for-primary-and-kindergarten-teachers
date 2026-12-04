@@ -11,6 +11,9 @@ const ASSET_FILES: Record<string, string> = {
   'bg.space': '/assets/themes/space/bg-space.svg',
   'bg.road': '/assets/custom/bg-road.svg',
   'bg.river': '/assets/custom/bg-river.svg',
+  'bg.classroom': '/assets/custom/bg-classroom.svg',
+  'bg.schoolyard': '/assets/custom/bg-schoolyard.svg',
+  'bg.village_market': '/assets/custom/bg-village-market.svg',
   'mascot.leo': '/assets/mascots/leo.svg',
   'mascot.mimi': '/assets/mascots/mimi.svg',
   'mascot.pippy': '/assets/mascots/pippy.svg',
@@ -153,6 +156,9 @@ const MUSIC_BY_BACKGROUND: Record<string, string> = {
   'bg.space': 'music.calm',
   'bg.road': 'music.energetic',
   'bg.river': 'music.happy',
+  'bg.classroom': 'music.calm',
+  'bg.schoolyard': 'music.playful',
+  'bg.village_market': 'music.cute',
 }
 
 export function musicIdFor(world: { backgroundId: string; musicId?: string }): string | undefined {

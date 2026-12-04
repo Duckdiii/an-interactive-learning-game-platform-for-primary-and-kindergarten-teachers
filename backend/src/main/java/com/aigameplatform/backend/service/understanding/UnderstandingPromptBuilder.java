@@ -28,7 +28,7 @@ public class UnderstandingPromptBuilder {
               chạy ngang qua màn, đi qua lại, nhún hoặc đứng yên; trẻ chạm vào vật, kéo giỏ hứng vật, kéo thả tự do, kéo ná
               nhắm bắn (có đường ngắm), hoặc chạm để một nhân vật (chỉ một) chạy thẳng tới nhặt vật, không có lối đi hay ô bàn cờ. Nhiệm vụ mỗi màn: chọn 1 đáp án đúng, tìm hết các đáp án đúng,
               hoặc phân loại vào 2-4 nhóm; mỗi màn 2-8 lựa chọn. Có thể có một vật tiến dần mỗi câu đúng (xe về đích, tên lửa
-              bay lên, cây lớn dần). Nền có sẵn: nông trại, rừng, đại dương, đường phố, vũ trụ.
+              bay lên, cây lớn dần). Nền có sẵn: nông trại, biển, rừng, vũ trụ, đường đua, dòng sông, lớp học, sân trường, chợ quê.
             CHƯA LÀM ĐƯỢC: ghi âm hoặc nhận diện giọng nói, chấm phát âm; tô, vẽ, viết theo nét; dùng camera hoặc vận động
             cơ thể thật; mê cung, điều khiển nhân vật bằng phím hoặc cần điều khiển; nhiều người chơi trên cùng một màn hình; gõ phím trả lời tự do;
             hẹn giờ hoặc đếm ngược từng màn; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
