@@ -16,6 +16,7 @@ import com.aigameplatform.backend.service.validation.safety.BlockedWordList;
 import com.aigameplatform.backend.service.validation.safety.OpenAiModerationClient;
 import com.aigameplatform.backend.service.validation.safety.ModerationResult;
 import java.net.URI;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,39 @@ class QuestionIllustrationEnricherTest {
 
         verify(pexels, never()).searchOnline(anyString(), anyInt());
         assertThat(question.getImageUrl()).isNull();
+    }
+
+    @Test
+    void countingIsRecognisedByQuantityNotByAnyDigit() {
+        assertThat(QuestionIllustrationEnricher.isCounting("Ba quả táo trên bàn")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("vườn có năm bông hoa")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("5 + 3")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("mười lăm quả táo")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("hai mươi tờ giấy")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("bẩy con vịt")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("mười một quả táo")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("hai mươi một con gà")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("năm đứa trẻ")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("ba người bạn")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("BỐN CON MÈO")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting(Normalizer.normalize("bốn quả táo", Normalizer.Form.NFD))).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("ba con gà")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("３ con vịt")).isTrue();
+        assertThat(QuestionIllustrationEnricher.isCounting("hình 2D con mèo")).isFalse();
+        assertThat(QuestionIllustrationEnricher.isCounting("một quả táo đỏ")).isFalse();
+        assertThat(QuestionIllustrationEnricher.isCounting("ba mẹ đưa bé đi học")).isFalse();
+        assertThat(QuestionIllustrationEnricher.isCounting("bánh ba tê")).isFalse();
+    }
+
+    @Test
+    void aDigitInsideAWordStillGetsAPhotoSearch() {
+        var pexels = mock(PexelsClient.class);
+        var question = new QuizQuestion();
+        question.setVisualPrompt("hình 2D con mèo");
+
+        enricher(pexels).enrich(List.of(question));
+
+        verify(pexels).searchOnline("hình 2D con mèo", 2);
     }
 
     @Test

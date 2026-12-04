@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-04 — Chạy Maven song song với `test-verifier` trên cùng `backend/target/`; "cố ý phá" bằng sed không khớp
+- Lỗi: (1) phiên chính chạy `./mvnw test` ở nền trong lúc `test-verifier` chạy `./mvnw clean install`, cả hai dùng `backend/target/`. Kết quả lẫn nhau: phiên chính thấy 1 test fail giả, `test-verifier` chỉ thấy report của 2/9 lớp. (2) Lần cố ý phá regex bằng `sed` không thay được chuỗi (escape `\\s` trong Java), nên test "xanh khi phá" không chứng minh gì.
+- Phát hiện nhờ: chính agent, khi đối chiếu report surefire và `grep -c` sau lệnh sed.
+- Nguyên nhân gốc: (1) giao `test-verifier` rồi vẫn tự chạy Maven trước khi nó báo xong; (2) không kiểm file đã đổi thật trước khi chạy test.
+- Cách chặn: khi `test-verifier` đang chạy, phiên chính không chạy lệnh Maven/npm build nào cùng thư mục. Cố ý phá thì sửa bằng Edit (hoặc kiểm `git diff` thấy thay đổi) trước khi chạy test. Ứng viên tầng 2: khóa file `backend/target/.mvn-running` trong hook PreToolUse để chặn hai lệnh `mvnw` cùng lúc.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — `sed -i` đổi cả file CRLF sang LF; mất `\` khi ghi Java qua script heredoc
 - Lỗi: (1) sửa một chữ trong `CpfRenderer.tsx` (CRLF) bằng `sed -i` của Git Bash, cả file thành LF (diff sẽ đổi mọi dòng); (2) ghi `"(?m)^- music\\."` vào test Java qua script Node trong heredoc, ra `\.` (escape không hợp lệ), test không biên dịch được. Ngoài ra các script Node viết file bằng LF làm 5 file CRLF khác thành LF; `reviewer` báo.
 - Phát hiện nhờ: chính agent (`file` báo mất CRLF; `mvnw` báo lỗi biên dịch), `reviewer` (5 file còn lại).
