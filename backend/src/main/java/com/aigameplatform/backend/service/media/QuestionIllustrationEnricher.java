@@ -6,9 +6,11 @@ import com.aigameplatform.backend.service.validation.ContentSafetyCheck;
 import com.aigameplatform.backend.service.validation.safety.ModerationUnavailableException;
 import com.aigameplatform.backend.service.validation.safety.OpenAiModerationClient;
 import java.net.URI;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.List;
 import java.util.function.LongSupplier;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -74,8 +76,26 @@ public class QuestionIllustrationEnricher {
         }
     }
 
-    /** Câu đếm ("3 con vịt", "đàn vịt có 3 con"): ảnh chụp không bảo đảm đúng số lượng nên trẻ có thể đếm ra số khác đáp án. */
-    private static boolean isCounting(String visualPrompt) {
-        return visualPrompt.chars().anyMatch(Character::isDigit);
+    /**
+     * Câu đếm ("3 con vịt", "đàn vịt có 3 con", "ba quả táo"): ảnh chụp không bảo đảm đúng số lượng nên trẻ có thể
+     * đếm ra số khác đáp án. Số dính liền chữ ("hình 2D") không phải số lượng.
+     * shortcut: số viết bằng chữ chỉ nhận khi đứng ngay trước danh từ chỉ loại trong QUANTITY_WORD; gặp câu đếm lọt thì
+     * thêm từ vào nhóm số hoặc nhóm danh từ. Prompt sinh game đã yêu cầu câu đếm viết bằng chữ số nên đây là lưới dự phòng.
+     * Nhận nhầm chấp nhận được (chỉ mất ảnh): "ba con" nghĩa bố con, "năm con giáp", "lớp 1".
+     */
+    static boolean isCounting(String visualPrompt) {
+        String text = Normalizer.normalize(visualPrompt, Normalizer.Form.NFC);
+        return QUANTITY_DIGITS.matcher(text).find() || QUANTITY_WORD.matcher(text).find();
     }
+
+    // UNICODE_CHARACTER_CLASS: \d nhận cả chữ số full-width, \s nhận cả dấu cách không ngắt.
+    private static final Pattern QUANTITY_DIGITS = Pattern.compile("(?<![\\p{L}\\d])\\d+(?![\\p{L}\\d])",
+            Pattern.UNICODE_CHARACTER_CLASS);
+    // Bỏ "một" vì ở câu từ vựng nó thường chỉ là mạo từ ("một quả táo đỏ"), mà đó là nơi cần ảnh thật nhất.
+    // "mười lăm", "hai mươi" khớp nhờ từ cuối ("lăm", "mươi") đứng trước danh từ.
+    private static final Pattern QUANTITY_WORD = Pattern.compile(
+            "(?<!\\p{L})((?:mười|mươi)\\s+một|hai|ba|bốn|tư|năm|lăm|sáu|bảy|bẩy|tám|chín|mười|mươi|mốt|chục)\\s+(con"
+                    + "|cái|quả|trái|chiếc|bông|cây|cuốn|quyển|bạn|người|đứa|ngôi|viên|que|chú|đôi|cặp|củ|hạt|lá|chậu|giỏ"
+                    + "|ngón|bức|hình|tờ|hòn|cục|tấm|cành|bó|ngọn|cốc|ly|miếng|đóa|đoá|hộp|túi|gói|bộ)(?!\\p{L})",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS);
 }

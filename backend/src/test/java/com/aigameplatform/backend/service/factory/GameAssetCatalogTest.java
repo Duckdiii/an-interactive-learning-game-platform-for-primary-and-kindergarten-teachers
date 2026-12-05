@@ -1,6 +1,7 @@
 package com.aigameplatform.backend.service.factory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.aigameplatform.backend.service.testsupport.GameAssetCatalogFixture;
 import java.nio.file.Path;
@@ -57,11 +58,60 @@ class GameAssetCatalogTest {
     }
 
     @Test
+    void promptLinesNameTheSameIdAsPromptListAndCountTheLimitAfterDroppingRepeatedLabels() {
+        // Bộ tìm hình xếp biến thể fluent lên trước: vẫn phải ghi id như promptList, và hai dòng voi chỉ tốn một chỗ.
+        var ids = java.util.List.of("fluent-animal-elephant", "kenney-animal-elephant", "no-such-id", "fluent-object-drum");
+
+        assertThat(catalog.promptLines(ids, 2)).isEqualTo("kenney-animal-elephant: Con voi\nfluent-object-drum: Cái trống");
+    }
+
+    @Test
     void entriesSharingALabelAreTheSameConceptInTheSameGroup() {
         // promptList bỏ mục trùng nhãn: hai hình khác nghĩa mà trùng nhãn (khác nhóm) sẽ mất khỏi prompt mà không báo gì.
+        // Xét cả hình của kho Storage vì khi đã cấu hình kho, hai danh mục được nối với nhau.
         java.util.Map<String, java.util.Set<String>> groupsByLabel = new java.util.HashMap<>();
-        catalog.entries().forEach(entry ->
+        withStore.entries().forEach(entry ->
                 groupsByLabel.computeIfAbsent(entry.label(), label -> new java.util.HashSet<>()).add(entry.group()));
         groupsByLabel.forEach((label, groups) -> assertThat(groups).as(label).hasSize(1));
+    }
+
+    private static final String STORE = "https://ref.supabase.co/storage/v1/object/public/game-assets";
+    private final GameAssetCatalog withStore = new GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), STORE + "/");
+
+    @Test
+    void aConfiguredStoreAppendsItsImagesAfterTheRepoCatalogWithStoreUrls() {
+        java.util.List<GameAssetCatalog.Entry> repo = catalog.entries();
+        java.util.List<GameAssetCatalog.Entry> all = withStore.entries();
+
+        assertThat(all.size()).isGreaterThan(repo.size());
+        assertThat(all.subList(0, repo.size())).isEqualTo(repo);
+        all.subList(repo.size(), all.size()).forEach(entry -> {
+            assertThat(entry.url()).as(entry.id()).startsWith(STORE + "/graphics/").doesNotContain("..", "//graphics");
+            assertThat(entry.label()).as(entry.id()).isNotBlank();
+            assertThat(entry.group()).as(entry.id()).isNotBlank();
+            assertThat(entry.keywords()).as(entry.id()).isNotEmpty();
+            assertThat(entry.id().length()).as(entry.id()).isLessThanOrEqualTo(60);
+            assertThat(withStore.findByUrl(entry.url())).isSameAs(entry);
+        });
+        assertThat(withStore.urlOf("fluent-vehicle-lorry")).isEqualTo(STORE + "/graphics/cartoon/vehicles/lorry/fluent-lorry.svg");
+    }
+
+    @Test
+    void withoutAStoreOnlyTheRepoCatalogIsLoadedAndAMalformedStoreStopsStartup() {
+        // MediaUrlPolicy không tin kho khi chưa cấu hình, nên danh mục cũng không được đưa id của kho cho AI.
+        for (String base : new String[] {"", "  "}) {
+            GameAssetCatalog repoOnly = new GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), base);
+            assertThat(repoOnly.entries()).as(base).isEqualTo(catalog.entries());
+        }
+        assertThatThrownBy(() -> new GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), "http://ref.supabase.co/x"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void everyStoreUrlTheCatalogHandsOutPassesTheProductionUrlPolicy() {
+        // Hai class đọc cùng một cấu hình: id nào AI được chọn thì URL của nó phải qua Layer 2 ở prod, nếu không vòng sinh lại thất bại.
+        var policy = new com.aigameplatform.backend.service.validation.MediaUrlPolicy("https://cdn.example.test/media", STORE, true);
+        withStore.entries().forEach(entry -> assertThat(policy.violation(
+                com.aigameplatform.backend.entity.enums.GameType.QUIZ, "imageUrl", entry.url())).as(entry.id()).isNull());
     }
 }

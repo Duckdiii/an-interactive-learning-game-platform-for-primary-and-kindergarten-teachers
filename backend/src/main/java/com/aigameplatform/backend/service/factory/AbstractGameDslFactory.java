@@ -27,6 +27,8 @@ import java.util.random.RandomGenerator;
  */
 public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends AiQuestion, Q extends QuestionDsl, G extends GameDsl> {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(AbstractGameDslFactory.class);
+    private static final java.util.regex.Pattern ASSET_ID = java.util.regex.Pattern.compile("(?=.{1,60}$)[A-Za-z0-9_]+(-[A-Za-z0-9_]+)+"); // id thật luôn có dấu gạch; một từ đơn (có thể là tên học sinh) không ghi
     private static final int MAX_TITLE_LENGTH = 100;
     private static final int MAX_TOPIC_LENGTH = 200;
 
@@ -49,7 +51,13 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
 
     /** Hình AI chọn từ danh mục ({@code asset}) thành {@code imageUrl}; id lạ hoặc trống thì không gán hình. */
     protected final String imageOf(String asset) {
-        return assets.urlOf(asset);
+        String url = assets.urlOf(asset);
+        // Id lạ làm mất hình mà không báo lỗi gì; ghi lại để thấy AI đoán sai id. Chỉ ghi id có dạng id danh mục, không ghi chữ tự do của AI.
+        if (url == null && asset != null && !asset.isBlank()) {
+            log.warn("AI chọn id hình không có trong danh mục, câu bị bỏ hình: {}", ASSET_ID.matcher(asset.strip()).matches()
+                    ? asset.strip() : "(id không đúng dạng)");
+        }
+        return url;
     }
 
     public GameType supportedType() {

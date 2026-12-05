@@ -21,7 +21,8 @@ class PublishedImageSafetyTest {
     private final OpenAiModerationClient moderation = mock(OpenAiModerationClient.class);
     private final ContentSafetyCheck safety = mock(ContentSafetyCheck.class);
     private final PublishedImageSafety imageSafety = new PublishedImageSafety(moderation, safety,
-            new MediaUrlPolicy("https://cdn.example.test/media", true));
+            new MediaUrlPolicy("https://cdn.example.test/media", STORE, true));
+    private static final String STORE = "https://ref.supabase.co/storage/v1/object/public/game-assets";
     private final LoadedSceneImage image = new LoadedSceneImage(new byte[] {1, 2}, "image/png", 10, 10);
     private final ModerationResult result = new ModerationResult(false, java.util.List.of());
 
@@ -31,6 +32,9 @@ class PublishedImageSafetyTest {
         assertThat(imageSafety.needsModeration("/media/uploads/a.png")).isFalse();
         assertThat(imageSafety.needsModeration("/assets/noto/a.svg")).isFalse();
         assertThat(imageSafety.needsModeration("https://images.pexels.com/photos/1/x.jpg")).isFalse();
+        // Kho hình của hệ thống (đa số là SVG, SceneImageLoader không đọc được) không bị tải về kiểm lại khi xuất bản.
+        assertThat(imageSafety.needsModeration(STORE + "/graphics/cartoon/animals/cat/fluent-cat.svg")).isFalse();
+        assertThat(imageSafety.needsModeration("https://ref.supabase.co/storage/v1/object/public/game-narration/a.png")).isTrue();
         assertThat(imageSafety.needsModeration(null)).isFalse();
         assertThat(imageSafety.needsModeration(" ")).isFalse();
     }

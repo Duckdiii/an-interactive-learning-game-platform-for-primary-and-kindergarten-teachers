@@ -168,7 +168,7 @@ Chưa thử: màn Trắc nghiệm với hình minh họa lớn của câu hỏi 
 
 **Đã làm:**
 - **Tải 32 biểu tượng Fluent kiểu Flat** (180KB, nguồn `microsoft/fluentui-emoji`, giấy phép MIT) vào `D:\Data\tlcn_kltn\game\fluent_download\flat`. Gồm 25 từ có đúng hình và 7 hình gần đúng. **Không tải biểu tượng con ma** (chủ đề nhạy cảm). Bản gốc tải về nằm ở thư mục trên; **các hình đã được đưa vào repo ở giai đoạn 3 (mục 8)**.
-- **Tự vẽ 9 hình SVG** vào `D:\Data\tlcn_kltn\game\custom_drawn` (từ 2026-12-04 chuyển sang `graphics\drawn\<loại>\`, xem `README.md` của thư mục tài nguyên), bản gốc ở thư mục trên; **đã đưa vào repo ở giai đoạn 3 (mục 8)**:
+- **Tự vẽ 9 hình SVG** vào `D:\Data\tlcn_kltn\game\custom_drawn` (từ 2026-12-04 ở `graphics\cartoon\<nhóm>\<vật>\`, tra bằng `index.csv` và `README.md` của thư mục tài nguyên), bản gốc ở thư mục trên; **đã đưa vào repo ở giai đoạn 3 (mục 8)**:
   - Fluent Flat đơn giản (màu phẳng, ít chi tiết, không viền): bánh chưng, bánh rán, rau muống, mâm ngũ quả, mũ len.
   - Kenney (bé hoạt hình tròn trịa, viền sẫm mảnh): đầu, vai, đầu gối, ngón chân, vẽ thành 4 biến thể của cùng một bé, mỗi biến thể có vòng cam đứt nét quanh đúng bộ phận.
 - **Ba hành tinh** (sao Thủy, Kim, Hỏa) không vẽ: dùng gói Kenney `planets` rồi gắn nhãn tên.

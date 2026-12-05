@@ -326,6 +326,17 @@ class GameGenerationServiceTest {
     }
 
     @Test
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void providerErrorLogsTheHttpStatusButNotTheProviderBody(org.springframework.boot.test.system.CapturedOutput output) {
+        var generator = new ScriptedGenerator(new AiServiceUnavailableException("CANARY_TEACHER_SECRET",
+                new dev.langchain4j.exception.HttpException(503, "CANARY_PROVIDER_BODY")));
+        assertThatThrownBy(() -> service(generator, 0).generate(GameType.QUIZ, REQUEST))
+                .isInstanceOf(AiGenerationTimeoutException.class);
+        assertThat(output.getAll()).contains("HttpException HTTP 503")
+                .doesNotContain("CANARY_PROVIDER_BODY").doesNotContain("CANARY_TEACHER_SECRET");
+    }
+
+    @Test
     void imageModeLoadsRealSceneAndPassesItToGeneratorAndReviewerWhileBackendOwnsDimensions() throws Exception {
         byte[] png = scenePng(400, 300);
         String output = """
