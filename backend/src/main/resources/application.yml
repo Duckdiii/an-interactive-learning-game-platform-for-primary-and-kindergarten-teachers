@@ -151,6 +151,10 @@ app:
     log-reset-link: ${MAIL_LOG_RESET_LINK:false}
     from: ${MAIL_FROM:no-reply@localhost}
   assets:
+    storage:
+      # URL công khai của bucket kho hình game trên Supabase Storage, ví dụ https://<ref>.supabase.co/storage/v1/object/public/game-assets.
+      # Hình dưới tiền tố này được coi là nguồn của hệ thống (như /assets/); để trống thì không tin kho nào.
+      public-base-url: ${ASSET_STORAGE_PUBLIC_URL:}
     # Thử nghiệm: chữ nói tới hình A mà gắn hình B thì báo lỗi Layer 2 để AI sinh lại (retrieval + luật).
     meaning-check:
       enabled: ${ASSET_MEANING_CHECK_ENABLED:false}

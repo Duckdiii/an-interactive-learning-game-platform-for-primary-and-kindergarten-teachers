@@ -156,6 +156,24 @@ class GameDslFactoryTest {
     }
 
     @Test
+    @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
+    void anUnknownAssetIdIsLoggedButFreeTextIsNot(org.springframework.boot.test.system.CapturedOutput output) throws IOException {
+        var quiz = MAPPER.readValue("""
+                {"title": "Cờ", "questions": [
+                  {"text": "Cờ nước nào?", "options": ["Thailand", "Japan"], "correctIndex": 0, "visualPrompt": "cờ", "asset": "kenney-flag-TH"},
+                  {"text": "Cờ nước nào?", "options": ["Thailand", "Japan"], "correctIndex": 1, "visualPrompt": "cờ", "asset": "CANARY bé Lan lớp 1A"},
+                  {"text": "Cờ nước nào?", "options": ["Thailand", "Japan"], "correctIndex": 1, "visualPrompt": "cờ", "asset": "CANARYMinh"},
+                  {"text": "Cờ nước nào?", "options": ["Thailand", "Japan"], "correctIndex": 1, "visualPrompt": "cờ", "asset": "fluent-object-balloon"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).isNull();
+        assertThat(output.getAll()).contains("kenney-flag-TH").contains("(id không đúng dạng)").doesNotContain("CANARY")
+                .doesNotContain("fluent-object-balloon");
+    }
+
+    @Test
     void longTopicsAreTruncatedByCharactersNotBytes() throws IOException {
         String topic150 = "Ă".repeat(150);
         String topic250 = "ế".repeat(250);

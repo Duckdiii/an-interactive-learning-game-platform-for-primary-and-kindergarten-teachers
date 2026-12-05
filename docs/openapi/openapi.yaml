@@ -583,7 +583,7 @@ paths:
         Schema DSL, chỉ bắt buộc khi xuất bản).
 
         `imageUrl`, `audioUrl` và `sceneImageUrl` chỉ nhận đường dẫn của hệ thống (`/assets/...`, `/media/...`, địa chỉ do
-        `POST /media/upload` trả về) hoặc https hợp lệ; trên môi trường triển khai chỉ nhận nguồn của hệ thống và ảnh
+        `POST /media/upload` trả về, hình trong kho hình game trên Supabase Storage dưới `ASSET_STORAGE_PUBLIC_URL` khi đã cấu hình) hoặc https hợp lệ; trên môi trường triển khai chỉ nhận nguồn của hệ thống và ảnh
         Pexels, riêng VISUAL_CLOZE và ODD_ONE_OUT được thêm https tùy ý cho ảnh, còn âm thanh luôn chỉ từ kho tệp của hệ thống.
         Địa chỉ không hợp lệ bị từ chối 400 `VALIDATION_ERROR`.
 
@@ -1127,7 +1127,7 @@ paths:
       summary: Tải lên ảnh hoặc âm thanh riêng (UC-05)
       description: |
         Giáo viên dán `mediaUrl` trả về vào `imageUrl`/`audioUrl` trong Workspace Editor rồi lưu bằng
-        `PUT /games/{gameId}`. Khi **sinh game**, Backend tự điền `imageUrl` (Pexels) và `audioUrl`
+        `PUT /games/{gameId}`. Khi **sinh game**, Backend tự điền `imageUrl` (danh mục hình, hoặc Pexels khi không có hình phù hợp) và `audioUrl`
         (TTS); upload chỉ để giáo viên thay bằng tệp riêng.
 
         | Loại | Định dạng | Dung lượng tối đa |

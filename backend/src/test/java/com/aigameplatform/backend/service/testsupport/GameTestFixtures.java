@@ -75,7 +75,7 @@ public final class GameTestFixtures {
      *  (an toàn), hoặc muốn tự nối thêm Layer 3 với cấu hình kiểm duyệt riêng của mình. */
     public static List<AbstractGameValidator> schemaAndBusinessRuleValidators(JsonMapper mapper) {
         return List.of(new SchemaGameValidator(new GameDslSchemaRegistry(), mapper),
-                new BusinessRuleGameValidator(rules(), new com.aigameplatform.backend.service.validation.MediaUrlPolicy("http://localhost:8080/media", false)));
+                new BusinessRuleGameValidator(rules(), com.aigameplatform.backend.service.validation.MediaUrlPolicy.unrestricted("http://localhost:8080/media")));
     }
 
     /** Chỉ Layer 1 và Layer 2, đã đóng gói sẵn thành {@link GameValidationService}. */

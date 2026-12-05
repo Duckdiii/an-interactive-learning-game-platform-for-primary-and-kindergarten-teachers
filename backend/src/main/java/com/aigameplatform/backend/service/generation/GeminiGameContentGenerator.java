@@ -3,7 +3,7 @@ package com.aigameplatform.backend.service.generation;
 import com.aigameplatform.backend.dto.admin.AiConfigVersionDto;
 import com.aigameplatform.backend.service.asset.AssetRetriever;
 import com.aigameplatform.backend.service.factory.GameAssetCatalog;
-import java.util.Objects;
+import com.aigameplatform.backend.service.asset.AssetMatch;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Value;
 import com.aigameplatform.backend.entity.enums.GameType;
@@ -105,8 +105,8 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
     /** Hình có từ khóa trong yêu cầu của giáo viên, đưa lên đầu danh mục để AI chọn đúng hình (thử nghiệm, sau cờ). */
     private String shortlist(String topic) {
         if (!shortlistEnabled) return "";
-        String lines = retriever.match(topic).stream().limit(SHORTLIST_SIZE).map(match -> assets.find(match.assetId()))
-                .filter(Objects::nonNull).map(entry -> entry.id() + ": " + entry.label()).collect(Collectors.joining("\n"));
+        // Mỗi nhãn một dòng: cùng một vật nhiều phong cách thì chiếm hết 12 chỗ, đẩy vật khác ra ngoài.
+        String lines = assets.promptLines(retriever.match(topic).stream().map(AssetMatch::assetId).toList(), SHORTLIST_SIZE);
         return lines.isEmpty() ? "" : "HÌNH LIÊN QUAN TỚI YÊU CẦU (ưu tiên chọn nếu đúng nghĩa):\n" + lines + "\n\n";
     }
 

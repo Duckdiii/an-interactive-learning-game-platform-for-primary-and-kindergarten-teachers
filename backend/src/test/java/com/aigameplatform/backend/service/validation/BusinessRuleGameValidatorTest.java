@@ -39,7 +39,7 @@ class BusinessRuleGameValidatorTest {
     }
 
     private final GameValidationService service = new GameValidationService(
-            List.of(new SchemaGameValidator(REGISTRY, MAPPER), new BusinessRuleGameValidator(allRules(), new com.aigameplatform.backend.service.validation.MediaUrlPolicy("http://localhost:8080/media", false))), MAPPER);
+            List.of(new SchemaGameValidator(REGISTRY, MAPPER), new BusinessRuleGameValidator(allRules(), com.aigameplatform.backend.service.validation.MediaUrlPolicy.unrestricted("http://localhost:8080/media"))), MAPPER);
 
     private static ObjectNode example(GameType type) throws IOException {
         String file = type.name().toLowerCase(Locale.ROOT).replace('_', '-');
@@ -696,7 +696,7 @@ class BusinessRuleGameValidatorTest {
 
     @Test
     void rejectsTwoRulesForTheSameGameType() {
-        assertThatThrownBy(() -> new BusinessRuleGameValidator(List.of(new QuizRule(), new QuizRule()), new com.aigameplatform.backend.service.validation.MediaUrlPolicy("http://localhost:8080/media", false)))
+        assertThatThrownBy(() -> new BusinessRuleGameValidator(List.of(new QuizRule(), new QuizRule()), com.aigameplatform.backend.service.validation.MediaUrlPolicy.unrestricted("http://localhost:8080/media")))
                 .isInstanceOf(IllegalStateException.class);
     }
 
