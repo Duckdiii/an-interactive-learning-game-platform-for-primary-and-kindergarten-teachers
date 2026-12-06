@@ -14,7 +14,7 @@ Danh sách lấy từ tài liệu; chưa mở từng wireframe để so với m�
 - **Thi đấu (Lớp 2–5):** câu hỏi trên máy học sinh; tivi chỉ hiện đồng hồ, số bạn đã trả lời, top 5, bục vinh danh. Hạng riêng chỉ hiện trên máy bạn đó. Đóng phòng xóa biệt danh và bảng xếp hạng, chỉ giữ số liệu tổng hợp.
 - **Phản hồi cho Bé:** luôn tích cực, không "thua", không đếm giờ, không điểm cá nhân trên tivi.
 - **Chấm ở máy chủ:** học sinh không nhận trường đáp án.
-- **Giáo viên:** phong cách "Lớp học ấm áp". Soạn thảo 3 cột, tự lưu. Xuất bản có 3 lựa chọn: Trình chiếu, Mở phòng, Giao về nhà. Kết quả có nút "Tạo game ôn tập".
+- **Giáo viên:** phong cách "Lớp học ấm áp". Soạn thảo 3 cột, tự lưu. Xuất bản mở "phiếu mời" (tên game, mã to, QR ở cuống xé) kèm hai cách chơi cả lớp: Chiếu lên tivi, Mở phòng thi đấu; có in phiếu có cuống xé và tin nhắn gửi phụ huynh. Kết quả có nút "Tạo game ôn tập".
 
 Giả định chưa chốt: bé trên điện thoại bắt buộc xoay ngang. Giá trị số trong hồ sơ tuổi chỉ là mặc định để thử.
 

@@ -17,6 +17,27 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-06 — Gỡ `CheckedTextField` khỏi trang (phần "•••" của form Nối cặp) làm mất chữ đang chờ kiểm tra
+- Lỗi: phần chi tiết cặp dựng bằng `{open ? … : null}`; đóng lại khi ô mô tả hình còn đang kiểm tra từ ngữ thì hàm dọn của `CheckedTextField` bỏ kết quả, nội dung mất lặng lẽ. Cặp tự mở vì lỗi cũng tự đóng khi hết lỗi, gỡ ô đang gõ.
+- Phát hiện nhờ: subagent `reviewer` (chạy repro thấy đỏ).
+- Nguyên nhân gốc: giống mục "đổi thứ tự câu" bên dưới — ô có chữ chờ áp bị gỡ/dựng lại. Đây là lần thứ hai trong cùng ngày.
+- Cách chặn: đã sửa bằng `hidden` + test hồi quy. Lặp lần hai nên là ứng viên tầng 1: cho `CheckedTextField` vẫn áp kết quả đã gửi kiểm tra khi bị gỡ (cần rà mọi chỗ gọi), thay vì nhớ quy tắc "đừng gỡ ô đang chờ".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-06 — Thêm đổi thứ tự câu nhưng để `key` và phép so theo VỊ TRÍ
+- Lỗi: thêm `moveQuestion` cho dải phim F6 mà form sửa câu vẫn `key={index-revision}` và `isRegenerationSourceStale` so bản nháp với bản đã lưu theo vị trí. Đổi thứ tự lúc đang gõ dở thì form bị dựng lại, chữ chưa kiểm tra xong mất lặng lẽ; câu vừa đổi chỗ bị coi là "nguồn ảnh vừa đổi".
+- Phát hiện nhờ: subagent `reviewer`.
+- Nguyên nhân gốc: thêm thao tác làm đổi vị trí phần tử mà không rà mọi chỗ đang dùng vị trí làm danh tính (key, so sánh với bản gốc).
+- Cách chặn: khi thêm thao tác sắp xếp lại danh sách, grep `key={` và mọi chỗ đánh chỉ số theo `index` của danh sách đó, đổi sang mã ổn định. Ứng viên tầng 2: test "đổi thứ tự khi ô đang chờ kiểm tra từ ngữ vẫn giữ chữ".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-05 — Chuẩn hóa CRLF của `ai-usage-log.md` để sót một `\r` ở đầu dòng 384
+- Lỗi: lúc đổi `ai-usage-log.md` sang LF bằng `sed -i 's/\r$//'`, dòng 384 vẫn bắt đầu bằng `\r` (CR đứng đầu dòng, không ở cuối). Checker không nhận dòng 384 là dòng bảng, báo "STT 385 không liên tục".
+- Phát hiện nhờ: `check-ai-usage-log.mjs` khi thêm dòng 385 (sửa bằng `sed -i '53s/^\r//'`, kiểm lại `grep -c $'\r'` = 0).
+- Nguyên nhân gốc: chỉ xóa CR ở cuối dòng, không đếm CR còn lại sau khi chuẩn hóa. Lần thứ ba trong 3 ngày gặp lỗi xuống dòng khi sửa file bằng shell (xem hai mục 2026-12-03, 2026-12-05 bên dưới).
+- Cách chặn: tầng 2 đã chặn ở checker log (máy bắt được). Ứng viên tầng 2 chung: `.gitattributes` cố định `eol` cho `*.md`/`*.ts(x)`/`*.css` để kiểu xuống dòng không còn phụ thuộc công cụ sửa.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-05 — `sed -i` của Git Bash bỏ CR của `index.csv` (CRLF), cách kiểm tra CRLF cũng sai
 - Lỗi: sửa một ô trong `index.csv` của thư mục tài nguyên (ngoài repo, xuống dòng CRLF) bằng `sed -i`; Git Bash ghi lại file với LF, mất 11.8 nghìn ký tự CR. Lệnh kiểm tra `grep -c $'\r$'` không bắt được nên tưởng vẫn ổn.
 - Phát hiện nhờ: chính agent đếm byte CR và LF (`tr -cd '\r' | wc -c`) trước lượt gắn nhãn sau.

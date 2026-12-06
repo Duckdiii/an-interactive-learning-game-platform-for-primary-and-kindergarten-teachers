@@ -31,7 +31,7 @@ Tài liệu này gom các quyết định thiết kế giao diện phía **học
 13. **Phong cách "Lớp học ấm áp"** (mục 4): nền kem, xanh lá + vàng, màu theo môn, tiêu đề Baloo 2, khối chữ số 1 A B 2 làm họa tiết. Thay toàn bộ giao diện giáo viên hiện tại.
 14. **Ba khoảnh khắc ưu tiên đánh bóng**: AI tạo game (có tiến trình từng bước + đề xuất kiểu chơi kèm lý do), soạn và xem trước, đưa vào lớp và xem kết quả.
 15. **Soạn thảo 3 cột**: danh sách câu | form gọn | xem trước như học sinh (chính renderer + khung của phía học sinh, đổi được thiết bị). Tự lưu; bỏ nút "Lưu bản nháp". Thời gian và điểm đặt mặc định ở cấp game, câu nào khác mới ghi đè.
-16. **Xuất bản mở hộp thoại 3 lựa chọn**: Trình chiếu trên lớp / Mở phòng thi đấu / Giao về nhà (mã, QR, link, in phiếu QR). Có tùy chọn giao diện học sinh, chủ đề hình ảnh, hạn chơi.
+16. **Xuất bản mở hộp thoại "phiếu mời"**: phiếu có tên game, mã to và QR ở cuống xé; hai cách chơi cả lớp (Chiếu lên tivi / Mở phòng thi đấu, cách hợp khối lớp đứng đầu và là nút chính); sao chép mã và liên kết, in phiếu mời (có cuống xé cho bé), tin nhắn mẫu gửi phụ huynh. Có tùy chọn giao diện học sinh, chủ đề hình ảnh, hạn chơi.
 17. **Kết quả dẫn tới hành động**: chỉ ra câu nhiều bạn sai và lỗi hay gặp, có nút "Tạo game ôn tập" từ lỗi đó.
 
 ### Chưa làm trong đợt này
@@ -60,16 +60,16 @@ Trạng thái lỗi bắt buộc: mã sai, game chưa xuất bản/hết hạn/b
 ### Phía giáo viên (phong cách mới)
 | Mã | Màn | File |
 |---|---|---|
-| F1 | Trang chủ: ô mô tả nhanh, "Đang diễn ra", "Lớp mình cần ôn lại", soạn dở | `A-Home.dc.html` |
-| F2 | Kệ trò chơi: ảnh bìa theo môn, lọc theo môn có màu, nút chính theo trạng thái | `A-Games.dc.html` |
-| F3 | Tạo game – mô tả: chọn môn/khối, gợi ý theo môn và khối, đính kèm giáo án | `A-Create.dc.html` |
+| F1 | Trang chủ "bảng lớp": bảng phấn (lời chào, nút "Tạo trò chơi" sang `/games/new`), bảng ghim giấy nhớ (Đang chơi, Cần ôn, Kết quả), kệ soạn dở | `A-Home.dc.html` |
+| F2 | Kệ trò chơi: một thanh lọc (tìm, môn có màu, khối), ba tầng kệ gỗ không trùng nhau "Đang soạn dở" (kèm ô "+ Tạo game mới"), "Sẵn sàng cho lớp chơi" (đã đăng, lớp chưa chơi) và "Lớp đã chơi" (theo `playCount`/`lastPlayedAt`, mới chơi trước), mỗi tầng 4 game và nút "Xem tất cả (N)"; trang xem tất cả (`?status=DRAFT|PUBLISHED|PLAYED`) chia nhóm Tuần này / Tháng này / Cũ hơn, sắp theo mốc thời gian của kệ hoặc tên, "Xem thêm" 12 game mỗi lần, nút "Chọn" để xóa nhiều game (hỏi lại; kệ đã chơi không có); thẻ game ghi số câu, "Sửa … trước" và "Lớp đã chơi N lần" | `A-Games.dc.html` |
+| F3 | Tạo game – mô tả (ô ý tưởng đứng đầu, rồi lớp, môn/khối, giáo án) rồi trò chuyện với trợ lý: bên trái là khung chat, bên phải là bảng ghim "AI hiểu ý cô thế này" (giấy vàng sửa được, giấy tím AI tự đoán, giấy hồng phần làm thay) cùng chọn kiểu chơi và chơi thử câu mẫu | `A-Create.dc.html` |
 | F4 | Tạo game – AI đang soạn: 5 bước + thanh tiến độ | `A-Create-Progress.dc.html` |
 | F5 | Tạo game – chọn kiểu chơi: 3 đề xuất có lý do, "Phù hợp nhất" | `A-Create-Pick.dc.html` |
 | F6 | Soạn thảo 3 cột | `A-Editor.dc.html` |
-| F7 | Xuất bản và chia sẻ | `A-Publish.dc.html` |
+| F7 | Xuất bản và chia sẻ: phiếu mời có đường xé (tên game, mã to, QR ở cuống xé), hai cách chơi cả lớp, in phiếu có cuống xé | `A-Publish.dc.html` |
 | F8 | Kết quả + "Cần ôn lại" | `A-Results.dc.html` |
-| F9 | Đăng nhập (có lối "Học sinh? Vào chơi bằng mã", quên mật khẩu, giữ đăng nhập) | `A-Login.dc.html` |
-| F10 | Đăng ký (độ mạnh mật khẩu, "Cô dạy cấp nào?" tùy chọn) | `A-Register.dc.html` |
+| F9 | Đăng nhập chỉ dành cho giáo viên (không còn lối cho học sinh: bé vào bằng mã QR hoặc trang nhập mã; cột xanh có cảnh cả lớp ngồi vòng tròn chơi cùng cô; quên mật khẩu, giữ đăng nhập) | `A-Login.dc.html` (đã lỗi thời về lối học sinh) |
+| F10 | Đăng ký (độ mạnh mật khẩu, "Cô dạy cấp nào?" tùy chọn; cột trái dùng lại thông điệp + ảnh động của F9, không còn "ba bước") | `A-Register.dc.html` |
 
 ---
 
@@ -115,6 +115,7 @@ src/player/
 | Cảnh báo / cần ôn | nền `#FFF4E5`, chữ `#7A3E00` |
 | Font | Tiêu đề **Baloo 2** (600–800), nội dung **Nunito** (600–900). Phải thử dấu tiếng Việt trước khi chốt, tự host woff2 subset latin + vietnamese |
 | Nút chính | Nền màu chính, có "đế" bằng `box-shadow: 0 5px 0 <màu đậm>` |
+| Trang chủ "bảng lớp" | Bảng phấn `#2F5D4A`, chữ phấn `#F3EFE4`; gỗ `#A9773E` / `#7D5529`; bảng ghim `#C99A63`; giấy nhớ vàng/hồng/xanh `#FFF3B0`/`#FFD9CC`/`#D9F0E4` (chữ `#4A3A00`/`#712B13`/`#085041`); đinh ghim đỏ/xanh dương/xanh lá. Nguồn: Figma "AI Game Platform – Dashboard bảng lớp", hình nền `frontend/src/assets/classroom/` |
 
 Phía học sinh tạm dùng màu trong wireframe (xanh dương `#1F5BD8`, cam `#FF9F1C`), sẽ chuyển sang hệ trên ở đợt sau. Vì vậy **mọi màu phải lấy từ token**, không viết cứng.
 
