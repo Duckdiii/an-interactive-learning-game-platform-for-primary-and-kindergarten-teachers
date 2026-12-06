@@ -5,6 +5,7 @@ import ButtonLink from '../components/ButtonLink'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
+import JourneyMap from '../components/results/JourneyMap'
 import LetterTiles from '../components/ui/LetterTiles'
 import SubjectChip from '../components/ui/SubjectChip'
 import { MIXED_TILES } from '../components/ui/tileSets'
@@ -18,16 +19,17 @@ import { ROUTES } from '../routes/paths'
 import type { GameInsights, InsightsRange, InsightsSessionType, QuestionInsight } from '../services/home'
 import type { GameSummary } from '../types/game-summary.types'
 import { parseApiError } from '../utils/apiError'
-import { reviewSeedParams } from '../utils/generateRequest'
+import { formatRelativeTime } from '../utils/relativeTime'
+import { REVIEW_MAX_QUESTIONS, reviewSeedParams } from '../utils/generateRequest'
 import {
   filterToSessionType,
   formatDecimalVi,
-  isLowRate,
+  joinOrdersVi,
   parseDateParam,
   parseIdParam,
   parseResultsFilter,
-  pickReviewQuestion,
   resultsLink,
+  reviewQuestions,
   toPercent,
 } from '../utils/insights'
 import type { ResultsFilter } from '../utils/insights'
@@ -42,7 +44,7 @@ const FILTERS: ReadonlyArray<{ value: ResultsFilter; label: string }> = [
 ]
 
 // Chỉ mang tên game và mã các câu cần ôn; Backend tự lấy lỗi hay gặp (`reviewFrom`, API-CONTRACT 2.8), nên không
-// đưa câu trả lời của học sinh qua địa chỉ.
+// đưa câu trả lời của học sinh qua địa chỉ. `questions` đã là các câu cần ôn, tối đa REVIEW_MAX_QUESTIONS.
 const reviewLink = (game: GameSummary, questions: ReadonlyArray<QuestionInsight>) =>
   `${ROUTES.createGame}?${new URLSearchParams({
     idea: `${viText.home.reviewIdeaPrefix}${game.title}`,
@@ -50,7 +52,7 @@ const reviewLink = (game: GameSummary, questions: ReadonlyArray<QuestionInsight>
     subject: game.subject,
     ...reviewSeedParams(
       game.gameId,
-      questions.filter((question) => question.needsReview).map((question) => question.questionId),
+      questions.map((question) => question.questionId),
     ),
   }).toString()}`
 
@@ -73,6 +75,10 @@ function Pending() {
 function GamePicker() {
   const gamesQuery = useGames()
   const published = sortByUpdatedDesc(gamesQuery.data ?? []).filter((game) => game.status === 'PUBLISHED')
+  const played = published
+    .filter((game) => (game.playCount ?? 0) > 0)
+    .sort((x, y) => (Date.parse(y.lastPlayedAt ?? '') || 0) - (Date.parse(x.lastPlayedAt ?? '') || 0))
+  const others = published.filter((game) => !played.includes(game))
 
   return (
     <div className="space-y-5">
@@ -93,25 +99,41 @@ function GamePicker() {
         </Card>
       ) : null}
 
-      {published.length > 0 ? (
-        <ul aria-label={text.pickerLabel} className="grid gap-3 md:grid-cols-2">
-          {published.map((game) => (
-            <li key={game.gameId}>
-              <Link
-                to={resultsLink(game.gameId)}
-                className="flex min-h-16 flex-col gap-1 rounded-card border border-line/60 bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-              >
-                <span className="font-display text-lg font-extrabold">{game.title}</span>
-                <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-soft">
-                  <SubjectChip subject={game.subject} />
-                  {gradeLevelLabel(game.gradeLevel)} · {gameTypeLabel(game.gameType)}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <PickerSection title={text.pickerPlayedTitle} games={played} />
+      <PickerSection title={text.pickerOtherTitle} games={others} />
     </div>
+  )
+}
+
+// playCount không tính lượt tự luyện ở nhà, nên mục thứ hai gọi là "khác" chứ không phải "chưa chơi".
+function PickerSection({ title, games }: { title: string; games: ReadonlyArray<GameSummary> }) {
+  if (games.length === 0) return null
+
+  return (
+    <section aria-label={title} className="space-y-3">
+      <h2 className="font-display text-xl font-extrabold">{title}</h2>
+      <ul className="grid gap-3 md:grid-cols-2">
+        {games.map((game) => (
+          <li key={game.gameId}>
+            <Link
+              to={resultsLink(game.gameId)}
+              className="flex min-h-16 flex-col gap-1 rounded-card border border-line/60 bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            >
+              <span className="font-display text-lg font-extrabold">{game.title}</span>
+              <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-soft">
+                <SubjectChip subject={game.subject} />
+                {gradeLevelLabel(game.gradeLevel)} · {gameTypeLabel(game.gameType)}
+              </span>
+              {game.playCount && game.lastPlayedAt ? (
+                <span className="text-sm font-bold text-brand-strong">
+                  {text.pickerPlayed(game.playCount, formatRelativeTime(game.lastPlayedAt))}
+                </span>
+              ) : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -220,83 +242,86 @@ function GameResults({ gameId }: { gameId: string }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-center gap-4">
-        <LetterTiles tiles={MIXED_TILES} size="md" className="hidden sm:flex" />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-display text-3xl font-extrabold leading-tight">{game.title}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <Link
-              to={ROUTES.results}
-              className="inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4"
-            >
-              {text.backToList}
-            </Link>
-          </div>
-        </div>
+      <header>
+        <Link
+          to={ROUTES.results}
+          className="inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4"
+        >
+          {text.backLink}
+        </Link>
+        <h1 className="font-display text-3xl font-extrabold leading-tight">{game.title}</h1>
+        <p className="mt-1 flex flex-wrap items-center gap-2 text-base font-bold text-ink-soft">
+          <SubjectChip subject={game.subject} />
+          {[gradeLevelLabel(game.gradeLevel), gameTypeLabel(game.gameType), game.questionCount ? text.questionCount(game.questionCount) : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
       </header>
 
-      <div role="group" aria-label={text.filterLabel} className="flex flex-wrap gap-2">
-        {FILTERS.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={filter === item.value}
-            onClick={() => selectFilter(item.value)}
-            className={[
-              'inline-flex min-h-11 items-center rounded-full border-2 px-4 text-base font-bold transition',
-              filter === item.value
-                ? 'border-brand bg-brand-soft text-brand-strong'
-                : 'border-line bg-surface text-ink-soft hover:bg-brand-soft/60',
-            ].join(' ')}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <div role="group" aria-label={text.dateGroupLabel} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col text-sm font-bold text-ink-soft">
-          {text.dateFrom}
-          <input
-            type="date"
-            value={from ?? ''}
-            max={to}
-            onChange={(event) => setDate('from', event.target.value)}
-            className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
-          />
-        </label>
-        <label className="flex flex-col text-sm font-bold text-ink-soft">
-          {text.dateTo}
-          <input
-            type="date"
-            value={to ?? ''}
-            min={from}
-            onChange={(event) => setDate('to', event.target.value)}
-            className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
-          />
-        </label>
-        {classroomsQuery.data && classroomsQuery.data.length > 0 ? (
-          <label className="flex flex-col text-sm font-bold text-ink-soft">
-            {text.classroomLabel}
-            <select
-              value={classroomId ?? ''}
-              onChange={(event) => setClassroom(event.target.value)}
-              className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div role="group" aria-label={text.filterLabel} className="flex flex-wrap gap-2">
+          {FILTERS.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              aria-pressed={filter === item.value}
+              onClick={() => selectFilter(item.value)}
+              className={[
+                'inline-flex min-h-11 items-center rounded-full border-2 px-4 text-base font-bold transition',
+                filter === item.value
+                  ? 'border-brand bg-brand-soft text-brand-strong'
+                  : 'border-line bg-surface text-ink-soft hover:bg-brand-soft/60',
+              ].join(' ')}
             >
-              <option value="">{text.classroomAll}</option>
-              {classroomsQuery.data.map((classroom) => (
-                <option key={classroom.classroomId} value={classroom.classroomId}>
-                  {classroom.className}
-                </option>
-              ))}
-            </select>
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <div role="group" aria-label={text.dateGroupLabel} className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col text-sm font-bold text-ink-soft">
+            {text.dateFrom}
+            <input
+              type="date"
+              value={from ?? ''}
+              max={to}
+              onChange={(event) => setDate('from', event.target.value)}
+              className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+            />
           </label>
-        ) : null}
-        {from || to ? (
-          <Button variant="secondary" onClick={clearDates}>
-            {text.dateClear}
-          </Button>
-        ) : null}
+          <label className="flex flex-col text-sm font-bold text-ink-soft">
+            {text.dateTo}
+            <input
+              type="date"
+              value={to ?? ''}
+              min={from}
+              onChange={(event) => setDate('to', event.target.value)}
+              className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+            />
+          </label>
+          {classroomsQuery.data && classroomsQuery.data.length > 0 ? (
+            <label className="flex flex-col text-sm font-bold text-ink-soft">
+              {text.classroomLabel}
+              <select
+                value={classroomId ?? ''}
+                onChange={(event) => setClassroom(event.target.value)}
+                className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+              >
+                <option value="">{text.classroomAll}</option>
+                {classroomsQuery.data.map((classroom) => (
+                  <option key={classroom.classroomId} value={classroom.classroomId}>
+                    {classroom.className}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {from || to ? (
+            <Button variant="secondary" onClick={clearDates}>
+              {text.dateClear}
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {insightsQuery.isPending ? <Pending /> : null}
@@ -347,81 +372,108 @@ interface InsightsProps {
   range: InsightsRange
 }
 
+const LEGEND = [
+  { label: text.legendGood, color: 'bg-journey-good' },
+  { label: text.legendFair, color: 'bg-journey-fair' },
+  { label: text.legendReview, color: 'bg-journey-review' },
+]
+
 function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter, range }: InsightsProps) {
+  const selected = insights.questions.find((question) => question.questionId === selectedQuestionId)
   const stats = [
-    { value: String(insights.playCount), label: text.statPlays },
     { value: `${toPercent(insights.correctRate)}%`, label: text.statCorrect },
-    { value: formatDecimalVi(insights.avgAttemptsPerQuestion), label: text.statAttempts },
     { value: `${toPercent(insights.completionRate)}%`, label: text.statCompletion },
-    { value: formatDecimalVi(insights.avgScore), label: text.statScore },
+    { value: String(insights.playCount), label: text.statPlays },
+    { value: formatDecimalVi(insights.avgAttemptsPerQuestion), label: text.statAttempts },
   ]
 
   return (
-    <>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {stats.map((stat) => (
-          <Card key={stat.label} padding="sm" className="flex flex-col-reverse">
-            <dt className="text-sm font-bold text-ink-soft">{stat.label}</dt>
-            <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
-          </Card>
-        ))}
-      </dl>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Card as="section" aria-labelledby="results-questions">
-          <h2 id="results-questions" className="font-display text-2xl font-extrabold">
-            {text.questionsTitle}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+      <section aria-labelledby="results-map" className="min-w-0 space-y-3">
+        <div>
+          <h2 id="results-map" className="font-display text-2xl font-extrabold">
+            {text.mapTitle}
           </h2>
-          <ol className="mt-3 space-y-2">
-            {insights.questions.map((question) => (
-              <QuestionRow
-                key={question.questionId}
-                question={question}
-                selected={question.questionId === selectedQuestionId}
-                onSelect={() =>
-                  onSelectQuestion(question.questionId === selectedQuestionId ? null : question.questionId)
-                }
-              />
-            ))}
-          </ol>
-          {selectedQuestionId ? (
+          <p className="text-base font-semibold text-ink-soft">{text.mapHint}</p>
+        </div>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
+          {LEGEND.map((item) => (
+            <li key={item.label} className="flex items-center gap-2">
+              <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
+              {item.label}
+            </li>
+          ))}
+        </ul>
+        <JourneyMap
+          questions={insights.questions}
+          completionRate={insights.completionRate}
+          selectedId={selectedQuestionId}
+          onSelect={(questionId) => onSelectQuestion(questionId === selectedQuestionId ? null : questionId)}
+        />
+      </section>
+
+      <div className="space-y-4">
+        <Card
+          as="section"
+          aria-labelledby="results-selected"
+          padding="sm"
+          className={selected?.needsReview ? 'border-2 border-journey-review' : ''}
+        >
+          <h2 id="results-selected" className="text-sm font-extrabold uppercase tracking-wide text-ink-soft">
+            {text.selectedTitle}
+          </h2>
+          {selected ? (
             <QuestionDetail
               gameId={game.gameId}
-              questionId={selectedQuestionId}
-              commonWrong={insights.questions.find((question) => question.questionId === selectedQuestionId)?.commonWrong ?? []}
+              question={selected}
               filter={filter}
               range={range}
               onClose={() => onSelectQuestion(null)}
             />
-          ) : null}
+          ) : (
+            <p className="mt-2 text-base font-semibold text-ink-soft">{text.detailHint}</p>
+          )}
+        </Card>
+
+        <Card as="section" aria-labelledby="results-summary" padding="sm">
+          <h2 id="results-summary" className="font-display text-xl font-extrabold">
+            {text.summaryTitle}
+          </h2>
+          <dl className="mt-3 grid grid-cols-2 gap-3">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse rounded-card bg-journey-sky/60 p-3">
+                <dt className="text-sm font-bold text-ink-soft">{stat.label}</dt>
+                <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
         </Card>
 
         <ReviewCard questions={insights.questions} game={game} />
       </div>
-    </>
+    </div>
   )
 }
 
 function QuestionDetail({
   gameId,
-  questionId,
-  commonWrong,
+  question,
   filter,
   range,
   onClose,
 }: {
   gameId: string
-  questionId: string
-  commonWrong: QuestionInsight['commonWrong']
+  question: QuestionInsight
   filter?: InsightsSessionType
   range: InsightsRange
   onClose: () => void
 }) {
-  const query = useQuestionInsights(gameId, questionId, filter, range)
+  const query = useQuestionInsights(gameId, question.questionId, filter, range)
   const detail = query.data
+  const { commonWrong } = question
 
   return (
-    <section aria-label={detail ? text.detailTitle(detail.order) : text.detailLoading} className="mt-4 rounded-card bg-brand-soft/50 p-4">
+    <section aria-label={detail ? text.detailTitle(detail.order) : text.detailLoading} className="mt-2">
       {query.isPending ? <Pending /> : null}
       {query.isError ? <p role="alert" className="font-bold">{text.detailError}</p> : null}
       {detail ? (
@@ -435,6 +487,10 @@ function QuestionDetail({
             </Button>
           </div>
           {detail.needsReview ? <p className="mt-1 text-base font-extrabold text-warn-ink">{text.detailNeedsReview}</p> : null}
+          <p className="mt-1 text-base font-bold text-ink-soft">
+            {text.detailRate(toPercent(question.correctRate))} ·{' '}
+            {text.detailAttempts(formatDecimalVi(question.avgAttempts))}
+          </p>
           {commonWrong.length > 0 ? (
             <>
               <h4 className="mt-3 text-base font-extrabold">{text.detailCommonWrong}</h4>
@@ -467,56 +523,45 @@ function QuestionDetail({
   )
 }
 
-function QuestionRow({ question, selected, onSelect }: { question: QuestionInsight; selected: boolean; onSelect: () => void }) {
-  const percent = toPercent(question.correctRate)
-  const low = isLowRate(question.correctRate)
-
-  return (
-    <li className="min-h-11">
-      <button
-        type="button"
-        aria-pressed={selected}
-        aria-label={`${text.questionLabel(question.order, question.text, percent)}. ${text.detailOpen(question.order)}`}
-        onClick={onSelect}
-        className={`block w-full rounded-card text-left ${selected ? 'bg-brand-soft/60' : ''}`}
-      >
-      <span aria-hidden="true" className="flex min-h-11 items-center gap-3">
-        <span className="w-2/5 min-w-0 break-words text-base font-bold sm:w-1/3">
-          {question.order}. {question.text}
-        </span>
-        <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
-          <span
-            className={`block h-full rounded-full ${low ? 'bg-sun' : 'bg-brand'}`}
-            style={{ width: `${percent}%` }}
-          />
-        </span>
-        <span className={`w-12 text-right text-base font-extrabold ${low ? 'text-warn-ink' : 'text-brand-strong'}`}>
-          {percent}%
-        </span>
-      </span>
-      </button>
-    </li>
-  )
-}
+const REVIEW_SHOWN = 3
 
 function ReviewCard({ questions, game }: { questions: ReadonlyArray<QuestionInsight>; game: GameSummary }) {
-  const weakest = pickReviewQuestion(questions)
-  const wrong = weakest?.commonWrong[0]?.label
+  const review = reviewQuestions(questions)
+  const shown = review.slice(0, REVIEW_SHOWN)
+  // Game ôn tập nhận tối đa REVIEW_MAX_QUESTIONS câu: lấy các câu yếu nhất, nút nói đúng số câu được đưa vào.
+  const seeded = review.slice(0, REVIEW_MAX_QUESTIONS)
+  const orders = seeded.map(({ order }) => order).sort((a, b) => a - b)
 
   return (
-    <Card as="section" aria-labelledby="results-review" className="bg-warn-soft text-warn-ink">
-      <h2 id="results-review" className="font-display text-2xl font-extrabold">
+    <Card as="section" aria-labelledby="results-review" padding="sm" className="bg-warn-soft text-warn-ink">
+      <h2 id="results-review" className="font-display text-xl font-extrabold">
         {text.reviewTitle}
       </h2>
-      {weakest ? (
+      {review.length > 0 ? (
         <>
-          <p className="mt-2 text-lg font-extrabold">{text.reviewQuestion(weakest.order, weakest.text)}</p>
-          <p className="mt-1 text-base font-bold">
-            {text.reviewRate(toPercent(weakest.correctRate))}
-            {wrong ? ` ${text.reviewCommonWrong(wrong)}` : ''}
-          </p>
-          <ButtonLink to={reviewLink(game, questions)} variant="accent" className="mt-4">
-            {text.reviewCreate}
+          <ul className="mt-2 space-y-3">
+            {shown.map((question) => {
+              const wrong = question.commonWrong[0]?.label
+
+              return (
+                <li key={question.questionId} className="flex gap-2">
+                  <span aria-hidden="true" className="mt-1 h-4 w-3 shrink-0 rounded-sm bg-pin-red" />
+                  <span>
+                    <span className="block text-lg font-extrabold">{text.reviewQuestion(question.order, question.text)}</span>
+                    <span className="block text-base font-bold">
+                      {text.reviewRate(toPercent(question.correctRate))}
+                      {wrong ? ` ${text.reviewCommonWrong(wrong)}` : ''}
+                    </span>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          {review.length > REVIEW_SHOWN ? (
+            <p className="mt-2 text-sm font-bold">{text.reviewMore(review.length - REVIEW_SHOWN)}</p>
+          ) : null}
+          <ButtonLink to={reviewLink(game, seeded)} variant="accent" className="mt-4">
+            {text.reviewCreate(joinOrdersVi(orders), orders.length)}
           </ButtonLink>
           <p className="mt-2 text-sm font-bold">{text.reviewHint}</p>
         </>

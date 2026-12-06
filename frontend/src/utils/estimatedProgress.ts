@@ -1,8 +1,8 @@
 // shortcut: tiến độ chỉ ƯỚC TÍNH theo thời gian vì Backend chưa gửi sự kiện từng bước (SSE `progress`, API-CONTRACT 2.9); có SSE thì thay hàm này bằng dữ liệu thật.
-export const ESTIMATED_STEP_COUNT = 4
+export const ESTIMATED_STEP_COUNT = 5
 
-// Ngưỡng % bắt đầu từng bước: Đọc mô tả, Soạn câu hỏi, Kiểm tra an toàn, Gắn hình và giọng.
-const STEP_STARTS = [0, 15, 60, 85]
+// Ngưỡng % bắt đầu từng bước: Đọc mô tả, Chuẩn bị đề bài, Soạn câu hỏi, Kiểm tra an toàn, Gắn hình và giọng.
+const STEP_STARTS = [0, 10, 25, 60, 85]
 // Hằng số thời gian (ms): khoảng 8 giây đạt ~63%, sau đó chậm dần.
 const TAU_MS = 8000
 // Chưa có kết quả thì không bao giờ báo xong.

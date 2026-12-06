@@ -74,6 +74,42 @@
   --color-eng-mark: #7a4cd9;
   --color-eng-ink: #5b2db8;
 
+  /* Bộ "lớp học" của trang chủ (bảng phấn, bảng ghim, giấy nhớ, kệ gỗ); nguồn: Figma "AI Game Platform – Dashboard bảng lớp", hình nền ở assets/classroom/.
+     Tương phản: chalk/chalkboard 6.6, ink/cork 6.2; chữ trên giấy nhớ: vàng 9.9, hồng 7.8, xanh 7.8, tím 8.2. */
+  --color-chalkboard: #2f5d4a;
+  --color-chalk: #f3efe4;
+  --color-wood: #a9773e;
+  --color-wood-dark: #7d5529;
+  --color-cork: #c99a63;
+  --color-note-yellow: #fff3b0;
+  --color-note-yellow-ink: #4a3a00;
+  --color-note-pink: #ffd9cc;
+  --color-note-pink-ink: #712b13;
+  --color-note-mint: #d9f0e4;
+  --color-note-mint-ink: #085041;
+  --color-note-lilac: #e6e3fb;
+  --color-note-lilac-ink: #3c3489;
+  --color-pin-red: #e24b4a;
+  --color-pin-blue: #378add;
+  --color-pin-green: #639922;
+  --color-pin-amber: #ef9f27;
+  /* Bản đồ hành trình (trang Kết quả), khớp biến journey/* trong Figma. Chữ trên biển: trắng/good 3.4 và trắng/review
+     3.7 (số to đậm 28px nên chỉ cần mức chữ lớn 3:1), sun-ink/fair 7.7. */
+  --color-journey-grass: #bfe08f;
+  --color-journey-grass-light: #cde8a0;
+  --color-journey-hill: #a6d474;
+  --color-journey-hill-far: #b5db84;
+  --color-journey-sky: #e3f2fb;
+  --color-journey-river: #8fc9ec;
+  --color-journey-path: #f3dcae;
+  --color-journey-path-edge: #d9b27a;
+  --color-journey-good: #2f9e6e;
+  --color-journey-good-edge: #1f6f4d;
+  --color-journey-fair: #f2b230;
+  --color-journey-fair-edge: #b9800f;
+  --color-journey-review: #e0574f;
+  --color-journey-review-edge: #a83a33;
+
   --radius-card: 1.5rem;
   --radius-card-lg: 1.875rem;
   --shadow-card: 0 10px 26px rgb(80 55 10 / 0.08);
@@ -230,6 +266,57 @@
   }
   .animate-subtle-drift {
     animation: none;
+  }
+}
+
+/* Bản đồ hành trình (trang Kết quả): cờ trạm cần ôn phấp phới; vòng sáng dưới chân trạm khi chọn hoặc focus bàn phím. */
+@keyframes journey-flag {
+  0%, 100% {
+    transform: skewY(0deg) scaleX(1);
+  }
+  50% {
+    transform: skewY(-6deg) scaleX(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-flag {
+    animation: journey-flag 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: left center;
+  }
+}
+
+.journey-station {
+  cursor: pointer;
+  outline: none;
+}
+
+.journey-station .journey-halo {
+  opacity: 0;
+}
+
+.journey-station[aria-pressed="true"] .journey-halo {
+  opacity: 1;
+}
+
+/* Viền focus riêng (màu chữ, đủ tương phản trên cỏ và đường mòn), khác với vòng sáng "đang chọn". */
+.journey-station .journey-focus {
+  display: none;
+}
+
+.journey-station:focus-visible .journey-focus {
+  display: inline;
+}
+
+.journey-station:hover .journey-board,
+.journey-station:focus-visible .journey-board {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-board {
+    transition: transform 0.15s ease-out;
   }
 }
 

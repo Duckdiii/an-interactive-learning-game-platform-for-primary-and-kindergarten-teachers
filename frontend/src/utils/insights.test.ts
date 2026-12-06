@@ -3,11 +3,12 @@ import type { QuestionInsight } from '../services/home'
 import {
   filterToSessionType,
   formatDecimalVi,
-  isLowRate,
+  joinOrdersVi,
   parseDateParam,
   parseResultsFilter,
-  pickReviewQuestion,
   resultsLink,
+  reviewQuestions,
+  stationTone,
   toPercent,
 } from './insights'
 
@@ -22,17 +23,32 @@ const question = (order: number, correctRate: number, needsReview: boolean): Que
   commonWrong: [],
 })
 
-describe('pickReviewQuestion', () => {
-  it('chọn câu needsReview có tỉ lệ đúng thấp nhất', () => {
-    const picked = pickReviewQuestion([question(1, 0.3, false), question(2, 0.55, true), question(3, 0.41, true)])
+describe('reviewQuestions', () => {
+  it('chỉ lấy câu needsReview, yếu nhất trước', () => {
+    const picked = reviewQuestions([question(1, 0.3, false), question(2, 0.55, true), question(3, 0.41, true)])
 
-    expect(picked?.order).toBe(3)
+    expect(picked.map(({ order }) => order)).toEqual([3, 2])
   })
 
-  it('hòa thì lấy câu đứng trước; không có câu nào cần ôn thì null', () => {
-    expect(pickReviewQuestion([question(2, 0.4, true), question(1, 0.4, true)])?.order).toBe(1)
-    expect(pickReviewQuestion([question(1, 0.9, false)])).toBeNull()
-    expect(pickReviewQuestion([])).toBeNull()
+  it('hòa thì câu đứng trước lên trước; không có câu nào cần ôn thì rỗng', () => {
+    expect(reviewQuestions([question(2, 0.4, true), question(1, 0.4, true)]).map(({ order }) => order)).toEqual([1, 2])
+    expect(reviewQuestions([question(1, 0.9, false)])).toEqual([])
+  })
+})
+
+describe('stationTone và joinOrdersVi', () => {
+  it('cần ôn theo Backend, còn lại từ 70% (đã làm tròn) là tốt', () => {
+    expect(stationTone(question(1, 0.3, true))).toBe('review')
+    expect(stationTone(question(1, 0.3, false))).toBe('fair')
+    expect(stationTone(question(1, 0.695, false))).toBe('good')
+    expect(stationTone(question(1, 0.694, false))).toBe('fair')
+  })
+
+  it('ghép số trạm bằng dấu phẩy và "và"', () => {
+    expect(joinOrdersVi([])).toBe('')
+    expect(joinOrdersVi([3])).toBe('3')
+    expect(joinOrdersVi([3, 6])).toBe('3 và 6')
+    expect(joinOrdersVi([2, 3, 6])).toBe('2, 3 và 6')
   })
 })
 
@@ -45,13 +61,6 @@ describe('định dạng và ánh xạ', () => {
     // Số liệu lỗi từ máy chủ bị chặn trong 0..100.
     expect(toPercent(-0.2)).toBe(0)
     expect(toPercent(1.4)).toBe(100)
-  })
-
-  it('dưới 50% là thấp', () => {
-    expect(isLowRate(0.49)).toBe(true)
-    expect(isLowRate(0.5)).toBe(false)
-    // Màu khớp số đang hiện: 0,496 hiện "50%" nên không vàng.
-    expect(isLowRate(0.496)).toBe(false)
   })
 
   it('chip lọc <-> sessionType; giá trị lạ trên URL coi là Tất cả', () => {

@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
-import { listGames } from '../services/gamesService'
+import { deleteGames, listGames } from '../services/gamesService'
 import type { GameSummary } from '../types/game-summary.types'
 import { useTeacherIdentity } from './useTeacherIdentity'
 
@@ -32,6 +32,16 @@ export function useGames() {
     // Chưa biết là ai thì không tải: không có khóa bộ nhớ đệm chung cho "người lạ".
     enabled: cacheOwner !== null,
     retry: shouldRetryGames,
+  })
+}
+
+// Xóa nhiều game rồi tải lại danh sách (kể cả khi chỉ xóa được một phần).
+export function useDeleteGames() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (gameIds: ReadonlyArray<string>) => deleteGames(gameIds),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['games'] }),
   })
 }
 

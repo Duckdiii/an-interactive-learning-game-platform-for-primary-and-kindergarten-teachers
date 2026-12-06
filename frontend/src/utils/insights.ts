@@ -27,24 +27,27 @@ export function parseDateParam(raw: string | null): string | undefined {
 export const filterToSessionType = (filter: ResultsFilter): InsightsSessionType | undefined =>
   filter === 'ALL' ? undefined : filter
 
-/** Câu cần ôn lại nổi bật nhất: trong các câu `needsReview`, câu có tỉ lệ đúng thấp nhất (hòa thì câu đứng trước). */
-export function pickReviewQuestion(questions: ReadonlyArray<QuestionInsight>): QuestionInsight | null {
-  const candidates = questions.filter((question) => question.needsReview)
+/** Các câu cần ôn, yếu nhất trước (hòa thì câu đứng trước). */
+export const reviewQuestions = (questions: ReadonlyArray<QuestionInsight>) =>
+  questions
+    .filter((question) => question.needsReview)
+    .sort((a, b) => a.correctRate - b.correctRate || a.order - b.order)
 
-  return candidates.reduce<QuestionInsight | null>(
-    (best, question) =>
-      !best || question.correctRate < best.correctRate || (question.correctRate === best.correctRate && question.order < best.order)
-        ? question
-        : best,
-    null,
-  )
+/** Màu biển trạm trên bản đồ hành trình: câu Backend đánh dấu cần ôn có cờ đỏ; còn lại từ 70% là tốt, dưới là vừa. */
+export type StationTone = 'good' | 'fair' | 'review'
+
+export const stationTone = (question: QuestionInsight): StationTone =>
+  question.needsReview ? 'review' : toPercent(question.correctRate) >= 70 ? 'good' : 'fair'
+
+/** "3", "3 và 6", "2, 3 và 6". */
+export function joinOrdersVi(orders: ReadonlyArray<number>) {
+  if (orders.length <= 1) return orders.join('')
+
+  return `${orders.slice(0, -1).join(', ')} và ${orders[orders.length - 1]}`
 }
 
 // Chặn trong 0..100: số liệu lỗi từ máy chủ (tỉ lệ âm hoặc trên 1) không làm thanh tràn khung.
 export const toPercent = (rate: number) => Math.min(100, Math.max(0, Math.round(rate * 100)))
-
-/** Dưới 50% thì thanh tỉ lệ đổi sang màu vàng (không dùng đỏ). So theo số % ĐÃ làm tròn để màu khớp chữ đang hiện (0,496 hiện "50%" thì không vàng). */
-export const isLowRate = (rate: number) => toPercent(rate) < 50
 
 /** Số thập phân kiểu Việt Nam: 1,6 (dấu phẩy). */
 export const formatDecimalVi = (value: number, digits = 1) => value.toFixed(digits).replace('.', ',')

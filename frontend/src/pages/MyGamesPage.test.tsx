@@ -2,13 +2,23 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getGames } from '../api/gamesApi'
+import { AxiosError } from 'axios'
+import type { AxiosResponse } from 'axios'
+import { deleteGame, getGames } from '../api/gamesApi'
 import { loginAsTeacher, makeGame, mockClipboard, renderWithProviders } from '../test/renderWithApp'
 import MyGamesPage from './MyGamesPage'
 
-vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
+vi.mock('../api/gamesApi', () => ({ getGames: vi.fn(), deleteGame: vi.fn() }))
 
 const mockedGetGames = vi.mocked(getGames)
+const mockedDeleteGame = vi.mocked(deleteGame)
+
+const httpError = (status: number, code: string) =>
+  new AxiosError('HTTP ' + status, 'ERR_BAD_RESPONSE', undefined, undefined, {
+    status,
+    data: { success: false, error: { code, message: 'Lỗi thử nghiệm' } },
+  } as AxiosResponse)
+const conflict = () => httpError(409, 'CONFLICT')
 
 // Hiện địa chỉ hiện tại để kiểm tra bộ lọc nằm trên URL.
 function LocationProbe() {
@@ -45,7 +55,18 @@ const GAMES = [
   }),
 ]
 
-const titles = () => screen.queryAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+// Tên game trên từng thẻ (mỗi thẻ là một article), theo thứ tự hiện trên trang.
+const titles = () =>
+  screen.queryAllByRole('article').map((card) => within(card).getAllByRole('heading')[0].textContent)
+
+const manyDrafts = (count: number) =>
+  Array.from({ length: count }, (_, index) =>
+    makeGame(100 + index, {
+      title: `Bản nháp ${index + 1}`,
+      status: 'DRAFT',
+      updatedAt: new Date(Date.now() - index * 60_000).toISOString(),
+    }),
+  )
 
 describe('Trò chơi của tôi', () => {
   beforeEach(() => {
@@ -58,17 +79,21 @@ describe('Trò chơi của tôi', () => {
     vi.clearAllMocks()
   })
 
-  it('tải đúng một lần rồi hiện đủ game kèm số đếm theo trạng thái', async () => {
+  it('tải đúng một lần rồi xếp game lên hai kệ: đang soạn dở và sẵn sàng cho lớp chơi', async () => {
     renderPage()
 
     expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
     expect(titles()).toHaveLength(4)
-    const filters = within(screen.getByRole('group', { name: 'Lọc trò chơi theo môn và trạng thái' }))
+    const drafts = within(screen.getByRole('region', { name: 'Đang soạn dở' }))
+    const published = within(screen.getByRole('region', { name: 'Sẵn sàng cho lớp chơi' }))
+    expect(drafts.getAllByRole('article')).toHaveLength(2)
+    expect(published.getAllByRole('article')).toHaveLength(2)
+    expect(drafts.getByRole('link', { name: '+ Tạo game mới' })).toHaveAttribute('href', '/games/new')
+    const filters = within(screen.getByRole('group', { name: 'Lọc trò chơi theo môn' }))
     expect(filters.getByRole('button', { name: 'Tất cả 4' })).toHaveAttribute('aria-pressed', 'true')
     expect(filters.getByRole('button', { name: 'Toán 2' })).toHaveAttribute('aria-pressed', 'false')
     expect(filters.getByRole('button', { name: 'Tiếng Việt 1' })).toBeInTheDocument()
     expect(filters.getByRole('button', { name: 'Tiếng Anh 1' })).toBeInTheDocument()
-    expect(filters.getByRole('button', { name: 'Bản nháp 2' })).toHaveAttribute('aria-pressed', 'false')
     expect(mockedGetGames).toHaveBeenCalledTimes(1)
   })
 
@@ -89,27 +114,50 @@ describe('Trò chơi của tôi', () => {
     expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
   })
 
-  it('chip "Bản nháp" bật/tắt lọc bản nháp', async () => {
+  it('kệ chỉ hiện một hàng; "Xem tất cả" mở trang của kệ, "← Kệ trò chơi của cô" quay lại', async () => {
     const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue([...manyDrafts(6), ...GAMES])
     renderPage()
-    await screen.findByText('4 trò chơi')
+    await screen.findByText('10 trò chơi')
 
-    await user.click(screen.getByRole('button', { name: 'Bản nháp 2' }))
+    const drafts = within(screen.getByRole('region', { name: 'Đang soạn dở' }))
+    expect(drafts.getAllByRole('article')).toHaveLength(4)
+    await user.click(drafts.getByRole('link', { name: 'Xem tất cả (8)' }))
 
-    expect(await screen.findByText('Hiển thị 2 trên 4 trò chơi')).toBeInTheDocument()
-    expect(titles()).toEqual(['Đếm số đến 10', 'Từ vựng về con vật'])
-    expect(screen.getByRole('button', { name: 'Bản nháp 2' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('url')).toHaveTextContent('/workspace?status=DRAFT')
+    expect(await screen.findByRole('heading', { name: 'Đang soạn dở (8)' })).toBeInTheDocument()
+    expect(titles()).toHaveLength(8)
+    expect(titles()).not.toContain('Phép cộng trong phạm vi 20')
 
-    await user.click(screen.getByRole('button', { name: 'Bản nháp 2' }))
-    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Kệ trò chơi của cô' }))
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace$/)
+    expect(await screen.findByRole('region', { name: 'Sẵn sàng cho lớp chơi' })).toBeInTheDocument()
   })
 
-  it('mở trang với ?status=DRAFT thì chip Bản nháp đã bật sẵn (từ nút thống kê ở Trang chủ)', async () => {
+  it('trang của kệ: nhóm theo lần sửa, sắp theo tên ghi lên địa chỉ, "Xem thêm" tải tiếp từng 12 game', async () => {
+    const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue([
+      ...manyDrafts(13),
+      makeGame(200, { title: 'Ảnh cũ', status: 'DRAFT', updatedAt: '2020-01-01T00:00:00Z' }),
+    ])
     renderPage('/workspace?status=DRAFT')
 
-    expect(await screen.findByText('Hiển thị 2 trên 4 trò chơi')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Bản nháp 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(await screen.findByRole('heading', { name: 'Tuần này' })).toBeInTheDocument()
+    expect(titles()).toHaveLength(12)
+    expect(screen.queryByRole('heading', { name: 'Cũ hơn' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Xem thêm 2 game' }))
+    expect(titles()).toHaveLength(14)
+    expect(screen.getByRole('heading', { name: 'Cũ hơn' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Xem thêm/ })).toBeNull()
+
+    await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'title')
+    expect(screen.getByTestId('url')).toHaveTextContent('status=DRAFT&sort=title')
+    // Ô sắp xếp không bị dựng lại nên người dùng bàn phím không mất chỗ đang đứng.
+    expect(screen.getByLabelText('Sắp xếp')).toHaveFocus()
+    expect(titles()[0]).toBe('Ảnh cũ')
+    // Đổi cách sắp thì bắt đầu lại từ 12 game đầu.
+    expect(titles()).toHaveLength(12)
   })
 
   it('tìm theo tên không cần gõ dấu và giữ từ khóa trên địa chỉ', async () => {
@@ -145,16 +193,17 @@ describe('Trò chơi của tôi', () => {
     expect(await screen.findByText('Không có trò chơi nào khớp')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bỏ tìm kiếm và bộ lọc' }))
 
-    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
-    expect(titles()).toHaveLength(4)
-    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace$/)
+    // Bỏ lọc nhưng vẫn ở trang của kệ đang xem.
+    expect(await screen.findByRole('heading', { name: 'Đang soạn dở (2)' })).toBeInTheDocument()
+    expect(titles()).toHaveLength(2)
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace\?status=DRAFT$/)
   })
 
   it('sao chép liên kết của game đã đăng qua menu "…"', async () => {
     const user = userEvent.setup()
     const writeText = mockClipboard()
     renderPage('/workspace?status=PUBLISHED')
-    await screen.findByText('Hiển thị 2 trên 4 trò chơi')
+    await screen.findByRole('heading', { name: 'Sẵn sàng cho lớp chơi (2)' })
 
     await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Phép cộng trong phạm vi 20' }))
     await user.click(screen.getByRole('button', { name: 'Sao chép liên kết' }))
@@ -162,19 +211,126 @@ describe('Trò chơi của tôi', () => {
     expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/\/play\/K7P2QM$/))
   })
 
-  it('đường dẫn ?status=PUBLISHED: chip "Đã đăng" bật, "Tất cả" không bật; bấm "Tất cả" thì bỏ cả lọc trạng thái', async () => {
+  it('đang lọc thì mỗi kệ hiện đủ kết quả, không còn ô "+ Tạo game mới"', async () => {
     const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue([...manyDrafts(6), ...GAMES])
+    renderPage()
+    await screen.findByText('10 trò chơi')
+
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm trò chơi' }), 'ban nhap')
+
+    const drafts = within(await screen.findByRole('region', { name: 'Đang soạn dở' }))
+    expect(drafts.getAllByRole('article')).toHaveLength(6)
+    expect(drafts.queryByRole('link', { name: /Xem tất cả/ })).toBeNull()
+    expect(drafts.queryByRole('link', { name: '+ Tạo game mới' })).toBeNull()
+    // Kệ không có kết quả khớp thì nói là không khớp, không nói là chưa có game.
+    const published = within(screen.getByRole('region', { name: 'Sẵn sàng cho lớp chơi' }))
+    expect(published.getByText('Không có game nào khớp ở kệ này.')).toBeInTheDocument()
+    expect(published.queryByText(/Chưa có game nào chờ lớp chơi/)).toBeNull()
+  })
+
+  it('kệ "Lớp đã chơi": game lớp đã chơi tách khỏi kệ sẵn sàng, mới chơi trước; thẻ ghi số câu và số lần chơi', async () => {
+    const hoursAgo = (n: number) => new Date(Date.now() - n * 3_600_000).toISOString()
+    mockedGetGames.mockResolvedValue([
+      ...GAMES,
+      makeGame(10, { title: 'Chơi hôm trước', status: 'PUBLISHED', shareCode: 'P1P1P1', playCount: 1, lastPlayedAt: hoursAgo(30), questionCount: 8 }),
+      // Sửa gần hơn nhưng chơi lâu hơn: vẫn đứng sau.
+      makeGame(11, { title: 'Chơi tuần trước', status: 'PUBLISHED', shareCode: 'P2P2P2', playCount: 3, lastPlayedAt: hoursAgo(150), updatedAt: hoursAgo(0) }),
+    ])
+    renderPage()
+    await screen.findByText('6 trò chơi')
+
+    const played = within(screen.getByRole('region', { name: 'Lớp đã chơi' }))
+    expect(played.getAllByRole('article').map((card) => within(card).getAllByRole('heading')[0].textContent)).toEqual([
+      'Chơi hôm trước',
+      'Chơi tuần trước',
+    ])
+    expect(played.getByText(/· 8 câu/)).toBeInTheDocument()
+    expect(played.getByText('Lớp đã chơi 3 lần')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Sẵn sàng cho lớp chơi' })).getAllByRole('article')).toHaveLength(2)
+  })
+
+  it('chọn nhiều game để xóa: hỏi lại, xóa được thì báo, game đã có phiên chơi thì giữ lại và nói rõ', async () => {
+    const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue(GAMES)
+    mockedDeleteGame.mockImplementation((gameId) => (gameId === GAMES[2].gameId ? Promise.reject(conflict()) : Promise.resolve()))
+    renderPage('/workspace?status=DRAFT')
+    await screen.findByRole('heading', { name: 'Đang soạn dở (2)' })
+
+    await user.click(screen.getByRole('button', { name: 'Chọn' }))
+    expect(screen.getByRole('button', { name: 'Xóa 0 game' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn Đếm số đến 10' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn Từ vựng về con vật' }))
+    await user.click(screen.getByRole('button', { name: 'Xóa 2 game' }))
+
+    const dialog = within(await screen.findByRole('dialog', { name: 'Xóa 2 game?' }))
+    // Bấm "Không xóa" thì không gọi API.
+    await user.click(dialog.getByRole('button', { name: 'Không xóa' }))
+    expect(mockedDeleteGame).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Xóa 2 game' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Xóa' }))
+
+    expect(await screen.findByText('Đã xóa 1 game. 1 game đã có phiên chơi nên được giữ lại để xem kết quả.')).toBeInTheDocument()
+    expect(mockedDeleteGame.mock.calls.map(([gameId]) => gameId).sort()).toEqual([GAMES[0].gameId, GAMES[2].gameId].sort())
+    // Xóa xong thì tải lại danh sách và thoát chế độ chọn.
+    expect(mockedGetGames).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('xóa lỗi máy chủ thì game đó vẫn được chọn để thử lại; 404 (đã xóa ở nơi khác) tính là đã xóa', async () => {
+    const user = userEvent.setup()
+    mockedDeleteGame.mockImplementation((gameId) =>
+      Promise.reject(gameId === GAMES[0].gameId ? httpError(404, 'NOT_FOUND') : httpError(500, 'INTERNAL_ERROR')),
+    )
+    renderPage('/workspace?status=DRAFT')
+    await screen.findByRole('heading', { name: 'Đang soạn dở (2)' })
+
+    await user.click(screen.getByRole('button', { name: 'Chọn' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn Đếm số đến 10' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn Từ vựng về con vật' }))
+    await user.click(screen.getByRole('button', { name: 'Xóa 2 game' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Xóa' }))
+
+    const result = await screen.findByText('Đã xóa 1 game. 1 game chưa xóa được, vẫn đang được chọn để cô thử lại.')
+    // Tiêu điểm tới câu báo kết quả (nút "Xóa" vừa bấm đã đổi).
+    expect(result).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: 'Chọn Từ vựng về con vật' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Xóa 1 game' })).toBeEnabled()
+  })
+
+  it('đổi cách sắp thì bỏ chọn, để không xóa game đã ra khỏi trang', async () => {
+    const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue(manyDrafts(14))
+    renderPage('/workspace?status=DRAFT')
+    await screen.findByRole('heading', { name: 'Đang soạn dở (14)' })
+
+    await user.click(screen.getByRole('button', { name: 'Xem thêm 2 game' }))
+    await user.click(screen.getByRole('button', { name: 'Chọn' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn Bản nháp 14' }))
+    expect(screen.getByRole('button', { name: 'Xóa 1 game' })).toBeEnabled()
+
+    await user.selectOptions(screen.getByLabelText('Sắp xếp'), 'title')
+    expect(screen.getByRole('button', { name: 'Xóa 0 game' })).toBeDisabled()
+  })
+
+  it('kệ "Lớp đã chơi" không có nút Chọn (game đã chơi không xóa được)', async () => {
+    mockedGetGames.mockResolvedValue([makeGame(10, { title: 'Đã chơi', status: 'PUBLISHED', shareCode: 'P1P1P1', playCount: 1, lastPlayedAt: new Date().toISOString() })])
+    renderPage('/workspace?status=PLAYED')
+
+    expect(await screen.findByRole('heading', { name: 'Lớp đã chơi (1)' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chọn' })).toBeNull()
+    expect(screen.getByLabelText('Sắp xếp')).toHaveValue('played')
+  })
+
+  it('trang của một kệ trống vẫn có đường quay lại và câu nói rõ kệ trống', async () => {
+    mockedGetGames.mockResolvedValue(manyDrafts(2))
     renderPage('/workspace?status=PUBLISHED')
-    await screen.findByText('Hiển thị 2 trên 4 trò chơi')
-    const filters = within(screen.getByRole('group', { name: /lọc/i }))
 
-    expect(filters.getByRole('button', { name: 'Đã đăng 2' })).toHaveAttribute('aria-pressed', 'true')
-    expect(filters.getByRole('button', { name: 'Tất cả 4' })).toHaveAttribute('aria-pressed', 'false')
-
-    await user.click(filters.getByRole('button', { name: 'Tất cả 4' }))
-
-    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
-    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace$/)
+    expect(await screen.findByRole('heading', { name: 'Sẵn sàng cho lớp chơi (0)' })).toBeInTheDocument()
+    expect(screen.getByText(/Chưa có game nào chờ lớp chơi/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Kệ trò chơi của cô' })).toHaveAttribute('href', '/workspace')
+    expect(screen.queryByText('Không có trò chơi nào khớp')).toBeNull()
   })
 
   it('game đã đăng có nút Trình chiếu, bản nháp có nút Soạn tiếp', async () => {

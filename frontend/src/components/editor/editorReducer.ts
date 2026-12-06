@@ -33,6 +33,8 @@ export type EditorAction =
   // Áp một bản vá (hàm thuần trong `forms/*Editing`) lên câu HIỆN HÀNH ở vị trí `index`. Bản vá chạy trên trạng thái mới nhất nên
   // một lần kiểm tra từ ngữ về muộn không ghi đè các sửa đổi khác; `questionId` phải còn khớp (đã đổi câu/khôi phục thì bỏ qua).
   | { type: 'updateQuestion'; index: number; questionId: string; update: (question: QuestionDsl) => QuestionDsl }
+  // Đổi thứ tự câu trên dải phim: câu `questionId` ở `from` chuyển tới vị trí `to` (không còn khớp thì bỏ qua).
+  | { type: 'moveQuestion'; from: number; to: number; questionId: string }
   // Đưa câu do AI làm lại vào đúng thẻ (`questionId` phải còn khớp, nếu không thì bỏ qua) và nhớ câu cũ để hoàn tác.
   | { type: 'applyRegenerated'; index: number; questionId: string; question: QuestionDsl; schemaVersion?: '1.2.0' }
   // Trả câu cũ về, chỉ khi thẻ vẫn đang đúng là câu AI vừa đưa vào.
@@ -98,6 +100,16 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
       // Sửa tiếp chính câu này thì câu cũ không còn hoàn tác được (hoàn tác sẽ làm mất phần vừa sửa).
       return { ...state, draft: { ...state.draft, questions } as GameDsl, undo: without(state.undo, action.questionId) }
+    }
+    case 'moveQuestion': {
+      const { from, to } = action
+
+      if (state.draft.questions[from]?.id !== action.questionId || to < 0 || to >= state.draft.questions.length || from === to) return state
+
+      const questions = [...state.draft.questions]
+      questions.splice(to, 0, ...questions.splice(from, 1))
+
+      return { ...state, draft: { ...state.draft, questions } as GameDsl }
     }
     case 'applyRegenerated': {
       const current = state.draft.questions[action.index]

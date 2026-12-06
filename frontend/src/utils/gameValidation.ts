@@ -456,6 +456,15 @@ export function validateGame(game: GameDsl, mode: ValidationMode, options: Valid
   ]
 }
 
+/** Lời nhắn của lỗi cấp trò chơi theo trường, bỏ tiền tố "Trò chơi: " vì đã nằm ngay dưới ô. */
+export const gameFieldError = (issues: ReadonlyArray<ValidationIssue>, field: string) => {
+  const message = issues
+    .find((issue) => issue.questionIndex === null && issue.field === field)
+    ?.message.replace(/^Trò chơi:\s*/, '')
+
+  return message ? message.charAt(0).toUpperCase() + message.slice(1) : undefined
+}
+
 /** Gom lỗi theo vị trí câu (null là lỗi cấp trò chơi), để danh sách câu hiện dấu cảnh báo đúng thẻ. */
 export function groupByQuestion(issues: ReadonlyArray<ValidationIssue>) {
   const groups = new Map<number | null, ValidationIssue[]>()

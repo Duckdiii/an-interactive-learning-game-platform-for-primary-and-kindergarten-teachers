@@ -6,6 +6,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import DraftRestoreNotice from '../components/editor/DraftRestoreNotice'
 import EditorLayout from '../components/editor/EditorLayout'
 import type { EditorPane } from '../components/editor/EditorLayout'
+import AssistantDrawer, { AssistantLauncher } from '../components/editor/AssistantDrawer'
 import GameInfoForm from '../components/editor/GameInfoForm'
 import PublishReadiness from '../components/editor/PublishReadiness'
 import LivePreview from '../components/editor/preview/LivePreview'
@@ -43,7 +44,7 @@ import { editorPresentation } from '../components/editor/preview/editorPresentat
 import { PresentationProvider } from '../player/theme/PresentationContext'
 import { isCpfGameResponse, type GameResponse } from '../types/game-response.types'
 import { parseApiError } from '../utils/apiError'
-import { groupByQuestion } from '../utils/gameValidation'
+import { gameFieldError, groupByQuestion } from '../utils/gameValidation'
 import { summarizeQuestions } from '../utils/questionSummary'
 
 const text = viText.editor
@@ -103,7 +104,11 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   // Đã mở game vừa tạo thì hết dấu "Mới" trên thẻ game.
   useEffect(() => unmarkNewGame(game.gameId), [game.gameId])
   const [selected, setSelected] = useState(0)
-  const [pane, setPane] = useState<EditorPane>('list')
+  const [pane, setPane] = useState<EditorPane>('preview')
+  // Khung "Cài đặt chung" (chủ đề, mặc định, tạo lại cả game) mở từ chip trên thanh trên cùng; ngăn trợ lý mở từ thẻ cuối cột phải.
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const [moveNotice, setMoveNotice] = useState('')
   const [playing, setPlaying] = useState(() => new URLSearchParams(window.location.search).get('play') === '1')
   // Vừa nhờ AI làm lại (hoặc vừa hoàn tác) câu nào: để hiện thông báo kèm nút Hoàn tác. Nằm ở đây vì thẻ sửa câu được dựng lại sau khi áp câu mới.
   const [questionNarrations, setQuestionNarrations] = useState<Record<string, PlayTestQuestionNarration>>({})
@@ -144,7 +149,10 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     [draft.questions],
   )
   const issuesByQuestion = useMemo(() => groupByQuestion(editor.liveIssues), [editor.liveIssues])
+  const readinessByQuestion = useMemo(() => groupByQuestion(editor.readinessIssues), [editor.readinessIssues])
   const items = draft.questions.map((question, position) => ({
+    // Lời nhắn đầu tiên theo luật xuất bản, bỏ tiền tố "Câu N: " vì thẻ đã có số câu.
+    note: readinessByQuestion.get(position)?.[0]?.message.replace(/^Câu \d+:\s*/, ''),
     summary: summaries[position],
     timeLimitSeconds: question.timeLimitSeconds,
     points: question.points,
@@ -180,6 +188,11 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
 
   // Đưa tiêu điểm tới ô cần chú ý (sau khi khôi phục hoặc khi lưu bị chặn) để người dùng bàn phím và trình đọc màn hình không mất vị trí.
   const focusField = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+  // Lỗi cấp trò chơi: tên nằm trên tiêu đề, chủ đề nằm trong khung cài đặt nên mở khung trước rồi mới đưa tiêu điểm tới.
+  const focusGameField = (field: string) => {
+    if (field === 'metadata.topic') setSettingsOpen(true)
+    focusField(field === 'metadata.topic' ? 'game-topic' : 'game-title')
+  }
 
   // "Xem lỗi" / "Thử lại" trên thanh trên cùng: `save()` kiểm tra lại, còn lỗi thì không gửi và hiện lỗi dưới từng ô; lỗi ở câu thì chuyển tới câu đầu tiên có lỗi.
   const handleSave = () => {
@@ -187,7 +200,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     const found = editor.save()
     const first = found.find((issue) => issue.questionIndex === null)
 
-    if (first) focusField(first.field === 'metadata.topic' ? 'game-topic' : 'game-title')
+    if (first) focusGameField(first.field)
     else if (found.length > 0 && found[0].questionIndex !== null) choose(found[0].questionIndex)
   }
 
@@ -198,7 +211,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
 
     const first = editor.publish().find((issue) => issue.questionIndex === null)
 
-    if (first) focusField(first.field === 'metadata.topic' ? 'game-topic' : 'game-title')
+    if (first) focusGameField(first.field)
   }
 
   const closeSharePanel = () => {
@@ -217,7 +230,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     if (found.length > 0) {
       const first = found.find((issue) => issue.questionIndex === null)
 
-      if (first) focusField(first.field === 'metadata.topic' ? 'game-topic' : 'game-title')
+      if (first) focusGameField(first.field)
 
       return
     }
@@ -236,14 +249,26 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   const choose = (next: number) => {
     setSelected(next)
     setRegenNotice(null)
-    // Điện thoại chỉ hiện một khung: chọn câu xong thì chuyển sang xem câu đó.
+    // Điện thoại: chọn câu trên dải phim thì chuyển sang khung sửa câu (dải phim vẫn hiện, tiêu điểm giữ nguyên).
     setPane('preview')
-    // Nút vừa bấm nằm trong khung danh sách sắp bị ẩn: đưa tiêu điểm sang khung mới để người dùng bàn phím không rơi về đầu trang.
-    // Trên máy tính khung danh sách vẫn hiện nên giữ nguyên tiêu điểm.
-    requestAnimationFrame(() => {
-      const list = document.getElementById('editor-pane-list')
+  }
 
-      if (list && getComputedStyle(list).display === 'none') document.getElementById('editor-pane-preview')?.focus()
+  // Đổi thứ tự trên dải phim: câu đang chọn vẫn được chọn ở vị trí mới. Nút "Đưa lên trước/ra sau" có thể vừa bị khóa (câu đã ở đầu/cuối):
+  // khi đó đưa tiêu điểm về thẻ câu đang chọn để người dùng bàn phím không mất vị trí.
+  const moveQuestion = (from: number, to: number) => {
+    const selectedId = draft.questions[index]?.id
+    const order = draft.questions.map((question) => question.id)
+
+    order.splice(to, 0, ...order.splice(from, 1))
+    editor.moveQuestion(from, to, draft.questions[from].id)
+    setSelected(Math.max(0, order.indexOf(selectedId ?? '')))
+    setMoveNotice(text.moved(from + 1, to + 1))
+    requestAnimationFrame(() => {
+      const active = document.activeElement
+
+      if (!active || active === document.body || (active instanceof HTMLButtonElement && active.disabled)) {
+        document.querySelector<HTMLElement>('#question-strip [aria-current="true"]')?.focus()
+      }
     })
   }
 
@@ -309,7 +334,8 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         // Phần form vẽ thứ bé sẽ thấy (mặt úp thẻ Lật thẻ) theo cùng thế giới với xem trước.
         <PresentationProvider presentation={formPresentation}>
         <QuestionEditor
-          key={`${index}-${editor.revision}`}
+          // Khóa theo mã câu (không theo vị trí): đổi thứ tự trên dải phim không dựng lại form và không mất chữ đang gõ.
+          key={`${draft.questions[index].id}-${editor.revision}`}
           gameType={draft.gameType}
           question={draft.questions[index]}
           number={index + 1}
@@ -371,8 +397,17 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         issues={editor.readinessIssues}
         questionCount={items.length}
         onSelectQuestion={choose}
-        onSelectGameInfo={() => focusField('game-title')}
+        onSelectGameInfo={() => {
+          const issue = editor.readinessIssues.find((item) => item.questionIndex === null)
+          focusGameField(issue?.field ?? 'metadata.title')
+        }}
       />
+      <AssistantLauncher id="assistant-launcher" open={assistantOpen} onOpen={() => setAssistantOpen(true)} />
+    </div>
+  )
+
+  const assistant = (
+    <AssistantDrawer open={assistantOpen && !playing} returnFocusId="assistant-launcher" onClose={() => setAssistantOpen(false)}>
       <ReviseChatPanel
         gameId={game.gameId}
         // AI sửa từ bản đã lưu trên máy chủ: bản đang sửa phải hợp lệ và lưu xong thì kết quả mới không làm mất sửa tay.
@@ -409,7 +444,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           </>
         }
       />
-    </div>
+    </AssistantDrawer>
   )
 
   return (
@@ -419,6 +454,16 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     <div className="space-y-6">
       <EditorTopBar
         title={title}
+        titleValue={draft.metadata.title}
+        titleError={gameFieldError(editor.issues, 'metadata.title')}
+        titleDisabled={Boolean(editor.pendingRestore)}
+        onTitleChange={editor.setTitle}
+        settingsSummary={gameDefaults.timeLimitSeconds !== undefined && gameDefaults.points !== undefined
+          ? text.settingsSummary(gameDefaults.timeLimitSeconds, gameDefaults.points) : text.settingsFallback}
+        settingsOpen={settingsOpen}
+        settingsId="game-settings"
+        onToggleSettings={() => setSettingsOpen((open) => !open)}
+        readyCount={items.length - readinessByQuestion.size + (readinessByQuestion.has(null) ? 1 : 0)}
         subject={game.metadata.subject}
         gradeLevel={game.metadata.gradeLevel}
         gameType={game.gameType}
@@ -434,7 +479,23 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         canRetry={!conflict}
         manualSaveRequired={editor.manualSaveRequired}
         onSaveDraft={handleSave}
-        regenerateAction={
+        onViewIssues={handleSave}
+        onRetry={handleSave}
+        onPublish={handlePublish}
+        onPlayTest={startPlay}
+      />
+      {playing ? null : assistant}
+
+      {settingsOpen && !playing ? (
+        <GameInfoForm
+          id="game-settings"
+          metadata={draft.metadata}
+          issues={editor.issues}
+          disabled={Boolean(editor.pendingRestore)}
+          onTopicChange={editor.setTopic}
+          defaults={gameDefaults}
+          onDefaultChange={editor.setGameDefault}
+          actions={
           <RegenerateGameButton gameId={game.gameId} gameType={game.gameType}
             disabled={applying || editor.saving || editor.dirty || Boolean(editor.pendingRestore)}
             onPreview={(preview) => {
@@ -446,12 +507,9 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
               return true
             }}
           />
-        }
-        onViewIssues={handleSave}
-        onRetry={handleSave}
-        onPublish={handlePublish}
-        onPlayTest={startPlay}
-      />
+          }
+        />
+      ) : null}
 
       {playing ? (
         <PlayTestBoundary onExit={exitPlay}>
@@ -523,7 +581,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
                       <button
                         type="button"
                         className="font-bold text-brand-strong underline"
-                        onClick={() => (issue.questionIndex === null ? focusField(issue.field === 'metadata.topic' ? 'game-topic' : 'game-title') : choose(issue.questionIndex))}
+                        onClick={() => (issue.questionIndex === null ? focusGameField(issue.field) : choose(issue.questionIndex))}
                       >
                         {issue.questionIndex === null ? publishText.fixInfo : `${publishText.fixQuestion} ${issue.questionIndex + 1}`}
                       </button>
@@ -559,21 +617,20 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
             />
           ) : null}
 
-          <GameInfoForm
-            metadata={draft.metadata}
-            issues={editor.issues}
-            disabled={Boolean(editor.pendingRestore)}
-            onTitleChange={editor.setTitle}
-            onTopicChange={editor.setTopic}
-            defaults={gameDefaults}
-            onDefaultChange={editor.setGameDefault}
-          />
+          <section id="question-strip" aria-labelledby="question-strip-title" className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card sm:p-5 lg:flex-row lg:items-start">
+            <div className="shrink-0 lg:w-36 lg:pt-2">
+              <h2 id="question-strip-title" className="font-display text-lg font-extrabold">{text.stripTitle}</h2>
+              <p className="text-sm text-ink-soft">{text.stripHint(items.length)}</p>
+              <p role="status" className="sr-only">{moveNotice}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <QuestionList items={items} selectedIndex={index} onSelect={choose} onMove={editor.pendingRestore || applying ? undefined : moveQuestion} />
+            </div>
+          </section>
 
           <EditorLayout
             pane={pane}
             onPaneChange={setPane}
-            questionCount={items.length}
-            list={<QuestionList items={items} selectedIndex={index} onSelect={choose} />}
             preview={preview}
             see={see}
           />

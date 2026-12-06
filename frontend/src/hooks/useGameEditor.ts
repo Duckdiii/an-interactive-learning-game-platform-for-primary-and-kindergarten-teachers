@@ -297,6 +297,7 @@ export function useGameEditor(game: GameResponse, { paused = false }: GameEditor
     setTopic: (topic: string) => edit({ type: 'setTopic', topic }),
     setPresentation: (presentation: GamePresentation) => edit({ type: 'setPresentation', presentation }),
     setGameDefault: (field: DefaultField, value: number) => edit({ type: 'setGameDefault', field, value }),
+    moveQuestion: (from: number, to: number, questionId: string) => edit({ type: 'moveQuestion', from, to, questionId }),
     updateQuestion: (index: number, questionId: string, update: (question: QuestionDsl) => QuestionDsl) =>
       edit({ type: 'updateQuestion', index, questionId, update }),
     /** Mã các thẻ câu vừa được AI làm lại và còn hoàn tác được. */
@@ -306,7 +307,8 @@ export function useGameEditor(game: GameResponse, { paused = false }: GameEditor
     // Câu ảnh cần dùng đúng ảnh giáo viên đang xem: chờ lưu nếu nguồn hình hoặc nội dung vừa đổi.
     isRegenerationSourceStale: (index: number) => imageRegeneration && (
       trimmedDraft.metadata.topic !== state.baseline.metadata.topic
-      || !deepEqual(trimmedDraft.questions[index], state.baseline.questions[index])
+      // So theo mã câu: đổi thứ tự trên dải phim không làm câu bị coi là đã đổi nguồn ảnh.
+      || !deepEqual(trimmedDraft.questions[index], state.baseline.questions.find((question) => question.id === trimmedDraft.questions[index]?.id))
     ),
     /**
      * Đưa câu AI làm lại vào đúng thẻ, áp lên bản đang soạn HIỆN HÀNH (các thẻ khác và sửa tay chưa lưu giữ nguyên). Câu mới phải qua bộ kiểm tra

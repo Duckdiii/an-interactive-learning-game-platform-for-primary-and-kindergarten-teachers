@@ -1,4 +1,5 @@
-import { getGames, postGenerateGame } from '../api/gamesApi'
+import { deleteGame, getGames, postGenerateGame } from '../api/gamesApi'
+import { parseApiError } from '../utils/apiError'
 import type { AnyGameResponse } from '../types/game-response.types'
 import type { GameFilters, GameSummary } from '../types/game-summary.types'
 import { GenerateBlockedError } from '../utils/generateErrors'
@@ -7,6 +8,37 @@ import type { GenerateGameRequest } from '../utils/generateRequest'
 
 export function listGames(filters: GameFilters): Promise<GameSummary[]> {
   return getGames(filters)
+}
+
+export interface DeleteGamesOutcome {
+  deleted: string[]
+  // 409: game đã có phiên chơi nên máy chủ giữ lại.
+  inUse: string[]
+  failed: string[]
+}
+
+// Máy chủ chỉ có vài kết nối cơ sở dữ liệu (Hikari 5): xóa từng đợt nhỏ thay vì bắn hết cùng lúc.
+const DELETE_BATCH = 3
+
+/** Xóa nhiều game (mỗi game một lệnh DELETE, từng đợt 3 lệnh); game lỗi không làm hỏng các game khác. */
+export async function deleteGames(gameIds: ReadonlyArray<string>): Promise<DeleteGamesOutcome> {
+  const outcome: DeleteGamesOutcome = { deleted: [], inUse: [], failed: [] }
+
+  for (let start = 0; start < gameIds.length; start += DELETE_BATCH) {
+    const batch = gameIds.slice(start, start + DELETE_BATCH)
+    const settled = await Promise.allSettled(batch.map((gameId) => deleteGame(gameId)))
+
+    settled.forEach((result, index) => {
+      const code = result.status === 'rejected' ? parseApiError(result.reason, '').code : ''
+
+      // 404: game đã bị xóa ở nơi khác, kết quả cũng là không còn game.
+      if (result.status === 'fulfilled' || code === 'NOT_FOUND') outcome.deleted.push(batch[index])
+      else if (code === 'CONFLICT') outcome.inUse.push(batch[index])
+      else outcome.failed.push(batch[index])
+    })
+  }
+
+  return outcome
 }
 
 // Kết quả RIÊNG của từng loại game đã chọn: một loại lỗi không làm mất game của loại khác.

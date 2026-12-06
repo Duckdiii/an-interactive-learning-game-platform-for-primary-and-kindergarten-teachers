@@ -35,7 +35,7 @@ export interface ReviewFrom {
   questionIds: string[]
 }
 
-const REVIEW_MAX_QUESTIONS = 10
+export const REVIEW_MAX_QUESTIONS = 10
 const REVIEW_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/
 
 /** Dựng `reviewFrom` từ địa chỉ trang tạo game (?reviewGame=&reviewQ=a,b); giá trị lạ thì bỏ qua cả khối. */

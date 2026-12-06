@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
-import GameCard from '../components/GameCard'
+import GameShelf from '../components/myGames/GameShelf'
+import Dialog from '../components/ui/Dialog'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import Icon from '../components/ui/Icon'
 import SubjectChip from '../components/ui/SubjectChip'
@@ -16,7 +18,7 @@ import {
   subjectLabel,
 } from '../constants/labels'
 import { viText } from '../constants/viText'
-import { countGames, useGames } from '../hooks/useGames'
+import { useDeleteGames, useGames } from '../hooks/useGames'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ROUTES } from '../routes/paths'
 import { parseApiError } from '../utils/apiError'
@@ -27,23 +29,40 @@ import {
   hasActiveFilter,
 } from '../utils/gameFilters'
 import type { GameListFilters } from '../utils/gameFilters'
+import { groupByAge, shelfOf, sortGames } from '../utils/gameShelves'
+import type { ShelfKey, ShelfSort } from '../utils/gameShelves'
+import type { GameSummary } from '../types/game-summary.types'
 
 // Bộ lọc nằm trên địa chỉ (?q=...&status=...): tải lại trang, bấm Quay lại hoặc gửi đường dẫn cho đồng nghiệp
 // đều giữ nguyên danh sách đang xem, và các nút thống kê ở Trang chủ dẫn thẳng tới đúng bộ lọc.
-const PARAM_KEYS = ['q', 'status', 'subject', 'grade'] as const
+// status chọn kệ đang xem ở trang "Xem tất cả" (trống là trang kệ); sort chỉ dùng ở trang đó.
+const PARAM_KEYS = ['q', 'status', 'subject', 'grade', 'sort'] as const
 
-// Chip trạng thái bật/tắt (loại trừ nhau); wireframe chỉ có "Bản nháp", thêm "Đã đăng" để ?status=PUBLISHED luôn có chip tương ứng.
-const STATUS_CHIPS = [
-  { status: 'DRAFT', label: viText.myGames.draftChip },
-  { status: 'PUBLISHED', label: viText.myGames.publishedChip },
-] as const
+// Thứ tự hiện trên trang; status trên địa chỉ là khóa của kệ (PLAYED không phải trạng thái game mà là kệ "Lớp đã chơi").
+// Game đã có lớp chơi thì không xóa được (máy chủ giữ kết quả), nên kệ đó không có chế độ chọn để xóa.
+const SHELVES = {
+  DRAFT: { title: viText.myGames.draftsShelf, note: viText.myGames.draftsNote, empty: viText.myGames.draftsEmpty, sort: 'updated', deletable: true },
+  PUBLISHED: { title: viText.myGames.publishedShelf, note: viText.myGames.publishedNote, empty: viText.myGames.publishedEmpty, sort: 'updated', deletable: true },
+  PLAYED: { title: viText.myGames.playedShelf, note: viText.myGames.playedNote, empty: viText.myGames.playedEmpty, sort: 'played', deletable: false },
+} as const satisfies Record<ShelfKey, { title: string; note: string; empty: string; sort: ShelfSort; deletable: boolean }>
 
-function readFilters(params: URLSearchParams): GameListFilters {
+// Một hàng kệ ở khổ rộng nhất (4 cột); trang "Xem tất cả" tải thêm từng đợt.
+const SHELF_PREVIEW = 4
+const PAGE_SIZE = 12
+const SEE_ALL_CLASS = 'inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4 hover:text-brand'
+
+type ShelfStatus = keyof typeof SHELVES
+const isShelfStatus = (value: string): value is ShelfStatus => value in SHELVES
+
+type PageFilters = GameListFilters & { sort: string }
+
+function readFilters(params: URLSearchParams): PageFilters {
   return {
     q: params.get('q') ?? '',
     status: params.get('status') ?? '',
     subject: params.get('subject') ?? '',
     grade: params.get('grade') ?? '',
+    sort: params.get('sort') ?? '',
   }
 }
 
@@ -83,12 +102,31 @@ export default function MyGamesPage() {
   // Thời điểm tải dữ liệu làm mốc "bây giờ": thời gian tương đối được tính lại mỗi lần danh sách được làm mới.
   const games = gamesQuery.data ?? []
   const hasData = gamesQuery.data !== undefined
-  const stats = countGames(games)
   const subjectCounts = countBySubject(games)
-  const visible = filterGames(games, filters)
-  const filtering = hasActiveFilter(filters)
+  // Trạng thái lạ trên địa chỉ (đường dẫn cũ) thì về trang kệ.
+  const view = isShelfStatus(filters.status) ? filters.status : ''
+  // Mỗi kệ có cách sắp mặc định (kệ đã chơi: mới chơi trước); trên địa chỉ chỉ ghi khi khác mặc định.
+  const defaultSort: ShelfSort = view ? SHELVES[view].sort : 'updated'
+  const sort: ShelfSort = filters.sort === 'title' ? 'title' : defaultSort
+  const searchFilters = { q: filters.q, subject: filters.subject, grade: filters.grade, status: '' }
+  const matched = filterGames(games, searchFilters)
+  const filtering = hasActiveFilter(searchFilters)
 
-  const update = (patch: Partial<GameListFilters>) => {
+  const withParams = (patch: Partial<PageFilters>) => {
+    const next = new URLSearchParams(params)
+
+    for (const key of PARAM_KEYS) {
+      const value = patch[key] ?? filters[key]
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
+
+    const query = next.toString()
+
+    return query ? `?${query}` : location.pathname
+  }
+
+  const update = (patch: Partial<PageFilters>) => {
     const next = new URLSearchParams(params)
 
     for (const key of PARAM_KEYS) {
@@ -136,39 +174,8 @@ export default function MyGamesPage() {
 
       {hasData && games.length > 0 ? (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <div role="group" aria-label={viText.myGames.filtersLabel} className="flex flex-wrap items-center gap-2">
-              <SubjectChip
-                subject=""
-                label={`${viText.myGames.statusAll} ${games.length}`}
-                // "Tất cả" nghĩa là không lọc môn và không lọc trạng thái (kể cả ?status=PUBLISHED từ đường dẫn cũ).
-                selected={filters.subject === '' && filters.status === ''}
-                onClick={() => update({ subject: '', status: '' })}
-              />
-              {SUBJECT_VALUES.map((subject) => (
-                <SubjectChip
-                  key={subject}
-                  subject={subject}
-                  label={`${subjectLabel(subject)} ${subjectCounts[subject] ?? 0}`}
-                  selected={filters.subject === subject}
-                  onClick={() => update({ subject: filters.subject === subject ? '' : subject })}
-                />
-              ))}
-              {STATUS_CHIPS.map(({ status, label }) => (
-                <button
-                  key={status}
-                  type="button"
-                  aria-pressed={filters.status === status}
-                  onClick={() => update({ status: filters.status === status ? '' : status })}
-                  className={`min-h-11 rounded-full border-2 border-line px-4 py-1 text-sm font-bold transition ${
-                    filters.status === status ? 'bg-ink text-white' : 'bg-surface text-ink hover:bg-brand-soft'
-                  }`}
-                >
-                  {`${label} ${status === 'DRAFT' ? stats.draft : stats.published}`}
-                </button>
-              ))}
-            </div>
-            <div className="relative min-w-48 flex-1 sm:max-w-xs">
+          <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-3 shadow-card">
+            <div className="relative min-w-48 flex-1">
               <label htmlFor="game-search" className="sr-only">
                 {viText.myGames.searchLabel}
               </label>
@@ -187,6 +194,23 @@ export default function MyGamesPage() {
                 autoComplete="off"
                 className={`${inputClass()} pl-12`}
               />
+            </div>
+            <div role="group" aria-label={viText.myGames.filtersLabel} className="flex flex-wrap items-center gap-2">
+              <SubjectChip
+                subject=""
+                label={`${viText.myGames.statusAll} ${games.length}`}
+                selected={filters.subject === ''}
+                onClick={() => update({ subject: '' })}
+              />
+              {SUBJECT_VALUES.map((subject) => (
+                <SubjectChip
+                  key={subject}
+                  subject={subject}
+                  label={`${subjectLabel(subject)} ${subjectCounts[subject] ?? 0}`}
+                  selected={filters.subject === subject}
+                  onClick={() => update({ subject: filters.subject === subject ? '' : subject })}
+                />
+              ))}
             </div>
             <div className="w-48">
               <label htmlFor="filter-grade" className="sr-only">
@@ -212,40 +236,256 @@ export default function MyGamesPage() {
 
           <p role="status" className="text-base text-ink-soft">
             {filtering
-              ? `Hiển thị ${visible.length} trên ${games.length} trò chơi`
+              ? `Hiển thị ${matched.length} trên ${games.length} trò chơi`
               : `${games.length} trò chơi`}
           </p>
 
-          {visible.length > 0 ? (
-            <section
-              aria-label={viText.myGames.resultsLabel}
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-            >
-              <h2 className="sr-only">{viText.myGames.resultsLabel}</h2>
-              {visible.map((game) => (
-                <GameCard key={game.gameId} game={game} />
-              ))}
-            </section>
+          {view ? (
+            <ShelfView
+              // Đổi bộ lọc hay cách sắp thì bắt đầu lại từ trang đầu của "Xem thêm" (không dùng key để ô sắp xếp giữ focus).
+              resetKey={`${view}|${filters.q}|${filters.subject}|${filters.grade}|${sort}`}
+              title={SHELVES[view].title}
+              games={matched.filter((game) => shelfOf(game) === view)}
+              sort={sort}
+              dateSort={SHELVES[view].sort}
+              deletable={SHELVES[view].deletable}
+              backTo={withParams({ status: '', sort: '' })}
+              onSort={(next) => update({ sort: next === defaultSort ? '' : next })}
+              empty={
+                filtering ? (
+                  <NoMatch onClear={() => update({ ...EMPTY_LIST_FILTERS, status: view })} />
+                ) : (
+                  <p className="text-base font-semibold text-ink-soft">{SHELVES[view].empty}</p>
+                )
+              }
+            />
+          ) : matched.length === 0 ? (
+            <NoMatch onClear={() => update(EMPTY_LIST_FILTERS)} />
           ) : (
-            <section className="rounded-2xl border-2 border-dashed border-ink/20 bg-white p-8 text-center">
-              <h2 className="text-xl font-bold">{viText.myGames.noMatchTitle}</h2>
-              <p className="mx-auto mt-2 max-w-md text-base leading-7 text-ink-soft">
-                {viText.myGames.noMatchDescription}
-              </p>
-              {filtering ? (
-                <Button
-                  variant="secondary"
-                  className="mt-5"
-                  onClick={() => update({ ...EMPTY_LIST_FILTERS })}
-                >
-                  {viText.myGames.clearFilters}
-                </Button>
-              ) : null}
-            </section>
+            (Object.keys(SHELVES) as ShelfKey[]).map((status) => {
+              const shelfGames = sortGames(matched.filter((game) => shelfOf(game) === status), SHELVES[status].sort)
+              // Đang lọc thì hiện đủ kết quả; không lọc thì mỗi kệ một hàng, phần còn lại ở "Xem tất cả".
+              const shown = filtering ? shelfGames : shelfGames.slice(0, SHELF_PREVIEW)
+              const shelf = SHELVES[status]
+
+              return (
+                <GameShelf
+                  key={status}
+                  id={`shelf-${status.toLowerCase()}`}
+                  title={shelf.title}
+                  note={shelf.note}
+                  games={shown}
+                  action={
+                    shown.length < shelfGames.length ? (
+                      <Link to={withParams({ status })} className={SEE_ALL_CLASS}>
+                        {viText.myGames.seeAll.replace('{n}', String(shelfGames.length))}
+                      </Link>
+                    ) : null
+                  }
+                  trailing={
+                    shelfGames.length === 0 ? (
+                      <p className="pb-3 text-base font-semibold text-ink-soft sm:col-span-2">
+                        {filtering ? viText.myGames.shelfNoMatch : shelf.empty}
+                      </p>
+                    ) : status === 'DRAFT' && !filtering ? (
+                      <NewGameTile />
+                    ) : null
+                  }
+                />
+              )
+            })
           )}
         </>
       ) : null}
     </div>
+  )
+}
+
+function NoMatch({ onClear }: { onClear: () => void }) {
+  return (
+    <section className="rounded-2xl border-2 border-dashed border-ink/20 bg-white p-8 text-center">
+      <h2 className="text-xl font-bold">{viText.myGames.noMatchTitle}</h2>
+      <p className="mx-auto mt-2 max-w-md text-base leading-7 text-ink-soft">{viText.myGames.noMatchDescription}</p>
+      <Button variant="secondary" className="mt-5" onClick={onClear}>
+        {viText.myGames.clearFilters}
+      </Button>
+    </section>
+  )
+}
+
+function ShelfView({
+  resetKey,
+  title,
+  games,
+  sort,
+  dateSort,
+  deletable,
+  backTo,
+  onSort,
+  empty,
+}: {
+  resetKey: string
+  title: string
+  games: ReadonlyArray<GameSummary>
+  sort: ShelfSort
+  // Cách sắp theo thời gian của kệ này (lần sửa, hoặc lần lớp chơi); cách còn lại luôn là tên A–Z.
+  dateSort: ShelfSort
+  deletable: boolean
+  backTo: string
+  onSort: (sort: ShelfSort) => void
+  empty: ReactNode
+}) {
+  const [shown, setShown] = useState(PAGE_SIZE)
+  const [prevKey, setPrevKey] = useState(resetKey)
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [confirming, setConfirming] = useState(false)
+  const remove = useDeleteGames()
+  const resultRef = useRef<HTMLParagraphElement>(null)
+
+  // Đổi bộ lọc hay cách sắp thì danh sách đổi chỗ: về trang đầu và bỏ chọn, để không xóa game cô không còn thấy.
+  if (resetKey !== prevKey) {
+    setPrevKey(resetKey)
+    setShown(PAGE_SIZE)
+    setSelected(new Set())
+  }
+  const page = sortGames(games, sort).slice(0, shown)
+  const groups =
+    sort === 'title'
+      ? [{ key: 'title', title: viText.myGames.sortTitle, games: page }]
+      : groupByAge(page, sort).map((group) => ({ key: group.key, title: viText.myGames.ageGroups[group.key], games: group.games }))
+  const remaining = games.length - page.length
+  // Chỉ tính game đang hiện trên trang (cô chỉ xóa cái đang thấy).
+  const chosen = page.filter((game) => selected.has(game.gameId)).map((game) => game.gameId)
+
+  const stopSelecting = () => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+
+  const toggle = (gameId: string) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (!next.delete(gameId)) next.add(gameId)
+      return next
+    })
+
+  const confirmDelete = () => {
+    setConfirming(false)
+    remove.mutate(chosen, {
+      onSuccess: ({ failed }) => {
+        // Game chưa xóa được vẫn được chọn để thử lại; xóa hết thì thoát chế độ chọn.
+        if (failed.length > 0) setSelected(new Set(failed))
+        else stopSelecting()
+        // Nút "Xóa" vừa bấm đã khóa hoặc biến mất: đưa tiêu điểm tới câu báo kết quả.
+        resultRef.current?.focus()
+      },
+    })
+  }
+
+  const outcome = remove.data
+
+  return (
+    <section aria-labelledby="shelf-view-title" className="space-y-6">
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <Link to={backTo} className={SEE_ALL_CLASS}>
+            <span aria-hidden="true">← </span>
+            {viText.myGames.backToShelves}
+          </Link>
+          <h2 id="shelf-view-title" className="font-display text-2xl font-extrabold text-ink">
+            {title} <span className="text-base font-semibold text-ink-soft">({games.length})</span>
+          </h2>
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {deletable && games.length > 0 && !selecting ? (
+            <Button variant="secondary" onClick={() => setSelecting(true)}>
+              {viText.myGames.select}
+            </Button>
+          ) : null}
+          <div className="w-48">
+            <label htmlFor="shelf-sort" className="sr-only">
+              {viText.myGames.sortLabel}
+            </label>
+            <select id="shelf-sort" value={sort} onChange={(event) => onSort(event.target.value as ShelfSort)} className={inputClass()}>
+              <option value={dateSort}>{dateSort === 'played' ? viText.myGames.sortPlayed : viText.myGames.sortUpdated}</option>
+              <option value="title">{viText.myGames.sortTitle}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <p ref={resultRef} tabIndex={-1} role="status" className={outcome ? 'rounded-2xl bg-surface p-4 text-base font-semibold text-ink shadow-card' : 'sr-only'}>
+        {remove.isPending ? viText.myGames.deleting : null}
+        {outcome
+          ? [
+              outcome.deleted.length ? viText.myGames.deletedResult.replace('{n}', String(outcome.deleted.length)) : '',
+              outcome.inUse.length ? viText.myGames.inUseResult.replace('{n}', String(outcome.inUse.length)) : '',
+              outcome.failed.length ? viText.myGames.failedResult.replace('{n}', String(outcome.failed.length)) : '',
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : null}
+      </p>
+
+      {selecting ? (
+        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card">
+          <span className="text-base font-semibold text-ink">{viText.myGames.selectedCount.replace('{n}', String(chosen.length))}</span>
+          <Button className="ml-auto" disabled={chosen.length === 0 || remove.isPending} onClick={() => setConfirming(true)}>
+            {viText.myGames.deleteSelected.replace('{n}', String(chosen.length))}
+          </Button>
+          <Button variant="ghost" onClick={stopSelecting}>
+            {viText.myGames.cancelSelect}
+          </Button>
+        </div>
+      ) : null}
+
+      {confirming ? (
+        <Dialog title={viText.myGames.deleteTitle.replace('{n}', String(chosen.length))} describedById="delete-games-description" onEscape={() => setConfirming(false)}>
+          <p id="delete-games-description" className="text-base leading-7 text-ink-soft">
+            {viText.myGames.deleteDescription}
+          </p>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              {viText.myGames.deleteCancel}
+            </Button>
+            <Button onClick={confirmDelete}>{viText.myGames.deleteConfirm}</Button>
+          </div>
+        </Dialog>
+      ) : null}
+
+      {games.length === 0 ? empty : null}
+
+      {groups.map((group) => (
+        <GameShelf
+          key={group.key}
+          id={`group-${group.key}`}
+          headingLevel="h3"
+          title={group.title}
+          games={group.games}
+          selection={selecting ? { isSelected: (gameId) => selected.has(gameId), toggle } : undefined}
+        />
+      ))}
+
+      {remaining > 0 ? (
+        <div className="text-center">
+          <Button variant="secondary" onClick={() => setShown((count) => count + PAGE_SIZE)}>
+            {viText.myGames.showMore.replace('{n}', String(Math.min(PAGE_SIZE, remaining)))}
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+function NewGameTile() {
+  return (
+    <Link
+      to={ROUTES.createGame}
+      className="flex min-h-40 items-center justify-center rounded-card border-2 border-dashed border-brand/50 p-4 text-center font-display text-lg font-bold text-brand-strong hover:bg-brand-soft/50"
+    >
+      {viText.myGames.newGame}
+    </Link>
   )
 }
 

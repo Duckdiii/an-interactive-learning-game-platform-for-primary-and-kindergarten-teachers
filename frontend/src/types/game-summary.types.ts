@@ -12,6 +12,11 @@ export interface GameSummary {
   thumbnailUrl?: string | null
   // Thời điểm ISO 8601.
   updatedAt: string
+  // null với game CUSTOM; vắng khi Backend cũ chưa trả.
+  questionCount?: number | null
+  // Số phiên giáo viên mở đã có học sinh chơi (không tính tự luyện) và lần gần nhất (ISO 8601, null khi chưa chơi).
+  playCount?: number
+  lastPlayedAt?: string | null
 }
 
 export interface GameFilters {

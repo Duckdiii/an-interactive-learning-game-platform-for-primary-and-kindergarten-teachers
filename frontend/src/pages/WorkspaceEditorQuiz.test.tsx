@@ -165,6 +165,9 @@ describe('form sửa câu QUIZ (UC-05)', () => {
 
     expect(within(editPane()).getByText('30 giây · 10 điểm')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Thời gian trả lời/ })).toBeNull()
+    // Mặc định của game nằm trong khung "Cài đặt chung", mở từ chip trên thanh trên cùng.
+    expect(screen.queryByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /điểm mỗi câu/ }))
 
     commit(screen.getByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' }), '45')
     await waitFor(() => expect(times()).toEqual(['45', '45', '45']))
@@ -188,6 +191,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     await openLoaded(QUIZ_ID)
     const times = () => listItems().map((item) => item.textContent?.match(/(\d+) giây/)?.[1])
     const defaultTime = () => screen.getByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' })
+    await user.click(screen.getByRole('button', { name: /điểm mỗi câu/ }))
 
     // Câu 1 đặt riêng 60 giây.
     fireEvent.change(timingBox(/Thời gian trả lời/), { target: { value: '60' } })

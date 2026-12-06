@@ -2,28 +2,24 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { viText } from '../../constants/viText'
 import { useIsDesktop } from '../../hooks/useIsDesktop'
 
-export type EditorPane = 'list' | 'preview' | 'see'
+export type EditorPane = 'preview' | 'see'
 
 interface EditorLayoutProps {
   pane: EditorPane
   onPaneChange: (pane: EditorPane) => void
-  list: ReactNode
   preview: ReactNode
-  // Cột phải "Bé sẽ thấy": xem trước và khối sẵn sàng xuất bản.
+  // Cột phải "Bé sẽ thấy": xem trước, khối sẵn sàng xuất bản và lối mở trợ lý.
   see: ReactNode
-  // Số câu hỏi, hiện trên tab điện thoại để biết trước danh sách có gì.
-  questionCount: number
 }
 
 const PANES: ReadonlyArray<{ id: EditorPane; label: string }> = [
-  { id: 'list', label: viText.editor.questionsTab },
   { id: 'preview', label: viText.editor.previewTab },
   { id: 'see', label: viText.editor.seeTab },
 ]
 
-// Khung ba phần của trình soạn thảo: danh sách câu | sửa câu | "Bé sẽ thấy". Máy tính (lg trở lên) hiện cả ba là vùng thường (không có tab):
-// từ xl ba cột cạnh nhau, ở lg cột thứ ba xuống dưới. Điện thoại: ba tab theo mẫu WAI-ARIA (mũi tên Trái/Phải, Home, End), mỗi lúc một phần.
-export default function EditorLayout({ pane, onPaneChange, list, preview, see, questionCount }: EditorLayoutProps) {
+// Hai phần dưới dải phim câu hỏi: sửa câu | "Bé sẽ thấy". Máy tính (lg trở lên) hiện cả hai cạnh nhau, không có tab.
+// Điện thoại: hai tab theo mẫu WAI-ARIA (mũi tên Trái/Phải, Home, End), mỗi lúc một phần.
+export default function EditorLayout({ pane, onPaneChange, preview, see }: EditorLayoutProps) {
   const text = viText.editor
   const isDesktop = useIsDesktop()
 
@@ -51,7 +47,7 @@ export default function EditorLayout({ pane, onPaneChange, list, preview, see, q
 
   return (
     <div>
-      <div role="tablist" aria-label={text.panesLabel} onKeyDown={handleKeyDown} className="mb-4 grid grid-cols-3 gap-2 lg:hidden">
+      <div role="tablist" aria-label={text.panesLabel} onKeyDown={handleKeyDown} className="mb-4 grid grid-cols-2 gap-2 lg:hidden">
         {PANES.map((item) => {
           const selected = pane === item.id
 
@@ -73,26 +69,17 @@ export default function EditorLayout({ pane, onPaneChange, list, preview, see, q
               ].join(' ')}
             >
               {item.label}
-              {item.id === 'list' ? ` (${questionCount})` : ''}
             </button>
           )
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[14rem_minmax(0,1fr)_20rem] 2xl:grid-cols-[17rem_minmax(0,1fr)_26rem]">
-        <section
-          id="editor-pane-list"
-          tabIndex={-1}
-          {...panelProps('list', text.questionsTab)}
-          className={pane === 'list' ? 'block min-w-0 focus:outline-none lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto' : 'hidden min-w-0 focus:outline-none lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:block lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-2.5rem)] lg:overflow-y-auto'}
-        >
-          {list}
-        </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
         <section
           id="editor-pane-preview"
           tabIndex={-1}
           {...panelProps('preview', text.previewTab)}
-          className={pane === 'preview' ? 'block min-w-0 focus:outline-none lg:col-start-2 lg:row-start-1' : 'hidden min-w-0 focus:outline-none lg:col-start-2 lg:row-start-1 lg:block'}
+          className={`${pane === 'preview' ? 'block' : 'hidden lg:block'} min-w-0 focus:outline-none`}
         >
           {preview}
         </section>
@@ -100,7 +87,7 @@ export default function EditorLayout({ pane, onPaneChange, list, preview, see, q
           id="editor-pane-see"
           tabIndex={-1}
           {...panelProps('see', text.seeTab)}
-          className={pane === 'see' ? 'block min-w-0 focus:outline-none lg:col-start-2 lg:row-start-2 xl:col-start-3 xl:row-start-1 xl:sticky xl:top-6 xl:self-start xl:max-h-[calc(100vh-2.5rem)] xl:overflow-y-auto' : 'hidden min-w-0 focus:outline-none lg:col-start-2 lg:row-start-2 lg:block xl:col-start-3 xl:row-start-1 xl:sticky xl:top-6 xl:self-start xl:max-h-[calc(100vh-2.5rem)] xl:overflow-y-auto'}
+          className={`${pane === 'see' ? 'block' : 'hidden lg:block'} min-w-0 focus:outline-none lg:sticky lg:top-6 lg:max-h-[calc(100vh-2.5rem)] lg:self-start lg:overflow-y-auto`}
         >
           {see}
         </section>

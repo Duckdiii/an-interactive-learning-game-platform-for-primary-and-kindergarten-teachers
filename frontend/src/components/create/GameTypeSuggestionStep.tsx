@@ -4,6 +4,7 @@ import { viText } from '../../constants/viText'
 import type { GameTypeSuggestion } from '../../types/game-suggestion.types'
 import { TOP_FIT_SCORE } from '../../services/gameTypeSuggestionService'
 import Button from '../Button'
+import GameTypePreview from './GameTypePreview'
 import ErrorNotice from '../ui/ErrorNotice'
 import GameTypeCover from '../ui/GameTypeCover'
 
@@ -36,8 +37,11 @@ export default function GameTypeSuggestionStep({
   onRetry,
 }: GameTypeSuggestionStepProps) {
   const [page, setPage] = useState(0)
+  const [picked, setPicked] = useState<string | null>(null)
   const pageCount = Math.ceil(suggestions.length / PAGE_SIZE)
   const shown = suggestions.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
+  // Chưa chọn (hoặc kiểu đã chọn không còn trong trang này) thì xem kiểu đầu trang.
+  const selected = shown.find((suggestion) => suggestion.type === picked) ?? shown[0]
 
   return (
     <section aria-label={text.suggestPick} className="space-y-6">
@@ -68,65 +72,52 @@ export default function GameTypeSuggestionStep({
       ) : null}
 
       {shown.length > 0 ? (
-        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {shown.map((suggestion) => {
-            const best = suggestion === suggestions[0] && suggestion.fitScore >= TOP_FIT_SCORE
-            const label = suggestion.title || gameTypeLabel(suggestion.type)
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <fieldset className="min-w-0 space-y-3 lg:sticky lg:top-4">
+            <legend className="sr-only">{text.suggestPick}</legend>
+            {shown.map((suggestion) => {
+              const best = suggestion === suggestions[0] && suggestion.fitScore >= TOP_FIT_SCORE
+              const label = suggestion.title || gameTypeLabel(suggestion.type)
+              const active = suggestion === selected
 
-            return (
-              <li
-                key={suggestion.type}
-                className={`flex flex-col overflow-hidden rounded-card bg-surface shadow-card ${best ? 'ring-4 ring-brand' : ''}`}
-              >
-                <div className="relative h-44">
-                  <GameTypeCover gameType={suggestion.type} subject={subject} />
-                  <span
-                    className={`absolute left-3 top-3 rounded-xl px-2.5 py-1 text-sm font-black ${
-                      best ? 'bg-sun text-sun-ink' : 'bg-surface text-ink'
-                    }`}
-                  >
-                    {best ? text.suggestTopPick : text.suggestOther}
+              return (
+                <label
+                  key={suggestion.type}
+                  className={`flex cursor-pointer items-center gap-3 rounded-card bg-surface p-3 shadow-card transition has-[:focus-visible]:outline-4 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand ${
+                    active ? 'ring-4 ring-brand' : 'hover:bg-brand-soft'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="suggested-game-type"
+                    value={suggestion.type}
+                    checked={active}
+                    onChange={() => setPicked(suggestion.type)}
+                    className="sr-only"
+                  />
+                  <span aria-hidden="true" className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl">
+                    <GameTypeCover gameType={suggestion.type} subject={subject} compact />
                   </span>
-                  {suggestion.track === 'CPF' && (
-                    <span className="absolute right-3 top-3 rounded-xl bg-purple-600 px-2.5 py-1 text-xs font-black text-white shadow-xs">
-                      🎮 Tương tác Vận động
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col gap-3 p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-display text-2xl font-extrabold">{label}</h2>
-                    {suggestion.track === 'CPF' && (
-                      <span className="rounded-lg bg-purple-100 px-2.5 py-0.5 text-xs font-black text-purple-700 border border-purple-200">
-                        Phản xạ & Vận động
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-base font-semibold leading-7 text-ink">{suggestion.reason}</p>
-                  <p className="self-start rounded-xl bg-paper px-3 py-1.5 text-sm font-bold text-ink-soft">
-                    {text.suggestHowToPlay}: {suggestion.description}
-                  </p>
-                  <Button
-                    type="button"
-                    variant={best ? 'primary' : 'secondary'}
-                    fullWidth
-                    className="mt-auto"
-                    aria-label={`${text.suggestUse}: ${label}`}
-                    onClick={() => onUse(suggestion.type)}
-                  >
-                    {text.suggestUse}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                  <span className="flex min-w-0 flex-col items-start gap-1">
+                    <span className="font-display text-xl font-extrabold leading-tight">{label}</span>
+                    {best ? <span className="rounded-lg bg-sun px-2 py-0.5 text-sm font-black text-sun-ink">{text.suggestTopPick}</span> : null}
+                  </span>
+                </label>
+              )
+            })}
+          </fieldset>
+
+          {selected ? <SuggestionDetail suggestion={selected} subject={subject} onUse={onUse} best={selected === suggestions[0] && selected.fitScore >= TOP_FIT_SCORE} /> : null}
+        </div>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3 text-base font-bold text-ink-soft">
         {status === 'success' && suggestions.length > 0 ? <span>{text.suggestNotHappy}</span> : null}
         {pageCount > 1 ? (
-          <Button type="button" variant="secondary" onClick={() => setPage((page + 1) % pageCount)}>
+          <Button type="button" variant="secondary" onClick={() => {
+              setPage((page + 1) % pageCount)
+              setPicked(null)
+            }}>
             {text.suggestMore}
           </Button>
         ) : null}
@@ -138,14 +129,44 @@ export default function GameTypeSuggestionStep({
   )
 }
 
+// Khung bên phải: kiểu đang chọn kèm lý do, cách chơi và câu mẫu chơi thử ngay (kiểu chưa có câu mẫu thì hiện hình minh họa).
+function SuggestionDetail({ suggestion, subject, best, onUse }: { suggestion: GameTypeSuggestion; subject: string; best: boolean; onUse: (type: string) => void }) {
+  const label = suggestion.title || gameTypeLabel(suggestion.type)
+
+  return (
+    <article aria-label={label} className="min-w-0 space-y-4 overflow-hidden rounded-card bg-surface p-5 shadow-card">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 className="font-display text-2xl font-extrabold">{label}</h2>
+        {suggestion.track === 'CPF' && (
+          <span className="rounded-lg border border-purple-200 bg-purple-100 px-2.5 py-0.5 text-xs font-black text-purple-700">Phản xạ & Vận động</span>
+        )}
+        {suggestion.track === 'CPF' && (
+          <span className="rounded-xl bg-purple-600 px-2.5 py-1 text-xs font-black text-white shadow-xs">🎮 Tương tác Vận động</span>
+        )}
+      </div>
+      <Button type="button" variant={best ? 'primary' : 'secondary'} fullWidth aria-label={`${text.suggestUse}: ${label}`} onClick={() => onUse(suggestion.type)}>
+        {text.suggestUse}
+      </Button>
+      <GameTypePreview gameType={suggestion.type} label={label} subject={subject} />
+      <p className="text-base font-semibold leading-7 text-ink">{suggestion.reason}</p>
+      <p className="self-start rounded-xl bg-paper px-3 py-1.5 text-sm font-bold text-ink-soft">
+        {text.suggestHowToPlay}: {suggestion.description}
+      </p>
+    </article>
+  )
+}
+
 function SuggestionSkeleton() {
   return (
     <div role="status">
-      <ul aria-hidden="true" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {[1, 2, 3].map((item) => (
-          <li key={item} className="h-96 animate-pulse rounded-card bg-ink/5 motion-reduce:animate-none" />
-        ))}
-      </ul>
+      <div aria-hidden="true" className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="space-y-3">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="h-24 animate-pulse rounded-card bg-ink/5 motion-reduce:animate-none" />
+          ))}
+        </div>
+        <div className="h-96 animate-pulse rounded-card bg-ink/5 motion-reduce:animate-none" />
+      </div>
       <span className="sr-only">{viText.generator.suggestLoading}</span>
     </div>
   )

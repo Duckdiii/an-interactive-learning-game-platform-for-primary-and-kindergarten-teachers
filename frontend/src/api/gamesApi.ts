@@ -44,6 +44,11 @@ export async function getGames(filters: GameFilters) {
   return response.data.data
 }
 
+/** DELETE /games/{gameId}: 409 khi game đã có phiên chơi (kết quả học sinh còn gắn với game). */
+export async function deleteGame(gameId: string) {
+  await axiosInstance.delete(`/games/${encodeURIComponent(gameId)}`, { timeout: GAME_REQUEST_TIMEOUT_MS })
+}
+
 // Chỉ gửi tham số có giá trị (tránh `?sessionType=undefined`).
 function insightParams(sessionType?: InsightsSessionType, range?: InsightsRange) {
   const params = {
