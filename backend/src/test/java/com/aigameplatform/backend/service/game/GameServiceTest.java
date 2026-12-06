@@ -24,6 +24,8 @@ import com.aigameplatform.backend.entity.question.CpfQuestion;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.GameRepository;
+import com.aigameplatform.backend.repository.GameSessionRepository;
+import java.time.LocalDateTime;
 import com.aigameplatform.backend.repository.TeacherRepository;
 import com.aigameplatform.backend.service.classroom.ClassroomService;
 import com.aigameplatform.backend.service.curriculum.review.GameCurriculumReviewService;
@@ -441,6 +443,46 @@ class GameServiceTest {
         assertThat(service.list(OWNER, Subject.VIETNAMESE, null, null)).singleElement()
                 .satisfies(s -> assertThat(s.gameType()).isEqualTo("CUSTOM"));
         assertThat(service.list(OWNER, null, null, GameStatus.PUBLISHED)).isEmpty();
+    }
+
+    @Test
+    void listAddsQuestionCountAndClassPlaysFromGroupedQueries() {
+        Game quiz = game("a", OWNER, GameType.QUIZ);
+        Game custom = game("b", OWNER, GameType.CUSTOM);
+        Game unplayed = game("c", OWNER, GameType.MATCHING);
+        when(games.findByAuthor_IdOrderByUpdatedAtDesc(OWNER)).thenReturn(List.of(quiz, custom, unplayed));
+        when(games.countQuestionsByAuthor(OWNER)).thenReturn(List.of(questionCount("a", 8), questionCount("b", 1)));
+        LocalDateTime played = LocalDateTime.of(2026, 12, 1, 9, 30);
+        when(sessions.findPlayStatsByAuthor(OWNER)).thenReturn(List.of(playStats("a", 3, played)));
+
+        var list = service.list(OWNER, null, null, null);
+
+        assertThat(list.get(0).questionCount()).isEqualTo(8);
+        assertThat(list.get(0).playCount()).isEqualTo(3);
+        assertThat(list.get(0).lastPlayedAt()).isEqualTo(played.atZone(java.time.ZoneId.systemDefault()).toInstant());
+        // Game CUSTOM là một tài liệu CPF nên không có số câu.
+        assertThat(list.get(1).questionCount()).isNull();
+        assertThat(list.get(2).questionCount()).isZero();
+        assertThat(list.get(2).playCount()).isZero();
+        assertThat(list.get(2).lastPlayedAt()).isNull();
+        // Hai truy vấn gom nhóm cho cả danh sách, không truy vấn riêng từng game.
+        verify(games).countQuestionsByAuthor(OWNER);
+        verify(sessions).findPlayStatsByAuthor(OWNER);
+    }
+
+    private static GameRepository.GameQuestionCount questionCount(String gameId, long count) {
+        return new GameRepository.GameQuestionCount() {
+            public String getGameId() { return gameId; }
+            public long getQuestionCount() { return count; }
+        };
+    }
+
+    private static GameSessionRepository.GamePlayStats playStats(String gameId, long count, LocalDateTime last) {
+        return new GameSessionRepository.GamePlayStats() {
+            public String getGameId() { return gameId; }
+            public long getPlayCount() { return count; }
+            public LocalDateTime getLastPlayedAt() { return last; }
+        };
     }
 
     // ---- revise (sửa bằng chat) ----

@@ -34,4 +34,20 @@ public interface GameSessionRepository extends JpaRepository<GameSession, String
     long countByStatus(SessionStatus status);
 
     long countByStatusIn(Collection<SessionStatus> statuses);
+
+    /** Số phiên do giáo viên mở đã có học sinh vào, và lần gần nhất, cho mọi game của một giáo viên (danh sách game). */
+    @Query("""
+            select s.game.id as gameId, count(s) as playCount, max(s.createdAt) as lastPlayedAt from TeacherSession s
+            where s.game.author.id = :teacherId and s.participants is not empty
+            group by s.game.id
+            """)
+    List<GamePlayStats> findPlayStatsByAuthor(@Param("teacherId") String teacherId);
+
+    interface GamePlayStats {
+        String getGameId();
+
+        long getPlayCount();
+
+        LocalDateTime getLastPlayedAt();
+    }
 }

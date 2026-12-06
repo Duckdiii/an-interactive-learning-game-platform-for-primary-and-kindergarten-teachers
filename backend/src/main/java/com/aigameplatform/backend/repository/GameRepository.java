@@ -27,6 +27,20 @@ public interface GameRepository extends JpaRepository<Game, String> {
 
     List<Game> findByAuthor_IdOrderByUpdatedAtDesc(String authorId);
 
+    /** Số câu đang dùng (bỏ câu đã thay) của mọi game một giáo viên, một truy vấn cho cả danh sách. */
+    @Query("""
+            select g.id as gameId, count(q) as questionCount from Game g join g.questions q
+            where g.author.id = :authorId and q.retired = false
+            group by g.id
+            """)
+    List<GameQuestionCount> countQuestionsByAuthor(@Param("authorId") String authorId);
+
+    interface GameQuestionCount {
+        String getGameId();
+
+        long getQuestionCount();
+    }
+
     List<Game> findByStatusAndGameTypeIn(com.aigameplatform.backend.entity.enums.GameStatus status,
             java.util.Collection<com.aigameplatform.backend.entity.enums.GameType> gameTypes);
 }
