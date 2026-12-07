@@ -118,7 +118,7 @@ export const viText = {
     noteKind: { playing: 'Đang chơi', review: 'Cần ôn', result: 'Kết quả' },
     resultBody: 'Đã đăng cho lớp. Xem các bạn làm thế nào.',
     newGame: '+ Mới',
-    newGameLabel: 'Tạo trò chơi mới',
+    newGameLabel: '+ Mới: tạo trò chơi mới',
   },
 
   classrooms: {

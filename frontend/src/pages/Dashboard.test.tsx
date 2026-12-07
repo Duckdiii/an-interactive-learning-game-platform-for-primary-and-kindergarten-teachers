@@ -95,7 +95,7 @@ describe('Trang chủ giáo viên', () => {
     renderDashboard()
 
     expect(screen.getByRole('link', { name: 'Tạo trò chơi' })).toHaveAttribute('href', '/games/new')
-    expect(await screen.findByRole('link', { name: 'Tạo trò chơi mới' })).toHaveAttribute('href', '/games/new')
+    expect(await screen.findByRole('link', { name: '+ Mới: tạo trò chơi mới' })).toHaveAttribute('href', '/games/new')
     expect(screen.queryByRole('textbox')).toBeNull()
     expect(screen.getByRole('link', { name: 'Trình chiếu một game' })).toHaveAttribute('href', '/workspace')
   })
