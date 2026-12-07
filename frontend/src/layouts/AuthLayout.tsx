@@ -8,36 +8,16 @@ const authNavigation = [
   { label: viText.auth.tabRegister, to: ROUTES.register },
 ]
 
-// Nền GIF xanh gần giống nhưng không trùng hẳn màu cột: làm mờ bốn cạnh để không lộ đường viền khung.
-const FADE = 'transparent, #000 7%, #000 93%, transparent'
-const FEATHER_MASK = {
-  maskImage: `linear-gradient(to right, ${FADE}), linear-gradient(to bottom, ${FADE})`,
-  maskComposite: 'intersect',
-  WebkitMaskImage: `linear-gradient(to right, ${FADE}), linear-gradient(to bottom, ${FADE})`,
-  WebkitMaskComposite: 'source-in',
-} as const
-
-// Cột thương hiệu dùng chung cho đăng nhập và đăng ký. Thông điệp ngay dưới logo; ảnh động minh họa lớp học nằm sát đáy cột.
+// Cột thương hiệu dùng chung cho đăng nhập và đăng ký. Thông điệp ngay dưới logo.
 function HeroContent() {
   return (
-    <div className="relative hidden lg:flex lg:flex-1 lg:flex-col lg:pt-12">
+    <div className="relative hidden lg:block lg:flex-1 lg:pt-12">
       <p className="max-w-xl font-display text-5xl font-extrabold leading-tight">
         {viText.auth.heroTitle}
       </p>
       <p className="mt-5 max-w-lg text-lg font-semibold leading-8 text-white/90">
         {viText.auth.heroDescription}
       </p>
-      {/* Ảnh động chỉ để trang trí: nặng ~3MB nên lazy + ẩn (không tải) ở màn hẹp và khi người dùng chọn giảm chuyển động. */}
-      <img
-        src={`${import.meta.env.BASE_URL}images/gif_login.gif`}
-        alt=""
-        aria-hidden="true"
-        loading="lazy"
-        width={640}
-        height={360}
-        style={FEATHER_MASK}
-        className="-mx-12 -mb-6 mt-auto w-[calc(100%+6rem)] max-w-none motion-reduce:hidden"
-      />
     </div>
   )
 }
