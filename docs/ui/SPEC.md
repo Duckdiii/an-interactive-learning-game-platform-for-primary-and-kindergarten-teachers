@@ -68,8 +68,8 @@ Trạng thái lỗi bắt buộc: mã sai, game chưa xuất bản/hết hạn/b
 | F6 | Soạn thảo 3 cột | `A-Editor.dc.html` |
 | F7 | Xuất bản và chia sẻ: phiếu mời có đường xé (tên game, mã to, QR ở cuống xé), hai cách chơi cả lớp, in phiếu có cuống xé | `A-Publish.dc.html` |
 | F8 | Kết quả + "Cần ôn lại" | `A-Results.dc.html` |
-| F9 | Đăng nhập chỉ dành cho giáo viên (không còn lối cho học sinh: bé vào bằng mã QR hoặc trang nhập mã; cột xanh có cảnh cả lớp ngồi vòng tròn chơi cùng cô; quên mật khẩu, giữ đăng nhập) | `A-Login.dc.html` (đã lỗi thời về lối học sinh) |
-| F10 | Đăng ký (độ mạnh mật khẩu, "Cô dạy cấp nào?" tùy chọn; cột trái dùng lại thông điệp + ảnh động của F9, không còn "ba bước") | `A-Register.dc.html` |
+| F9 | Đăng nhập chỉ dành cho giáo viên (không còn lối cho học sinh: bé vào bằng mã QR hoặc trang nhập mã; cột xanh chỉ có thông điệp, chưa có minh họa; quên mật khẩu, giữ đăng nhập) | `A-Login.dc.html` (đã lỗi thời về lối học sinh) |
+| F10 | Đăng ký (độ mạnh mật khẩu, "Cô dạy cấp nào?" tùy chọn; cột trái dùng lại thông điệp của F9, không còn "ba bước") | `A-Register.dc.html` |
 
 ---
 
