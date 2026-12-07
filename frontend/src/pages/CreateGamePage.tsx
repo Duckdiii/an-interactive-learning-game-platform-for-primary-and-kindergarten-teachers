@@ -122,12 +122,8 @@ export default function CreateGamePage() {
   const lastInput = useRef({ idea: '', gradeLevel: '', subject: '' })
   const preparationController = useRef<AbortController | null>(null)
   const chat = useRequestChat({ subject: lesson.subject, gradeLevel: lesson.gradeLevel })
-  // Cảnh báo "chọn môn và khối trước" tự mất khi cô đã chọn đủ.
-  useEffect(() => {
-    if (lesson.subject && lesson.gradeLevel && errors.idea === text.needLessonForChat) {
-      setErrors((current) => ({ ...current, idea: undefined }))
-    }
-  }, [lesson.subject, lesson.gradeLevel, errors.idea])
+  // Cảnh báo "chọn môn và khối trước" tự ẩn khi cô đã chọn đủ (tính khi vẽ, không dùng effect).
+  const ideaError = lesson.subject && lesson.gradeLevel && errors.idea === text.needLessonForChat ? undefined : errors.idea
 
   useEffect(() => () => preparationController.current?.abort(), [])
 
@@ -469,7 +465,7 @@ export default function CreateGamePage() {
                 id="create-idea"
                 label={text.ideaLabel}
                 hint={text.ideaHint}
-                error={errors.idea}
+                error={ideaError}
                 aside={
                   <span className="text-sm font-medium text-ink-soft" aria-hidden="true">
                     {idea.length}/{IDEA_MAX_LENGTH}
@@ -487,9 +483,9 @@ export default function CreateGamePage() {
                     setErrors((current) => ({ ...current, idea: undefined }))
                     touch()
                   }}
-                  aria-invalid={errors.idea ? true : undefined}
-                  aria-describedby={describedBy('create-idea', { hint: true, error: Boolean(errors.idea) })}
-                  className={textareaClass(Boolean(errors.idea))}
+                  aria-invalid={ideaError ? true : undefined}
+                  aria-describedby={describedBy('create-idea', { hint: true, error: Boolean(ideaError) })}
+                  className={textareaClass(Boolean(ideaError))}
                 />
               </FormField>
 

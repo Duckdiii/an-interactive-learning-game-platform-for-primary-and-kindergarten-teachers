@@ -549,3 +549,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: tin test ngữ cảnh rút gọn, không chạy ứng dụng thật sau khi đổi lớp cấu hình; không đối chiếu điều kiện của bean tự cấu hình của Spring Boot.
 - Cách chặn: đổi sang bean `taskExecutor` có tên; test mới mô phỏng nhiều `TaskExecutor`. Quy tắc: sau khi sửa lớp `@Configuration`, chạy ứng dụng thật một lần cho tới khi cổng mở.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Báo xong frontend mà chưa chạy bước baseline lint của CI
+- Lỗi: thêm một `useEffect` gọi `setErrors` trong `CreateGamePage`; `npm run lint` không có lỗi nhưng `check-lint-baseline.mjs` (bước kế tiếp trong job "Frontend lint & build") báo 2 cảnh báo mới nên CI đỏ.
+- Phát hiện nhờ: người dùng gửi ảnh PR có check đỏ; chạy lại bước baseline cục bộ thấy đúng 2 dòng ở `CreateGamePage.tsx`.
+- Nguyên nhân gốc: chỉ chạy `npm run lint`, `tsc`, test; bỏ qua các bước còn lại trong `.github/workflows/ci-pr.yml`.
+- Cách chặn: trước khi báo xong frontend, chạy đủ chuỗi của job CI: lint, `node ../scripts/harness/check-lint-baseline.mjs`, depcruise, test, build. Đã có script chặn ở CI; lỗi nằm ở thói quen kiểm tra cục bộ.
+- Trạng thái: CHỜ DUYỆT
