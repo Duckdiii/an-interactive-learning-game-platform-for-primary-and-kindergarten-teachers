@@ -154,6 +154,8 @@ describe('RoomStudentScreen', () => {
     expect(screen.getByRole('heading', { name: 'Kết thúc!' })).toBeInTheDocument()
     expect(screen.getByText(/^Hạng \d\/4$/)).toBeInTheDocument()
     expect(screen.getByText('chỉ bạn nhìn thấy trên máy này')).toBeInTheDocument()
+    // Trang kết thúc luôn có lời khích lệ nhẹ nhàng, không nêu "sai" hay "thua".
+    expect(screen.getByText(/Giỏi quá|Làm tốt lắm|càng giỏi hơn/)).toBeInTheDocument()
 
     await teacher(() => room.teacher.close())
 

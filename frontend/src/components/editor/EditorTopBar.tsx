@@ -24,6 +24,8 @@ interface EditorTopBarProps {
   onToggleSettings: () => void
   // Số câu đạt luật xuất bản / tổng số câu, ghi kèm nút Xuất bản.
   readyCount: number
+  /** false khi còn lỗi cấp game ngăn xuất bản (không gắn với câu nào). */
+  gameReady?: boolean
   subject: string
   gradeLevel: string
   gameType: string
@@ -62,6 +64,7 @@ export default function EditorTopBar({
   settingsId,
   onToggleSettings,
   readyCount,
+  gameReady = true,
   subject,
   gradeLevel,
   gameType,
@@ -213,7 +216,8 @@ export default function EditorTopBar({
         </Button>
         <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
           {publishing ? viText.editor.publish.publishing : isPublished ? viText.editor.publish.buttonAgain : viText.editor.publish.button}
-          {publishing || questionCount === 0 ? null : (
+          {/* Còn lỗi cấp game (vd. tên trống) thì không hiện "2/2 sẵn sàng": nhãn đó chỉ đếm câu và sẽ mâu thuẫn với lỗi. */}
+          {publishing || questionCount === 0 || !gameReady ? null : (
             <span aria-hidden="true" className="ml-2 rounded-full bg-brand-base/60 px-2 py-0.5 text-xs font-bold">{viText.editor.readyBadge(readyCount, questionCount)}</span>
           )}
         </Button>

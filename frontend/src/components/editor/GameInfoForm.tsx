@@ -49,8 +49,8 @@ export default function GameInfoForm({ id, metadata, issues, disabled = false, o
         </FormField>
       </div>
       {onDefaultChange && defaults.timeLimitSeconds !== undefined && defaults.points !== undefined ? (
-        <div className="space-y-2">
-          <div className="grid gap-4 md:grid-cols-2">
+        <div className="@container space-y-2">
+          <div className="grid gap-4 @md:grid-cols-2">
             <NumberField
               id="game-default-time"
               label={text.form.defaultTimeLabel}

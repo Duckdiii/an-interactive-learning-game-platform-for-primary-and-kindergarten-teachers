@@ -219,6 +219,7 @@ export const viText = {
     reviewRate: (percent: number) => `Chỉ ${percent}% bạn đúng.`,
     reviewCommonWrong: (label: string) => `Lỗi hay gặp: ${label}.`,
     reviewGood: 'Lớp đi trót lọt cả hành trình, chưa có câu cần ôn.',
+    reviewNotEnough: 'Số lượt chơi còn ít nên chưa đủ để chỉ ra câu cần ôn.',
     // Nêu số trạm khi còn đọc được (tối đa 3), nhiều hơn thì chỉ nói số lượng.
     reviewCreate: (orders: string, count: number) => (count <= 3 ? `Làm game ôn câu ${orders}` : `Làm game ôn ${count} câu yếu nhất`),
     reviewMore: (count: number) => `Còn ${count} câu cần ôn khác.`,
@@ -533,7 +534,7 @@ export const viText = {
       invalidTitle: 'Chưa lưu được',
       saveErrorTitle: 'Chưa lưu được trò chơi',
       conflict:
-        'Trò chơi đang có phòng chơi chưa kết thúc nên chưa sửa được. Hãy kết thúc phòng chơi rồi lưu lại. Nội dung bạn đang soạn vẫn được giữ.',
+        'Trò chơi đang có phòng chơi chưa kết thúc nên chưa sửa được. Hãy kết thúc phòng chơi (hoặc đợi em đang luyện tập xong, tối đa 2 giờ) rồi lưu lại. Nội dung bạn đang soạn vẫn được giữ.',
       keptNote: 'Nội dung bạn đang soạn vẫn được giữ nguyên.',
       retry: 'Thử lại',
       leaveConfirm: 'Bạn có thay đổi chưa lưu. Rời khỏi trang này, những thay đổi đó có thể bị mất. Bạn vẫn muốn rời đi?',
@@ -701,7 +702,7 @@ export const viText = {
       nextQuestion: 'Câu tiếp theo',
       showResult: 'Xem kết quả',
       correct: 'Đúng rồi!',
-      wrong: 'Chưa đúng. Đáp án đúng đã được đánh dấu trên màn hình.',
+      wrong: 'Có chỗ chưa đúng, mình cùng xem lại nhé! Đáp án đúng đã được đánh dấu trên màn hình.',
       summaryTitle: 'Kết quả chơi thử',
       scoreCorrect: 'Đúng',
       scoreUnit: 'câu',
@@ -818,7 +819,7 @@ export const viText = {
       invalid: 'Bạn hãy kiểm tra và điều chỉnh lại nội dung.',
       unsafeImage: 'Có ảnh chưa đáp ứng tiêu chuẩn an toàn dành cho trẻ em. Bạn hãy thay ảnh khác rồi xuất bản lại.',
       moderationUnavailable: 'Chưa kiểm tra được độ an toàn của ảnh. Bạn hãy thử xuất bản lại sau.',
-      conflict: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa xuất bản được. Hãy kết thúc phòng chơi rồi thử lại. Nội dung bạn đang soạn vẫn được giữ.',
+      conflict: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa xuất bản được. Hãy kết thúc phòng chơi (hoặc đợi em đang luyện tập xong, tối đa 2 giờ) rồi thử lại. Nội dung bạn đang soạn vẫn được giữ.',
     },
     // AI làm lại một câu (UC-06). Câu 5a, 5b và thông báo thành công là nguyên văn theo SRS.
     regenerate: {
@@ -826,7 +827,7 @@ export const viText = {
       unsafe: 'Nội dung tạo lại chưa đạt chuẩn an toàn học đường. Hệ thống đã khôi phục câu hỏi cũ, vui lòng thử lại với gợi ý mô tả khác.',
       busy: 'Máy chủ trí tuệ nhân tạo đang bận xử lý dữ liệu. Yêu cầu tạo lại của giáo viên chưa thực hiện được, vui lòng thử lại sau ít phút.',
       notSaved: 'Câu hỏi này chưa có trên máy chủ nên chưa tạo lại được. Hãy lưu bản nháp rồi thử lại. Câu hiện tại vẫn được giữ nguyên.',
-      locked: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa tạo lại được câu. Hãy kết thúc phòng chơi rồi thử lại. Câu hiện tại vẫn được giữ nguyên.',
+      locked: 'Trò chơi đang có phòng chơi chưa kết thúc nên chưa tạo lại được câu. Hãy kết thúc phòng chơi (hoặc đợi em đang luyện tập xong, tối đa 2 giờ) rồi thử lại. Câu hiện tại vẫn được giữ nguyên.',
       fallback: 'Chưa tạo lại được câu này. Câu hiện tại vẫn được giữ nguyên, vui lòng thử lại.',
       // Câu AI trả về không qua được bộ kiểm tra dữ liệu như lúc lưu: không dùng, giữ câu cũ.
       invalidResult: 'Câu AI tạo lại chưa hợp lệ nên chưa được dùng. Câu hiện tại vẫn được giữ nguyên, vui lòng thử lại.',
@@ -999,6 +1000,13 @@ export const viText = {
       correctAnswer: (answer: string) => `Đáp án đúng: ${answer}`,
       lookUp: 'Nhìn lên tivi nào!',
       finished: 'Kết thúc!',
+      // Lời khích lệ theo số câu đúng, luôn nhẹ nhàng kể cả khi đúng ít.
+      encourage: (correct: number, total: number) =>
+        total > 0 && correct === total
+          ? 'Giỏi quá, bạn làm đúng hết rồi!'
+          : total > 0 && correct * 2 >= total
+            ? 'Làm tốt lắm, bạn đã cố gắng rất nhiều!'
+            : 'Bạn đã chơi đến cuối rồi, lần sau sẽ càng giỏi hơn!',
       pointsLabel: 'điểm',
       correctLabel: 'câu đúng',
       rank: (rank: number, total: number) => `Hạng ${rank}/${total}`,
@@ -1176,7 +1184,7 @@ export const viText = {
     feedbackGardenWrong: 'Gần đúng rồi! Mình cùng xem đáp án nhé.',
     feedbackGardenSkipped: 'Mình cùng thử câu khác nhé.',
     feedbackScoreCorrect: (points: number) => `Chính xác! +${points} điểm`,
-    feedbackScoreWrong: 'Chưa đúng. Xem đáp án nhé.',
+    feedbackScoreWrong: 'Có chỗ chưa đúng, mình cùng xem lại nhé!',
     feedbackScoreTimeout: 'Hết giờ.',
     feedbackStreak: (count: number) => ' · chuỗi đúng ' + count + ' câu',
     hint: 'Con cứ thử một lần nhé, không sao đâu!',

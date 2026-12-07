@@ -161,7 +161,11 @@ export default function AppLayout() {
 
       <nav
         aria-label={viText.layout.navLabelCompact}
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-3 border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] sm:grid-cols-6 lg:hidden"
+        className={[
+          // Trình soạn có màn chơi thử: thanh 2 hàng cố định sẽ che khay đáp án và nút nộp, nên để nằm cuối trang.
+          location.pathname.startsWith('/workspace/editor') ? 'relative' : 'fixed inset-x-0 bottom-0 z-20',
+          'grid grid-cols-3 border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] sm:grid-cols-6 lg:hidden',
+        ].join(' ')}
       >
         {navigationItems.map((item) => (
           <NavLink

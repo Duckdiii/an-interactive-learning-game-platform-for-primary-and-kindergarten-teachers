@@ -464,6 +464,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         settingsId="game-settings"
         onToggleSettings={() => setSettingsOpen((open) => !open)}
         readyCount={items.length - readinessByQuestion.size + (readinessByQuestion.has(null) ? 1 : 0)}
+        gameReady={!readinessByQuestion.has(null)}
         subject={game.metadata.subject}
         gradeLevel={game.metadata.gradeLevel}
         gameType={game.gameType}

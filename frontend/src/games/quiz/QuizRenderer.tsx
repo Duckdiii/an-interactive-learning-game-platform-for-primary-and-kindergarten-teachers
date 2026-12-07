@@ -16,7 +16,7 @@ import { useFeedback } from '../common/useFeedback'
 import { useIllustration } from '../common/useIllustration'
 import { useQuestionAudio } from '../common/useQuestionAudio'
 import { useAnimationTime } from '../common/useAnimationTime'
-import { objectKindForTheme, illustrationCount } from '../common/optionVisual'
+import { autoPicturesAllowed, objectKindForTheme, illustrationCount } from '../common/optionVisual'
 import { usePresentation } from '../../player/theme/PresentationContext'
 import SceneBackground, { QuestionPanel } from '../common/SceneBackground'
 import { useTheme } from '../../player/theme/useTheme'
@@ -91,6 +91,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
   // Vật và bố cục theo cách trình bày của game; chưa có nơi cung cấp (vd. xem trước cũ) thì theo thế giới và lưới cũ.
   const presentation = usePresentation()
   const optionKind = presentation?.carrier ?? objectKindForTheme(theme.id)
+  const autoPictures = useMemo(() => autoPicturesAllowed(question.options), [question.options])
   const optionLayout = presentation?.layout ?? 'row'
   const layout = computeQuizLayout({
     hasIllustration,
@@ -230,6 +231,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
             count={question.options.length}
             time={time}
             reactedAt={reactedAt}
+            autoPictures={autoPictures}
           />
         ))}
       </Layer>

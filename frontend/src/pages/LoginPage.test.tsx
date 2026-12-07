@@ -65,6 +65,27 @@ describe('Đăng nhập: thông báo lỗi', () => {
     expect(screen.queryByText(/Phiên đăng nhập đã hết hạn/)).toBeNull()
   })
 
+  it('đến từ đăng ký thành công nhưng đăng nhập sai: chỉ còn thông báo lỗi, không còn "thành công"', async () => {
+    mockedLogin.mockRejectedValue(httpError(401, { success: false, error: { code: 'UNAUTHORIZED', message: 'x' } }))
+    const user = userEvent.setup({ delay: null })
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={[{ pathname: '/login', state: { successMessage: 'Đăng ký thành công, mời đăng nhập' } }]}>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+    expect(screen.getByText('Đăng ký thành công, mời đăng nhập')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } })
+    fireEvent.change(screen.getByLabelText('Mật khẩu'), { target: { value: 'sai' } })
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập' }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('Đăng ký thành công, mời đăng nhập')).toBeNull()
+  })
+
   it('mất kết nối hiện câu hướng dẫn kiểm tra mạng', async () => {
     mockedLogin.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'))
     await submitLogin()

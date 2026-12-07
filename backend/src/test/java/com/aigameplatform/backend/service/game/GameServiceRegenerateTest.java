@@ -128,7 +128,7 @@ class GameServiceRegenerateTest {
     @Test
     void wholeGameRejectsUnfinishedSessionBeforeCallingAi() {
         when(games.findById("g1")).thenReturn(Optional.of(game(OWNER)));
-        when(sessions.hasUnfinishedSession(eq("g1"), any(), any())).thenReturn(true);
+        when(sessions.hasUnfinishedSession(eq("g1"), any(), any(), any())).thenReturn(true);
 
         assertThatThrownBy(() -> service.regenerate(OWNER, "g1", null))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
@@ -155,7 +155,7 @@ class GameServiceRegenerateTest {
     @Test
     void gameWithAnActiveSessionIsConflictAndAiIsNotCalled() {
         when(games.findById("g1")).thenReturn(Optional.of(game(OWNER)));
-        when(sessions.hasUnfinishedSession(eq("g1"), any(), any())).thenReturn(true);
+        when(sessions.hasUnfinishedSession(eq("g1"), any(), any(), any())).thenReturn(true);
 
         assertThatThrownBy(() -> service.regenerateQuestion(OWNER, "g1", "q1", null))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));

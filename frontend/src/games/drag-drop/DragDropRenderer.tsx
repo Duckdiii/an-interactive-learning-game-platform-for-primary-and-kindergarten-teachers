@@ -60,20 +60,6 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
 
   const [scale, setScale] = useState(1)
 
-  const layout = useMemo(
-    () =>
-      computeDragDropLayout({
-        items,
-        dropZones: question.dropZones,
-        hasAudio: Boolean(question.audioUrl),
-        hasIllustration: Boolean(question.imageUrl),
-        promptHeight,
-        minTouchPx: props.minTouchPx,
-        scale,
-      }),
-    [items, question.dropZones, question.audioUrl, question.imageUrl, promptHeight, props.minTouchPx, scale],
-  )
-
   const initialPlacements = useMemo(() => {
     if (mode === 'review' && 'placements' in props && props.placements) {
       const map: Record<string, string> = {}
@@ -89,6 +75,28 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
     dragDropReducer,
     undefined,
     () => createDragDropState(initialPlacements, mode === 'review'),
+  )
+
+  // Rổ co giãn theo số vật đang nằm trong rổ nên canvas thấp khi chưa xếp nhiều vật.
+  const zoneCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const zoneId of Object.values(state.placements)) counts[zoneId] = (counts[zoneId] ?? 0) + 1
+    return counts
+  }, [state.placements])
+
+  const layout = useMemo(
+    () =>
+      computeDragDropLayout({
+        items,
+        dropZones: question.dropZones,
+        hasAudio: Boolean(question.audioUrl),
+        hasIllustration: Boolean(question.imageUrl),
+        promptHeight,
+        minTouchPx: props.minTouchPx,
+        scale,
+        zoneCounts,
+      }),
+    [items, question.dropZones, question.audioUrl, question.imageUrl, promptHeight, props.minTouchPx, scale, zoneCounts],
   )
 
   // Reset khi đổi câu hoặc giáo viên sửa danh sách vật trong Editor (câu giữ nguyên id).
@@ -430,12 +438,12 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
                 />
               )}
 
-              {/* Nhãn đáp án đúng nếu đặt sai */}
+              {/* Nhãn đáp án đúng nếu đặt sai: thanh đặc phủ kín phần chữ của vật, cho xuống 2 dòng để đọc được cả tên rổ */}
               {isMisplaced && targetCorrectZone && (
-                <Group y={layout.itemSize - 22}>
+                <Group y={layout.itemSize - Math.round(layout.itemSize * 0.44)}>
                   <Rect
                     width={layout.itemSize}
-                    height={22}
+                    height={Math.round(layout.itemSize * 0.44)}
                     cornerRadius={[0, 0, Math.round(14 * Math.min(1.4, layout.itemSize / 76)), Math.round(14 * Math.min(1.4, layout.itemSize / 76))]}
                     fill={palette.surface}
                     stroke={palette.wrongLine}
@@ -449,10 +457,10 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
                     fill={palette.ink}
                     x={4}
                     width={layout.itemSize - 8}
-                    height={22}
+                    height={Math.round(layout.itemSize * 0.44)}
                     align="center"
                     verticalAlign="middle"
-                    wrap="none"
+                    wrap="word"
                     ellipsis
                     listening={false}
                   />

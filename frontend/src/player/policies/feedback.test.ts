@@ -24,7 +24,7 @@ describe('feedbackRules', () => {
 
     expect(showScore).toBe(true)
     expect(message(result('CORRECT', 8), 1)).toBe('Chính xác! +8 điểm')
-    expect(message(result('INCORRECT'), 0)).toBe('Chưa đúng. Xem đáp án nhé.')
+    expect(message(result('INCORRECT'), 0)).toBe('Có chỗ chưa đúng, mình cùng xem lại nhé!')
     expect(message(result('TIMEOUT'), 0)).toBe('Hết giờ.')
   })
 

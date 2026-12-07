@@ -377,6 +377,27 @@ describe('gợi ý và chuỗi đúng', () => {
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
   })
 
+  it('khung Bé: bé đang chạm vào màn chơi thì gợi ý đếm lại từ đầu', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000)
+    })
+    fireEvent.pointerDown(screen.getByText('3'))
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000)
+    })
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(4_000)
+    })
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+  })
+
   it('khung Học sinh: không gợi ý', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     openPlay('MOCK10')

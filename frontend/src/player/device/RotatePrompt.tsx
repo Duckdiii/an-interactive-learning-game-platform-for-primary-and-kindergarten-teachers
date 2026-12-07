@@ -19,7 +19,7 @@ export default function RotatePrompt({ onStayPortrait }: { onStayPortrait: () =>
           {text.rotateTitle}
         </h1>
         <p className="text-lg text-play-ink-soft">{text.rotateHint}</p>
-        <button type="button" onClick={onStayPortrait} className="mt-4 min-h-[var(--play-min-touch)] rounded-xl px-4 text-sm text-play-ink-soft underline">
+        <button type="button" onClick={onStayPortrait} className="mt-4 min-h-[var(--play-min-touch)] rounded-xl border-2 border-play-outline bg-white px-5 text-base font-bold text-play-ink">
           {text.stayPortrait}
         </button>
       </section>

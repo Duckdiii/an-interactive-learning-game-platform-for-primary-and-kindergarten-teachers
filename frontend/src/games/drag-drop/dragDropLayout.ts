@@ -54,8 +54,11 @@ export function computeDragDropLayout(params: {
   promptHeight?: number
   minTouchPx?: number
   scale?: number
+  /** Số vật đang nằm trong từng rổ (id rổ → số vật). Bỏ trống: tính chiều cao rổ cho trường hợp xấu nhất. */
+  zoneCounts?: Record<string, number>
 }): DragDropBoardLayout {
   const {
+    zoneCounts,
     items,
     dropZones,
     hasAudio,
@@ -96,11 +99,21 @@ export function computeDragDropLayout(params: {
   const availableWidth = width - PADDING * 2
   const zoneWidth = (availableWidth - GAP * (zoneColumns - 1)) / zoneColumns
 
-  // Chiều cao rổ tính theo trường hợp xấu nhất: mọi vật có thể được xếp vào cùng một rổ
-  const maxItemsPerZone = Math.max(1, items.length)
   const slotsPerRow = Math.max(1, Math.floor((zoneWidth - 16) / (itemSize + 8)))
-  const slotRowsPerZone = Math.max(1, Math.ceil(maxItemsPerZone / slotsPerRow))
-  const zoneHeight = LABEL_HEIGHT + 12 + slotRowsPerZone * (itemSize + 8) + 12
+  // Rổ co giãn theo số vật đang nằm trong rổ (tối thiểu 1 hàng); chưa biết thì tính trường hợp xấu nhất
+  // (mọi vật vào cùng một rổ). Các rổ cùng hàng có chung chiều cao.
+  const slotRowsOf = (zone: DropZone) =>
+    Math.max(1, Math.ceil((zoneCounts ? (zoneCounts[zone.id] ?? 0) : items.length) / slotsPerRow))
+  const zoneHeightOfRow: number[] = []
+  const zoneTopOfRow: number[] = []
+  let rowTop = currentY
+  for (let row = 0; row < zoneRows; row++) {
+    const rowZones = dropZones.slice(row * zoneColumns, (row + 1) * zoneColumns)
+    const slotRows = Math.max(1, ...rowZones.map(slotRowsOf))
+    zoneHeightOfRow.push(LABEL_HEIGHT + 12 + slotRows * (itemSize + 8) + 12)
+    zoneTopOfRow.push(rowTop)
+    rowTop += zoneHeightOfRow[row] + GAP
+  }
 
   const zones: ZoneLayout[] = dropZones.map((zone, index) => {
     const col = index % zoneColumns
@@ -110,9 +123,9 @@ export function computeDragDropLayout(params: {
       colorIndex: index,
       bounds: {
         x: PADDING + col * (zoneWidth + GAP),
-        y: currentY + row * (zoneHeight + GAP),
+        y: zoneTopOfRow[row],
         width: zoneWidth,
-        height: zoneHeight,
+        height: zoneHeightOfRow[row],
       },
     }
   })
@@ -132,7 +145,7 @@ export function computeDragDropLayout(params: {
     }
   }
 
-  currentY += zoneRows * (zoneHeight + GAP) + 8
+  currentY = rowTop + 8
 
   // Bố trí khay chứa (Tray)
   const trayColumns = Math.max(1, Math.floor((availableWidth - 20) / (itemSize + GAP)))

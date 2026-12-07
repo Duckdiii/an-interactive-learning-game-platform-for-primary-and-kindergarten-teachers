@@ -387,7 +387,7 @@ class GameServiceTest {
     void lockedGameSkipsContentChangesAndHistory() {
         Game stored = game("g", OWNER, GameType.QUIZ);
         when(games.findByIdForUpdate("g")).thenReturn(Optional.of(stored));
-        when(sessions.hasUnfinishedSession(eq("g"), any(), any())).thenReturn(true);
+        when(sessions.hasUnfinishedSession(eq("g"), any(), any(), any())).thenReturn(true);
 
         assertThatThrownBy(() -> service.update(OWNER, "g", MAPPER.createObjectNode()))
                 .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));

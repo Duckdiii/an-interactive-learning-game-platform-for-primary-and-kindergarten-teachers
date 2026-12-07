@@ -332,7 +332,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     await user.click(screen.getByRole('button', { name: 'Thử lại câu này' }))
     fireEvent.click(screen.getByText('3'))
 
-    expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng.')
+    expect(screen.getByRole('status')).toHaveTextContent('chưa đúng')
   })
 })
 

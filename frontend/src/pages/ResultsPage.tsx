@@ -449,7 +449,7 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
           </dl>
         </Card>
 
-        <ReviewCard questions={insights.questions} game={game} />
+        <ReviewCard questions={insights.questions} game={game} lowSample={insights.lowSample} />
       </div>
     </div>
   )
@@ -480,7 +480,9 @@ function QuestionDetail({
         <>
           <div className="flex items-start justify-between gap-3">
             <h3 className="font-display text-xl font-extrabold">
-              {text.detailTitle(detail.order)}: {detail.text}
+              {text.detailTitle(detail.order)}
+              {/* Câu không có đề thì Backend trả nhãn "Câu N": không lặp lại sau tiêu đề */}
+              {/^Câu \d+$/.test(detail.text) ? '' : `: ${detail.text}`}
             </h3>
             <Button variant="secondary" onClick={onClose}>
               {text.detailClose}
@@ -525,7 +527,15 @@ function QuestionDetail({
 
 const REVIEW_SHOWN = 3
 
-function ReviewCard({ questions, game }: { questions: ReadonlyArray<QuestionInsight>; game: GameSummary }) {
+function ReviewCard({
+  questions,
+  game,
+  lowSample,
+}: {
+  questions: ReadonlyArray<QuestionInsight>
+  game: GameSummary
+  lowSample: boolean
+}) {
   const review = reviewQuestions(questions)
   const shown = review.slice(0, REVIEW_SHOWN)
   // Game ôn tập nhận tối đa REVIEW_MAX_QUESTIONS câu: lấy các câu yếu nhất, nút nói đúng số câu được đưa vào.
@@ -566,7 +576,8 @@ function ReviewCard({ questions, game }: { questions: ReadonlyArray<QuestionInsi
           <p className="mt-2 text-sm font-bold">{text.reviewHint}</p>
         </>
       ) : (
-        <p className="mt-2 text-base font-bold">{text.reviewGood}</p>
+        // Ít lượt thì "không có câu cần ôn" chỉ là chưa đủ số liệu, không phải cả lớp làm tốt.
+        <p className="mt-2 text-base font-bold">{lowSample ? text.reviewNotEnough : text.reviewGood}</p>
       )}
     </Card>
   )

@@ -122,6 +122,12 @@ export default function CreateGamePage() {
   const lastInput = useRef({ idea: '', gradeLevel: '', subject: '' })
   const preparationController = useRef<AbortController | null>(null)
   const chat = useRequestChat({ subject: lesson.subject, gradeLevel: lesson.gradeLevel })
+  // Cảnh báo "chọn môn và khối trước" tự mất khi cô đã chọn đủ.
+  useEffect(() => {
+    if (lesson.subject && lesson.gradeLevel && errors.idea === text.needLessonForChat) {
+      setErrors((current) => ({ ...current, idea: undefined }))
+    }
+  }, [lesson.subject, lesson.gradeLevel, errors.idea])
 
   useEffect(() => () => preparationController.current?.abort(), [])
 

@@ -443,6 +443,20 @@ Mẫu một mục:
 - Cách chặn: nội dung có `\` (code, regex, test) thì luôn ghi bằng Write/Edit; Bash chỉ để chạy lệnh. Hook không thấy được ý định nên không chặn bằng máy được (KNOWN-GAPS #20); hook đã chặn thêm hai dạng mất `\` ở tầng bash ($'...', heredoc không nháy).
 - Trạng thái: CHỜ DUYỆT
 
+### 2026-12-07 — Thao tác trình duyệt không chỉ định tabId
+- Lỗi: gọi `computer` (gõ phím, bấm) không kèm `tabId` khi mở nhiều tab (giáo viên, học sinh), nên phím Delete rơi vào tab học sinh. Không mất dữ liệu nhưng suýt làm sai kết quả thử nghiệm.
+- Phát hiện nhờ: ảnh chụp màn hình sau thao tác cho thấy tab sai.
+- Nguyên nhân gốc: tin rằng tab đang ở trước là tab muốn thao tác.
+- Cách chặn: luôn truyền `tabId` khi có từ hai tab; ghi vào bản kịch bản thử nghiệm UX.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi chuỗi dùng chung mà không grep hết test
+- Lỗi: đổi `wrong` và `feedbackScoreWrong` trong `viText.ts`, chỉ sửa test thấy ngay, bỏ sót 3 test ở `PlayTestPanel.test.tsx` và 1 ở `WorkspaceEditorQuiz.test.tsx`.
+- Phát hiện nhờ: chạy vitest và `test-verifier`.
+- Nguyên nhân gốc: tìm test bằng một cụm chữ, không grep toàn bộ biến thể ("Chưa đúng" viết hoa/thường).
+- Cách chặn: đổi chuỗi dùng chung thì grep không phân biệt hoa thường toàn `src` và chạy vitest toàn bộ trước khi báo xong.
+- Trạng thái: CHỜ DUYỆT
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
@@ -527,4 +541,11 @@ Mẫu một mục:
 - Phát hiện nhờ: tự đọc `GamePublicationService` và `TextChoiceDsl` khi cài đặt; `reviewer` (BMP) và `contract-guardian` (thông báo lỗi frontend).
 - Nguyên nhân gốc: tin comment và tên hàm thay vì đọc thân hàm; không đối chiếu DSL record trước khi viết vòng lặp.
 - Cách chặn: trước khi kết luận "SRS và code lệch/khớp ở bước X", đọc thân hàm của bước X và record DSL liên quan; test mới phải có ca cho từng nguồn ảnh.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi lớp cấu hình Spring mà chỉ tin test ngữ cảnh rút gọn
+- Lỗi: viết `AsyncConfig` bằng `AsyncConfigurer` với `@Qualifier("applicationTaskExecutor")`; ứng dụng thật không khởi động được ("No qualifying bean of type Executor"), vì bean đó không có khi có `AsyncConfigurer` tùy chỉnh. Test đầu chạy trên ngữ cảnh rút gọn nên vẫn xanh.
+- Phát hiện nhờ: chạy ứng dụng thật (spring-boot:run) sau khi `reviewer` báo test yếu.
+- Nguyên nhân gốc: tin test ngữ cảnh rút gọn, không chạy ứng dụng thật sau khi đổi lớp cấu hình; không đối chiếu điều kiện của bean tự cấu hình của Spring Boot.
+- Cách chặn: đổi sang bean `taskExecutor` có tên; test mới mô phỏng nhiều `TaskExecutor`. Quy tắc: sau khi sửa lớp `@Configuration`, chạy ứng dụng thật một lần cho tới khi cổng mở.
 - Trạng thái: CHỜ DUYỆT

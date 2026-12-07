@@ -26,6 +26,8 @@ interface OptionButtonProps {
   /** Đồng hồ hoạt ảnh (giây) và lúc bắt đầu phản hồi đúng/sai; 0 và null thì vẽ tĩnh. */
   time?: number
   reactedAt?: number | null
+  /** false thì không tự gán hình theo chữ (renderer tắt khi chỉ một số ô có hình). */
+  autoPictures?: boolean
 }
 
 const CX = OPTION_BUTTON_WIDTH / 2
@@ -50,6 +52,7 @@ export default function OptionButton({
   count = 0,
   time = 0,
   reactedAt = null,
+  autoPictures = true,
 }: OptionButtonProps) {
   const palette = useGamePalette()
   const { x, y } = optionPosition(index, originY, count, layout)
@@ -57,8 +60,9 @@ export default function OptionButton({
 
   const color = colorWordOf(option.text)
   const fill = color ? COLOR_WORD_FILLS[color] : OPTION_OBJECT_FILLS[index % OPTION_OBJECT_FILLS.length]
-  const quantity = extra.imageUrl ? null : quantityPicture(option.text)
-  const pictureUrl = extra.imageUrl || (quantity ? quantity.imageUrl : singlePicture(option.text))
+  const autoPicture = !extra.imageUrl && autoPictures
+  const quantity = autoPicture ? quantityPicture(option.text) : null
+  const pictureUrl = extra.imageUrl || (!autoPicture ? null : quantity ? quantity.imageUrl : singlePicture(option.text))
   const [picture] = useImage(pictureUrl ?? '')
 
   const elapsed = reactedAt === null ? -1 : time - reactedAt
