@@ -39,7 +39,7 @@ class GeminiGameContentGeneratorTest {
     }
 
     private static final com.aigameplatform.backend.service.factory.GameAssetCatalog ASSETS =
-            new com.aigameplatform.backend.service.factory.GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build());
+            new com.aigameplatform.backend.service.factory.GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), "");
 
     @Test
     void matchingDecoderSchemaKeepsStructureAndMovesArrayCountsToDescriptionsWithoutChangingValidation() throws Exception {
@@ -103,6 +103,9 @@ class GeminiGameContentGeneratorTest {
         assertThat(on).contains("HÌNH LIÊN QUAN TỚI YÊU CẦU")
                 .contains("kenney-animal-elephant: ");
         assertThat(on.indexOf("kenney-animal-elephant")).isLessThan(on.lastIndexOf("kenney-animal-elephant"));
+        // Danh mục có voi kenney và voi fluent cùng nhãn "Con voi": danh sách đầu chỉ ghi một lần.
+        String block = on.substring(on.indexOf("HÌNH LIÊN QUAN TỚI YÊU CẦU"), on.indexOf("\n\n", on.indexOf("HÌNH LIÊN QUAN TỚI YÊU CẦU")));
+        assertThat(block.split(": Con voi\n?", -1)).hasSize(2);
         assertThat(off).doesNotContain("HÌNH LIÊN QUAN TỚI YÊU CẦU");
     }
 

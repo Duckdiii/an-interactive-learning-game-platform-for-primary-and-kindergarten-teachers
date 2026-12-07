@@ -6,7 +6,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** Danh mục hình thật (đọc từ resources) dùng chung cho test dựng factory/generator. */
 public final class GameAssetCatalogFixture {
 
-    public static final GameAssetCatalog ASSETS = new GameAssetCatalog(JsonMapper.builder().build());
+    public static final GameAssetCatalog ASSETS = new GameAssetCatalog(JsonMapper.builder().build(), "");
 
     private GameAssetCatalogFixture() {
     }

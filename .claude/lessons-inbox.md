@@ -17,6 +17,27 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-05 — `sed -i` của Git Bash bỏ CR của `index.csv` (CRLF), cách kiểm tra CRLF cũng sai
+- Lỗi: sửa một ô trong `index.csv` của thư mục tài nguyên (ngoài repo, xuống dòng CRLF) bằng `sed -i`; Git Bash ghi lại file với LF, mất 11.8 nghìn ký tự CR. Lệnh kiểm tra `grep -c $'\r$'` không bắt được nên tưởng vẫn ổn.
+- Phát hiện nhờ: chính agent đếm byte CR và LF (`tr -cd '\r' | wc -c`) trước lượt gắn nhãn sau.
+- Nguyên nhân gốc: dùng sed cho một sửa nhỏ mà không biết sed trên Windows đổi kiểu xuống dòng; kiểm tra bằng lệnh chưa thử trên file biết chắc là CRLF.
+- Cách chặn: file CRLF ngoài repo chỉ sửa bằng script node (tách `\r\n`, ghi `\r\n`); sau khi sửa so số CR với số LF.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-05 — Id hình kho lẫn chữ hoa (kenney-flag-JP) cạnh id repo chữ thường, câu cờ Thái Lan mất hình
+- Lỗi: script sinh danh mục kho lấy id theo tên file (`JP.svg` → `kenney-flag-JP`), trong khi id repo cùng nhóm là chữ thường (`kenney-flag-th`). Khi tạo thử game cờ, câu Thái Lan không có hình; nhiều khả năng AI đoán `kenney-flag-TH` theo mẫu, id lạ bị bỏ lặng lẽ.
+- Phát hiện nhờ: chạy thử tạo game trên giao diện thật (5/6 câu có hình).
+- Nguyên nhân gốc: không đối chiếu quy ước id của danh mục repo trước khi sinh id mới; id lạ bị bỏ mà không có log nên khó thấy.
+- Cách chặn: đã làm ở tầng 2: test script bắt id chữ thường; test factory bắt log cảnh báo khi AI đưa id lạ.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-04 — Chạy Maven song song với `test-verifier` trên cùng `backend/target/`; "cố ý phá" bằng sed không khớp
+- Lỗi: (1) phiên chính chạy `./mvnw test` ở nền trong lúc `test-verifier` chạy `./mvnw clean install`, cả hai dùng `backend/target/`. Kết quả lẫn nhau: phiên chính thấy 1 test fail giả, `test-verifier` chỉ thấy report của 2/9 lớp. (2) Lần cố ý phá regex bằng `sed` không thay được chuỗi (escape `\\s` trong Java), nên test "xanh khi phá" không chứng minh gì.
+- Phát hiện nhờ: chính agent, khi đối chiếu report surefire và `grep -c` sau lệnh sed.
+- Nguyên nhân gốc: (1) giao `test-verifier` rồi vẫn tự chạy Maven trước khi nó báo xong; (2) không kiểm file đã đổi thật trước khi chạy test.
+- Cách chặn: khi `test-verifier` đang chạy, phiên chính không chạy lệnh Maven/npm build nào cùng thư mục. Cố ý phá thì sửa bằng Edit (hoặc kiểm `git diff` thấy thay đổi) trước khi chạy test. Ứng viên tầng 2: khóa file `backend/target/.mvn-running` trong hook PreToolUse để chặn hai lệnh `mvnw` cùng lúc.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-03 — `sed -i` đổi cả file CRLF sang LF; mất `\` khi ghi Java qua script heredoc
 - Lỗi: (1) sửa một chữ trong `CpfRenderer.tsx` (CRLF) bằng `sed -i` của Git Bash, cả file thành LF (diff sẽ đổi mọi dòng); (2) ghi `"(?m)^- music\\."` vào test Java qua script Node trong heredoc, ra `\.` (escape không hợp lệ), test không biên dịch được. Ngoài ra các script Node viết file bằng LF làm 5 file CRLF khác thành LF; `reviewer` báo.
 - Phát hiện nhờ: chính agent (`file` báo mất CRLF; `mvnw` báo lỗi biên dịch), `reviewer` (5 file còn lại).

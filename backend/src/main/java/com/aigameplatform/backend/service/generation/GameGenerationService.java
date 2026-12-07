@@ -415,6 +415,7 @@ public class GameGenerationService {
             com.aigameplatform.backend.service.curriculum.review.CurriculumEvidence evidence) {
         try { return generatedContentReviewer.review(game, topic, evidence); }
         catch (RuntimeException unavailable) {
+            logAiFailure("Không rà được mức bám YCCĐ", unavailable);
             throw new AiGenerationTimeoutException("Không kiểm tra được mức bám YCCĐ của nội dung game.", unavailable);
         }
     }
@@ -425,6 +426,7 @@ public class GameGenerationService {
             java.util.Map<String, com.aigameplatform.backend.service.media.LoadedSceneImage> optionImages) {
         try { return generatedContentReviewer.review(game, topic, evidence, imageInput.sceneImage(), optionImages); }
         catch (RuntimeException unavailable) {
+            logAiFailure("Không rà được game dùng ảnh theo cảnh và YCCĐ", unavailable);
             throw new AiGenerationTimeoutException("Could not verify image-based game against scene and curriculum", unavailable);
         }
     }
@@ -536,9 +538,20 @@ public class GameGenerationService {
             return metricsProvider.getIfAvailable(CurriculumMetrics::noop).measure(CurriculumMetrics.Stage.GENERATION,
                     attempt.subject(), attempt.gradeLevel(), () -> generator.generate(attempt), g -> CurriculumMetrics.Outcome.SUCCESS);
         } catch (AiServiceUnavailableException e) {
-            log.error("Không gọi được dịch vụ AI ({})", e.getClass().getSimpleName());
+            logAiFailure("Không gọi được dịch vụ AI", e);
             throw new AiGenerationTimeoutException("Dịch vụ AI không phản hồi, vui lòng thử lại sau", e);
         }
+    }
+
+    /**
+     * Ghi loại lỗi gốc và mã HTTP (503 quá tải, 404 sai model, 429 hết quota) để phân biệt được nguyên nhân. Không ghi message nào:
+     * message có thể chứa dữ liệu giáo viên hoặc payload nhà cung cấp (xem providerErrorLogsMustNotContainTeacherOrProviderPayload).
+     */
+    private static void logAiFailure(String what, Throwable e) {
+        Throwable root = e;
+        for (int depth = 0; depth < 10 && root.getCause() != null; depth++) root = root.getCause();
+        String status = root instanceof dev.langchain4j.exception.HttpException http ? " HTTP " + http.statusCode() : "";
+        log.error("{} ({}{})", what, root.getClass().getSimpleName(), status);
     }
 
     private ValidationReport validate(GameType type, AiGameOutput output, GameDslRequest request,

@@ -1,14 +1,43 @@
 package com.aigameplatform.backend.service.validation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.aigameplatform.backend.entity.enums.GameType;
 import org.junit.jupiter.api.Test;
 
 class MediaUrlPolicyTest {
 
-    private final MediaUrlPolicy policy = new MediaUrlPolicy("https://cdn.example.test/media/", true);
-    private final MediaUrlPolicy lenient = new MediaUrlPolicy("https://cdn.example.test/media/", false);
+    private static final String STORE = "https://ref.supabase.co/storage/v1/object/public/game-assets";
+    private final MediaUrlPolicy policy = new MediaUrlPolicy("https://cdn.example.test/media/", STORE + "/", true);
+    private final MediaUrlPolicy lenient = new MediaUrlPolicy("https://cdn.example.test/media/", "", false);
+
+    @Test
+    void theAssetStoreBucketIsASystemSourceButOnlyThatBucket() {
+        String cat = STORE + "/graphics/cartoon/animals/cat/fluent-cat.svg";
+        assertThat(policy.violation(GameType.QUIZ, "imageUrl", cat)).isNull();
+        assertThat(policy.introducesUntrustedSource(java.util.Set.of(), java.util.Set.of(cat))).isFalse();
+        for (String url : new String[] {"https://ref.supabase.co/storage/v1/object/public/game-narration/a.png",
+                STORE + "-evil/a.png", STORE, STORE + "/../game-narration/a.png", STORE + "/a%2e%2e/b.png",
+                "https://other.supabase.co/storage/v1/object/public/game-assets/a.png"}) {
+            assertThat(policy.violation(GameType.QUIZ, "imageUrl", url)).as(url).isNotNull();
+        }
+    }
+
+    @Test
+    void anEmptyStoreTrustsNothingAndAStoreThatIsNotExactlyOneBucketStopsStartup() {
+        var noStore = new MediaUrlPolicy("https://cdn.example.test/media/", "  ", true);
+        assertThat(noStore.violation(GameType.QUIZ, "imageUrl", STORE + "/a.svg")).isNotNull();
+        assertThat(MediaUrlPolicy.trustedStoreBase(" " + STORE + "// ")).isEqualTo(STORE);
+        // Thiếu tên bucket thì mọi bucket công khai của project được tin; tương đối/http thì không phải kho https: dừng khởi động.
+        for (String bad : new String[] {"https://ref.supabase.co/storage/v1/object/public", "https://ref.supabase.co",
+                "/storage/v1/object/public/game-assets", "http://ref.supabase.co/storage/v1/object/public/game-assets",
+                STORE + "/sub", "https://ref.supabase.co/storage/v1/object/sign/game-assets",
+                "https://evil.example/storage/v1/object/public/game-assets", "https://ref.supabase.co.evil.example/storage/v1/object/public/x"}) {
+            assertThatThrownBy(() -> new MediaUrlPolicy("https://cdn.example.test/media/", bad, true)).as(bad)
+                    .isInstanceOf(IllegalStateException.class);
+        }
+    }
 
     @Test
     void systemSourcesAreAllowedForImagesAndAudio() {

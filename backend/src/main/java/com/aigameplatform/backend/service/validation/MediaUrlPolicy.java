@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * Nguồn được phép cho {@code imageUrl} và {@code audioUrl} trong nội dung game. Các URL này không đi qua kiểm duyệt văn bản
  * (Layer 3 bỏ qua khóa kết thúc bằng Url), và trình duyệt của trẻ sẽ tải thẳng, nên chỉ nhận nguồn hệ thống kiểm soát:
- * tệp tải lên của mình, danh mục hình có sẵn, ảnh Pexels từ bộ chọn ảnh. Riêng loại game có bước tải và kiểm nội dung ảnh khi
+ * tệp tải lên của mình, danh mục hình có sẵn (trong repo hoặc kho hình trên Supabase Storage), ảnh Pexels từ bộ chọn ảnh. Riêng loại game có bước tải và kiểm nội dung ảnh khi
  * xuất bản (VISUAL_CLOZE, ODD_ONE_OUT) được dùng thêm https tùy ý cho ảnh.
  *
  * <p>Hình dạng địa chỉ luôn bị kiểm (không javascript:, data:, http, //host, userinfo, "..") ở mọi môi trường. Việc giới hạn host chỉ bật khi
@@ -26,17 +26,44 @@ public class MediaUrlPolicy {
     private static final Set<String> URL_KEYS = Set.of("imageUrl", "audioUrl", "sceneImageUrl");
 
     private final String mediaBase;
+    private final String assetStoreBase;
     private final boolean restrictExternal;
 
+    /**
+     * @param assetStoreBase URL công khai của kho hình game trên Supabase Storage (đến hết tên bucket); rỗng thì không tin kho nào.
+     *                       Tin cả bucket nên bucket chỉ được ghi bằng service role (không thêm policy INSERT/UPDATE cho anon).
+     */
     public MediaUrlPolicy(@Value("${media.storage.base-url:http://localhost:8080/media}") String mediaBase,
+            @Value("${app.assets.storage.public-base-url:}") String assetStoreBase,
             @Value("${app.media.restrict-external-urls:false}") boolean restrictExternal) {
         this.mediaBase = mediaBase.replaceAll("/+$", "");
+        this.assetStoreBase = trustedStoreBase(assetStoreBase);
         this.restrictExternal = restrictExternal;
+    }
+
+    private static final java.util.regex.Pattern STORE_BASE =
+            java.util.regex.Pattern.compile("https://[a-z0-9]+\\.supabase\\.co/storage/v1/object/public/[A-Za-z0-9_-]+");
+
+    /**
+     * Chuẩn hóa URL kho hình (dùng chung với {@code GameAssetCatalog} để hai bên không lệch nhau).
+     *
+     * @return "" khi chưa cấu hình (không tin kho nào), hoặc URL đúng một bucket công khai, không có "/" cuối
+     * @throws IllegalStateException khi có giá trị mà không phải URL của đúng một bucket: thiếu tên bucket thì mọi bucket công khai
+     *                               của project đều được tin, nên dừng khởi động thay vì âm thầm bỏ qua
+     */
+    public static String trustedStoreBase(String raw) {
+        String base = raw == null ? "" : raw.strip().replaceAll("/+$", "");
+        if (base.isEmpty()) return "";
+        if (!STORE_BASE.matcher(base).matches()) {
+            throw new IllegalStateException("app.assets.storage.public-base-url phải có dạng "
+                    + "https://<ref>.supabase.co/storage/v1/object/public/<bucket>, nhận được: " + base);
+        }
+        return base;
     }
 
     /** Chỉ kiểm hình dạng địa chỉ, không giới hạn host (dựng tay khi test, môi trường dev). */
     public static MediaUrlPolicy unrestricted(String mediaBase) {
-        return new MediaUrlPolicy(mediaBase, false);
+        return new MediaUrlPolicy(mediaBase, "", false);
     }
 
     /** Khóa chứa địa chỉ tệp trong nội dung game (ảnh cảnh của VISUAL_CLOZE tính là ảnh). */
@@ -61,7 +88,8 @@ public class MediaUrlPolicy {
         if (url.contains("..") || url.contains("\\") || url.contains("%") || url.chars().anyMatch(ch -> ch <= 0x20 || ch == 0x7f)) {
             return false;
         }
-        return url.startsWith("/assets/") || url.startsWith("/media/") || url.startsWith(mediaBase + "/");
+        return url.startsWith("/assets/") || url.startsWith("/media/") || url.startsWith(mediaBase + "/")
+                || (!assetStoreBase.isEmpty() && url.startsWith(assetStoreBase + "/"));
     }
 
     private static URI httpsUri(String url) {
