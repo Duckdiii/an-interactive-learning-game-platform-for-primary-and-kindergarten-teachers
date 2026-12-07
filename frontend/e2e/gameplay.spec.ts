@@ -53,7 +53,7 @@ for (const width of [360, 768, 1280]) {
     await expect(panel.getByText('Câu 1 trên 2', { exact: true })).toBeVisible()
     const first = game.questions[0].options as Array<{ text: string }>
     await quizOption(panel.locator('canvas').first(), first.findIndex(o => o.text !== '3'), first.length)
-    await expect(panel.getByText('Chưa đúng. Đáp án đúng đã được đánh dấu trên màn hình.', { exact: true })).toBeVisible()
+    await expect(panel.getByText('Có chỗ chưa đúng, mình cùng xem lại nhé! Đáp án đúng đã được đánh dấu trên màn hình.', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: 'Thử lại câu này' }).click()
     await quizOption(panel.locator('canvas').first(), first.findIndex(o => o.text === '3'), first.length)
     await expect(panel.getByText('Đúng rồi!', { exact: true })).toBeVisible()

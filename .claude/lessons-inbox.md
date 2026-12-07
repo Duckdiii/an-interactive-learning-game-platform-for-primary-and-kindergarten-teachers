@@ -556,3 +556,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: chỉ chạy `npm run lint`, `tsc`, test; bỏ qua các bước còn lại trong `.github/workflows/ci-pr.yml`.
 - Cách chặn: trước khi báo xong frontend, chạy đủ chuỗi của job CI: lint, `node ../scripts/harness/check-lint-baseline.mjs`, depcruise, test, build. Đã có script chặn ở CI; lỗi nằm ở thói quen kiểm tra cục bộ.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi câu chữ giao diện mà chỉ sửa test đơn vị, quên spec e2e
+- Lỗi: đổi câu báo sai trong `viText.ts` ("Chưa đúng. …" thành "Có chỗ chưa đúng, mình cùng xem lại nhé! …") và sửa `PlayTestPanel.test.tsx`, nhưng bỏ sót `frontend/e2e/gameplay.spec.ts:56` còn chờ câu cũ; 3 test QUIZ (360/768/1280px) đỏ trên CI.
+- Phát hiện nhờ: đọc log job e2e trên GitHub (qua Chrome đã đăng nhập của người dùng).
+- Nguyên nhân gốc: khi đổi một chuỗi giao diện chỉ grep trong `src`, không grep `e2e/`; e2e cần Docker nên không chạy cục bộ.
+- Cách chặn: đổi chuỗi hiển thị thì grep chuỗi cũ trong cả `src` và `e2e` (đã có quy tắc "sửa e2e cùng lúc" trong `.claude/rules/frontend.md` nhưng không có kiểm tra máy).
+- Trạng thái: CHỜ DUYỆT
