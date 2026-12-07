@@ -147,12 +147,15 @@ class GamesControllerTest {
     @Test
     void listPassesFilters() throws Exception {
         when(games.list("teacher-1", Subject.MATH, GradeLevel.GRADE_1, null)).thenReturn(List.of(new GameSummaryResponse(
-                "g", "Hứng táo", "CUSTOM", "MATH", "GRADE_1", "DRAFT", null, null, null, Instant.EPOCH)));
+                "g", "Hứng táo", "CUSTOM", "MATH", "GRADE_1", "DRAFT", null, null, null, Instant.EPOCH,
+                null, 2, Instant.parse("2026-12-01T03:00:00Z"))));
 
         mvc.perform(get("/api/games").param("subject", "MATH").param("gradeLevel", "GRADE_1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].gameId").value("g"))
-                .andExpect(jsonPath("$.data[0].gameType").value("CUSTOM"));
+                .andExpect(jsonPath("$.data[0].gameType").value("CUSTOM"))
+                .andExpect(jsonPath("$.data[0].playCount").value(2))
+                .andExpect(jsonPath("$.data[0].lastPlayedAt").value("2026-12-01T03:00:00Z"));
     }
 
     @Test

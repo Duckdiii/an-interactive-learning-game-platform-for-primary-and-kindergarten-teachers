@@ -3,8 +3,6 @@ import { gameTypeLabel, gradeLevelLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
 import { estimateProgress } from '../../utils/estimatedProgress'
 import Button from '../Button'
-import LetterTiles from '../ui/LetterTiles'
-import { MIXED_TILES } from '../ui/tileSets'
 
 interface CreateProgressPanelProps {
   idea: string
@@ -16,8 +14,13 @@ interface CreateProgressPanelProps {
 const text = viText.generator
 const TICK_MS = 500
 const QUOTE_MAX = 90
+// Tờ đề minh họa: số dòng và độ dài vạch chỉ để tạo cảm giác "đang hiện dần", không phải số câu hay nội dung thật.
+const SHEET_BAR_WIDTHS = ['78%', '64%', '86%', '56%']
+// Các dòng của tờ đề lần lượt "xong" trong khoảng tiến độ này (bắt đầu từ bước Soạn câu hỏi, hết ở bước Gắn hình).
+const SHEET_FROM = 25
+const SHEET_TO = 85
 
-// Màn F4 "AI đang soạn": các bước và thanh tiến độ chạy theo thời gian ước tính (xem estimatedProgress), có nút Hủy.
+// Màn F4 "AI đang soạn": dải bước ngang, tờ đề hiện dần và thanh tiến độ chạy theo thời gian ước tính (xem estimatedProgress), có nút Hủy.
 // `forwardRef` để trang đưa tiêu điểm vào đây ngay khi bắt đầu tạo (nút Tạo vừa biến mất).
 const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(function CreateProgressPanel(
   { idea, gradeLevel, types, onCancel },
@@ -36,18 +39,10 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
   const { percent, step } = estimateProgress(elapsed)
   const quote = idea.length > QUOTE_MAX ? `${idea.slice(0, QUOTE_MAX).trimEnd()}…` : idea
   const title = gradeLevel ? text.progressTitleFor.replace('{grade}', gradeLevelLabel(gradeLevel)) : text.progressTitle
-  const tiles = MIXED_TILES.slice(0, 3)
+  const written = Math.floor(Math.min(1, Math.max(0, (percent - SHEET_FROM) / (SHEET_TO - SHEET_FROM))) * SHEET_BAR_WIDTHS.length)
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center gap-10 lg:flex-row lg:gap-16">
-      <div aria-hidden="true" className="flex items-end gap-4">
-        {tiles.map((tile, index) => (
-          <div key={tile.glyph + index} className={index === step % tiles.length ? 'motion-safe:animate-bounce' : ''}>
-            <LetterTiles tiles={[tile]} size="xl" />
-          </div>
-        ))}
-      </div>
-
+    <div className="flex min-h-[70vh] items-center justify-center">
       <section
         ref={ref}
         tabIndex={-1}
@@ -55,11 +50,9 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
         aria-labelledby={titleId}
         className="w-full max-w-xl space-y-4 rounded-card bg-surface p-6 shadow-card outline-none sm:p-8"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 id={titleId} className="font-display text-3xl font-extrabold leading-tight">
-            {title}
-          </h1>
-        </div>
+        <h1 id={titleId} className="font-display text-3xl font-extrabold leading-tight">
+          {title}
+        </h1>
         {quote ? <p className="text-base font-bold text-ink-soft">“{quote}”</p> : null}
         {types.length > 1 ? (
           <p className="text-sm font-semibold text-ink-soft">
@@ -67,40 +60,61 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
           </p>
         ) : null}
 
-        <ol className="space-y-2">
+        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
           {text.progressSteps.map((item, index) => {
             const done = index < step
             const doing = index === step
 
             return (
-              <li
-                key={item.title}
-                aria-current={doing ? 'step' : undefined}
-                className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${doing ? 'bg-sun-soft' : ''}`}
-              >
+              <li key={item.title} aria-current={doing ? 'step' : undefined} className="flex items-center gap-1.5">
+                {index > 0 ? <span aria-hidden="true" className="h-0.5 w-3 bg-ink/20" /> : null}
                 <span
-                  aria-hidden="true"
-                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg font-black ${
+                  className={`rounded-full px-3 py-1 text-sm font-black ${
                     done ? 'bg-brand text-white' : doing ? 'bg-sun text-sun-ink' : 'bg-paper text-ink-soft'
                   }`}
                 >
-                  {done ? '✓' : doing ? '…' : index + 1}
-                </span>
-                <span>
-                  <span className="block text-base font-black">
-                    {item.title}
-                    {done ? <span className="sr-only"> ({text.stepDone})</span> : null}
+                  <span aria-hidden="true">
+                    {done ? '✓ ' : ''}
+                    {item.short}
+                    {doing ? '…' : ''}
                   </span>
-                  <span className="block text-sm font-semibold text-ink-soft">{item.detail}</span>
+                  <span className="sr-only">
+                    {item.title}
+                    {done ? ` (${text.stepDone})` : doing ? ` (${text.stepDoing})` : ''}
+                  </span>
                 </span>
               </li>
             )
           })}
         </ol>
+        <p className="text-sm font-semibold text-ink-soft">{text.progressSteps[step].detail}</p>
         {/* Chỉ đọc to khi sang bước mới, không đọc từng % */}
         <p aria-live="polite" className="sr-only">
           {text.progressSteps[step].title}
         </p>
+
+        <div aria-hidden="true" className="space-y-3 rounded-2xl border-2 border-dashed border-ink/15 bg-paper/50 p-4">
+          <p className="text-xs font-bold text-ink-soft">{text.progressSheetLabel}</p>
+          {SHEET_BAR_WIDTHS.map((width, index) => {
+            const isWritten = index < written
+
+            return (
+              <div key={width} className="flex items-center gap-3">
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-black motion-safe:transition-colors motion-safe:duration-500 ${
+                    isWritten ? 'bg-brand text-white' : 'bg-paper text-ink-soft'
+                  }`}
+                >
+                  {isWritten ? '✓' : index + 1}
+                </span>
+                <span
+                  style={{ width }}
+                  className={`h-3 rounded-full motion-safe:transition-colors motion-safe:duration-500 ${isWritten ? 'bg-brand/30' : 'bg-paper'}`}
+                />
+              </div>
+            )
+          })}
+        </div>
 
         <div
           role="progressbar"

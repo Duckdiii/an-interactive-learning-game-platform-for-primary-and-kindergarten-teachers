@@ -40,10 +40,21 @@ const pairItems = () => within(pairsGroup()).getAllByRole('listitem')
 // Mỗi cặp là một nhóm có tên "Cặp N" để trình đọc màn hình phân biệt các ô cùng tên của các cặp khác nhau.
 const pairGroup = (index: number) => within(pairsGroup()).getByRole('group', { name: `Cặp ${index + 1}` })
 const pairItem = (index: number) => pairItems()[index]
-const sideBox = (pair: number, side: 'trái' | 'phải', kind: 'Chữ' | 'Mô tả hình ảnh') =>
-  within(within(pairItem(pair)).getByRole('group', { name: `Bên ${side}` })).getByRole('textbox', { name: new RegExp(`^${kind}`) })
+const detailsToggle = (pair: number) => screen.getByRole('button', { name: `Chi tiết cặp ${pair}` })
+// Ô mô tả hình và nút Xóa nằm trong phần chi tiết "•••" của cặp (số thứ tự từ 1): mở ra nếu đang đóng.
+const openDetails = (pair: number) => {
+  if (detailsToggle(pair).getAttribute('aria-expanded') !== 'true') fireEvent.click(detailsToggle(pair))
+}
+const sideBox = (pair: number, side: 'trái' | 'phải', kind: 'Chữ' | 'Mô tả hình ảnh') => {
+  if (kind === 'Chữ') return within(within(pairItem(pair)).getByRole('group', { name: `Bên ${side}` })).getByRole('textbox', { name: /^Chữ/ })
+  openDetails(pair + 1)
+  return within(pairItem(pair)).getByRole('textbox', { name: `Mô tả hình ảnh (bên ${side})` })
+}
 const addButton = () => screen.getByRole('button', { name: 'Thêm cặp' })
-const removeButton = (pair: number) => screen.getByRole('button', { name: `Xóa cặp ${pair}` })
+const removeButton = (pair: number) => {
+  openDetails(pair)
+  return screen.getByRole('button', { name: `Xóa cặp ${pair}` })
+}
 const listItems = () => within(screen.getByRole('list', { name: 'Danh sách câu hỏi' })).getAllByRole('button')
 
 async function openLoaded(gameId: string) {
@@ -234,30 +245,30 @@ describe('MATCHING: dùng được bằng bàn phím', () => {
     expect(document.activeElement?.id).toMatch(/^matching-p\d+-left-text$/)
   })
 
-  it('thứ tự Tab thật đi theo thứ tự trên màn hình: nút Xóa cặp, rồi chữ và mô tả hình bên trái, chữ và mô tả hình bên phải, rồi sang cặp kế', async () => {
+  it('thứ tự Tab thật đi theo thứ tự trên màn hình: chữ trái, chữ phải, nút "•••"; mở chi tiết thì tới mô tả hình hai bên, nút Xóa, rồi sang cặp kế', async () => {
     const user = userEvent.setup()
+    const tabOrder = async (steps: number) => {
+      const order: string[] = []
+
+      for (let step = 0; step < steps; step += 1) {
+        await user.tab()
+        order.push((document.activeElement as HTMLElement).id || (document.activeElement as HTMLElement).getAttribute('aria-label') || (document.activeElement as HTMLElement).textContent || '')
+      }
+
+      return order
+    }
 
     await openLoaded(MATCHING_ID)
     // Có 3 cặp thì nút Xóa bị khóa (không nhận tiêu điểm): thêm một cặp để mọi nút Xóa dùng được.
     await user.click(addButton())
     await waitFor(() => expect(sideBox(3, 'trái', 'Chữ')).toHaveFocus())
-    removeButton(1).focus()
+    sideBox(0, 'trái', 'Chữ').focus()
 
-    const order: string[] = []
+    expect(await tabOrder(3)).toEqual(['matching-p1-right-text', 'Chi tiết cặp 1', 'matching-p2-left-text'])
 
-    for (let step = 0; step < 6; step += 1) {
-      await user.tab()
-      order.push((document.activeElement as HTMLElement).id || (document.activeElement as HTMLElement).getAttribute('aria-label') || '')
-    }
-
-    expect(order).toEqual([
-      'matching-p1-left-text',
-      'matching-p1-left-image',
-      'matching-p1-right-text',
-      'matching-p1-right-image',
-      'Xóa cặp 2',
-      'matching-p2-left-text',
-    ])
+    await user.click(detailsToggle(1))
+    expect(detailsToggle(1)).toHaveAttribute('aria-expanded', 'true')
+    expect(await tabOrder(4)).toEqual(['matching-p1-left-image', 'matching-p1-right-image', 'Xóa cặp 1', 'matching-p2-left-text'])
   })
 
   it('mỗi cặp là một nhóm có tên riêng và các ô trong cặp có nhãn riêng của bên đó', async () => {
@@ -341,6 +352,42 @@ describe('MATCHING: chỉnh sửa chồng nhau khi kiểm tra từ ngữ còn đ
     expect(sideBox(0, 'phải', 'Chữ')).toHaveValue('cảnh máu me')
     expect(sideBox(1, 'phải', 'Chữ')).toHaveValue('âm')
     expect(sideBox(2, 'phải', 'Chữ')).toHaveValue('ba')
+  })
+
+  it('gõ mô tả hình rồi đóng "•••" ngay khi còn đang kiểm tra: mô tả vẫn được áp, mở lại thấy đúng nội dung', async () => {
+    const user = userEvent.setup()
+
+    await openLoaded(MATCHING_ID)
+    fireEvent.change(sideBox(0, 'trái', 'Mô tả hình ảnh'), { target: { value: 'con mèo ngồi trên ghế' } })
+    fireEvent.blur(sideBox(0, 'trái', 'Mô tả hình ảnh'))
+    await user.click(detailsToggle(1))
+    expect(detailsToggle(1)).toHaveAttribute('aria-expanded', 'false')
+    await waitUntilApplied()
+
+    expect(sideBox(0, 'trái', 'Mô tả hình ảnh')).toHaveValue('con mèo ngồi trên ghế')
+    await autosaved()
+    expect((getMockGame(MATCHING_ID).questions[0] as { pairs: Array<{ left: object }> }).pairs[0].left).toMatchObject({ visualPrompt: 'con mèo ngồi trên ghế' })
+  })
+
+  it('mô tả hình có lỗi thì phần chi tiết tự mở và vẫn mở khi đã sửa hết lỗi', async () => {
+    const user = userEvent.setup()
+
+    await openLoaded(MATCHING_ID)
+    fireEvent.change(sideBox(0, 'phải', 'Mô tả hình ảnh'), { target: { value: 'a'.repeat(101) } })
+    fireEvent.blur(sideBox(0, 'phải', 'Mô tả hình ảnh'))
+    await user.click(detailsToggle(1))
+    await waitUntilApplied()
+    // Lỗi độ dài làm cặp tự mở lại dù vừa bấm đóng.
+    await waitFor(() => expect(detailsToggle(1)).toHaveAttribute('aria-expanded', 'true'))
+
+    const box = within(pairItem(0)).getByRole('textbox', { name: 'Mô tả hình ảnh (bên phải)' })
+
+    fireEvent.change(box, { target: { value: 'quân vua' } })
+    fireEvent.blur(box)
+    await waitUntilApplied()
+
+    expect(detailsToggle(1)).toHaveAttribute('aria-expanded', 'true')
+    expect(box).toHaveValue('quân vua')
   })
 })
 

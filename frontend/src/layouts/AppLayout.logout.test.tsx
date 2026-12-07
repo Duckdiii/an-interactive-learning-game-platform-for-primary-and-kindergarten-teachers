@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
 import App from '../App'
 import { buildMockGameContents } from '../test/mock/gameFixtures'
@@ -18,6 +18,11 @@ vi.mock('../pages/dev/CanvasSandbox', () => ({ default: () => null }))
 const mockedGetGames = vi.mocked(getGames)
 
 let backend: ReturnType<typeof stubMockBackend> | undefined
+
+// Trang soạn thảo nạp lười và rất nặng: chạy riêng file này (cache nguội) mất hơn 10 giây, quá hạn chờ của test. Nạp trước ở đây để test chỉ đo hành vi đăng xuất.
+beforeAll(async () => {
+  await import('../pages/WorkspaceEditor')
+}, 60_000)
 
 beforeEach(() => {
   loginAsTeacher()

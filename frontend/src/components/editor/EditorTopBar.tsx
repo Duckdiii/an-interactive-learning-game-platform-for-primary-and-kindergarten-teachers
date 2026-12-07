@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gameStatusLabel, gameTypeLabel, gradeLevelLabel, subjectLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
@@ -8,10 +7,23 @@ import Button from '../Button'
 import Icon from '../ui/Icon'
 import LetterTiles from '../ui/LetterTiles'
 import SubjectChip from '../ui/SubjectChip'
+import { describedBy } from '../ui/formStyles'
 import { subjectTheme } from '../ui/subjectTheme'
 
 interface EditorTopBarProps {
   title: string
+  // Ô sửa tên ngay trên tiêu đề (bản B "Bàn soạn bài"): giá trị thô, lỗi dưới ô, khóa khi đang hỏi khôi phục.
+  titleValue: string
+  titleError?: string
+  titleDisabled?: boolean
+  onTitleChange: (title: string) => void
+  // Chip "⏱ 75 giây · 20 điểm mỗi câu ▾" mở khung cài đặt chung của game (`settingsId`).
+  settingsSummary: string
+  settingsOpen: boolean
+  settingsId: string
+  onToggleSettings: () => void
+  // Số câu đạt luật xuất bản / tổng số câu, ghi kèm nút Xuất bản.
+  readyCount: number
   subject: string
   gradeLevel: string
   gameType: string
@@ -32,7 +44,6 @@ interface EditorTopBarProps {
   canRetry: boolean
   manualSaveRequired?: boolean
   onSaveDraft?: () => void
-  regenerateAction?: ReactNode
   onViewIssues: () => void
   onRetry: () => void
   onPublish: () => void
@@ -42,6 +53,15 @@ interface EditorTopBarProps {
 // Thanh trên cùng của trình soạn thảo: tên game, nhãn tự lưu (chữ + chấm, không chỉ màu; nằm trong role="status" để đọc to khi đổi) và hai nút Chơi thử / Xuất bản.
 export default function EditorTopBar({
   title,
+  titleValue,
+  titleError,
+  titleDisabled = false,
+  onTitleChange,
+  settingsSummary,
+  settingsOpen,
+  settingsId,
+  onToggleSettings,
+  readyCount,
   subject,
   gradeLevel,
   gameType,
@@ -57,7 +77,6 @@ export default function EditorTopBar({
   canRetry,
   manualSaveRequired,
   onSaveDraft,
-  regenerateAction,
   onViewIssues,
   onRetry,
   onPublish,
@@ -108,8 +127,35 @@ export default function EditorTopBar({
         <span aria-hidden="true">‹</span>
       </Link>
       <LetterTiles tiles={tile} className="shrink-0 pb-1" />
-      <div className="min-w-0 flex-1 basis-56">
-        <h1 className="text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-3xl">{title}</h1>
+      <div className="min-w-0 flex-1 basis-72">
+        {/* Đang chơi thử thì chỉ hiện tên; lúc soạn, tên là ô sửa được ngay tại chỗ và h1 chỉ dành cho trình đọc màn hình. */}
+        <h1 className={playing ? 'font-display text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-3xl' : 'sr-only'}>{title}</h1>
+        {playing ? null : (
+          <>
+            <input
+              id="game-title"
+              type="text"
+              value={titleValue}
+              disabled={titleDisabled}
+              placeholder={viText.editor.untitled}
+              aria-label={viText.editor.titleLabel}
+              aria-required="true"
+              aria-invalid={titleError ? true : undefined}
+              aria-describedby={describedBy('game-title', { error: Boolean(titleError) })}
+              onChange={(event) => onTitleChange(event.target.value)}
+              className={[
+                '-ml-2 w-full rounded-xl border-2 bg-transparent px-2 py-0.5 font-display text-2xl font-extrabold leading-tight text-ink transition focus:bg-surface focus:outline-none focus:ring-4 disabled:opacity-60 sm:text-3xl',
+                titleError ? 'border-rose-600 focus:ring-rose-600/15' : 'border-transparent hover:border-line focus:border-brand focus:ring-brand/15',
+              ].join(' ')}
+            />
+            {titleError ? (
+              <p id="game-title-error" className="mt-1 flex items-start gap-2 text-sm font-semibold text-rose-800">
+                <Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{titleError}</span>
+              </p>
+            ) : null}
+          </>
+        )}
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <SubjectChip subject={subject} label={`${subjectLabel(subject)} · ${gradeLevelLabel(gradeLevel)}`} />
           <span className="rounded-full bg-paper px-3 py-1 text-sm font-bold text-ink">
@@ -123,6 +169,19 @@ export default function EditorTopBar({
           >
             {gameStatusLabel(gameStatus)}
           </span>
+          {playing ? null : (
+            <button
+              type="button"
+              aria-expanded={settingsOpen}
+              aria-controls={settingsOpen ? settingsId : undefined}
+              onClick={onToggleSettings}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-surface px-3 text-sm font-bold text-ink transition hover:border-brand/50"
+            >
+              <span aria-hidden="true">⏱</span>
+              {settingsSummary}
+              <span aria-hidden="true" className={settingsOpen ? 'rotate-180 transition' : 'transition'}>▾</span>
+            </button>
+          )}
         </div>
       </div>
       {playing ? null : (
@@ -145,7 +204,6 @@ export default function EditorTopBar({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-3 sm:ml-auto">
-        {regenerateAction}
         {manualSaveRequired ? (
           <Button type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
         ) : null}
@@ -155,6 +213,9 @@ export default function EditorTopBar({
         </Button>
         <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
           {publishing ? viText.editor.publish.publishing : isPublished ? viText.editor.publish.buttonAgain : viText.editor.publish.button}
+          {publishing || questionCount === 0 ? null : (
+            <span aria-hidden="true" className="ml-2 rounded-full bg-brand-base/60 px-2 py-0.5 text-xs font-bold">{viText.editor.readyBadge(readyCount, questionCount)}</span>
+          )}
         </Button>
       </div>
         </>

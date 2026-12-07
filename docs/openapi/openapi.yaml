@@ -511,8 +511,10 @@ paths:
       tags: [Games]
       operationId: listGames
       summary: Dashboard, danh sách game của giáo viên đang đăng nhập
-      description: Sắp xếp `updatedAt` giảm dần. Chưa phân trang.
-      x-status: extended-pending  # đã cài danh sách và bộ lọc; chưa: shareUrl, thumbnailUrl (cần xuất bản, ảnh)
+      description: |
+        Sắp xếp `updatedAt` giảm dần. Chưa phân trang. `questionCount`, `playCount`, `lastPlayedAt` tính cho cả danh sách
+        bằng truy vấn gom nhóm (không truy vấn riêng từng game).
+      x-status: extended-pending  # đã cài danh sách, bộ lọc, số câu và số lần lớp chơi; chưa: shareUrl, thumbnailUrl (cần xuất bản, ảnh)
       security:
         - bearerAuth: []
       parameters:
@@ -4057,6 +4059,20 @@ components:
         updatedAt:
           type: string
           format: date-time
+        questionCount:
+          type: [integer, 'null']
+          minimum: 0
+          description: Số câu hỏi đang dùng của game (bỏ câu đã thay thế); `null` với game `CUSTOM` (cả trò chơi là một tài liệu CPF).
+        playCount:
+          type: integer
+          minimum: 0
+          description: |
+            Số phiên do giáo viên mở (`SOLO`, `TEAM`, đấu đôi) đã có ít nhất một học sinh vào chơi. Không tính phiên
+            `SELF` (học sinh tự luyện qua liên kết).
+        lastPlayedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Thời điểm tạo phiên mới nhất trong số phiên được đếm ở `playCount`; `null` khi chưa lớp nào chơi.
 
     CurriculumReview:
       type: object

@@ -27,6 +27,15 @@ interface RequestChatProps {
 const text = viText.chat
 
 // Khung chat bên trái của bước "Trao đổi với trợ lý": lịch sử, nút trả lời nhanh cho câu hỏi lại, ô nhập. Enter để gửi, Shift+Enter xuống dòng.
+// Huy hiệu trợ lý cạnh bong bóng, để nhìn lướt cũng biết câu nào của AI (tên đọc cho trình đọc màn hình nằm trong bong bóng).
+function AssistantAvatar() {
+  return (
+    <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-strong">
+      <Icon name="sparkles" className="h-4 w-4" />
+    </span>
+  )
+}
+
 export default function RequestChat({ messages, question, pending, error, canSend, onSend, onRetry, labels, idPrefix = 'request-chat', intro, maxLength = CHAT_MESSAGE_MAX }: RequestChatProps) {
   const words = labels ?? { title: text.title, placeholder: text.placeholder, thinking: text.thinking, inputLabel: text.inputLabel }
   const [draft, setDraft] = useState('')
@@ -73,7 +82,8 @@ export default function RequestChat({ messages, question, pending, error, canSen
 
       <ol role="log" aria-live="polite" aria-label={text.logLabel} className="max-h-[28rem] space-y-3 overflow-y-auto pr-1">
         {messages.map((turn, index) => (
-          <li key={index} className={turn.role === 'TEACHER' ? 'flex justify-end' : 'flex justify-start'}>
+          <li key={index} className={turn.role === 'TEACHER' ? 'flex justify-end' : 'flex items-end justify-start gap-2'}>
+            {turn.role === 'TEACHER' ? null : <AssistantAvatar />}
             <p
               className={[
                 'max-w-[85%] whitespace-pre-line rounded-2xl px-4 py-2.5 text-base leading-7',
@@ -86,8 +96,17 @@ export default function RequestChat({ messages, question, pending, error, canSen
           </li>
         ))}
         {pending ? (
-          <li className="flex justify-start">
-            <p className="rounded-2xl rounded-bl-md bg-paper px-4 py-2.5 text-base text-ink-soft">{words.thinking}</p>
+          <li className="flex items-end justify-start gap-2">
+            <AssistantAvatar />
+            <p className="rounded-2xl rounded-bl-md bg-paper px-4 py-2.5 text-base text-ink-soft">
+              {words.thinking}
+              <span aria-hidden="true" className="ml-1 inline-flex gap-1 align-middle">
+                {[0, 150, 300].map((delay) => (
+                  <span key={delay} style={{ animationDelay: `${delay}ms` }}
+                    className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-soft motion-reduce:animate-none" />
+                ))}
+              </span>
+            </p>
           </li>
         ) : null}
         <li ref={endRef} aria-hidden="true" />

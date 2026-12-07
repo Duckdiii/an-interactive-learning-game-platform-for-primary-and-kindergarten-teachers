@@ -42,6 +42,11 @@ describe('Đăng nhập: giao diện và cờ khả năng', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Chào cô quay lại!')
   })
 
+  it('ghi rõ trang chỉ dành cho giáo viên, bé vào bằng mã QR hoặc mã lớp', () => {
+    renderPage()
+    expect(screen.getByText(/Dành cho giáo viên\. Bé vào chơi bằng mã QR hoặc mã lớp/)).toBeInTheDocument()
+  })
+
   it('cờ tắt: không có "Quên mật khẩu?" và "Giữ đăng nhập"', () => {
     renderPage()
     expect(screen.queryByText('Quên mật khẩu?')).toBeNull()

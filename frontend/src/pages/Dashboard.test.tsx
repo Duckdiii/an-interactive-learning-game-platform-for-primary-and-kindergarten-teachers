@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
@@ -47,25 +47,12 @@ function useSampleHome(live: LiveSession[] = [LIVE], review: ReviewNeeded[] = [R
   mockedGetHomeApi.mockResolvedValue(api)
 }
 
-function LocationProbe() {
-  const location = useLocation()
-
-  return <p data-testid="where">{location.pathname + location.search}</p>
-}
-
 const renderDashboard = () =>
   renderWithProviders(
     <Routes>
       <Route path="/" element={<Dashboard />} />
-      <Route path="*" element={<LocationProbe />} />
     </Routes>,
   )
-
-const whereTo = () => {
-  const url = new URL(screen.getByTestId('where').textContent ?? '', 'http://localhost')
-
-  return { path: url.pathname, params: url.searchParams }
-}
 
 describe('Trang chủ giáo viên', () => {
   beforeEach(() => {
@@ -103,29 +90,14 @@ describe('Trang chủ giáo viên', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Chào cô, hôm nay lớp mình học gì\?$/)
   })
 
-  it('gõ mô tả rồi "Tạo trò chơi" thì sang /games/new?idea=...', async () => {
-    const user = userEvent.setup()
+  it('tạo game ở trang riêng: "Tạo trò chơi" và ô "+ Mới" trên kệ dẫn tới /games/new', async () => {
     mockedGetGames.mockResolvedValue([])
     renderDashboard()
 
-    await user.type(screen.getByLabelText('Mô tả bài học'), '  Bé đếm số con vật  ')
-    await user.click(screen.getByRole('button', { name: 'Tạo trò chơi' }))
-
-    const { path, params } = whereTo()
-    expect(path).toBe('/games/new')
-    expect(params.get('idea')).toBe('Bé đếm số con vật')
-  })
-
-  it('ô mô tả trống vẫn sang trang tạo, không kèm idea', async () => {
-    const user = userEvent.setup()
-    mockedGetGames.mockResolvedValue([])
-    renderDashboard()
-
-    await user.click(screen.getByRole('button', { name: 'Tạo trò chơi' }))
-
-    const { path, params } = whereTo()
-    expect(path).toBe('/games/new')
-    expect(params.has('idea')).toBe(false)
+    expect(screen.getByRole('link', { name: 'Tạo trò chơi' })).toHaveAttribute('href', '/games/new')
+    expect(await screen.findByRole('link', { name: '+ Mới: tạo trò chơi mới' })).toHaveAttribute('href', '/games/new')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Trình chiếu một game' })).toHaveAttribute('href', '/workspace')
   })
 
   it('chip gợi ý: 4 gợi ý bám khối lớp, môn gần đây, bấm sang Tạo game mới với ô mô tả điền sẵn', async () => {
@@ -165,10 +137,11 @@ describe('Trang chủ giáo viên', () => {
     const section = within(screen.getByRole('region', { name: 'Soạn dở' }))
     await section.findByText('Nháp mới nhất')
 
-    const titles = section.getAllByRole('listitem').map((item) => within(item).getByText(/^Nháp/).textContent)
+    const titles = section.getAllByText(/^Nháp/).map((item) => item.textContent)
     expect(titles).toEqual(['Nháp mới nhất', 'Nháp giữa', 'Nháp thứ tư'])
     expect(section.queryByText('Đã đăng mới')).toBeNull()
     expect(section.queryByText('Nháp cũ nhất')).toBeNull()
+    expect(section.getByRole('link', { name: 'Xem tất cả' })).toHaveAttribute('href', '/workspace?status=DRAFT')
   })
 
   it('chỉ có game đã đăng thì nói rõ không có bản nháp dở dang', async () => {
@@ -202,15 +175,16 @@ describe('Trang chủ giáo viên', () => {
     expect(mockedGetGames).toHaveBeenCalledTimes(1)
   })
 
-  describe('Đang diễn ra', () => {
-    it('dữ liệu mẫu: số bạn, câu 3/10 và nút "Vào phòng" khóa kèm "Sắp có"', async () => {
+  describe('Bảng ghim', () => {
+    const board = () => within(screen.getByRole('region', { name: 'Bảng ghim' }))
+
+    it('giấy "Đang chơi": số bạn, câu 3/10 và nút "Vào phòng" khóa kèm "Sắp có"', async () => {
       mockedGetGames.mockResolvedValue([])
       renderDashboard()
-      const section = within(screen.getByRole('region', { name: /Đang diễn ra/ }))
 
-      expect(await section.findByText('Đếm số đến 10')).toBeInTheDocument()
-      expect(section.getByText('Phòng đang chạy · 24 bạn · câu 3/10')).toBeInTheDocument()
-      const enter = section.getByRole('button', { name: 'Vào phòng: Đếm số đến 10' })
+      expect(await board().findByText('Đếm số đến 10')).toBeInTheDocument()
+      expect(board().getByText('Phòng đang chạy · 24 bạn · câu 3/10')).toBeInTheDocument()
+      const enter = board().getByRole('button', { name: 'Vào phòng: Đếm số đến 10' })
 
       expect(enter).toBeDisabled()
       expect(enter).toHaveAccessibleDescription('Sắp có')
@@ -224,48 +198,17 @@ describe('Trang chủ giáo viên', () => {
       expect(await screen.findByText('Phòng đang chạy · 24 bạn')).toBeInTheDocument()
     })
 
-    it('API thật chưa hỗ trợ: trạng thái trống bình thường, không báo lỗi', async () => {
-      mockedGetHomeApi.mockResolvedValue(new RealHomeApi())
+    it('giấy "Cần ôn": % làm tròn, nhãn hay nhầm, link tạo game ôn tập chỉ mang tên game và link xem kết quả', async () => {
       mockedGetGames.mockResolvedValue([])
       renderDashboard()
-      const section = within(screen.getByRole('region', { name: 'Đang diễn ra' }))
 
-      expect(await section.findByText('Chưa có buổi trình chiếu nào hôm nay')).toBeInTheDocument()
-      expect(section.getByRole('link', { name: 'Trình chiếu một game' })).toHaveAttribute('href', '/workspace')
-      expect(section.queryByRole('alert')).toBeNull()
-      expect(screen.queryByRole('alert')).toBeNull()
-    })
+      expect(await board().findByText('“CHỊ” trong game Ghép chữ về gia đình')).toBeInTheDocument()
+      expect(board().getByText('Chỉ 41% đúng · hay nhầm thành “CHI”')).toBeInTheDocument()
 
-    it('lỗi khác hiện thông báo gọn trong khối', async () => {
-      mockedGetHomeApi.mockResolvedValue({
-        listLiveSessions: () => Promise.reject(new Error('boom')),
-        listReviewNeeded: () => Promise.resolve([]),
-        getGameInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
-        getQuestionInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
-      })
-      mockedGetGames.mockResolvedValue([])
-      renderDashboard()
-      const section = within(screen.getByRole('region', { name: 'Đang diễn ra' }))
-
-      expect(await section.findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('Chưa tải được mục này')
-    })
-  })
-
-  describe('Lớp mình cần ôn lại', () => {
-    it('hiện % làm tròn, nhãn hay nhầm và nút tạo game ôn tập chỉ mang tên game', async () => {
-      mockedGetGames.mockResolvedValue([])
-      renderDashboard()
-      const section = within(screen.getByRole('region', { name: /Lớp mình cần ôn lại/ }))
-
-      expect(await section.findByText('“CHỊ” trong game Ghép chữ về gia đình')).toBeInTheDocument()
-      expect(section.getByText('Chỉ 41% đúng · hay nhầm thành “CHI”')).toBeInTheDocument()
-      expect(section.getByText('AI dùng kết quả chơi để gợi ý nội dung ôn lại.')).toBeInTheDocument()
-
-      const url = new URL(section.getByRole('link', { name: 'Tạo game ôn tập' }).getAttribute('href') ?? '', 'http://localhost')
+      const url = new URL(board().getByRole('link', { name: 'Tạo game ôn tập' }).getAttribute('href') ?? '', 'http://localhost')
       expect(url.pathname).toBe('/games/new')
       expect(url.searchParams.get('idea')).toBe('Ôn tập: Ghép chữ về gia đình')
-
-      expect(section.getByRole('link', { name: 'Xem kết quả: Ghép chữ về gia đình' })).toHaveAttribute('href', '/results?gameId=g2')
+      expect(board().getByRole('link', { name: 'Xem kết quả: Ghép chữ về gia đình' })).toHaveAttribute('href', '/results?gameId=g2')
     })
 
     it('thiếu commonWrong thì bỏ vế "hay nhầm"', async () => {
@@ -276,12 +219,66 @@ describe('Trang chủ giáo viên', () => {
       expect(await screen.findByText('Chỉ 41% đúng')).toBeInTheDocument()
     })
 
-    it('không có mục nào thì hiện câu động viên', async () => {
+    it('giấy "Kết quả" cho game đã đăng gần nhất', async () => {
       useSampleHome([], [])
+      mockedGetGames.mockResolvedValue([
+        makeGame(1, { title: 'Đăng cũ', status: 'PUBLISHED', shareCode: 'AAA111', updatedAt: '2026-01-01T00:00:00Z' }),
+        makeGame(2, { title: 'Đăng mới', status: 'PUBLISHED', shareCode: 'BBB222', updatedAt: '2026-02-01T00:00:00Z' }),
+      ])
+      renderDashboard()
+
+      const link = await board().findByRole('link', { name: 'Xem kết quả: Đăng mới' })
+      expect(link.getAttribute('href')).toMatch(/^\/results\?gameId=/)
+      expect(board().queryByText('Đăng cũ')).toBeNull()
+    })
+
+    it('ghim tối đa 4 tờ', async () => {
+      useSampleHome(
+        [1, 2, 3].map((n) => ({ ...LIVE, sessionId: `s${n}`, gameTitle: `Phòng ${n}` })),
+        [1, 2].map((n) => ({ ...REVIEW, questionId: `q${n}` })),
+      )
       mockedGetGames.mockResolvedValue([])
       renderDashboard()
 
-      expect(await screen.findByText('Chưa có câu nào cần ôn. Cô cứ tiếp tục nhé!')).toBeInTheDocument()
+      await board().findByText('Phòng 1')
+      expect(board().getAllByRole('listitem')).toHaveLength(4)
+    })
+
+    it('API thật chưa hỗ trợ và chưa đăng game: bảng trống bình thường, không báo lỗi', async () => {
+      // "Đang chơi" chưa có endpoint (NotSupported); "Cần ôn" gọi mạng thật nên chặn lại bằng danh sách rỗng.
+      const api = new RealHomeApi()
+      vi.spyOn(api, 'listReviewNeeded').mockResolvedValue([])
+      mockedGetHomeApi.mockResolvedValue(api)
+      mockedGetGames.mockResolvedValue([])
+      renderDashboard()
+
+      expect(await board().findByText(/Bảng ghim còn trống/)).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('danh sách game còn tải thì chưa nói bảng trống (có thể sắp có giấy "Kết quả")', async () => {
+      useSampleHome([], [])
+      mockedGetGames.mockReturnValue(new Promise(() => {}))
+      renderDashboard()
+
+      // Chờ hai query của bảng ghim xong (khối chờ biến mất) rồi mới kiểm câu "trống".
+      await waitFor(() => expect(board().queryByText(/Bảng ghim còn trống/)).toBeNull())
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      expect(board().queryByText(/Bảng ghim còn trống/)).toBeNull()
+    })
+
+    it('lỗi khác hiện thông báo gọn trong bảng', async () => {
+      mockedGetHomeApi.mockResolvedValue({
+        listLiveSessions: () => Promise.reject(new Error('boom')),
+        listReviewNeeded: () => Promise.resolve([]),
+        getGameInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
+        getQuestionInsights: () => Promise.reject(new Error('không dùng ở Trang chủ')),
+      })
+      mockedGetGames.mockResolvedValue([])
+      renderDashboard()
+
+      expect(await board().findByRole('alert', {}, { timeout: 4000 })).toHaveTextContent('Chưa tải được mục này')
+      expect(board().queryByText(/Bảng ghim còn trống/)).toBeNull()
     })
   })
 })

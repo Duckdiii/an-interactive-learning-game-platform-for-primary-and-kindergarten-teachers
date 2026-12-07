@@ -14,6 +14,8 @@ const open = (gradeLevel = 'GRADE_1', gameType: GameType = 'QUIZ') =>
   renderWithProviders(<PublishDialog gameTitle="Đếm số đến 10" gameType={gameType} gradeLevel={gradeLevel} result={RESULT} hasUnsavedAfter={false} onClose={() => undefined} />)
 
 const card = (name: string) => screen.getByRole('region', { name })
+// Tiêu đề h2 của hai cách chơi theo thứ tự hiện (bỏ tiêu đề ẩn của hộp thoại).
+const playOrder = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent).filter((name) => name !== 'Xuất bản và chia sẻ')
 
 let backend: ReturnType<typeof stubMockBackend>
 let settingsSpy: ReturnType<typeof vi.spyOn>
@@ -32,22 +34,41 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('PublishDialog: 3 cách chơi', () => {
-  it('có tiêu đề hộp, lời chào tên game và 3 thẻ', () => {
+describe('PublishDialog: phiếu mời và cách chơi', () => {
+  it('có tiêu đề hộp, lời chào tên game, phiếu mời và hai cách chơi cả lớp', () => {
     open()
 
     expect(screen.getByRole('dialog', { name: 'Xuất bản và chia sẻ' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('"Đếm số đến 10" đã sẵn sàng!')
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(
-      expect.arrayContaining(['Trình chiếu trên lớp', 'Mở phòng thi đấu', 'Giao về nhà']),
-    )
+    expect(playOrder()).toEqual(['Trình chiếu trên lớp', 'Mở phòng thi đấu'])
     expect(screen.getByRole('textbox', { name: 'Mã chia sẻ' })).toHaveFocus()
   })
 
-  it('"Bắt đầu trình chiếu" mở trang trình chiếu của game trong thẻ mới, kèm hướng dẫn đưa lên tivi', () => {
+  it('phiếu mời có tên game, mã chia sẻ, mã QR và cuống xé; không còn thẻ "Giao về nhà"', () => {
     open()
 
-    const link = within(card('Trình chiếu trên lớp')).getByRole('link', { name: /Bắt đầu trình chiếu/ })
+    const ticket = card('Phiếu mời chơi')
+
+    expect(ticket).toHaveTextContent('Đếm số đến 10')
+    expect(ticket).toHaveTextContent('ABC123')
+    expect(within(ticket).getByRole('img', { name: 'Mã QR để học sinh vào chơi trò chơi này' })).toBeInTheDocument()
+    expect(within(ticket).getByText('Cuống xé cho bé')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Giao về nhà' })).toBeNull()
+  })
+
+  it('Backend trả địa chỉ lạ (javascript:) thì ô liên kết và vùng in dùng liên kết ghép từ mã, không lộ địa chỉ lạ', () => {
+    renderWithProviders(
+      <PublishDialog gameTitle="Đếm số đến 10" gameType="QUIZ" gradeLevel="GRADE_1" result={{ ...RESULT, shareUrl: 'javascript:alert(1)' }} hasUnsavedAfter={false} onClose={() => undefined} />,
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Liên kết chia sẻ' })).toHaveValue(`${window.location.origin}/play/ABC123`)
+    expect(document.body.innerHTML).not.toContain('javascript:')
+  })
+
+  it('"Chiếu lên tivi" mở trang trình chiếu của game trong thẻ mới, kèm hướng dẫn đưa lên tivi', () => {
+    open()
+
+    const link = within(card('Trình chiếu trên lớp')).getByRole('link', { name: /Chiếu lên tivi/ })
 
     expect(link).toHaveAttribute('href', '/present/g1')
     expect(link).toHaveAttribute('target', '_blank')
@@ -83,11 +104,11 @@ describe('PublishDialog: 3 cách chơi', () => {
     expect(link).toHaveAccessibleDescription(/Chọn lớp/)
   })
 
-  it('"In phiếu QR" gọi window.print; vùng in có tên game, mã và liên kết', async () => {
+  it('"In phiếu mời" gọi window.print; vùng in có tên game, mã, liên kết và cuống xé có QR riêng', async () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined)
 
     open()
-    await userEvent.setup().click(within(card('Giao về nhà')).getByRole('button', { name: 'In phiếu QR' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'In phiếu mời (có cuống xé)' }))
 
     const sheet = document.querySelector('[data-print-sheet]') as HTMLElement
 
@@ -96,6 +117,12 @@ describe('PublishDialog: 3 cách chơi', () => {
     expect(sheet).toHaveTextContent('ABC123')
     expect(sheet).toHaveTextContent('https://x.test/play/ABC123')
     expect(sheet.querySelector('svg')).not.toBeNull()
+
+    const stub = sheet.querySelector('[data-print-stub]') as HTMLElement
+
+    expect(stub).toHaveTextContent('Đếm số đến 10')
+    expect(stub).toHaveTextContent('ABC123')
+    expect(stub.querySelector('svg')).not.toBeNull()
   })
 
   it('thẻ nổi theo khối lớp (và theo giao diện giáo viên chọn)', async () => {
@@ -103,11 +130,17 @@ describe('PublishDialog: 3 cách chơi', () => {
 
     expect(within(card('Trình chiếu trên lớp')).getByText('Gợi ý cho lớp này')).toBeInTheDocument()
     expect(within(card('Mở phòng thi đấu')).queryByText('Gợi ý cho lớp này')).toBeNull()
+    // Cách được gợi ý đứng đầu và là nút chính (đặc), cách còn lại là nút phụ (có viền).
+    expect(playOrder()[0]).toBe('Trình chiếu trên lớp')
+    expect(within(card('Trình chiếu trên lớp')).getByRole('link', { name: /Chiếu lên tivi/ })).toHaveClass('bg-brand')
+    expect(within(card('Mở phòng thi đấu')).getByRole('link', { name: /Mở phòng/ })).not.toHaveClass('bg-brand')
     unmount()
 
     open('GRADE_4')
     expect(within(card('Mở phòng thi đấu')).getByText('Gợi ý cho lớp này')).toBeInTheDocument()
     expect(within(card('Trình chiếu trên lớp')).queryByText('Gợi ý cho lớp này')).toBeNull()
+    expect(playOrder()[0]).toBe('Mở phòng thi đấu')
+    expect(within(card('Mở phòng thi đấu')).getByRole('link', { name: /Mở phòng/ })).toHaveClass('bg-brand')
   })
 })
 

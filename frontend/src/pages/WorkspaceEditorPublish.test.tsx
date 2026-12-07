@@ -103,7 +103,7 @@ describe('xuất bản từ trình soạn thảo', () => {
     const dialog = await screen.findByRole('dialog')
 
     expect(within(dialog).getByRole('note')).toHaveTextContent('chưa được lưu')
-    expect(dialog).toHaveAccessibleDescription(/Cô muốn cho các bé chơi theo cách nào/)
+    expect(dialog).toHaveAccessibleDescription(/Đây là phiếu mời của lớp/)
   })
 
   it('đóng hộp bằng Esc', async () => {

@@ -5,6 +5,7 @@ import { gameStatusLabel, gameTypeLabel, gradeLevelLabel } from '../constants/la
 import { viText } from '../constants/viText'
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
 import { resultsLink } from '../utils/insights'
+import { formatRelativeTime } from '../utils/relativeTime'
 import { useNewGameIds } from '../utils/newGames'
 import { ROUTES, presentPath } from '../routes/paths'
 import type { GameSummary } from '../types/game-summary.types'
@@ -15,15 +16,20 @@ import { subjectTheme } from './ui/subjectTheme'
 
 interface GameCardProps {
   game: GameSummary
+  // Chế độ chọn nhiều để xóa: ô đánh dấu ở góc ảnh bìa.
+  selection?: { selected: boolean; onToggle: () => void }
 }
 
 const TILE_CLASS = 'grid h-16 w-16 place-items-center rounded-2xl border-2 bg-surface font-display text-4xl font-bold'
 
-export default function GameCard({ game }: GameCardProps) {
+export default function GameCard({ game, selection }: GameCardProps) {
   const isPublished = game.status === 'PUBLISHED'
   // Game vừa tạo bằng AI trong phiên này: chỉ nằm trong bộ nhớ của tab, hết khi giáo viên mở game.
   const isNew = useNewGameIds().has(game.gameId)
   const theme = subjectTheme(game.subject)
+  // "Vừa xong", "Hôm qua"... đứng sau chữ "Sửa" nên viết thường chữ đầu.
+  const relative = formatRelativeTime(game.updatedAt)
+  const updated = relative.charAt(0).toLowerCase() + relative.slice(1)
   const editUrl = `${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`
   // Cùng một địa chỉ cho "Trình chiếu" và "Sao chép liên kết": shareUrl của Backend nếu an toàn, nếu không thì ghép từ địa chỉ trang học sinh.
   const shareLink = game.shareCode ? resolveShareUrl(game.shareCode, game.shareUrl) : null
@@ -81,6 +87,17 @@ export default function GameCard({ game }: GameCardProps) {
             />
           </>
         )}
+        {selection ? (
+          <label className="absolute left-2 top-2 flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-2xl bg-surface/90 shadow-card">
+            <input
+              type="checkbox"
+              checked={selection.selected}
+              onChange={selection.onToggle}
+              aria-label={viText.myGames.selectGame.replace('{title}', game.title)}
+              className="h-6 w-6 cursor-pointer accent-brand"
+            />
+          </label>
+        ) : null}
         <span
           className={[
             'absolute right-3 top-3 rounded-full px-3 py-1 text-sm font-bold',
@@ -107,7 +124,12 @@ export default function GameCard({ game }: GameCardProps) {
           </h3>
           <p className="mt-1 text-sm text-ink-soft">
             {gradeLevelLabel(game.gradeLevel)} · {gameTypeLabel(game.gameType)}
+            {game.questionCount ? ` · ${viText.gameCard.questions.replace('{n}', String(game.questionCount))}` : null}
           </p>
+          {updated ? <p className="mt-0.5 text-sm text-ink-soft">{viText.gameCard.updated.replace('{time}', updated)}</p> : null}
+          {game.playCount ? (
+            <p className="mt-0.5 text-sm font-semibold text-brand-strong">{viText.gameCard.played.replace('{n}', String(game.playCount))}</p>
+          ) : null}
           {/* Mã chơi để cô đọc to cho học sinh gõ ở trang /join (chọn được để sao chép tay). */}
           {isPublished && game.shareCode ? (
             <p className="mt-1 text-sm text-ink-soft">

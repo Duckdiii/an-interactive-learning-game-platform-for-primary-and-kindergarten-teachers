@@ -21,73 +21,90 @@ import PublishSettingsRow from './PublishSettingsRow'
 
 interface PublishDialogProps {
   result: PublishResult
-  // Tên trò chơi để điền sẵn vào tin nhắn mẫu gửi phụ huynh.
+  // Tên trò chơi để điền sẵn vào phiếu mời và tin nhắn mẫu gửi phụ huynh.
   gameTitle: string
   // Phòng chỉ mở được với loại game đã có renderer.
   gameType: GameType
-  // Khối lớp của game, để gợi ý thẻ hợp với lớp.
+  // Khối lớp của game, để gợi ý cách chơi hợp với lớp.
   gradeLevel: string
   // Giáo viên đã sửa thêm trong lúc chờ xuất bản (phần đó chưa lưu).
   hasUnsavedAfter: boolean
   onClose: () => void
 }
 
-type CardId = 'present' | 'room' | 'home'
+type PlayId = 'present' | 'room'
 
 const text = viText.editor.publish
 // Khung Bé (Mầm non, lớp 1) hợp trình chiếu cả lớp; khung Học sinh hợp thi đấu mỗi bạn một máy.
-const RECOMMENDED: Record<AgeBand, CardId> = { be: 'present', hocSinh: 'room' }
-const TONES: Record<CardId, string> = { present: 'bg-brand-soft text-brand-strong', room: 'bg-math-soft text-math-ink', home: 'bg-viet-soft text-viet-ink' }
-const ICONS: Record<CardId, ReactNode> = {
-  present: (
-    <>
-      <rect x="2" y="4" width="20" height="13" rx="2" />
-      <path d="M8 21h8M12 17v4" />
-    </>
-  ),
-  room: (
-    <>
-      <path d="M8 21h8M12 17v4" />
-      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
-      <path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />
-    </>
-  ),
-  home: (
-    <>
-      <path d="M3 11l9-7 9 7" />
-      <path d="M5 10v10h14V10" />
-      <path d="M10 20v-5h4v5" />
-    </>
-  ),
-}
+const RECOMMENDED: Record<AgeBand, PlayId> = { be: 'present', hocSinh: 'room' }
 
-function OptionCard({ id, recommended, children }: { id: CardId; recommended: boolean; children: ReactNode }) {
+// Một cách chơi cả lớp: cách được gợi ý theo khối lớp có viền nổi và nút chính, cách còn lại là nút phụ.
+function PlayOption({ id, recommended, children }: { id: PlayId; recommended: boolean; children: ReactNode }) {
   const card = text.cards[id]
 
   return (
     <section aria-labelledby={`publish-card-${id}`} className={`flex flex-col gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line ${recommended ? 'outline-4 outline-brand' : ''}`}>
-      <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${TONES[id]}`}>
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {ICONS[id]}
-        </svg>
-      </span>
       <h2 id={`publish-card-${id}`} className="font-display text-xl font-extrabold text-ink">
         {card.title}
       </h2>
       {recommended ? <p className="text-sm font-extrabold text-brand-strong">{text.recommended}</p> : null}
-      {'body' in card ? <p className="text-sm font-semibold leading-relaxed text-ink">{card.body}</p> : null}
+      <p className="text-sm font-semibold leading-relaxed text-ink">{card.body}</p>
       {children}
     </section>
   )
 }
 
-// Hộp thoại sau khi xuất bản: 3 cách cho trẻ chơi (trình chiếu, mở phòng, giao về nhà) và cài đặt khi chơi. Liên kết và mã QR CHỈ hiện khi địa chỉ là http/https (kể cả khi Backend trả về).
+// Hộp thoại sau khi xuất bản (F7): một "phiếu mời" có cuống xé (mã to + QR), hai cách chơi cả lớp, in phiếu, tin nhắn phụ huynh và cài đặt khi chơi.
+// Liên kết và mã QR CHỈ hiện khi địa chỉ là http/https (kể cả khi Backend trả về).
 export default function PublishDialog({ result, gameTitle, gameType, gradeLevel, hasUnsavedAfter, onClose }: PublishDialogProps) {
   const url = safeHttpUrl(resolveShareUrl(result.shareCode, result.shareUrl))
   const settings = usePublishSettings(result.gameId)
   const recommended = RECOMMENDED[resolveAgeBand({ gradeLevel, uiOverride: settings.settings?.uiOverride })]
-  const { present, room, home } = text.cards
+  const { present, room, home, ticket } = text.cards
   const roomReady = getPlayableRenderer(gameType) !== undefined
+
+  const presentOption = (
+    <PlayOption key="present" id="present" recommended={recommended === 'present'}>
+      <Link
+        to={presentPath(result.gameId)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-describedby="present-note"
+        className={`${buttonClass(recommended === 'present' ? 'primary' : 'secondary')} mt-auto`}
+      >
+        {present.action}
+        <span className="sr-only"> {present.opensNew}</span>
+      </Link>
+      <p id="present-note" className="text-sm text-ink-soft">
+        {present.note}
+      </p>
+    </PlayOption>
+  )
+  const roomOption = (
+    <PlayOption key="room" id="room" recommended={recommended === 'room'}>
+      {roomReady ? (
+        <Link
+          to={roomHostPath(result.gameId)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-describedby="room-reason"
+          className={`${buttonClass(recommended === 'room' ? 'primary' : 'secondary')} mt-auto`}
+        >
+          {room.action}
+          <span className="sr-only"> {present.opensNew}</span>
+        </Link>
+      ) : (
+        // aria-disabled (không dùng disabled) để nút còn nhận tiêu điểm và đọc được lý do.
+        <Button type="button" variant="secondary" aria-disabled="true" aria-describedby="room-reason" onClick={(event) => event.preventDefault()} className="mt-auto cursor-not-allowed opacity-70">
+          {room.action}
+          <span className="ml-2 rounded-full bg-sun-soft px-2 py-0.5 text-sm text-ink ring-1 ring-sun">{text.soon}</span>
+        </Button>
+      )}
+      <p id="room-reason" className="text-sm text-ink-soft">
+        {roomReady ? 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
+      </p>
+    </PlayOption>
+  )
 
   return (
     <Dialog title={text.panelTitle} initialFocusId="share-code" describedById="share-intro" onEscape={onClose} wide hideTitle>
@@ -108,51 +125,36 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
           </div>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-3">
-          <OptionCard id="present" recommended={recommended === 'present'}>
-            <Link to={presentPath(result.gameId)} target="_blank" rel="noopener noreferrer" aria-describedby="present-note" className={`${buttonClass('primary')} mt-auto`}>
-              {present.action}
-              <span className="sr-only"> {present.opensNew}</span>
-            </Link>
-            <p id="present-note" className="text-sm text-ink-soft">
-              {present.note}
+        {/* Phiếu mời: phần chính (tên, mã to) và cuống có QR, ngăn cách bằng đường đứt nét. */}
+        <section aria-label={ticket.label} className="mx-auto flex w-full max-w-3xl flex-col sm:flex-row">
+          <div className="min-w-0 flex-1 rounded-t-3xl border-4 border-b-0 border-sun-base bg-sun-soft p-6 sm:rounded-l-3xl sm:rounded-tr-none sm:border-b-4 sm:border-r-0 sm:p-8">
+            <p className="text-sm font-black tracking-widest text-sun-base">{ticket.eyebrow}</p>
+            <p className="mt-1 break-words font-display text-2xl font-extrabold text-sun-ink">{gameTitle}</p>
+            <p aria-hidden="true" className="mt-2 font-display text-5xl font-extrabold tracking-[0.12em] text-sun-ink sm:text-6xl">
+              {result.shareCode}
             </p>
-          </OptionCard>
-
-          <OptionCard id="room" recommended={recommended === 'room'}>
-            {roomReady ? (
-              <Link to={roomHostPath(result.gameId)} target="_blank" rel="noopener noreferrer" aria-describedby="room-reason" className={`${buttonClass('secondary')} mt-auto`}>
-                {room.action}
-                <span className="sr-only"> {present.opensNew}</span>
-              </Link>
-            ) : (
-              // aria-disabled (không dùng disabled) để nút còn nhận tiêu điểm và đọc được lý do.
-              <Button type="button" variant="secondary" aria-disabled="true" aria-describedby="room-reason" onClick={(event) => event.preventDefault()} className="mt-auto cursor-not-allowed opacity-70">
-                {room.action}
-                <span className="ml-2 rounded-full bg-sun-soft px-2 py-0.5 text-sm text-ink ring-1 ring-sun">{text.soon}</span>
-              </Button>
-            )}
-            <p id="room-reason" className="text-sm text-ink-soft">
-              {roomReady ? 'Chọn lớp, rồi chia sẻ mã PIN để học sinh vào phòng.' : room.unsupported}
-            </p>
-          </OptionCard>
-
-          <OptionCard id="home" recommended={false}>
-            <div className="flex items-center gap-3">
-              <div className="w-24 shrink-0">
-                <QrCode value={url} label={viText.qr.shareLabel} fileName={`qr-${result.shareCode}`} />
-              </div>
-              <p aria-hidden="true" className="font-display text-3xl font-extrabold tracking-widest text-ink">
-                {result.shareCode}
-              </p>
+            <p className="mt-3 text-base font-semibold text-sun-ink">{ticket.hint}</p>
+          </div>
+          <div aria-hidden="true" className="border-t-4 border-dashed border-sun-base sm:border-l-4 sm:border-t-0" />
+          <div className="flex flex-col items-center justify-center gap-2 rounded-b-3xl border-4 border-t-0 border-sun-base bg-sun-soft p-4 sm:w-60 sm:rounded-r-3xl sm:rounded-bl-none sm:border-l-0 sm:border-t-4">
+            <div className="w-full">
+              <QrCode value={url} label={viText.qr.shareLabel} fileName={`qr-${result.shareCode}`} />
             </div>
+            <p className="text-sm font-bold text-sun-ink">{ticket.stub}</p>
+          </div>
+        </section>
+
+        <div className="grid gap-4 sm:grid-cols-2">{recommended === 'room' ? [roomOption, presentOption] : [presentOption, roomOption]}</div>
+
+        <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <CopyField id="share-code" label={text.codeLabel} value={result.shareCode} />
             {url ? <CopyField id="share-link" label={text.linkLabel} value={url} /> : null}
-            <Button type="button" variant="accent" onClick={() => window.print()} className="mt-auto">
-              {home.print}
-            </Button>
-            <ParentMessage key={`${result.shareCode}|${url}|${gameTitle}`} title={gameTitle} shareCode={result.shareCode} shareUrl={url} />
-          </OptionCard>
+          </div>
+          <Button type="button" variant="accent" onClick={() => window.print()}>
+            {home.print}
+          </Button>
+          <ParentMessage key={`${result.shareCode}|${url}|${gameTitle}`} title={gameTitle} shareCode={result.shareCode} shareUrl={url} />
         </div>
 
         <PublishSettingsRow state={settings} />
@@ -173,6 +175,15 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
         {url ? <QRCodeSVG value={url} size={256} level="M" marginSize={4} bgColor="#ffffff" fgColor="#000000" className="my-4" /> : null}
         <p className="font-mono text-5xl font-extrabold tracking-widest">{result.shareCode}</p>
         {url ? <p className="mt-2 break-all text-base">{url}</p> : null}
+        {/* Cuống xé: cắt theo đường đứt nét để mỗi bé mang một cuống về nhà. */}
+        <div data-print-stub className="mt-8 flex items-center gap-4 border-t-4 border-dashed border-black pt-4">
+          {url ? <QRCodeSVG value={url} size={112} level="M" marginSize={4} bgColor="#ffffff" fgColor="#000000" /> : null}
+          <div>
+            <p className="text-base font-bold">{gameTitle}</p>
+            <p className="font-mono text-3xl font-extrabold tracking-widest">{result.shareCode}</p>
+            <p className="text-sm">{home.printStub}</p>
+          </div>
+        </div>
       </div>
     </Dialog>
   )

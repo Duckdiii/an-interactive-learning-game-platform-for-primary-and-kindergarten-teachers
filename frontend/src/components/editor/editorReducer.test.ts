@@ -58,6 +58,17 @@ describe('editorReducer', () => {
     expect(typedMore.draft.metadata.title).toBe('Đã gửi thêm chữ')
   })
 
+  it('đổi thứ tự câu: chuyển đúng câu tới vị trí mới; câu không còn khớp hoặc vị trí ngoài danh sách thì bỏ qua', () => {
+    const start = createEditorState(quiz())
+    const ids = start.draft.questions.map((question) => question.id)
+    const moved = editorReducer(start, { type: 'moveQuestion', from: 0, to: 2, questionId: ids[0] })
+
+    expect(moved.draft.questions.map((question) => question.id)).toEqual([ids[1], ids[2], ids[0], ...ids.slice(3)])
+    expect(isDirty(moved)).toBe(true)
+    expect(editorReducer(start, { type: 'moveQuestion', from: 0, to: 2, questionId: ids[1] })).toBe(start)
+    expect(editorReducer(start, { type: 'moveQuestion', from: 0, to: ids.length, questionId: ids[0] })).toBe(start)
+  })
+
   it('khôi phục thay cả bản đang soạn bằng bản sao lưu', () => {
     const start = createEditorState(quiz())
     const backup = { ...quiz(), metadata: { ...quiz().metadata, title: 'Từ bản sao lưu' } }

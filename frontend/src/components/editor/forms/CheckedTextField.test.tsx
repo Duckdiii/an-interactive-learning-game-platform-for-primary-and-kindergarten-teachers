@@ -7,6 +7,7 @@ import { setMockScenario } from '../../../test/mock/mockRuntime'
 import * as safety from '../../../services/safetyService'
 import { stubMockBackend } from '../../../test/mockBackend'
 import CheckedTextField from './CheckedTextField'
+import { PendingEditsContext } from './PendingEditsContext'
 
 // Khung thử: giữ "nội dung trong game" ở state ngoài ô, giống trang soạn thảo.
 function Harness({ initial = 'Có mấy quả táo?', onCommit }: { initial?: string; onCommit?: (value: string) => void }) {
@@ -167,7 +168,7 @@ describe('CheckedTextField', () => {
 })
 
 describe('CheckedTextField: kết quả kiểm tra về muộn', () => {
-  it('rời thẻ khi đang kiểm tra thì kết quả về muộn không cập nhật bản nháp', async () => {
+  it('rời thẻ khi đang kiểm tra thì kết quả về muộn vẫn được áp (không mất chữ đã gõ)', async () => {
     let resolveCheck!: (verdict: { safe: boolean }) => void
     const check = vi.spyOn(safety, 'checkTextSafety').mockImplementation(
       () => new Promise((resolve) => { resolveCheck = resolve }),
@@ -181,7 +182,7 @@ describe('CheckedTextField: kết quả kiểm tra về muộn', () => {
 
     unmount()
     await act(async () => resolveCheck({ safe: true }))
-    expect(onCommit).not.toHaveBeenCalled()
+    expect(onCommit).toHaveBeenCalledWith('Quả táo')
   })
 
   it('gõ tiếp khi lần kiểm tra trước còn chạy: kết quả cũ bị bỏ, chỉ nội dung cuối cùng được áp', async () => {
@@ -275,5 +276,107 @@ describe('CheckedTextField: sau lỗi kết nối', () => {
     fireEvent.blur(box())
 
     await waitFor(() => expect(committed()).toBe('Quả cam'))
+  })
+})
+
+describe('CheckedTextField bị gỡ khi còn chữ chờ', () => {
+  function Gone({ onCommit }: { onCommit: (value: string) => void }) {
+    const [show, setShow] = useState(true)
+
+    return (
+      <>
+        {show ? <CheckedTextField id="field" label="Nội dung câu hỏi" value="" limits={{ min: 1, max: 20 }} onCommit={onCommit} /> : null}
+        <button type="button" onClick={() => setShow(false)}>
+          Gỡ
+        </button>
+      </>
+    )
+  }
+
+  it('gõ rồi bị gỡ ngay (chưa tới hẹn giờ) thì chữ vẫn được kiểm tra và áp', async () => {
+    const onCommit = vi.fn()
+
+    render(<Gone onCommit={onCommit} />)
+    fireEvent.change(box(), { target: { value: 'Con mèo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ' }))
+
+    await waitFor(() => expect(onCommit).toHaveBeenCalledWith('Con mèo'))
+  })
+
+  it('bị gỡ lúc đang kiểm tra thì kết quả vẫn được áp', async () => {
+    const onCommit = vi.fn()
+
+    render(<Gone onCommit={onCommit} />)
+    fireEvent.change(box(), { target: { value: 'Quả táo' } })
+    fireEvent.blur(box())
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ' }))
+
+    await waitFor(() => expect(onCommit).toHaveBeenCalledTimes(1))
+    expect(onCommit).toHaveBeenCalledWith('Quả táo')
+  })
+})
+
+describe('CheckedTextField bị gỡ: trạng thái chờ của trang', () => {
+  function Gone({ begin, onCommit }: { begin: () => () => void; onCommit: (value: string) => void }) {
+    const [show, setShow] = useState(true)
+
+    return (
+      <PendingEditsContext.Provider value={{ begin, pending: false }}>
+        {show ? <CheckedTextField id="field" label="Nội dung câu hỏi" value="" limits={{ min: 1, max: 20 }} onCommit={onCommit} /> : null}
+        <button type="button" onClick={() => setShow(false)}>
+          Gỡ
+        </button>
+      </PendingEditsContext.Provider>
+    )
+  }
+
+  const setup = (result: { safe: boolean }) => {
+    let resolveCheck!: () => void
+
+    vi.spyOn(safety, 'checkTextSafety').mockImplementation(() => new Promise((resolve) => { resolveCheck = () => resolve(result) }))
+
+    const done = vi.fn()
+    // Đếm số lần đang giữ: +1 khi begin, -1 khi done.
+    let held = 0
+
+    const begin = vi.fn(() => {
+      held += 1
+
+      return () => {
+        held -= 1
+        done()
+      }
+    })
+
+    return { begin, done, held: () => held, resolveCheck: () => resolveCheck() }
+  }
+
+  it('giữ trạng thái chờ tới khi kiểm tra xong rồi mới nhả', async () => {
+    const { begin, held, resolveCheck } = setup({ safe: true })
+    const onCommit = vi.fn()
+
+    render(<Gone begin={begin} onCommit={onCommit} />)
+    fireEvent.change(box(), { target: { value: 'Quả táo' } })
+    fireEvent.blur(box())
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ' }))
+
+    expect(held()).toBeGreaterThan(0)
+    await act(async () => resolveCheck())
+    expect(onCommit).toHaveBeenCalledWith('Quả táo')
+    await waitFor(() => expect(held()).toBe(0))
+  })
+
+  it('kết quả chưa phù hợp thì không áp và vẫn nhả trạng thái chờ', async () => {
+    const { begin, held, resolveCheck } = setup({ safe: false })
+    const onCommit = vi.fn()
+
+    render(<Gone begin={begin} onCommit={onCommit} />)
+    fireEvent.change(box(), { target: { value: 'Quả táo' } })
+    fireEvent.blur(box())
+    fireEvent.click(screen.getByRole('button', { name: 'Gỡ' }))
+    await act(async () => resolveCheck())
+
+    expect(onCommit).not.toHaveBeenCalled()
+    await waitFor(() => expect(held()).toBe(0))
   })
 })

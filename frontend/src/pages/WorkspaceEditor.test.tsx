@@ -68,25 +68,64 @@ describe('trang soạn thảo: mở game', () => {
     expect(screen.getAllByText('Câu 2', { selector: 'p' }).length).toBeGreaterThan(0)
   })
 
-  it('điện thoại: hai tab, chọn câu thì tự chuyển sang tab xem câu', async () => {
+  it('điện thoại: hai tab dưới dải phim; đang xem "Bé sẽ thấy" mà chọn câu thì tự về tab sửa câu', async () => {
     const user = userEvent.setup()
 
     open('?gameId=mock-game-1')
     await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
 
-    const questionsTab = screen.getByRole('tab', { name: /Câu hỏi/ })
     const previewTab = screen.getByRole('tab', { name: 'Sửa câu' })
+    const seeTab = screen.getByRole('tab', { name: 'Bé sẽ thấy' })
 
-    expect(questionsTab).toHaveAttribute('aria-selected', 'true')
-    expect(previewTab).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(previewTab).toHaveAttribute('aria-selected', 'true')
+
+    await user.click(seeTab)
+    expect(seeTab).toHaveAttribute('aria-selected', 'true')
 
     await user.click(within(screen.getByRole('list', { name: 'Danh sách câu hỏi' })).getAllByRole('button')[2])
 
     expect(previewTab).toHaveAttribute('aria-selected', 'true')
+  })
 
-    await user.click(questionsTab)
+  it('đổi thứ tự câu trên dải phim: câu đang chọn đi theo, có thông báo, nút khóa thì tiêu điểm về thẻ câu', async () => {
+    const user = userEvent.setup()
 
-    expect(questionsTab).toHaveAttribute('aria-selected', 'true')
+    open('?gameId=mock-game-1')
+    await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
+
+    const list = () => within(screen.getByRole('list', { name: 'Danh sách câu hỏi' })).getAllByRole('button')
+    const summaries = () => list().map((button) => button.querySelector('[data-summary]')?.textContent)
+    const before = summaries()
+
+    await user.click(list()[1])
+    await user.click(screen.getByRole('button', { name: '← Đưa lên trước' }))
+
+    expect(summaries()).toEqual([before[1], before[0], ...before.slice(2)])
+    expect(list()[0]).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByText('Đã chuyển câu 2 thành câu 1.')).toBeInTheDocument()
+    await waitFor(() => expect(list()[0]).toHaveFocus())
+  })
+
+  it('tên sửa ngay trên tiêu đề; chủ đề trống mà bấm Xuất bản thì khung cài đặt tự mở và tiêu điểm vào ô Chủ đề', async () => {
+    const user = userEvent.setup()
+
+    open('?gameId=mock-game-1')
+    await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
+
+    expect(screen.getByRole('textbox', { name: 'Tên trò chơi' })).toHaveValue('Đếm số đến 10')
+    const chip = screen.getByRole('button', { name: /điểm mỗi câu/ })
+
+    expect(screen.queryByRole('textbox', { name: /Chủ đề/ })).not.toBeInTheDocument()
+    await user.click(chip)
+    await user.clear(screen.getByRole('textbox', { name: /Chủ đề/ }))
+    await user.click(chip)
+    expect(chip).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(screen.getByRole('button', { name: /^Xuất bản/ }))
+
+    expect(chip).toHaveAttribute('aria-expanded', 'true')
+    await waitFor(() => expect(screen.getByRole('textbox', { name: /Chủ đề/ })).toHaveFocus())
   })
 
   it('không tìm thấy game (404): thông báo rõ, không có nút thử lại', async () => {
@@ -152,25 +191,7 @@ describe('trang soạn thảo: mở game', () => {
 describe('trang soạn thảo: tiêu điểm và quyền (nhận xét review F4)', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('điện thoại: chọn câu làm khung danh sách bị ẩn thì tiêu điểm chuyển sang khung vừa hiện', async () => {
-    const user = userEvent.setup()
-    const real = window.getComputedStyle.bind(window)
-
-    // jsdom không có CSS: giả lập khung danh sách đang `display: none` như trên điện thoại sau khi đổi sang tab xem.
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((element: Element, pseudo?: string | null) => {
-      const style = real(element, pseudo)
-
-      return element.id === 'editor-pane-list' ? ({ ...style, display: 'none' } as CSSStyleDeclaration) : style
-    })
-    open('?gameId=mock-game-1')
-    await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
-    // Khung danh sách bị giả lập là ẩn nên phải tìm với hidden: true.
-    await user.click(within(screen.getByRole('list', { name: 'Danh sách câu hỏi', hidden: true })).getAllByRole('button', { hidden: true })[1])
-
-    await waitFor(() => expect(document.getElementById('editor-pane-preview')).toHaveFocus())
-  })
-
-  it('máy tính: khung danh sách vẫn hiện nên tiêu điểm ở lại nút vừa bấm', async () => {
+  it('dải phim luôn hiện nên chọn câu thì tiêu điểm ở lại nút vừa bấm', async () => {
     const user = userEvent.setup()
 
     open('?gameId=mock-game-1')

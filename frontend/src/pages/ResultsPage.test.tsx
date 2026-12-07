@@ -115,13 +115,26 @@ describe('Trang Kết quả', () => {
       renderResults()
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Kết quả' })).toBeInTheDocument()
-      const list = await screen.findByRole('list', { name: 'Trò chơi đã đăng' })
-      const links = within(list).getAllByRole('link')
+      const section = await screen.findByRole('region', { name: 'Các trò chơi khác' })
+      const links = within(section).getAllByRole('link')
 
       expect(links).toHaveLength(1)
       expect(links[0]).toHaveTextContent('Ghép chữ về gia đình')
       expect(links[0]).toHaveAttribute('href', '/results?gameId=g1')
       expect(screen.queryByText('Bản nháp chưa đăng')).toBeNull()
+    })
+
+    it('game lớp đã chơi lên mục riêng, chơi gần nhất trước, kèm số lần chơi', async () => {
+      const older = makeGame(3, { status: 'PUBLISHED', title: 'Đếm quả táo', playCount: 2, lastPlayedAt: '2026-11-01T08:00:00Z' })
+      const newer = makeGame(4, { status: 'PUBLISHED', title: 'Tìm con vật', playCount: 5, lastPlayedAt: '2026-12-01T08:00:00Z' })
+      mockedGetGames.mockResolvedValue([PUBLISHED, older, newer])
+      renderResults()
+
+      const played = await screen.findByRole('region', { name: 'Lớp đã chơi' })
+      const links = within(played).getAllByRole('link')
+      expect(links.map((link) => link.querySelector('span')?.textContent)).toEqual(['Tìm con vật', 'Đếm quả táo'])
+      expect(links[0]).toHaveTextContent(/Lớp đã chơi 5 lần · lần cuối/)
+      expect(within(screen.getByRole('region', { name: 'Các trò chơi khác' })).getAllByRole('link')).toHaveLength(1)
     })
 
     it('chưa có game đã đăng thì trạng thái trống dẫn tới Trò chơi của tôi', async () => {
@@ -142,7 +155,7 @@ describe('Trang Kết quả', () => {
   })
 
   describe('đã chọn game', () => {
-    it('hiện 5 chỉ số kiểu Việt Nam, từng câu, câu cần ôn kèm lỗi hay gặp và một h1', async () => {
+    it('hiện 4 chỉ số kiểu Việt Nam, trạm trên bản đồ, câu cần ôn kèm lỗi hay gặp và một h1', async () => {
       renderResults('/results?gameId=g1')
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Ghép chữ về gia đình' })).toBeInTheDocument()
@@ -150,12 +163,12 @@ describe('Trang Kết quả', () => {
       expect(screen.getByText('72%')).toBeInTheDocument()
       expect(screen.getByText('1,6')).toBeInTheDocument()
       expect(screen.getByText('85%')).toBeInTheDocument()
-      expect(screen.getByText('học sinh làm hết các câu')).toBeInTheDocument()
-      expect(screen.getByText('240,0')).toBeInTheDocument()
+      expect(screen.getByText('bạn về đích')).toBeInTheDocument()
+      expect(screen.getByText('Về đích 85%')).toBeInTheDocument()
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 
       expect(screen.getByRole('button', { name: 'Câu 1: MẸ, 92% đúng. Xem chi tiết câu 1' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Câu 4: CHỊ, 41% đúng. Xem chi tiết câu 4' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Câu 4: CHỊ, 41% đúng, cần ôn lại. Xem chi tiết câu 4' })).toBeInTheDocument()
 
       const review = within(screen.getByRole('region', { name: 'Cần ôn lại' }))
       expect(review.getByText('Câu 4: “CHỊ”')).toBeInTheDocument()
@@ -163,9 +176,9 @@ describe('Trang Kết quả', () => {
       expect(screen.getByText(/Chỉ thống kê theo biệt danh/)).toBeInTheDocument()
     })
 
-    it('nút Tạo game ôn tập chỉ mang tên game, khối lớp và môn, không có câu trả lời của học sinh', async () => {
+    it('nút làm game ôn chỉ mang tên game, khối lớp và môn, không có câu trả lời của học sinh', async () => {
       renderResults('/results?gameId=g1')
-      const link = await screen.findByRole('link', { name: 'Tạo game ôn tập' })
+      const link = await screen.findByRole('link', { name: 'Làm game ôn câu 4' })
       const url = new URL(link.getAttribute('href') ?? '', 'http://localhost')
 
       expect(url.pathname).toBe('/games/new')
@@ -189,8 +202,32 @@ describe('Trang Kết quả', () => {
       useInsights(() => Promise.resolve({ ...INSIGHTS, questions: [INSIGHTS.questions[0]] }))
       renderResults('/results?gameId=g1')
 
-      expect(await screen.findByText('Lớp làm tốt cả, chưa có câu cần ôn.')).toBeInTheDocument()
-      expect(screen.queryByRole('link', { name: 'Tạo game ôn tập' })).toBeNull()
+      expect(await screen.findByText('Lớp đi trót lọt cả hành trình, chưa có câu cần ôn.')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Làm game ôn/ })).toBeNull()
+    })
+
+    it('nhiều hơn 3 trạm cần ôn: chỉ nêu 3 trạm yếu nhất, nút nói số trạm', async () => {
+      const weak = (order: number, correctRate: number) => ({ ...INSIGHTS.questions[1], questionId: `w${order}`, order, text: `T${order}`, correctRate })
+      useInsights(() => Promise.resolve({ ...INSIGHTS, questions: [weak(2, 0.3), weak(3, 0.45), weak(5, 0.2), weak(6, 0.4)] }))
+      renderResults('/results?gameId=g1')
+
+      const review = within(await screen.findByRole('region', { name: 'Cần ôn lại' }))
+      expect(review.getAllByText(/^Câu [0-9]: /).map((item) => item.textContent)).toEqual(['Câu 5: “T5”', 'Câu 2: “T2”', 'Câu 6: “T6”'])
+      expect(review.getByText('Còn 1 câu cần ôn khác.')).toBeInTheDocument()
+      expect(review.getByRole('link', { name: 'Làm game ôn 4 câu yếu nhất' })).toBeInTheDocument()
+    })
+
+    it('hơn 10 câu cần ôn: game ôn tập nhận 10 câu yếu nhất, nút nói đúng 10 câu', async () => {
+      const weak = (order: number) => ({ ...INSIGHTS.questions[1], questionId: `w${order}`, order, text: `T${order}`, correctRate: order / 100 })
+      // Câu 11 và 12 có tỉ lệ đúng cao nhất trong nhóm nên bị bỏ; câu 1 yếu nhất phải có mặt.
+      useInsights(() => Promise.resolve({ ...INSIGHTS, questions: Array.from({ length: 12 }, (_, index) => weak(index + 1)) }))
+      renderResults('/results?gameId=g1')
+
+      const link = await screen.findByRole('link', { name: 'Làm game ôn 10 câu yếu nhất' })
+      const ids = new URL(link.getAttribute('href') ?? '', 'http://localhost').searchParams.get('reviewQ')?.split(',')
+      expect(ids).toHaveLength(10)
+      expect(ids).toContain('w1')
+      expect(ids).not.toContain('w12')
     })
 
     it('chip lọc đổi sessionType, số liệu và địa chỉ (?type=)', async () => {
@@ -336,7 +373,7 @@ describe('Trang Kết quả', () => {
       renderResults('/results?gameId=g1')
 
       expect(await screen.findByText('Chưa có lượt chơi nào')).toBeInTheDocument()
-      expect(screen.queryByRole('region', { name: 'Từng câu' })).toBeNull()
+      expect(screen.queryByRole('region', { name: 'Bản đồ hành trình' })).toBeNull()
     })
 
     it('endpoint báo chưa hỗ trợ: "Chưa có số liệu", không báo lỗi', async () => {

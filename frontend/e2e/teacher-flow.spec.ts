@@ -39,10 +39,10 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
 
   let gameId = ''
   await test.step('mô tả ý tưởng, xác nhận với AI và sinh game', async () => {
-    await page.getByPlaceholder('Ví dụ: Bé đếm số con vật từ 1 đến 5').fill('Bé đếm số con vật từ 1 đến 5')
-    await page.getByRole('button', { name: 'Tạo trò chơi' }).click()
+    // Trang chủ chỉ dẫn sang trang tạo game; ý tưởng gõ ở đó, khối lớp giáo viên phải chọn.
+    await page.getByRole('link', { name: 'Tạo trò chơi', exact: true }).click()
     await expect(page).toHaveURL(/\/games\/new/)
-    // Từ ô ý tưởng ở trang chủ, app chỉ đoán môn học; khối lớp giáo viên phải chọn.
+    await page.getByLabel('Ý tưởng bài học').fill('Bé đếm số con vật từ 1 đến 5')
     await page.getByRole('button', { name: 'Mầm non', exact: true }).click()
     await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
     await expect(page.getByRole('button', { name: 'Trắc nghiệm', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -60,6 +60,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   })
 
   await test.step('sửa bằng trò chuyện, bản sửa được tự lưu', async () => {
+    await page.getByRole('button', { name: /Nhờ trợ lý sửa/ }).click()
     await page.getByPlaceholder('Cô muốn sửa gì?').fill('Đổi con chó thành con gà')
     await page.getByRole('button', { name: 'Gửi', exact: true }).click()
     // Game DSL (khác game CPF): bản sửa áp ngay, có nút hoàn tác, rồi editor tự lưu (PUT) sau một nhịp.

@@ -450,7 +450,7 @@ export default function CreateGamePage() {
       </header>
 
       <div
-        className={`grid items-start gap-6 ${step === 'describe' ? 'lg:grid-cols-[2fr_1fr]' : step === 'chat' ? 'lg:grid-cols-[3fr_2fr]' : ''}`}
+        className={`grid items-start gap-6 ${step === 'describe' ? 'lg:grid-cols-[2fr_1fr]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
       >
         <div className="space-y-6">
           {step === 'describe' ? (
@@ -459,38 +459,6 @@ export default function CreateGamePage() {
               noValidate
               className="space-y-6 rounded-3xl bg-surface p-5 shadow-sm sm:p-7"
             >
-              {classrooms.data?.length ? (
-                <FormField id="create-classroom" label="Lớp học" hint="Chọn lớp để AI dùng thông tin chung của lớp khi tạo game.">
-                  <select id="create-classroom" className={inputClass()} value={selectedClassroom?.classroomId ?? ''}
-                    aria-describedby={describedBy('create-classroom', { hint: true })}
-                    onChange={(event) => {
-                      setClassroomId(event.target.value)
-                      touch()
-                    }}>
-                    <option value="">Không chọn lớp</option>
-                    {classrooms.data.map((item) => <option key={item.classroomId} value={item.classroomId}>{item.className}</option>)}
-                  </select>
-                </FormField>
-              ) : null}
-              <LessonContextPicker
-                gradeLevel={lesson.gradeLevel}
-                subject={lesson.subject}
-                group={group}
-                gradeIsGuess={lesson.gradeIsGuess}
-                subjectIsGuess={lesson.subjectIsGuess}
-                onGroupChange={chooseGroup}
-                onGradeLevelChange={(value) => {
-                  // Bỏ chọn lớp cụ thể thì giữ hàng lớp mở để cô chọn lại.
-                  setUpperOpen(group === 'UPPER')
-                  changeGrade(value)
-                  touch()
-                }}
-                onSubjectChange={(value) => {
-                  lesson.setSubject(value)
-                  touch()
-                }}
-              />
-
               <FormField
                 id="create-idea"
                 label={text.ideaLabel}
@@ -535,6 +503,38 @@ export default function CreateGamePage() {
                   </select>
                 </FormField>
               ) : null}
+
+              {classrooms.data?.length ? (
+                <FormField id="create-classroom" label="Lớp học" hint="Chọn lớp để AI dùng thông tin chung của lớp khi tạo game.">
+                  <select id="create-classroom" className={inputClass()} value={selectedClassroom?.classroomId ?? ''}
+                    aria-describedby={describedBy('create-classroom', { hint: true })}
+                    onChange={(event) => {
+                      setClassroomId(event.target.value)
+                      touch()
+                    }}>
+                    <option value="">Không chọn lớp</option>
+                    {classrooms.data.map((item) => <option key={item.classroomId} value={item.classroomId}>{item.className}</option>)}
+                  </select>
+                </FormField>
+              ) : null}
+              <LessonContextPicker
+                gradeLevel={lesson.gradeLevel}
+                subject={lesson.subject}
+                group={group}
+                gradeIsGuess={lesson.gradeIsGuess}
+                subjectIsGuess={lesson.subjectIsGuess}
+                onGroupChange={chooseGroup}
+                onGradeLevelChange={(value) => {
+                  // Bỏ chọn lớp cụ thể thì giữ hàng lớp mở để cô chọn lại.
+                  setUpperOpen(group === 'UPPER')
+                  changeGrade(value)
+                  touch()
+                }}
+                onSubjectChange={(value) => {
+                  lesson.setSubject(value)
+                  touch()
+                }}
+              />
               <FormField
                 id="create-file"
                 label={text.fileLabel}
@@ -733,6 +733,7 @@ export default function CreateGamePage() {
             understanding={chat.understanding}
             pending={chat.pending || creation.creating}
             awaitingAnswer={chat.question !== null}
+            subject={lesson.subject}
             onChange={chat.editCard}
             onConfirm={confirmUnderstanding}
           />

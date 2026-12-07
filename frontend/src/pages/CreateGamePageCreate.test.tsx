@@ -18,6 +18,8 @@ import MyGamesPage from './MyGamesPage'
 import { stubMockBackend } from '../test/mockBackend'
 
 // A8.2: nút "Tạo N trò chơi" gọi AI mô phỏng: một game thì vào trình soạn thảo, nhiều game thì về danh sách có dấu "Mới"; lỗi một phần, thử lại phần thiếu, hủy.
+// Bản chơi thử dùng Konva (jsdom không có canvas); test trang chỉ cần biết khung chơi thử có mặt.
+vi.mock('../components/editor/preview/LivePreviewPanel', () => ({ default: () => <div data-testid="live-preview" /> }))
 vi.mock('../services/gameTypeSuggestionService', async (original) => ({
   ...(await original<typeof import('../services/gameTypeSuggestionService')>()),
   suggestGameTypes: vi.fn(),
@@ -73,9 +75,16 @@ function renderFlow() {
   )
 }
 
+// Màn chọn kiểu có danh sách bên trái (mỗi kiểu một nút chọn) và khung bên phải chỉ có nút "Dùng kiểu này" của kiểu đang chọn.
+const options = () => screen.getAllByRole('radio')
 const cards = () => screen.getAllByRole('button', { name: /^Dùng kiểu này:/ })
-// Nút "Dùng kiểu này" của thẻ đầu (phù hợp nhất).
+// Nút "Dùng kiểu này" của kiểu đang chọn (mặc định là kiểu đầu, phù hợp nhất).
 const createButton = () => cards()[0]
+// Chọn kiểu thứ n trong danh sách rồi bấm "Dùng kiểu này".
+const useOption = async (user: ReturnType<typeof userEvent.setup>, index: number) => {
+  await user.click(options()[index])
+  await user.click(createButton())
+}
 const probe = () => screen.getByTestId('location').textContent ?? ''
 
 // Điền ý tưởng kèm giáo án rồi sang bước đề xuất (chờ có thẻ "Dùng kiểu này"); không có giáo án thì đường mô tả sang khung chat.
@@ -192,7 +201,7 @@ describe('tạo một game', () => {
 
     renderFlow()
     await toSuggestions(user)
-    await user.click(cards()[1])
+    await useOption(user, 1)
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
     expect(getMockGame('mock-game-11').gameType).toBe(SUGGESTED[1])
@@ -316,7 +325,7 @@ describe('lỗi một phần và thử lại', () => {
     await user.click(createButton())
     await screen.findByRole('button', { name: 'Thử lại phần còn thiếu' }, SLOW)
 
-    await user.click(cards()[1])
+    await useOption(user, 1)
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
     expect(getMockGenerateCalls()).toBe(2)

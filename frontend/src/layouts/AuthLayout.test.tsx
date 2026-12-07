@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import AuthLayout from './AuthLayout'
 
 function renderAt(path: string) {
-  render(
+  return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<AuthLayout />}>
@@ -17,9 +17,10 @@ function renderAt(path: string) {
 }
 
 describe('AuthLayout', () => {
-  it('lối cho học sinh dẫn tới /join', () => {
+  it('trang đăng nhập chỉ dành cho giáo viên: không có lối cho học sinh', () => {
     renderAt('/login')
-    expect(screen.getByRole('link', { name: /Vào chơi bằng mã/ })).toHaveAttribute('href', '/join')
+    expect(screen.queryByRole('link', { name: /Vào chơi bằng mã/ })).toBeNull()
+    expect(document.querySelector('a[href="/join"]')).toBeNull()
   })
 
   it('tab đang chọn có aria-current, tab kia thì không', () => {
@@ -37,10 +38,9 @@ describe('AuthLayout', () => {
     expect(screen.queryByText('Ba bước để có trò chơi đầu tiên')).toBeNull()
   })
 
-  it('đăng ký hiện ba bước đánh số và ghi chú cho học sinh', () => {
+  it('đăng ký dùng lại cột thông điệp của đăng nhập, không còn ba bước', () => {
     renderAt('/register')
-    expect(screen.getByText('Ba bước để có trò chơi đầu tiên')).toBeInTheDocument()
-    expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByText(/Học sinh không cần tài khoản/)).toBeInTheDocument()
+    expect(screen.getByText(/Biến ý tưởng bài học/)).toBeInTheDocument()
+    expect(screen.queryByText('Ba bước để có trò chơi đầu tiên')).toBeNull()
   })
 })

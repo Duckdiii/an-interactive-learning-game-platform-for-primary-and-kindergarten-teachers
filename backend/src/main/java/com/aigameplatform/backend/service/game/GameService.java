@@ -22,9 +22,13 @@ import com.aigameplatform.backend.service.curriculum.review.GameCurriculumReview
 import com.aigameplatform.backend.service.classroom.ClassroomService;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.TreeSet;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.random.RandomGenerator;
 import com.aigameplatform.backend.service.curriculum.CurriculumCatalog;
 import com.aigameplatform.backend.service.curriculum.CurriculumChunk;
@@ -171,11 +175,23 @@ public class GameService {
     @Transactional(readOnly = true)
     public List<GameSummaryResponse> list(String teacherId, Subject subject, GradeLevel gradeLevel, GameStatus status) {
         requireTeacher(teacherId);
+        Map<String, Long> questionCounts = games.countQuestionsByAuthor(teacherId).stream()
+                .collect(Collectors.toMap(GameRepository.GameQuestionCount::getGameId, GameRepository.GameQuestionCount::getQuestionCount));
+        Map<String, GameSessionRepository.GamePlayStats> plays = sessions.findPlayStatsByAuthor(teacherId).stream()
+                .collect(Collectors.toMap(GameSessionRepository.GamePlayStats::getGameId, Function.identity()));
         return games.findByAuthor_IdOrderByUpdatedAtDesc(teacherId).stream()
                 .filter(g -> subject == null || g.getSubject() == subject)
                 .filter(g -> gradeLevel == null || g.getGrade() == gradeLevel)
                 .filter(g -> status == null || g.getStatus() == status)
-                .map(GameSummaryResponse::of)
+                .map(g -> {
+                    GameSessionRepository.GamePlayStats played = plays.get(g.getId());
+                    // createdAt của phiên là LocalDateTime theo giờ máy chủ (LocalDateTime.now()), đổi sang Instant như updatedAt.
+                    // shortcut: giả định JVM luôn chạy cùng một múi giờ; đổi createdAt sang Instant nếu triển khai đổi múi giờ.
+                    Instant lastPlayed = played == null || played.getLastPlayedAt() == null ? null
+                            : played.getLastPlayedAt().atZone(ZoneId.systemDefault()).toInstant();
+                    return GameSummaryResponse.of(g, questionCounts.getOrDefault(g.getId(), 0L),
+                            played == null ? 0 : played.getPlayCount(), lastPlayed);
+                })
                 .toList();
     }
 
