@@ -12,7 +12,7 @@ import {
 } from './liveRoomApi'
 
 const actionClass = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink disabled:opacity-50'
-const fieldClass = 'min-h-12 rounded-xl border border-play-outline bg-play-surface px-3'
+const fieldClass = 'min-h-12 rounded-xl border border-play-outline bg-white px-3'
 const teamCounts = [2, 3, 4, 5, 6]
 const averageFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 
@@ -80,14 +80,14 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
   if (room && classroomId) resultsQuery.set('classroomId', classroomId)
 
   return (
-    <main className="min-h-dvh bg-play-page p-6 text-play-ink">
-      <div className="mx-auto max-w-2xl space-y-5">
+    <main className="min-h-dvh bg-play-page p-4 text-play-ink sm:p-6">
+      <div className="mx-auto max-w-xl space-y-5">
         <Link className="inline-flex min-h-12 items-center underline" to={ROUTES.workspace}>Về kho trò chơi</Link>
-        <h1 className="text-3xl font-extrabold">{game.metadata.title}</h1>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">{game.metadata.title}</h1>
         {!current ? (
-          <form className="grid gap-3" onSubmit={(event) => { event.preventDefault(); if (canOpen) open.mutate() }}>
+          <form className="grid gap-3 rounded-2xl border border-play-outline bg-play-surface p-5 shadow-sm" onSubmit={(event) => { event.preventDefault(); if (canOpen) open.mutate() }}>
             <label htmlFor="live-room-classroom" className="font-bold">Lớp học</label>
-            <select id="live-room-classroom" className="min-h-12 rounded-xl border border-play-outline bg-play-surface px-3"
+            <select id="live-room-classroom" className={fieldClass}
               value={classroomId} disabled={!canOpen} onChange={(event) => setClassroomId(event.target.value)}>
               <option value="">Không gắn lớp</option>
               {classrooms.data?.map((item) => <option key={item.classroomId} value={item.classroomId}>{item.className}</option>)}

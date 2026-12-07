@@ -197,7 +197,7 @@ describe('PlayTestPanel: QUIZ', () => {
     // Câu 2: chọn sai ("4"), thấy phản hồi nhẹ nhàng, thử lại câu này rồi chọn đúng ("5").
     expect(screen.getByText('Câu 2 trên 3')).toBeInTheDocument()
     click('4')
-    expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng. Đáp án đúng đã được đánh dấu trên màn hình.')
+    expect(screen.getByRole('status')).toHaveTextContent('Có chỗ chưa đúng, mình cùng xem lại nhé! Đáp án đúng đã được đánh dấu trên màn hình.')
     fireEvent.click(button('Thử lại câu này'))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.getByText('Câu 2 trên 3')).toBeInTheDocument()
@@ -294,7 +294,7 @@ describe('PlayTestPanel: MATCHING', () => {
     link('â', 'ấm')
     click('Xong rồi!')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng.')
+    expect(screen.getByRole('status')).toHaveTextContent('chưa đúng')
     // Hiện đáp án đúng cho người học: có đường nét đứt nối những cặp còn thiếu.
     expect(screen.getAllByTestId('line').some((line) => line.getAttribute('data-dashed') === 'yes')).toBe(true)
 
@@ -388,16 +388,16 @@ describe('PlayTestPanel: ODD_ONE_OUT', () => {
       items: ['Mèo', 'Chó', 'Mèo', 'Mèo'].map((text, i) => ({ id: String(i), text, imageUrl: '/mock/cat.png' })) }
     render(<PlayTestPanel game={{ ...gameOf('ODD_ONE_OUT'), questions: [question] } as GameDsl} onExit={vi.fn()} />)
     fireEvent.click(screen.getByTestId('avm-option-0'))
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('chưa đúng'))
     fireEvent.click(screen.getByTestId('avm-option-1'))
-    expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng')
+    expect(screen.getByRole('status')).toHaveTextContent('chưa đúng')
     fireEvent.click(button('Thử lại câu này'))
     fireEvent.click(screen.getByTestId('avm-option-1'))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Đúng rồi!'))
     fireEvent.click(button('Xem kết quả'))
     fireEvent.click(button('Chơi lại'))
     fireEvent.click(screen.getByTestId('avm-option-0'))
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Chưa đúng'))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('chưa đúng'))
     expectNoRequests()
   })
 })

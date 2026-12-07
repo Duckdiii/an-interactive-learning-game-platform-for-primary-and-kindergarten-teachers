@@ -47,7 +47,8 @@ public abstract class QuestionGame {
 
     /** Nhãn ngắn của câu cho giáo viên xem thống kê; loại game có nội dung chữ thì ghi đè. */
     public String insightLabel() {
-        return "Câu " + (itemIndex + 1);
+        // Loại game không có chữ đề riêng (kéo thả, ghép đôi...) lấy lời đọc của câu làm nhãn.
+        return labelOrDefault(audioText);
     }
 
     protected String labelOrDefault(String text) {

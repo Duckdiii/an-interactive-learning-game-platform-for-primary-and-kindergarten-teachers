@@ -1,6 +1,6 @@
 // Hình hóa nội dung lựa chọn mà không đổi contract DSL: đọc chữ đáp án để biết nên vẽ vật gì (hàm thuần, có test).
 import type { PresentationCarrier } from '../../types/game-dsl.types'
-import { findCatalogItemsInText } from '../../utils/assetResolver'
+import { findCatalogItemsInText, normalizeKeyword } from '../../utils/assetResolver'
 import type { ColorWord } from './palette'
 
 /** Vật đại diện cho lựa chọn theo thế giới game: bóng bay (mặc định), bong bóng nước (đại dương), hành tinh (vũ trụ). */
@@ -89,8 +89,27 @@ export function wordCardText(visualPrompt: string | undefined): string | null {
   return bare && bare[1].toLowerCase() !== 'cái' ? clean(bare[1]) : null
 }
 
+/**
+ * Từ ngắn có dấu ("bố", "ông", "mẹ") bỏ dấu thì trùng âm với tên vật khác ("bò", "ong"): chỉ nhận hình khi tên có dấu của
+ * hình chứa đúng từ đó. Chữ không dấu hoặc cụm nhiều chữ vẫn khớp như trước.
+ */
+function accentSafe(text: string, itemName: string): boolean {
+  const word = text.trim().toLowerCase().normalize('NFC')
+  if (word.includes(' ') || word === normalizeKeyword(word) || normalizeKeyword(word).length > 3) return true
+  return itemName.toLowerCase().normalize('NFC').split(/\s+/).includes(word)
+}
+
 /** Một hình minh họa cho lựa chọn chỉ có tên vật ("Con mèo", "apple"), không kèm số. */
 export function singlePicture(text: string): string | null {
   if (/\d/.test(text) || text.trim().split(/\s+/).length > 4) return null
-  return findCatalogItemsInText(text).find((candidate) => candidate.category !== 'numbers')?.url ?? null
+  return findCatalogItemsInText(text).find((candidate) => candidate.category !== 'numbers' && accentSafe(text, candidate.name))?.url ?? null
+}
+
+/**
+ * Lựa chọn có hình tự gán theo chữ chỉ hiện khi MỌI lựa chọn đều có hình (hoặc là câu về màu). Chỉ một ô có hình thì hình
+ * thành manh mối lộ đáp án ("Tìm khác loại": ô duy nhất có hình là ô khác loại). Hình giáo viên tự đặt (imageUrl) thì giữ nguyên.
+ */
+export function autoPicturesAllowed(options: ReadonlyArray<{ text: string; imageUrl?: string }>): boolean {
+  if (options.some((option) => option.imageUrl)) return true
+  return options.every((option) => colorWordOf(option.text) !== null || quantityPicture(option.text) !== null || singlePicture(option.text) !== null)
 }

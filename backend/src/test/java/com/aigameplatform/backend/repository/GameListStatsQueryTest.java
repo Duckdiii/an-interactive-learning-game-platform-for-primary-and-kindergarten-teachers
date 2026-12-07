@@ -91,6 +91,43 @@ class GameListStatsQueryTest {
         });
     }
 
+    @Test
+    @Transactional
+    void abandonedSelfSessionNoLongerLocksEditsButRecentOneAndRoomDo() throws Exception {
+        Teacher teacher = teacher();
+        Game quiz = game(teacher);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 7, 12, 0);
+        var active = List.of(com.aigameplatform.backend.entity.enums.SessionStatus.WAITING,
+                com.aigameplatform.backend.entity.enums.SessionStatus.ACTIVE);
+
+        // Em mở link cách đây 5 giờ rồi bỏ đi (phiên còn hạn 24 giờ): không khóa.
+        sessions.saveAndFlush(self(quiz, now.minusHours(5), now.plusHours(19)));
+        assertThat(sessions.hasUnfinishedSession(quiz.getId(), active, now, now.minusHours(2))).isFalse();
+
+        // Em vừa mở cách đây 10 phút: khóa.
+        sessions.saveAndFlush(self(quiz, now.minusMinutes(10), now.plusHours(23)));
+        assertThat(sessions.hasUnfinishedSession(quiz.getId(), active, now, now.minusHours(2))).isTrue();
+    }
+
+    @Test
+    @Transactional
+    void waitingRoomStillLocksEdits() throws Exception {
+        Teacher teacher = teacher();
+        Game quiz = game(teacher);
+        LocalDateTime now = LocalDateTime.of(2026, 12, 7, 12, 0);
+        sessions.saveAndFlush(solo(quiz, teacher, now.minusDays(1), false));
+        assertThat(sessions.hasUnfinishedSession(quiz.getId(),
+                List.of(com.aigameplatform.backend.entity.enums.SessionStatus.WAITING), now, now.minusHours(2))).isTrue();
+    }
+
+    private static SelfSession self(Game game, LocalDateTime createdAt, LocalDateTime expiresAt) {
+        SelfSession session = new SelfSession();
+        session.setGame(game);
+        session.setCreatedAt(createdAt);
+        session.setSessionExpiresAt(expiresAt);
+        return session;
+    }
+
     // Số câu của bộ mẫu quiz.json, ghi lại khi dựng game.
     private int quizQuestions;
 

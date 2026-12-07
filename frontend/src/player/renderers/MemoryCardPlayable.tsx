@@ -54,15 +54,6 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
     })
   }, [question.id, question.pairs])
 
-  // Lưới thẻ co giãn linh hoạt theo số lượng thẻ
-  const gridColsClass = useMemo(() => {
-    const count = cards.length
-    if (count <= 4) return 'grid-cols-2 sm:grid-cols-4'
-    if (count <= 6) return 'grid-cols-3 sm:grid-cols-3 md:grid-cols-6'
-    if (count <= 8) return 'grid-cols-4 sm:grid-cols-4'
-    return 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6'
-  }, [cards.length])
-
   const submitAnswer = async (matched: string[], flipCount: number) => {
     setSubmitFailed(false)
     try {
@@ -133,7 +124,11 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
       </div>
 
       {/* Lưới các thẻ nhớ */}
-      <div className={`grid ${gridColsClass} gap-3 sm:gap-4 max-w-3xl w-full justify-items-center items-center`}>
+      {/* Số cột theo bề rộng thật của khung (cột 64px đến 112px): khung hẹp ở trình soạn thì xuống hàng, thẻ không đè nhau và không nhỏ hơn 64px. */}
+      <div
+        className="grid gap-3 sm:gap-4 max-w-3xl w-full justify-center items-center"
+        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(4rem, 7rem))' }}
+      >
         {cards.map((card, index) => {
           const isMatched = matchedPairIds.includes(card.pairId)
           const isFlipped = isMatched || flippedCardIds.includes(card.id)
@@ -157,7 +152,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
                   : `Thẻ chưa lật số ${index + 1}`
               }
               className={[
-                'flip-card card-in relative aspect-[4/5] w-20 sm:w-24 md:w-28 select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-play-primary',
+                'flip-card card-in relative aspect-[4/5] w-full select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-play-primary',
                 'transition-transform',
                 isFlipped ? (isMatched ? 'scale-95' : '-translate-y-1') : 'cursor-pointer hover:scale-105 active:scale-95',
               ].join(' ')}

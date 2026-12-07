@@ -58,6 +58,8 @@ public class GameService {
     static final String RANDOM_TOPIC = "Chủ đề ngẫu nhiên phù hợp lứa tuổi và chương trình của khối lớp";
 
     private static final List<SessionStatus> UNFINISHED = List.of(SessionStatus.WAITING, SessionStatus.ACTIVE, SessionStatus.PAUSED);
+    /** Một lượt tự luyện mở quá lâu chưa kết thúc coi là bỏ dở, không khóa việc sửa game. */
+    private static final java.time.Duration SELF_SESSION_LOCK = java.time.Duration.ofHours(2);
 
     private final GameRepository games;
     private final ClassroomService classrooms;
@@ -296,7 +298,8 @@ public class GameService {
     }
 
     private void requireNoUnfinishedSession(String gameId) {
-        if (sessions.hasUnfinishedSession(gameId, UNFINISHED, LocalDateTime.now())) {
+        LocalDateTime now = LocalDateTime.now();
+        if (sessions.hasUnfinishedSession(gameId, UNFINISHED, now, now.minus(SELF_SESSION_LOCK))) {
             throw new ApiException(ErrorCode.CONFLICT, "Game đang có phiên chơi chưa kết thúc, chưa sửa được");
         }
     }

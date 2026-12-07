@@ -206,6 +206,14 @@ describe('Trang Kết quả', () => {
       expect(screen.queryByRole('link', { name: /Làm game ôn/ })).toBeNull()
     })
 
+    it('ít lượt chơi và chưa câu nào cần ôn: nói chưa đủ số liệu, không khen cả lớp', async () => {
+      useInsights(() => Promise.resolve({ ...INSIGHTS, lowSample: true, questions: [INSIGHTS.questions[0]] }))
+      renderResults('/results?gameId=g1')
+
+      expect(await screen.findByText('Số lượt chơi còn ít nên chưa đủ để chỉ ra câu cần ôn.')).toBeInTheDocument()
+      expect(screen.queryByText(/Lớp đi trót lọt/)).toBeNull()
+    })
+
     it('nhiều hơn 3 trạm cần ôn: chỉ nêu 3 trạm yếu nhất, nút nói số trạm', async () => {
       const weak = (order: number, correctRate: number) => ({ ...INSIGHTS.questions[1], questionId: `w${order}`, order, text: `T${order}`, correctRate })
       useInsights(() => Promise.resolve({ ...INSIGHTS, questions: [weak(2, 0.3), weak(3, 0.45), weak(5, 0.2), weak(6, 0.4)] }))
@@ -366,6 +374,21 @@ describe('Trang Kết quả', () => {
 
       await user.click(within(detail).getByRole('button', { name: 'Đóng' }))
       expect(screen.queryByRole('region', { name: 'Chi tiết câu 4' })).toBeNull()
+    })
+
+    it('câu không có đề (Backend trả "Câu N"): tiêu đề chi tiết không lặp lại "Câu N: Câu N"', async () => {
+      const user = userEvent.setup()
+      useInsights(
+        () => Promise.resolve(INSIGHTS),
+        () => Promise.resolve({ ...DETAIL, text: 'Câu 4' }),
+      )
+      renderResults('/results?gameId=g1')
+      await screen.findByText('26')
+
+      await user.click(screen.getByRole('button', { name: /Câu 4: CHỊ.*Xem chi tiết câu 4/ }))
+
+      const detail = await screen.findByRole('region', { name: 'Chi tiết câu 4' })
+      expect(await within(detail).findByRole('heading', { level: 3 })).toHaveTextContent(/^Chi tiết câu 4$/)
     })
 
     it('chưa có lượt chơi thì hiện "Chưa có lượt chơi nào" thay cho bảng', async () => {

@@ -103,6 +103,38 @@ describe('Drag & Drop Layout & Geometry', () => {
     }
   })
 
+  it('rổ co giãn: ít vật thì canvas thấp hơn, đủ chỗ cho số vật đang có và không đè khay', () => {
+    const items: DragDropDisplayItem[] = Array.from({ length: 8 }, (_, i) => ({ id: `i${i}`, text: `Vật ${i}` }))
+    const base = { items, dropZones: sampleZones, hasAudio: false, hasIllustration: false }
+    const worst = computeDragDropLayout(base)
+    const empty = computeDragDropLayout({ ...base, zoneCounts: {} })
+    expect(empty.height).toBeLessThan(worst.height)
+
+    const cases: Record<string, number>[] = [{}, { water: 3 }, { water: 8 }, { water: 2, land: 6 }, { land: 8 }]
+    for (const counts of cases) {
+      const layout = computeDragDropLayout({ ...base, zoneCounts: counts })
+      for (const zone of layout.zones) {
+        const n = counts[zone.id] ?? 0
+        for (let i = 0; i < n; i++) {
+          const slot = layout.zoneItemPositions[zone.id][i]
+          expect(slot.y + ITEM_SIZE).toBeLessThanOrEqual(zone.bounds.y + zone.bounds.height)
+        }
+      }
+      const zonesBottom = Math.max(...layout.zones.map((z) => z.bounds.y + z.bounds.height))
+      expect(layout.trayBounds.y).toBeGreaterThanOrEqual(zonesBottom)
+    }
+  })
+
+  it('rổ co giãn: các rổ cùng hàng có chung chiều cao, hàng dưới không đè hàng trên', () => {
+    const zones: DropZone[] = Array.from({ length: 4 }, (_, i) => ({ id: `z${i}`, label: `Rổ ${i}` }))
+    const items: DragDropDisplayItem[] = Array.from({ length: 8 }, (_, i) => ({ id: `i${i}`, text: `Vật ${i}` }))
+    const layout = computeDragDropLayout({
+      items, dropZones: zones, hasAudio: false, hasIllustration: false, zoneCounts: { z0: 7, z1: 1 },
+    })
+    expect(layout.zones[0].bounds.height).toBe(layout.zones[1].bounds.height)
+    expect(layout.zones[2].bounds.y).toBeGreaterThanOrEqual(layout.zones[0].bounds.y + layout.zones[0].bounds.height)
+  })
+
   it('positions drop zones and tray without overlap', () => {
     const layout = computeDragDropLayout({
       items: sampleItems,

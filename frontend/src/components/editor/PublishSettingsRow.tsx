@@ -36,8 +36,8 @@ export default function PublishSettingsRow({ state }: { state: ReturnType<typeof
   const today = vnDate(new Date().toISOString())
 
   return (
-    <div className="rounded-2xl bg-paper p-4">
-      <div className="grid gap-4 md:grid-cols-3">
+    <div className="@container rounded-2xl bg-paper p-4">
+      <div className="grid gap-4 @xl:grid-cols-3">
         <fieldset>
           <legend className="text-sm font-extrabold text-ink">{text.ui.label}</legend>
           <div className="mt-2 flex flex-wrap gap-2">

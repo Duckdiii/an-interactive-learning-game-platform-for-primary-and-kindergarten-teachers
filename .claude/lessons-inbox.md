@@ -443,6 +443,20 @@ Mẫu một mục:
 - Cách chặn: nội dung có `\` (code, regex, test) thì luôn ghi bằng Write/Edit; Bash chỉ để chạy lệnh. Hook không thấy được ý định nên không chặn bằng máy được (KNOWN-GAPS #20); hook đã chặn thêm hai dạng mất `\` ở tầng bash ($'...', heredoc không nháy).
 - Trạng thái: CHỜ DUYỆT
 
+### 2026-12-07 — Thao tác trình duyệt không chỉ định tabId
+- Lỗi: gọi `computer` (gõ phím, bấm) không kèm `tabId` khi mở nhiều tab (giáo viên, học sinh), nên phím Delete rơi vào tab học sinh. Không mất dữ liệu nhưng suýt làm sai kết quả thử nghiệm.
+- Phát hiện nhờ: ảnh chụp màn hình sau thao tác cho thấy tab sai.
+- Nguyên nhân gốc: tin rằng tab đang ở trước là tab muốn thao tác.
+- Cách chặn: luôn truyền `tabId` khi có từ hai tab; ghi vào bản kịch bản thử nghiệm UX.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi chuỗi dùng chung mà không grep hết test
+- Lỗi: đổi `wrong` và `feedbackScoreWrong` trong `viText.ts`, chỉ sửa test thấy ngay, bỏ sót 3 test ở `PlayTestPanel.test.tsx` và 1 ở `WorkspaceEditorQuiz.test.tsx`.
+- Phát hiện nhờ: chạy vitest và `test-verifier`.
+- Nguyên nhân gốc: tìm test bằng một cụm chữ, không grep toàn bộ biến thể ("Chưa đúng" viết hoa/thường).
+- Cách chặn: đổi chuỗi dùng chung thì grep không phân biệt hoa thường toàn `src` và chạy vitest toàn bộ trước khi báo xong.
+- Trạng thái: CHỜ DUYỆT
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
@@ -527,4 +541,25 @@ Mẫu một mục:
 - Phát hiện nhờ: tự đọc `GamePublicationService` và `TextChoiceDsl` khi cài đặt; `reviewer` (BMP) và `contract-guardian` (thông báo lỗi frontend).
 - Nguyên nhân gốc: tin comment và tên hàm thay vì đọc thân hàm; không đối chiếu DSL record trước khi viết vòng lặp.
 - Cách chặn: trước khi kết luận "SRS và code lệch/khớp ở bước X", đọc thân hàm của bước X và record DSL liên quan; test mới phải có ca cho từng nguồn ảnh.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi lớp cấu hình Spring mà chỉ tin test ngữ cảnh rút gọn
+- Lỗi: viết `AsyncConfig` bằng `AsyncConfigurer` với `@Qualifier("applicationTaskExecutor")`; ứng dụng thật không khởi động được ("No qualifying bean of type Executor"), vì bean đó không có khi có `AsyncConfigurer` tùy chỉnh. Test đầu chạy trên ngữ cảnh rút gọn nên vẫn xanh.
+- Phát hiện nhờ: chạy ứng dụng thật (spring-boot:run) sau khi `reviewer` báo test yếu.
+- Nguyên nhân gốc: tin test ngữ cảnh rút gọn, không chạy ứng dụng thật sau khi đổi lớp cấu hình; không đối chiếu điều kiện của bean tự cấu hình của Spring Boot.
+- Cách chặn: đổi sang bean `taskExecutor` có tên; test mới mô phỏng nhiều `TaskExecutor`. Quy tắc: sau khi sửa lớp `@Configuration`, chạy ứng dụng thật một lần cho tới khi cổng mở.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Báo xong frontend mà chưa chạy bước baseline lint của CI
+- Lỗi: thêm một `useEffect` gọi `setErrors` trong `CreateGamePage`; `npm run lint` không có lỗi nhưng `check-lint-baseline.mjs` (bước kế tiếp trong job "Frontend lint & build") báo 2 cảnh báo mới nên CI đỏ.
+- Phát hiện nhờ: người dùng gửi ảnh PR có check đỏ; chạy lại bước baseline cục bộ thấy đúng 2 dòng ở `CreateGamePage.tsx`.
+- Nguyên nhân gốc: chỉ chạy `npm run lint`, `tsc`, test; bỏ qua các bước còn lại trong `.github/workflows/ci-pr.yml`.
+- Cách chặn: trước khi báo xong frontend, chạy đủ chuỗi của job CI: lint, `node ../scripts/harness/check-lint-baseline.mjs`, depcruise, test, build. Đã có script chặn ở CI; lỗi nằm ở thói quen kiểm tra cục bộ.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-07 — Đổi câu chữ giao diện mà chỉ sửa test đơn vị, quên spec e2e
+- Lỗi: đổi câu báo sai trong `viText.ts` ("Chưa đúng. …" thành "Có chỗ chưa đúng, mình cùng xem lại nhé! …") và sửa `PlayTestPanel.test.tsx`, nhưng bỏ sót `frontend/e2e/gameplay.spec.ts:56` còn chờ câu cũ; 3 test QUIZ (360/768/1280px) đỏ trên CI.
+- Phát hiện nhờ: đọc log job e2e trên GitHub (qua Chrome đã đăng nhập của người dùng).
+- Nguyên nhân gốc: khi đổi một chuỗi giao diện chỉ grep trong `src`, không grep `e2e/`; e2e cần Docker nên không chạy cục bộ.
+- Cách chặn: đổi chuỗi hiển thị thì grep chuỗi cũ trong cả `src` và `e2e` (đã có quy tắc "sửa e2e cùng lúc" trong `.claude/rules/frontend.md` nhưng không có kiểm tra máy).
 - Trạng thái: CHỜ DUYỆT

@@ -75,7 +75,7 @@ export default function LoginPage() {
         </p>
       </div>
 
-      {locationState?.successMessage ? (
+      {locationState?.successMessage && !errorMessage ? (
         <p
           role="status"
           className="mb-4 rounded-xl border border-brand/30 bg-brand-soft px-4 py-3 text-base text-brand-strong"

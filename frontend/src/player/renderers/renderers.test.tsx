@@ -360,6 +360,28 @@ describe('OrderingPlayable với MockPlayerApi', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toHaveProperty('order')
   })
+
+  it('nút mũi tên cao 64px (cỡ chạm tối thiểu) và có một hàng riêng dưới mỗi thẻ', async () => {
+    const { game } = await startSession('MOCK04')
+    const Ordering = getPlayableRenderer('ORDERING')!
+    const question = (game as Extract<StudentGame, { gameType: 'ORDERING' }>).questions[0]
+
+    render(<Ordering question={question} profile={PROFILES.hocSinh} onSubmit={vi.fn()} />)
+
+    const arrows = [...screen.getAllByRole('button', { name: /Di chuyển sang/ })]
+    expect(arrows.length).toBeGreaterThan(0)
+    arrows.forEach((arrow) => expect(arrow.className).toContain('h-16'))
+  })
+
+  it('các bước cùng ra một hình tự gán thì không hiện hình nào (không giúp bé phân biệt)', () => {
+    const Ordering = getPlayableRenderer('ORDERING')!
+    const steps = ['Chà lòng bàn tay', 'Chà kẽ ngón tay', 'Chà mu bàn tay'].map((text, i) => ({ id: `s${i}`, text }))
+    const { container } = render(
+      <Ordering question={{ id: 'q', steps } as never} profile={PROFILES.hocSinh} onSubmit={vi.fn()} />,
+    )
+
+    expect(container.querySelectorAll('img')).toHaveLength(0)
+  })
 })
 describe('SpotTheTargetPlayable với MockPlayerApi', () => {
   const renderSpot = async (onSubmit = vi.fn()) => {

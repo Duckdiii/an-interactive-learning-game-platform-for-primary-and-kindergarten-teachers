@@ -14,14 +14,18 @@ public interface GameSessionRepository extends JpaRepository<GameSession, String
 
     boolean existsByGame_IdAndAccessCodeIsNotNullAndStatusIn(String gameId, Collection<SessionStatus> statuses);
 
+    /**
+     * Có phiên chưa kết thúc chặn việc sửa game không. Phiên tự luyện (SELF) chỉ chặn khi còn hạn VÀ mới mở sau
+     * {@code selfActiveSince}: em mở link rồi bỏ dở không được khóa sửa game suốt 24 giờ hạn của phiên.
+     */
     @Query("""
             select count(s) > 0 from GameSession s
             where s.game.id = :gameId and s.status in :statuses
             and not exists (select self.id from SelfSession self where self.id = s.id
-                and (self.sessionExpiresAt is null or self.sessionExpiresAt <= :now))
+                and (self.sessionExpiresAt is null or self.sessionExpiresAt <= :now or s.createdAt <= :selfActiveSince))
             """)
     boolean hasUnfinishedSession(@Param("gameId") String gameId, @Param("statuses") Collection<SessionStatus> statuses,
-            @Param("now") LocalDateTime now);
+            @Param("now") LocalDateTime now, @Param("selfActiveSince") LocalDateTime selfActiveSince);
 
     Optional<GameSession> findByAccessCode(String accessCode);
 

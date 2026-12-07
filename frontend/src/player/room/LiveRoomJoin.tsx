@@ -140,7 +140,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
           <p role="alert">Chưa tải được kết quả. <button type="button" className="underline" onClick={() => void result.refetch()}>Thử lại</button></p>
         ) : null}
         {room && !closed && !participant ? (
-          <form className="grid gap-3" onSubmit={(event) => {
+          <form className="grid gap-3 rounded-2xl border border-play-outline bg-play-surface p-5 shadow-sm" onSubmit={(event) => {
             event.preventDefault()
             if (identified && (!choosesTeam || teamId) && !join.isPending && !disconnected) join.mutate(roster.length ? { studentId } : { nickname: nickname.trim() })
           }}>

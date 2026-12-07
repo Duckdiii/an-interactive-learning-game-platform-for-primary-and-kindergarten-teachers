@@ -71,6 +71,9 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
     ? (result.correctAnswer.order as string[])
     : null
 
+  const autoImages = items.map((item) => resolveAssetUrl(item.text, item.visualPrompt))
+  const autoImagesDistinct = new Set(autoImages).size === autoImages.length && !autoImages.includes(null)
+
   return (
     <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
       {/* Tiêu đề / Lời nhắc */}
@@ -85,14 +88,13 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
         </p>
       </div>
 
-      {/* Dãy các khối thẻ đồ chơi */}
+      {/* Dãy các khối thẻ đồ chơi (thẻ w-40: hai nút mũi tên mỗi nút rộng khoảng 66px, cao 64px) */}
       <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl w-full my-auto py-2">
         {items.map((item, index) => {
           const isSelected = selectedIndex === index
           const isLocked = result !== null
-          const assetUrl =
-            item.imageUrl ||
-            resolveAssetUrl(item.text, item.visualPrompt)
+          // Hình tự gán trùng nhau giữa các bước ("tay" cho cả 6 bước rửa tay) không giúp bé phân biệt: bỏ.
+          const assetUrl = item.imageUrl || (autoImagesDistinct ? autoImages[index] : null)
 
           let borderBgClasses =
             'border-4 border-play-outline bg-play-surface shadow-md hover:scale-[1.02] active:scale-95'
@@ -122,7 +124,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                 minHeight: Math.min(profile.tokens.minTouch, 100),
               }}
               className={[
-                'relative flex flex-col items-center justify-between rounded-3xl p-3 sm:p-4 transition-all duration-200 cursor-pointer w-28 sm:w-36 md:w-44',
+                'relative flex flex-col items-center justify-between rounded-3xl p-3 sm:p-4 transition-all duration-200 cursor-pointer w-40 md:w-44',
                 borderBgClasses,
               ].join(' ')}
             >
@@ -132,29 +134,6 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   {index + 1}
                 </span>
 
-                {/* Các nút mũi tên di chuyển nhanh */}
-                {!isLocked && (
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={index === 0}
-                      onClick={(e) => handleMove(index, 'left', e)}
-                      aria-label="Di chuyển sang trái"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-play-outline bg-play-surface text-play-ink text-xs font-bold transition hover:bg-play-primary hover:text-white disabled:opacity-20 disabled:pointer-events-none"
-                    >
-                      ⬅️
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === items.length - 1}
-                      onClick={(e) => handleMove(index, 'right', e)}
-                      aria-label="Di chuyển sang phải"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-play-outline bg-play-surface text-play-ink text-xs font-bold transition hover:bg-play-primary hover:text-white disabled:opacity-20 disabled:pointer-events-none"
-                    >
-                      ➡️
-                    </button>
-                  </div>
-                )}
               </div>
 
               {/* Ảnh minh họa vector nếu có */}
@@ -173,6 +152,30 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   {item.text}
                 </span>
               ) : null}
+
+              {/* Nút mũi tên di chuyển nhanh: cao 64px (cỡ chạm tối thiểu cho trẻ nhỏ), nằm hàng riêng dưới chữ */}
+              {!isLocked && (
+                <div className="mt-2 flex w-full items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={(e) => handleMove(index, 'left', e)}
+                    aria-label="Di chuyển sang trái"
+                    className="flex h-16 min-w-16 flex-1 items-center justify-center rounded-xl border border-play-outline bg-play-surface text-play-ink text-lg font-bold transition hover:bg-play-primary hover:text-white disabled:opacity-20 disabled:pointer-events-none"
+                  >
+                    ⬅️
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === items.length - 1}
+                    onClick={(e) => handleMove(index, 'right', e)}
+                    aria-label="Di chuyển sang phải"
+                    className="flex h-16 min-w-16 flex-1 items-center justify-center rounded-xl border border-play-outline bg-play-surface text-play-ink text-lg font-bold transition hover:bg-play-primary hover:text-white disabled:opacity-20 disabled:pointer-events-none"
+                  >
+                    ➡️
+                  </button>
+                </div>
+              )}
             </div>
           )
         })}

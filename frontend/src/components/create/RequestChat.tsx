@@ -71,7 +71,7 @@ export default function RequestChat({ messages, question, pending, error, canSen
   }
 
   return (
-    <section aria-labelledby={`${idPrefix}-title`} className="flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm sm:p-6">
+    <section aria-labelledby={`${idPrefix}-title`} className="@container flex flex-col gap-4 rounded-3xl bg-surface p-5 shadow-sm @sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id={`${idPrefix}-title`} className="font-display text-xl font-extrabold">
           {words.title}
@@ -132,7 +132,7 @@ export default function RequestChat({ messages, question, pending, error, canSen
         </div>
       ) : null}
 
-      <form onSubmit={onSubmit} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form onSubmit={onSubmit} className="flex flex-col gap-2 @md:flex-row @md:items-end">
         <label htmlFor={`${idPrefix}-input`} className="sr-only">
           {words.inputLabel}
         </label>

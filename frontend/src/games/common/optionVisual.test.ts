@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { burstParticle, easeOutBack, progress, wiggle } from './motion'
-import { colorWordOf, illustrationCount, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
+import { autoPicturesAllowed, colorWordOf, illustrationCount, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
 
 describe('colorWordOf', () => {
   it.each([
@@ -26,6 +26,21 @@ describe('quantityPicture', () => {
 
   it.each(['50 m', '5000 m', '3 kg', '7 m 5 cm', '12 quả táo', '0 con mèo', 'con vịt'])('"%s" không hình hóa', (text) => {
     expect(quantityPicture(text)).toBeNull()
+  })
+})
+
+describe('hình tự gán không gây hiểu lầm', () => {
+  it('từ ngắn có dấu không bị bỏ dấu rồi khớp nhầm vật khác ("bố" không phải con bò)', () => {
+    expect(singlePicture('bố')).toBeNull()
+    expect(singlePicture('ông')).toBeNull()
+    expect(singlePicture('Con bò')).not.toBeNull()
+  })
+
+  it('chỉ một ô có hình thì tắt hình tự gán, đủ mọi ô thì giữ', () => {
+    const odd = ['Cái thước', 'Quả táo', 'Cái bút', 'Quyển vở'].map((text) => ({ text }))
+    expect(autoPicturesAllowed(odd)).toBe(false)
+    expect(autoPicturesAllowed(['Con mèo', 'Con chó'].map((text) => ({ text })))).toBe(true)
+    expect(autoPicturesAllowed([{ text: 'Cái thước', imageUrl: '/x.png' }, { text: 'Cái bút' }])).toBe(true)
   })
 })
 

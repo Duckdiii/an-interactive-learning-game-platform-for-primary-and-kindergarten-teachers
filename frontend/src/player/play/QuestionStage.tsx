@@ -109,7 +109,8 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const restoredElapsedMs = elapsedAtMountMs
   const totalSeconds = interaction.countdownSeconds(question.timeLimitSeconds)
   const remaining = useCountdown(totalSeconds === null ? null : Math.max(0, totalSeconds - Math.ceil(restoredElapsedMs / 1000)), result === null && !retrying && !halted)
-  const showHint = useHint(interaction.hintDelayMs, result === null && !submitFailed && !halted)
+  const [activity, setActivity] = useState(0)
+  const showHint = useHint(interaction.hintDelayMs, result === null && !submitFailed && !halted, activity)
   const rules = feedbackRules(profile.feedback)
   const replayPrompt = useQuestionAudio(question.audioUrl, {
     autoPlayOnMount: isAudioVisual && autoRead,
@@ -246,7 +247,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
         showHotkeyHint onPause={() => setPaused(true)} extraControls={extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
-        <div className="question-in flex w-full flex-1 flex-col justify-center">
+        <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
           {optionTexts.length > 0 && speechAvailable() ? (
             <div className="mb-3 flex justify-center">
               <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>

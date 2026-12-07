@@ -110,6 +110,7 @@ function Final({ nickname, result }: { nickname: string; result: RoomMyFinal }) 
       <div className="text-center">
         <p className="break-words font-extrabold text-play-ink-soft">{nickname}</p>
         <h1 className="mt-1 text-3xl font-black">{text.finished}</h1>
+        <p className="mt-1 text-lg font-extrabold">{text.encourage(result.correctCount, result.total)}</p>
       </div>
       <div className="grid grid-cols-2 gap-3 rounded-2xl border-2 border-play-outline bg-white p-5 text-center">
         <p className="rounded-2xl bg-play-page p-3.5">
