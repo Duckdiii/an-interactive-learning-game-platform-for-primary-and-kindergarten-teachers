@@ -12,7 +12,6 @@ export const viText = {
   appName: 'AI Game Platform',
 
   layout: {
-    sidebarSubtitle: 'Dành cho giáo viên',
     fallbackUser: 'Giáo viên',
     teacherPrefix: 'Cô',
     signOut: 'Đăng xuất',

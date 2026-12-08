@@ -70,7 +70,7 @@ export default function AppLayout() {
   }, [location.pathname])
 
   return (
-    <div className="min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[18rem_minmax(0,1fr)]">
+    <div className="min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[5.5rem_minmax(0,1fr)]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:font-semibold focus:text-brand-strong focus:shadow-lg"
@@ -79,12 +79,14 @@ export default function AppLayout() {
       </a>
 
       {/* Cột sidebar là một ô của lưới nên luôn cao bằng cả trang (nền trắng liền mạch dù trang dài hơn màn hình);
-          phần nội dung bên trong dính trên cùng và cao đúng một màn hình nên không cuộn theo trang. */}
+          phần nội dung bên trong dính trên cùng và cao đúng một màn hình nên không cuộn theo trang.
+          Cao khoảng 560px để laptop 1366x768 thấy đủ; thấp hơn nữa thì overflow-y-auto vẫn cuộn tới được Đăng xuất. */}
       <aside className="hidden border-r border-line bg-surface lg:block">
-        <div className="sticky top-0 flex h-screen flex-col px-4 py-6">
-          <Brand />
+        <div className="sticky top-0 flex h-screen flex-col items-center overflow-y-auto px-1.5 py-2 [scrollbar-width:thin]">
+          <BrandMark />
+          <p className="sr-only">{viText.appName}</p>
 
-          <nav aria-label={viText.layout.navLabel} className="mt-8 space-y-2">
+          <nav aria-label={viText.layout.navLabel} className="mt-3 w-full space-y-0.5">
             {navigationItems.map((item) => (
               <NavLink
                 key={item.to}
@@ -92,7 +94,7 @@ export default function AppLayout() {
                 end={item.end}
                 className={({ isActive }) =>
                   [
-                    'flex min-h-12 items-center gap-3 rounded-full px-4 text-base font-bold transition',
+                    'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 py-1 text-center text-xs font-bold leading-tight transition',
                     isActive
                       ? 'bg-brand-soft text-brand-strong'
                       : 'text-ink-soft hover:bg-brand-soft/60 hover:text-brand-strong',
@@ -105,20 +107,20 @@ export default function AppLayout() {
             ))}
           </nav>
 
-          <div className="mt-auto rounded-2xl bg-paper p-4 shadow-card">
-            <div className="flex items-center gap-3">
+          <div className="mt-auto flex w-full flex-col items-center gap-0.5 pt-2">
+            {/* title chỉ bọc ảnh và tên, để rê chuột vào Đăng xuất không hiện email. */}
+            <div
+              className="flex w-full flex-col items-center gap-0.5"
+              title={user?.fullName ? `${displayName} · ${user.email}` : displayName}
+            >
               <Avatar name={displayName} />
-              <div className="min-w-0">
-                <p className="truncate font-display text-base font-extrabold">{displayName}</p>
-                {user?.fullName ? (
-                  <p className="truncate text-sm text-ink-soft">{user.email}</p>
-                ) : null}
-              </div>
+              <p className="w-full truncate text-center text-xs font-bold">{displayName}</p>
+              {user?.fullName ? <p className="sr-only">{user.email}</p> : null}
             </div>
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink/15 bg-white px-4 text-base font-semibold text-ink-soft transition hover:border-brand hover:text-brand-strong"
+              className="flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-bold text-ink-soft transition hover:bg-brand-soft/60 hover:text-brand-strong"
             >
               <Icon name="logout" />
               {viText.layout.signOut}
@@ -128,7 +130,7 @@ export default function AppLayout() {
       </aside>
 
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink/10 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-        <Brand compact />
+        <Brand />
         <div className="flex items-center gap-2">
           <Avatar name={displayName} />
           <button
@@ -198,18 +200,22 @@ export default function AppLayout() {
   )
 }
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function BrandMark() {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid h-11 w-11 shrink-0 -rotate-6 place-items-center rounded-xl bg-sun font-display text-lg font-extrabold text-sun-ink shadow-base-sun"
+    >
+      AI
+    </span>
+  )
+}
+
+function Brand() {
   return (
     <div className="flex items-center gap-3 px-1">
-      <span className="grid h-11 w-11 shrink-0 -rotate-6 place-items-center rounded-xl bg-sun font-display text-lg font-extrabold text-sun-ink shadow-base-sun">
-        AI
-      </span>
-      <div className="min-w-0">
-        <p className="truncate font-display text-lg font-extrabold">{viText.appName}</p>
-        {compact ? null : (
-          <p className="text-sm text-ink-soft">{viText.layout.sidebarSubtitle}</p>
-        )}
-      </div>
+      <BrandMark />
+      <p className="min-w-0 truncate font-display text-lg font-extrabold">{viText.appName}</p>
     </div>
   )
 }
