@@ -79,3 +79,5 @@ Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa
 ## Hình lớp học (`public/images/classroom/`)
 
 Hình vector nhóm tạo bằng công cụ vẽ vector AI của Figma, trong file "Trang chủ giáo viên - lớp học" (khay phấn dựng tay từ hình khối). Đã cắt nền xem trước khi đưa vào project.
+
+Dây cờ, cửa sổ, đồng hồ, chậu cây (`bunting`, `window`, `clock`, `plant`) là SVG viết riêng cho dự án (2026-12-08), không dùng nguồn bên ngoài. `notebook-green` và `notebook-coral` là bản đổi màu của `notebook`.

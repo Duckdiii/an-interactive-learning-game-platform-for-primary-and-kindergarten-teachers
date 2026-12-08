@@ -1,0 +1,31 @@
+<svg width="240" height="300" viewBox="0 0 240 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Linh ki&#225;&#187;&#135;n l&#225;&#187;&#155;p h&#225;&#187;&#141;c">
+<g id="L&#225;&#187;&#155;p h&#225;&#187;&#141;c/Cu&#225;&#187;&#145;n v&#225;&#187;&#159;">
+<g id="back-cover">
+<path id="Vector" d="M199 28H46C40.4772 28 36 32.4772 36 38V265C36 270.523 40.4772 275 46 275H199C204.523 275 209 270.523 209 265V38C209 32.4772 204.523 28 199 28Z" fill="#AC3B24"/>
+</g>
+<g id="page-block">
+<path id="Vector_2" d="M49 29H199C203 29 205 31.3333 205 36V261C205 266.333 202.667 269 198 269H49V29Z" fill="#E5E5DA"/>
+<path id="Vector_3" d="M49 29H198C200.667 29 202 31 202 35V258C202 261.333 200.333 263 197 263H49V29Z" fill="#FFFEF5"/>
+<path id="Vector_4" d="M199 48V254" stroke-width="1.2" stroke-linecap="round" stroke="#D2D8D6"/>
+<path id="Vector_5" d="M195 53V257" stroke-width="1.2" stroke-linecap="round" stroke="#E0E2D9"/>
+</g>
+<g id="front-cover">
+<path id="Vector_6" d="M43 25H187C193.667 25 197 28.3333 197 35V255C197 261.667 193.667 265 187 265H43C36.3333 265 33 261.667 33 255V35C33 28.3333 36.3333 25 43 25Z" fill="#DD5337"/>
+<path id="Vector_7" d="M55 255H185C189.667 255 193.667 253.667 197 251V255C197 261.667 193.667 265 187 265H55V255Z" fill="#C9472D"/>
+<path id="Vector_8" d="M63 30H185C189.667 30 192 32.3333 192 37" stroke-width="2" stroke-linecap="round" stroke="#E87C66"/>
+</g>
+<g id="spine">
+<path id="Vector_9" d="M43 25H57V265H43C36.3333 265 33 261.667 33 255V35C33 28.3333 36.3333 25 43 25Z" fill="#B43C24"/>
+<path id="Vector_10" d="M43 25H49V265H43C41 265 39.3333 264.333 38 263V28C39.3333 26 41 25 43 25Z" fill="#C3452C"/>
+<path id="Vector_11" d="M57 27V263" stroke-width="1.5" stroke="#A23620"/>
+<path id="Vector_12" d="M38 39V250" stroke-width="1.5" stroke-linecap="round" stroke="#D0604A"/>
+</g>
+<g id="blank-title-label">
+<path id="Vector_13" d="M176 103H78C74.6863 103 72 105.686 72 109V186C72 189.314 74.6863 192 78 192H176C179.314 192 182 189.314 182 186V109C182 105.686 179.314 103 176 103Z" fill="#BC4128"/>
+<path id="Vector_14" d="M174 100H76C72.6863 100 70 102.686 70 106V183C70 186.314 72.6863 189 76 189H174C177.314 189 180 186.314 180 183V106C180 102.686 177.314 100 174 100Z" fill="#FFF1D3"/>
+<path id="Vector_15" d="M79 106H171C172.657 106 174 107.343 174 109V180C174 181.657 172.657 183 171 183H79C77.3431 183 76 181.657 76 180V109C76 107.343 77.3431 106 79 106Z" stroke-width="1.2" stroke="#E8D7B5"/>
+</g>
+</g>
+</g>
+</svg>

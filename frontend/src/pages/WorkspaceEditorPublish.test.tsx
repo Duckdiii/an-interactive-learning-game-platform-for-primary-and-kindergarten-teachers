@@ -10,6 +10,14 @@ import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import WorkspaceEditor from './WorkspaceEditor'
 import { stubMockBackend } from '../test/mockBackend'
 
+const celebration = vi.hoisted(() => {
+  const reset = vi.fn()
+  const burst = Object.assign(vi.fn(), { reset })
+  return { burst, reset, create: vi.fn(() => burst) }
+})
+
+vi.mock('canvas-confetti', () => ({ default: Object.assign(vi.fn(), { create: celebration.create }) }))
+
 // B1.3: nút Xuất bản, hộp chia sẻ (mã, liên kết, sao chép kèm phương án dự phòng) và các lỗi 2a/2b/2c/409 (UC-07).
 // mock-game-2 là bản nháp, mock-game-1 là game đã xuất bản (mã A3F9K2).
 const DRAFT_ID = 'mock-game-2'
@@ -36,6 +44,15 @@ const stubClipboard = (writeText: () => Promise<void>) => {
 let backend: ReturnType<typeof stubMockBackend>
 
 beforeEach(() => {
+  celebration.create.mockClear()
+  celebration.burst.mockClear()
+  celebration.reset.mockClear()
+  const getContext = HTMLCanvasElement.prototype.getContext
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement, ...args) {
+    return this.hasAttribute('data-publish-celebration')
+      ? {} as CanvasRenderingContext2D
+      : Reflect.apply(getContext, this, args)
+  })
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
@@ -46,6 +63,7 @@ afterEach(() => {
   if (originalClipboard) Object.defineProperty(navigator, 'clipboard', originalClipboard)
   else Reflect.deleteProperty(navigator, 'clipboard')
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')
   setMockScenario('normal')
   localStorage.clear()
@@ -66,10 +84,12 @@ describe('xuất bản từ trình soạn thảo', () => {
     expect(link.value).toMatch(/^https?:\/\/.+\/play\/[A-Z0-9]{6}$/)
     expect(within(dialog).getByRole('img', { name: /Mã QR/ })).toBeInTheDocument()
     expect(getMockGame(DRAFT_ID).status).toBe('PUBLISHED')
+    await waitFor(() => expect(celebration.burst).toHaveBeenCalledOnce())
 
     await user.click(within(dialog).getByRole('button', { name: 'Đóng' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(celebration.reset).toHaveBeenCalledOnce()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Xuất bản lại' })).toHaveFocus())
     expect(screen.getByText('Đã đăng', { selector: 'span' })).toBeInTheDocument()
   })
@@ -97,6 +117,7 @@ describe('xuất bản từ trình soạn thảo', () => {
     })
     await user.click(publishButton())
     expect(publish).toHaveBeenCalledOnce()
+    expect(celebration.burst).not.toHaveBeenCalled()
     await user.type(titleBox(), ' thêm')
     await act(async () => { finishPublish() })
 
@@ -104,6 +125,29 @@ describe('xuất bản từ trình soạn thảo', () => {
 
     expect(within(dialog).getByRole('note')).toHaveTextContent('chưa được lưu')
     expect(dialog).toHaveAccessibleDescription(/Đây là phiếu mời của lớp/)
+    await waitFor(() => expect(celebration.burst).toHaveBeenCalledOnce())
+  })
+
+  it.each(['giảm chuyển động', 'Canvas 2D không khả dụng'])('%s: vẫn mở phiếu mời và bỏ qua pháo giấy', async (reason) => {
+    if (reason === 'giảm chuyển động') {
+      vi.stubGlobal('matchMedia', () => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }))
+    } else {
+      const getContext = vi.mocked(HTMLCanvasElement.prototype.getContext).getMockImplementation()!
+      vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(function (this: HTMLCanvasElement, ...args) {
+        return this.hasAttribute('data-publish-celebration') ? null : Reflect.apply(getContext, this, args)
+      })
+    }
+    const user = userEvent.setup()
+    await openLoaded(DRAFT_ID)
+    await user.click(publishButton())
+
+    expect(await screen.findByRole('dialog', { name: 'Xuất bản và chia sẻ' })).toBeInTheDocument()
+    await act(async () => { await new Promise<void>((resolve) => requestAnimationFrame(() => resolve())) })
+    expect(celebration.create).not.toHaveBeenCalled()
   })
 
   it('đóng hộp bằng Esc', async () => {
@@ -154,11 +198,13 @@ describe('xuất bản từ trình soạn thảo', () => {
     expect(screen.getByText('Chưa lưu được')).toBeInTheDocument()
     expect(titleBox()).toHaveValue(`${getMockGame(DRAFT_ID).metadata.title} (mới)`)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(celebration.burst).not.toHaveBeenCalled()
 
     setMockPublishFailure(null)
     await user.click(within(alert).getByRole('button', { name: 'Thử lại' }))
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    await waitFor(() => expect(celebration.burst).toHaveBeenCalledOnce())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 

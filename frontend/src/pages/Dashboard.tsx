@@ -1,10 +1,11 @@
-import { useMemo, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
 import ChalkBoard from '../components/classroom/ChalkBoard'
 import CorkBoard from '../components/classroom/CorkBoard'
 import PointerArea from '../components/classroom/PointerArea'
+import { RoomFloor, WallDecor } from '../components/classroom/RoomDecor'
 import StickyNote from '../components/classroom/StickyNote'
 import { classroomArt } from '../components/classroom/textures'
 import ErrorNotice from '../components/ui/ErrorNotice'
@@ -30,9 +31,14 @@ const RECENT_DRAFTS = 3
 const MAX_NOTES = 3
 // "Sẵn sàng chiếu" và "Lớp của cô" chỉ là lối tắt, xem đủ ở trang riêng.
 const MAX_SHORTCUTS = 3
+const COMPACT_TOPIC_COUNT = 2
+const CLASSROOM_ENTRANCE_MS = 920
 
 const createLink = (idea: string, extra: Record<string, string> = {}) =>
   `${ROUTES.createGame}?${new URLSearchParams({ idea, ...extra }).toString()}`
+
+// Ba màu bìa vở xoay vòng, chỉ để dễ phân biệt, không mang nghĩa.
+const NOTEBOOKS = ['notebook', 'notebook-green', 'notebook-coral']
 
 const textLinkClass =
   'inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4 hover:text-brand'
@@ -40,10 +46,49 @@ const textLinkClass =
 const noteLinkClass =
   'inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-current'
 
+function handleClassroomTouch(event: PointerEvent<HTMLDivElement>) {
+  if (!event.isPrimary || event.pointerType !== 'touch' || !(event.target instanceof Element)) return
+
+  const pressTarget = event.target.closest<HTMLElement>('.classroom-book-link, .classroom-press-target')
+  if (event.type === 'pointerdown') {
+    if (pressTarget) pressTarget.dataset.classroomPressed = ''
+    return
+  }
+
+  if (pressTarget) delete pressTarget.dataset.classroomPressed
+  if (event.type !== 'pointerup') return
+
+  const decoration = event.target.closest<HTMLElement>('.classroom-notes > li')
+    ?? event.target.closest('.classroom-chalk-tray')?.querySelector<HTMLElement>('.classroom-chalk')
+  if (!decoration || decoration.dataset.classroomTapped !== undefined) return
+
+  decoration.dataset.classroomTapped = ''
+  void Promise.allSettled(decoration.getAnimations().map((animation) => animation.finished)).then(() => {
+    delete decoration.dataset.classroomTapped
+  })
+}
+
 export default function Dashboard() {
   usePageTitle(viText.home.kicker)
   const { user } = useAuth()
   const gamesQuery = useGames()
+  const [ambientPaused, setAmbientPaused] = useState(false)
+  const openedAt = useRef<number | null>(null)
+
+  useLayoutEffect(() => {
+    openedAt.current ??= performance.now()
+  }, [])
+
+  // Vở tải muộn dùng cùng mốc với bảng để lần tải lại dữ liệu không mở màn lần nữa.
+  const syncNotebookEntrance = useCallback((notebook: HTMLLIElement | null) => {
+    if (!notebook || openedAt.current === null) return
+    const elapsed = performance.now() - openedAt.current
+    if (elapsed >= CLASSROOM_ENTRANCE_MS) {
+      notebook.style.animation = 'none'
+    } else {
+      notebook.style.setProperty('--notebook-elapsed', `${elapsed}ms`)
+    }
+  }, [])
 
   const sorted = useMemo(() => sortByUpdatedDesc(gamesQuery.data ?? []), [gamesQuery.data])
   const topics = useMemo(() => suggestTopics(sorted), [sorted])
@@ -53,7 +98,16 @@ export default function Dashboard() {
 
   // Trái: bảng, bục giảng và cây chỉ. Phải: bảng ghim và hai lối tắt. Hẹp hơn xl thì xếp chồng.
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+    <div
+      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(18rem,22vw,24rem)] 2xl:gap-8"
+      data-classroom-ambient-paused={ambientPaused || undefined}
+      onPointerDown={handleClassroomTouch}
+      onPointerUp={handleClassroomTouch}
+      onPointerCancel={handleClassroomTouch}
+    >
+      <div className="relative min-w-0 min-[1700px]:pl-24">
+      <RoomFloor />
+      <WallDecor paused={ambientPaused} />
       <PointerArea>
         <Board firstName={firstName} topics={topics} />
 
@@ -87,28 +141,40 @@ export default function Dashboard() {
 
           {gamesQuery.data ? (
             <ul className="relative z-10 grid grid-cols-2 items-end gap-3 px-2 sm:grid-cols-4">
-              {drafts.map((game) => (
-                <DraftItem key={game.gameId} game={game} />
+              {drafts.map((game, index) => (
+                <DraftItem key={game.gameId} game={game} cover={NOTEBOOKS[index % NOTEBOOKS.length]} syncEntrance={syncNotebookEntrance} />
               ))}
               <li className="mx-auto w-full max-w-44">
                 <Link
                   to={ROUTES.createGame}
                   aria-label={viText.home.newGameLabel}
-                  className="group flex flex-col items-center rounded-card font-display text-lg font-extrabold text-wood-dark"
+                  className="classroom-draft-link classroom-press-target group flex flex-col items-center rounded-card font-display text-lg font-extrabold text-wood-dark"
                 >
-                  <img src={classroomArt('chalk-box')} alt="" className="-mb-13 w-3/5 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none" />
-                  <img src={classroomArt('teacher-desk')} alt="" className="w-full" />
-                  <span className="-mt-3 rounded-full bg-surface px-4 py-1 shadow-card">{viText.home.newGame}</span>
+                  <img src={classroomArt('chalk-box')} alt="" className="shadow-object -mb-13 w-3/5 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none" />
+                  <img src={classroomArt('teacher-desk')} alt="" className="shadow-object -mb-[12.5%] w-full" />
+                  <span className="relative flex h-10 items-center">
+                    <span className="classroom-press rounded-full bg-surface px-4 py-1 shadow-card">{viText.home.newGame}</span>
+                  </span>
                 </Link>
               </li>
             </ul>
           ) : null}
         </section>
 
-        <img src={classroomArt('podium')} alt="" className="-mt-5 hidden h-24 w-full xl:block" />
+        <span className={`shadow-ground hidden xl:block ${gamesQuery.data ? '-mt-12' : ''}`}>
+          <img src={classroomArt('podium')} alt="" className="block h-24 w-full" />
+        </span>
       </PointerArea>
+      </div>
 
       <div className="min-w-0 space-y-6">
+        <button
+          type="button"
+          onClick={() => setAmbientPaused(!ambientPaused)}
+          className="absolute right-10 top-0.5 z-10 hidden min-h-11 items-center rounded-xl px-3 text-xs font-bold text-ink-soft hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-strong lg:inline-flex"
+        >
+          {ambientPaused ? viText.home.resumeAmbient : viText.home.pauseAmbient}
+        </button>
         <PinBoard latestPublished={published[0]} gamesSettled={gamesQuery.isSuccess} />
         <ReadyToPresent games={published.slice(0, MAX_SHORTCUTS)} status={gamesQuery.status} />
         <MyClasses />
@@ -119,41 +185,67 @@ export default function Dashboard() {
 
 // Việc tạo game nằm ở trang riêng (/games/new); bảng phấn chỉ chào và đưa cô tới đó.
 function Board({ firstName, topics }: { firstName: string | undefined; topics: ReturnType<typeof suggestTopics> }) {
+  const [showAllTopics, setShowAllTopics] = useState(false)
+  const greeting = `${viText.home.greeting}${firstName ? ` ${firstName}` : ''}, ${viText.home.greetingQuestion}`
+  const topicItem = (topic: (typeof topics)[number], className?: string) => (
+    <li key={topic.id} className={className}>
+      <Link
+        to={topicToCreateLink(ROUTES.createGame, topic)}
+        className="inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-chalk/50 px-4 text-sm font-extrabold text-chalk transition hover:border-chalk hover:bg-chalk/10 focus-visible:outline-2 focus-visible:outline-chalk motion-reduce:transition-none"
+      >
+        {subjectLabel(topic.subject)} · {gradeLevelLabel(topic.gradeLevel)} · {topic.title}
+      </Link>
+    </li>
+  )
+
   return (
     <ChalkBoard labelledBy="home-title">
-      <h1 id="home-title" className="font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-        {viText.home.greeting}
-        {firstName ? ` ${firstName}` : ''}, {viText.home.greetingQuestion}
+      <h1 id="home-title" aria-label={greeting} className="text-balance font-display text-3xl font-extrabold leading-tight sm:text-4xl">
+        {greeting.split(' ').map((word, index) => (
+          <span key={`${index}-${word}`} aria-hidden="true">
+            {index > 0 ? ' ' : ''}
+            <span className="classroom-chalk-word inline-block max-w-full [overflow-wrap:anywhere]" style={{ animationDelay: `${80 + index * 82}ms` }}>
+              {word}
+            </span>
+          </span>
+        ))}
       </h1>
       <p className="mb-5 mt-2 text-base font-semibold text-chalk sm:text-lg">{viText.home.subtitle}</p>
 
       <div className="flex flex-wrap gap-3">
-        <ButtonLink to={ROUTES.createGame} variant="accent" size="lg">
-          {viText.home.createAction}
+        <ButtonLink to={ROUTES.createGame} variant="accent" size="lg" className="classroom-press-target classroom-raised-action">
+          <span className="classroom-press">{viText.home.createAction}</span>
         </ButtonLink>
-        <ButtonLink to={ROUTES.workspace} variant="secondary" size="lg">
-          {viText.home.liveShowGame}
+        <ButtonLink to={ROUTES.workspace} variant="secondary" size="lg" className="classroom-press-target classroom-raised-action">
+          <span className="classroom-press">{viText.home.liveShowGame}</span>
         </ButtonLink>
       </div>
 
-      <ul aria-label={viText.home.topicsLabel} className="mt-5 flex flex-wrap gap-2">
-        {topics.map((topic) => (
-          <li key={topic.id}>
-            <Link
-              to={topicToCreateLink(ROUTES.createGame, topic)}
-              className="inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-chalk/50 px-4 text-sm font-extrabold text-chalk transition hover:border-chalk hover:bg-chalk/10 focus-visible:outline-2 focus-visible:outline-chalk motion-reduce:transition-none"
+      <ul id="home-topics" aria-label={viText.home.topicsLabel} className="mt-4 flex flex-wrap gap-2 sm:mt-5">
+        {topics.slice(0, COMPACT_TOPIC_COUNT).map((topic) => topicItem(topic))}
+        {topics.length > COMPACT_TOPIC_COUNT ? (
+          <li className="sm:hidden">
+            <button
+              type="button"
+              aria-controls="home-topics"
+              aria-expanded={showAllTopics}
+              onClick={() => setShowAllTopics(!showAllTopics)}
+              className="min-h-11 rounded-md px-2 text-sm font-bold text-chalk underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-chalk"
             >
-              {subjectLabel(topic.subject)} · {gradeLevelLabel(topic.gradeLevel)} · {topic.title}
-            </Link>
+              {showAllTopics ? viText.home.hideTopics : viText.home.moreTopics}
+            </button>
           </li>
-        ))}
+        ) : null}
+        {topics.slice(COMPACT_TOPIC_COUNT).map((topic) => topicItem(topic, !showAllTopics ? 'hidden sm:block' : undefined))}
         <li>
           <Link
             to={`${ROUTES.createGame}?random=1`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-dashed border-sun px-4 text-sm font-extrabold text-chalk transition hover:bg-sun/15 focus-visible:outline-2 focus-visible:outline-sun motion-reduce:transition-none"
+            className="classroom-press-target classroom-random-action inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-sun px-4 text-sm font-extrabold text-chalk transition hover:bg-sun/15 focus-visible:outline-2 focus-visible:outline-sun motion-reduce:transition-none"
           >
-            <span aria-hidden="true">🎲</span>
-            <span>{viText.home.createRandom}</span>
+            <span className="classroom-press inline-flex items-center gap-1.5">
+              <span aria-hidden="true">🎲</span>
+              <span>{viText.home.createRandom}</span>
+            </span>
           </Link>
         </li>
       </ul>
@@ -239,12 +331,12 @@ function PinBoard({ latestPublished, gamesSettled }: { latestPublished: GameSumm
 
   return (
     <CorkBoard labelledBy="cork-title">
-      <h2 id="cork-title" className="mb-5 font-display text-2xl font-extrabold">
+      <h2 id="cork-title" className="mb-3 font-display text-2xl font-extrabold sm:mb-5">
         {viText.home.corkTitle}
       </h2>
       {failed ? <ErrorNotice message={viText.home.sectionError} /> : null}
       {notes.length > 0 ? (
-        <ul className="grid gap-6 pt-2 sm:grid-cols-3 xl:grid-cols-1">{notes}</ul>
+        <ul className="classroom-notes grid gap-6 pt-2 sm:grid-cols-3 xl:grid-cols-1">{notes}</ul>
       ) : null}
       {pending && notes.length === 0 ? (
         <div aria-hidden="true" className="h-24 animate-pulse rounded-2xl bg-surface/30 motion-reduce:animate-none" />
@@ -257,23 +349,33 @@ function PinBoard({ latestPublished, gamesSettled }: { latestPublished: GameSumm
 }
 
 // Cuốn vở trên bục: tên ghi trên nhãn bìa, môn và khối ở dưới. Ô nhãn tính theo phần trăm của notebook.svg (240x300).
-function DraftItem({ game }: { game: GameSummary }) {
+function DraftItem({
+  game,
+  cover,
+  syncEntrance,
+}: {
+  game: GameSummary
+  cover: string
+  syncEntrance: (notebook: HTMLLIElement | null) => void
+}) {
   const timeAgo = formatRelativeTime(game.updatedAt)
 
   return (
-    <li className="mx-auto w-full max-w-44">
+    <li ref={syncEntrance} className="classroom-notebook mx-auto w-full max-w-44">
       <Link
         to={`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`}
         title={game.title}
-        className="group block rounded-card text-center transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        className="classroom-draft-link classroom-book-link block rounded-card text-center"
       >
-        <span className="relative block">
-          <img src={classroomArt('notebook')} alt="" className="w-full" />
-          <span className="absolute left-[29%] top-[33%] flex h-[30%] w-[46%] items-center justify-center overflow-hidden px-1">
-            <span className="line-clamp-3 break-words font-display text-sm font-extrabold leading-tight text-ink">{game.title}</span>
+        <span className="classroom-book relative -mb-[10.42%] block">
+          <span className="classroom-book-cover relative block">
+            <img src={classroomArt(cover)} alt="" className="shadow-object w-full" />
+            <span className="absolute left-[29%] top-[33%] flex h-[30%] w-[46%] items-center justify-center overflow-hidden px-1">
+              <span className="line-clamp-3 break-words font-display text-sm font-extrabold leading-tight text-ink">{game.title}</span>
+            </span>
           </span>
         </span>
-        <span className="-mt-4 block rounded-xl bg-surface px-2 py-1 shadow-card">
+        <span className="relative flex h-10 flex-col justify-center rounded-xl bg-surface px-2 shadow-card">
           <span className="block truncate text-xs font-bold text-ink">
             {subjectLabel(game.subject)} · {gradeLevelLabel(game.gradeLevel)}
           </span>

@@ -154,6 +154,24 @@ describe('Trang chủ giáo viên', () => {
     expect(await screen.findByText('Cô không có bản nháp nào đang soạn dở.')).toBeInTheDocument()
   })
 
+  it('vở tải sau khi mở trang hơn một giây hiện ngay ở vị trí cuối', async () => {
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
+    let resolveGames!: (games: ReturnType<typeof makeGame>[]) => void
+    mockedGetGames.mockReturnValue(new Promise((resolve) => { resolveGames = resolve }))
+
+    try {
+      renderDashboard()
+      expect(screen.getByRole('status')).toBeInTheDocument()
+      clock.mockReturnValue(1200)
+      resolveGames([makeGame(1, { title: 'Bản nháp tải muộn' })])
+
+      const draft = await screen.findByRole('link', { name: /Bản nháp tải muộn/ })
+      expect(draft.closest('li')).toHaveStyle({ animation: 'none' })
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
   it('lỗi mạng: thông báo kiểm tra mạng và nút Thử lại gọi lại API', async () => {
     const user = userEvent.setup()
     mockedGetGames.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'))

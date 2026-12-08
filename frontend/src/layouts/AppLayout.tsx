@@ -28,6 +28,7 @@ export default function AppLayout() {
   const { user, logout } = useAuth()
   const queryClient = useQueryClient()
   const location = useLocation()
+  const isDashboard = location.pathname === ROUTES.dashboard
   const mainRef = useRef<HTMLElement>(null)
   // Đăng xuất cũng xóa bộ nhớ đệm truy vấn (danh sách game, game đang mở): máy dùng chung không giữ dữ liệu của người trước.
   // Chặn bấm hai lần khi mạng chậm: lần thứ hai sẽ gặp 401 và kéo theo một lượt refresh vô ích.
@@ -148,7 +149,11 @@ export default function AppLayout() {
         id="main"
         ref={mainRef}
         tabIndex={-1}
-        className="mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12"
+        className={[
+          'mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12',
+          // Trang chủ là phòng học: tường, dây cờ; overflow-clip cắt phần sàn rộng quá khung.
+          isDashboard ? 'classroom-wall relative isolate overflow-clip max-sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pt-12' : '',
+        ].join(' ')}
       >
         <div
           key={location.pathname}
@@ -157,7 +162,7 @@ export default function AppLayout() {
             location.pathname.startsWith('/workspace/editor')
               ? 'w-full max-w-[1780px]'
               : // Trang chủ chia hai cột (bảng lớp và cột bên phải) nên rộng hơn các trang khác.
-                location.pathname === ROUTES.dashboard
+                isDashboard
                 ? 'w-full max-w-[96rem]'
                 : 'max-w-5xl',
           ].join(' ')}
@@ -181,7 +186,8 @@ export default function AppLayout() {
             end={item.end}
             className={({ isActive }) =>
               [
-                'relative flex min-h-16 flex-col items-center justify-center gap-1 px-2 text-sm font-semibold transition',
+                'relative flex flex-col items-center justify-center gap-1 px-2 text-sm font-semibold transition',
+                isDashboard ? 'min-h-13 sm:min-h-16' : 'min-h-16',
                 isActive ? 'text-brand-strong' : 'text-ink-soft',
               ].join(' ')
             }
