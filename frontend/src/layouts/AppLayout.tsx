@@ -154,7 +154,12 @@ export default function AppLayout() {
           key={location.pathname}
           className={[
             'page-in mx-auto',
-            location.pathname.startsWith('/workspace/editor') ? 'w-full max-w-[1780px]' : 'max-w-5xl',
+            location.pathname.startsWith('/workspace/editor')
+              ? 'w-full max-w-[1780px]'
+              : // Trang chủ chia hai cột (bảng lớp và cột bên phải) nên rộng hơn các trang khác.
+                location.pathname === ROUTES.dashboard
+                ? 'w-full max-w-[96rem]'
+                : 'max-w-5xl',
           ].join(' ')}
         >
           <Outlet />

@@ -1,20 +1,21 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
 import ChalkBoard from '../components/classroom/ChalkBoard'
 import CorkBoard from '../components/classroom/CorkBoard'
-import Shelf from '../components/classroom/Shelf'
+import PointerArea from '../components/classroom/PointerArea'
 import StickyNote from '../components/classroom/StickyNote'
+import { classroomArt } from '../components/classroom/textures'
 import ErrorNotice from '../components/ui/ErrorNotice'
-import { subjectTheme } from '../components/ui/subjectTheme'
-import { gameTypeLabel, gradeLevelLabel, subjectLabel } from '../constants/labels'
+import { gradeLevelLabel, subjectLabel } from '../constants/labels'
 import { viText } from '../constants/viText'
 import { sortByUpdatedDesc, useGames } from '../hooks/useGames'
 import { useAuth } from '../hooks/useAuth'
+import { useClassrooms } from '../hooks/useClassrooms'
 import { useLiveSessions, useReviewNeeded } from '../hooks/useHomeData'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { ROUTES } from '../routes/paths'
+import { ROUTES, presentPath } from '../routes/paths'
 import type { LiveSession, ReviewNeeded } from '../services/home'
 import type { GameSummary } from '../types/game-summary.types'
 import { parseApiError } from '../utils/apiError'
@@ -23,13 +24,18 @@ import { resultsLink } from '../utils/insights'
 import { formatRelativeTime } from '../utils/relativeTime'
 import { suggestTopics, topicToCreateLink } from '../utils/topicSuggestions'
 
-// Số bản nháp tối đa trên kệ: đủ để chọn nhanh, không biến Trang chủ thành danh sách dài.
+// Số bản nháp tối đa trên bục giảng: đủ để chọn nhanh, không biến Trang chủ thành danh sách dài.
 const RECENT_DRAFTS = 3
 // Bảng ghim chỉ giữ vài tờ để cô nhìn một lượt là thấy việc cần làm.
-const MAX_NOTES = 4
+const MAX_NOTES = 3
+// "Sẵn sàng chiếu" và "Lớp của cô" chỉ là lối tắt, xem đủ ở trang riêng.
+const MAX_SHORTCUTS = 3
 
 const createLink = (idea: string, extra: Record<string, string> = {}) =>
   `${ROUTES.createGame}?${new URLSearchParams({ idea, ...extra }).toString()}`
+
+const textLinkClass =
+  'inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4 hover:text-brand'
 
 const noteLinkClass =
   'inline-flex min-h-11 items-center font-bold underline underline-offset-4 hover:no-underline focus-visible:outline-2 focus-visible:outline-current'
@@ -42,62 +48,71 @@ export default function Dashboard() {
   const sorted = useMemo(() => sortByUpdatedDesc(gamesQuery.data ?? []), [gamesQuery.data])
   const topics = useMemo(() => suggestTopics(sorted), [sorted])
   const drafts = sorted.filter((game) => game.status === 'DRAFT').slice(0, RECENT_DRAFTS)
-  const latestPublished = sorted.find((game) => game.status === 'PUBLISHED')
+  const published = sorted.filter((game) => game.status === 'PUBLISHED')
   const firstName = user?.fullName?.trim().split(/\s+/).pop()
 
+  // Trái: bảng, bục giảng và cây chỉ. Phải: bảng ghim và hai lối tắt. Hẹp hơn xl thì xếp chồng.
   return (
-    <div className="space-y-8">
-      <Board firstName={firstName} topics={topics} />
-      <PinBoard latestPublished={latestPublished} gamesSettled={gamesQuery.isSuccess} />
+    <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <PointerArea>
+        <Board firstName={firstName} topics={topics} />
 
-      <Shelf labelledBy="drafts-title">
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 id="drafts-title" className="font-display text-2xl font-extrabold text-ink">
-            {viText.home.draftsTitle}
-          </h2>
-          <Link
-            to={`${ROUTES.workspace}?status=DRAFT`}
-            className="inline-flex min-h-11 items-center font-bold text-brand-strong underline underline-offset-4 hover:text-brand"
-          >
-            {viText.home.seeAll}
-          </Link>
-        </div>
+        <section aria-labelledby="drafts-title" className="mt-4">
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 id="drafts-title" className="font-display text-2xl font-extrabold text-ink">
+              {viText.home.draftsTitle}
+            </h2>
+            <Link to={`${ROUTES.workspace}?status=DRAFT`} className={textLinkClass}>
+              {viText.home.seeAll}
+            </Link>
+          </div>
 
-        {gamesQuery.isPending ? <HomeSkeleton /> : null}
+          {gamesQuery.isPending ? <HomeSkeleton /> : null}
 
-        {gamesQuery.isError ? (
-          <ErrorNotice
-            title={viText.home.errorTitle}
-            message={parseApiError(gamesQuery.error, viText.home.errorFallback).message}
-            action={
-              <Button variant="secondary" onClick={() => gamesQuery.refetch()}>
-                {viText.home.retry}
-              </Button>
-            }
-          />
-        ) : null}
+          {gamesQuery.isError ? (
+            <ErrorNotice
+              title={viText.home.errorTitle}
+              message={parseApiError(gamesQuery.error, viText.home.errorFallback).message}
+              action={
+                <Button variant="secondary" onClick={() => gamesQuery.refetch()}>
+                  {viText.home.retry}
+                </Button>
+              }
+            />
+          ) : null}
 
-        {gamesQuery.data && drafts.length === 0 ? (
-          <p className="pb-3 text-base font-semibold text-ink-soft">{viText.home.draftsEmpty}</p>
-        ) : null}
+          {gamesQuery.data && drafts.length === 0 ? (
+            <p className="pb-3 text-base font-semibold text-ink-soft">{viText.home.draftsEmpty}</p>
+          ) : null}
 
-        {gamesQuery.data ? (
-          <ul className="grid gap-4 pb-2 md:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_7rem]">
-            {drafts.map((game) => (
-              <DraftItem key={game.gameId} game={game} />
-            ))}
-            <li>
-              <Link
-                to={ROUTES.createGame}
-                aria-label={viText.home.newGameLabel}
-                className="flex h-full min-h-24 items-center justify-center rounded-card border-2 border-dashed border-wood/60 font-display text-lg font-extrabold text-wood-dark transition hover:border-wood hover:bg-surface/60 motion-reduce:transition-none"
-              >
-                {viText.home.newGame}
-              </Link>
-            </li>
-          </ul>
-        ) : null}
-      </Shelf>
+          {gamesQuery.data ? (
+            <ul className="relative z-10 grid grid-cols-2 items-end gap-3 px-2 sm:grid-cols-4">
+              {drafts.map((game) => (
+                <DraftItem key={game.gameId} game={game} />
+              ))}
+              <li className="mx-auto w-full max-w-44">
+                <Link
+                  to={ROUTES.createGame}
+                  aria-label={viText.home.newGameLabel}
+                  className="group flex flex-col items-center rounded-card font-display text-lg font-extrabold text-wood-dark"
+                >
+                  <img src={classroomArt('chalk-box')} alt="" className="-mb-13 w-3/5 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none" />
+                  <img src={classroomArt('teacher-desk')} alt="" className="w-full" />
+                  <span className="-mt-3 rounded-full bg-surface px-4 py-1 shadow-card">{viText.home.newGame}</span>
+                </Link>
+              </li>
+            </ul>
+          ) : null}
+        </section>
+
+        <img src={classroomArt('podium')} alt="" className="-mt-5 hidden h-24 w-full xl:block" />
+      </PointerArea>
+
+      <div className="min-w-0 space-y-6">
+        <PinBoard latestPublished={published[0]} gamesSettled={gamesQuery.isSuccess} />
+        <ReadyToPresent games={published.slice(0, MAX_SHORTCUTS)} status={gamesQuery.status} />
+        <MyClasses />
+      </div>
     </div>
   )
 }
@@ -229,7 +244,7 @@ function PinBoard({ latestPublished, gamesSettled }: { latestPublished: GameSumm
       </h2>
       {failed ? <ErrorNotice message={viText.home.sectionError} /> : null}
       {notes.length > 0 ? (
-        <ul className="grid gap-6 pt-2 sm:grid-cols-2 lg:grid-cols-4">{notes}</ul>
+        <ul className="grid gap-6 pt-2 sm:grid-cols-3 xl:grid-cols-1">{notes}</ul>
       ) : null}
       {pending && notes.length === 0 ? (
         <div aria-hidden="true" className="h-24 animate-pulse rounded-2xl bg-surface/30 motion-reduce:animate-none" />
@@ -241,42 +256,91 @@ function PinBoard({ latestPublished, gamesSettled }: { latestPublished: GameSumm
   )
 }
 
+// Cuốn vở trên bục: tên ghi trên nhãn bìa, môn và khối ở dưới. Ô nhãn tính theo phần trăm của notebook.svg (240x300).
 function DraftItem({ game }: { game: GameSummary }) {
-  const theme = subjectTheme(game.subject)
   const timeAgo = formatRelativeTime(game.updatedAt)
 
   return (
-    <li>
+    <li className="mx-auto w-full max-w-44">
       <Link
         to={`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`}
-        className="group flex items-center gap-3.5 rounded-card border border-line/60 bg-surface p-3.5 shadow-card transition-all duration-200 hover:-translate-y-1 hover:border-brand/50 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        title={game.title}
+        className="group block rounded-card text-center transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       >
-        <span aria-hidden="true" className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl ${theme.cover} transition-transform group-hover:scale-105`}>
-          <span
-            className={`grid h-10 w-10 -rotate-6 place-items-center rounded-xl border-2 border-b-4 bg-surface font-display text-2xl font-extrabold ${theme.chipBorder} ${theme.mark}`}
-          >
-            {theme.tiles[0]}
+        <span className="relative block">
+          <img src={classroomArt('notebook')} alt="" className="w-full" />
+          <span className="absolute left-[29%] top-[33%] flex h-[30%] w-[46%] items-center justify-center overflow-hidden px-1">
+            <span className="line-clamp-3 break-words font-display text-sm font-extrabold leading-tight text-ink">{game.title}</span>
           </span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-display text-lg font-extrabold text-ink group-hover:text-brand-strong transition-colors">
-            {game.title}
+        <span className="-mt-4 block rounded-xl bg-surface px-2 py-1 shadow-card">
+          <span className="block truncate text-xs font-bold text-ink">
+            {subjectLabel(game.subject)} · {gradeLevelLabel(game.gradeLevel)}
           </span>
-          <span className="block truncate text-sm font-bold text-ink-soft">
-            {subjectLabel(game.subject)} · {gradeLevelLabel(game.gradeLevel)} · {gameTypeLabel(game.gameType)}
-          </span>
-          {timeAgo ? (
-            <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-ink-soft/75">
-              <span>🕒</span>
-              <span>{timeAgo}</span>
-            </span>
-          ) : null}
-        </span>
-        <span className="text-line group-hover:text-brand transition-colors text-lg font-bold pr-1">
-          →
+          {timeAgo ? <span className="block truncate text-xs font-semibold text-ink-soft">{timeAgo}</span> : null}
         </span>
       </Link>
     </li>
+  )
+}
+
+function Panel({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="rounded-card border border-line/60 bg-surface p-4 shadow-card">
+      <h2 id={id} className="mb-2 font-display text-xl font-extrabold text-ink">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+function ReadyToPresent({ games, status }: { games: GameSummary[]; status: 'pending' | 'error' | 'success' }) {
+  return (
+    <Panel id="ready-title" title={viText.home.readyTitle}>
+      {status === 'pending' ? <div aria-hidden="true" className="h-11 animate-pulse rounded-xl bg-ink/5 motion-reduce:animate-none" /> : null}
+      {status === 'error' ? <p className="text-sm font-semibold text-ink-soft">{viText.home.sectionError}</p> : null}
+      {status === 'success' && games.length === 0 ? <p className="text-sm font-semibold text-ink-soft">{viText.home.readyEmpty}</p> : null}
+      <ul className="divide-y divide-line/60">
+        {games.map((game) => (
+          <li key={game.gameId} className="flex items-center justify-between gap-3">
+            <span className="min-w-0 truncate font-bold text-ink">{game.title}</span>
+            <Link to={presentPath(game.gameId)} target="_blank" rel="noopener noreferrer" className={`${textLinkClass} shrink-0 whitespace-nowrap`}>
+              {viText.gameCard.present}
+              <span className="sr-only">
+                : {game.title} ({viText.gameCard.presentHint})
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+function MyClasses() {
+  const classrooms = useClassrooms()
+  const items = classrooms.data ?? []
+
+  return (
+    <Panel id="classes-title" title={viText.home.classesTitle}>
+      {classrooms.isError ? <p className="text-sm font-semibold text-ink-soft">{viText.home.sectionError}</p> : null}
+      {classrooms.isSuccess && items.length === 0 ? (
+        <p className="text-sm font-semibold text-ink-soft">{viText.home.classesEmpty}</p>
+      ) : null}
+      {items.length > 0 ? (
+        <ul className="flex flex-wrap gap-2">
+          {items.slice(0, MAX_SHORTCUTS).map((classroom) => (
+            <li key={classroom.classroomId} className="rounded-full bg-brand-soft px-3 py-1 text-sm font-extrabold text-brand-strong">
+              {classroom.className}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <Link to={ROUTES.classrooms} className={textLinkClass}>
+        {viText.home.classesManage}
+      </Link>
+    </Panel>
   )
 }
 

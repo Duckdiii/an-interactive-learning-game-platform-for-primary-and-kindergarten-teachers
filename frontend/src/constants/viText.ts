@@ -118,6 +118,11 @@ export const viText = {
     resultBody: 'Đã đăng cho lớp. Xem các bạn làm thế nào.',
     newGame: '+ Mới',
     newGameLabel: '+ Mới: tạo trò chơi mới',
+    readyTitle: 'Sẵn sàng chiếu',
+    readyEmpty: 'Chưa có trò chơi nào đã đăng.',
+    classesTitle: 'Lớp của cô',
+    classesEmpty: 'Cô chưa khai báo lớp nào.',
+    classesManage: 'Quản lý lớp',
   },
 
   classrooms: {

@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
-import { chalkStyle, woodStyle } from './textures'
+import { chalkStyle, classroomArt, frameStyle } from './textures'
 
-// Bảng phấn khung gỗ, có máng phấn ở đáy. Chữ bên trong dùng màu phấn (text-chalk).
+// Bảng phấn khung gỗ, có khay phấn ở đáy. Chữ bên trong dùng màu phấn (text-chalk).
 export default function ChalkBoard({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={labelledBy} className="rounded-card-lg p-3 shadow-card" style={woodStyle}>
-      <div className="rounded-2xl p-6 text-chalk sm:p-8" style={chalkStyle}>
+    <section aria-labelledby={labelledBy}>
+      <div className="rounded-[1.25rem] p-5 text-chalk shadow-card sm:p-7" style={{ ...chalkStyle, ...frameStyle }}>
         {children}
       </div>
-      <div aria-hidden="true" className="mx-10 mt-2 h-2 rounded-full bg-wood-dark" />
+      <img src={classroomArt('chalk-tray')} alt="" className="-mt-1 w-full" />
     </section>
   )
 }

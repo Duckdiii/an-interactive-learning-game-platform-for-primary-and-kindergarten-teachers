@@ -75,3 +75,7 @@ Ghi chú (2026-12-03): thêm 32 tiếng vật thật vào `sfx/objects/` (`objec
 Ghi chú (2026-12-04): thêm 3 nền cảnh Việt Nam tự vẽ vào `custom/` cho CPF (`bg-classroom` lớp học, `bg-schoolyard` sân trường, `bg-village-market` chợ quê), SVG vẽ riêng cho dự án, không dùng nguồn bên ngoài. Bản gốc ở thư mục tài nguyên game của nhóm (`graphics/cartoon/backgrounds/`).
 
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.
+
+## Hình lớp học (`public/images/classroom/`)
+
+Hình vector nhóm tạo bằng công cụ vẽ vector AI của Figma, trong file "Trang chủ giáo viên - lớp học" (khay phấn dựng tay từ hình khối). Đã cắt nền xem trước khi đưa vào project.

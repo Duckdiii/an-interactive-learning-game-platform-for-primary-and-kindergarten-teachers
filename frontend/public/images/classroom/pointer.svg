@@ -1,0 +1,18 @@
+<svg width="64" height="640" viewBox="0 0 64 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Linh ki&#225;&#187;&#135;n l&#225;&#187;&#155;p h&#225;&#187;&#141;c">
+<g id="L&#225;&#187;&#155;p h&#225;&#187;&#141;c/C&#195;&#162;y ch&#225;&#187;&#137; b&#225;&#186;&#163;ng">
+<g id="wooden-shaft">
+<path id="Vector" d="M26 20H38V557H26V20Z" fill="#C07F37"/>
+<path id="Vector_2" d="M34 20H38V557H34V20Z" fill="#8A5E2E"/>
+</g>
+<g id="rounded-red-tip">
+<path id="Vector_3" d="M24 8C24 3.6 27.6 0 32 0C36.4 0 40 3.6 40 8V26C40 28.2 38.2 30 36 30H28C25.8 30 24 28.2 24 26V8Z" fill="#D85A30"/>
+</g>
+<g id="wooden-handle">
+<path id="Vector_4" d="M26 543C26 539.7 28.7 537 32 537C35.3 537 38 539.7 38 543L41 556V631C41 636 37 640 32 640C27 640 23 636 23 631V556L26 543Z" fill="#C07F37"/>
+<path id="Vector_5" d="M33 537.1C35.9 537.6 38 540 38 543L41 556V631C41 636 37 640 32 640C30.4 640 28.9 639.6 27.6 638.9C32.1 638.2 35 635 35 630V557L33 543V537.1Z" fill="#8A5E2E"/>
+<path id="Vector_6" d="M27 559H36M27 566H36" stroke-width="2" stroke-linecap="round" stroke="#8A5E2E"/>
+</g>
+</g>
+</g>
+</svg>

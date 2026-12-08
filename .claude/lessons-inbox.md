@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-08 — Hình trang trí `absolute` làm trang dài thêm khi di chuyển
+- Lỗi: cây chỉ bảng cao `h-72` đặt theo mục đang rê, không bị cắt, nên rê vào mục ở đáy thì `scrollHeight` tăng (1366x768: 1005 lên 1085).
+- Phát hiện nhờ: subagent `reviewer` đo bằng Playwright.
+- Nguyên nhân gốc: chỉ chụp kiểm trạng thái nghỉ và một vị trí chỉ ở màn 1920, không đo vị trí gần đáy ở màn thấp.
+- Cách chặn: đã sửa bằng lớp bọc `absolute inset-0 overflow-y-clip`. Phần tử trang trí di chuyển được thì đo `scrollHeight` trước và sau ở màn thấp; jsdom không có bố cục nên chưa có test máy.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-06 — Gỡ `CheckedTextField` khỏi trang (phần "•••" của form Nối cặp) làm mất chữ đang chờ kiểm tra
 - Lỗi: phần chi tiết cặp dựng bằng `{open ? … : null}`; đóng lại khi ô mô tả hình còn đang kiểm tra từ ngữ thì hàm dọn của `CheckedTextField` bỏ kết quả, nội dung mất lặng lẽ. Cặp tự mở vì lỗi cũng tự đóng khi hết lỗi, gỡ ô đang gõ.
 - Phát hiện nhờ: subagent `reviewer` (chạy repro thấy đỏ).

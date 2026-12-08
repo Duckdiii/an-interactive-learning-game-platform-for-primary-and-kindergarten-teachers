@@ -158,6 +158,13 @@
     background: var(--color-paper);
   }
 
+  /* Màn hình lớn (24 inch trở lên): chữ và khoảng cách tính theo rem phóng to cùng nhau. */
+  @media (min-width: 1600px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   body {
     margin: 0;
     min-width: 320px;
