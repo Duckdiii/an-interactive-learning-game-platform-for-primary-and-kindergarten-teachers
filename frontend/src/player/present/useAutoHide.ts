@@ -32,9 +32,10 @@ export function useAutoHide(delayMs: number = AUTO_HIDE_MS) {
   }, [schedule])
 
   useEffect(() => {
-    const onKey = () => {
+    const onKey = (event: KeyboardEvent) => {
       lastInput.current = 'keyboard'
-      show()
+      // Tab vào nút đang hiển thị trước; onFocus của thanh tự giữ thanh khi đang dùng.
+      if (event.key !== 'Tab') show()
     }
     const onPointer = () => {
       lastInput.current = 'pointer'
@@ -56,6 +57,7 @@ export function useAutoHide(delayMs: number = AUTO_HIDE_MS) {
 
   return {
     visible,
+    show,
     barRef,
     barProps: {
       onMouseEnter: () => {

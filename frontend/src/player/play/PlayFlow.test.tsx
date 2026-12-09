@@ -8,6 +8,7 @@ import { stubMockPlayerApi } from '../../test/stubPlayerApi'
 import { setAudioLockSimulated } from '../audio/audioLock'
 import { mockApiError } from '../../test/mock/mockErrors'
 import { setMockScenario } from '../../test/mock/mockRuntime'
+import type { AnswerResult } from '../../types/game-student.types'
 
 // Đường chạy trọn vẹn của trang chơi với MockPlayerApi: vào chơi -> từng câu -> phản hồi -> màn xong. Konva thay bằng DOM thường.
 vi.mock('react-konva', () => ({
@@ -25,8 +26,10 @@ vi.mock('react-konva', () => ({
 vi.mock('use-image', () => ({ default: () => [undefined, 'loading'] }))
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 const feedbackClips = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>())
+const feedbackPlaying = vi.hoisted(() => vi.fn(() => false))
 vi.mock('howler', () => ({ Howl: class {
   play = vi.fn()
+  playing = feedbackPlaying
   stop = vi.fn()
   unload = vi.fn()
   constructor(options: { src: string[] }) { feedbackClips.set(options.src[0], this.play) }
@@ -84,6 +87,109 @@ afterEach(() => {
   setAudioLockSimulated(false)
   vi.restoreAllMocks()
   vi.useRealTimers()
+  feedbackPlaying.mockReset().mockReturnValue(false)
+})
+
+describe('tự chuyển câu khi học sinh tự chơi trên thiết bị cảm ứng', () => {
+  const tick = async (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  const current = (index: number) => screen.getByRole('img', { name: `Câu ${index}/3` })
+
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media === '(pointer: coarse)', media, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('giữ phản hồi, chuyển cả câu sai đã chấm và mở kết quả sau câu cuối', async () => {
+    const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+    vi.useFakeTimers()
+
+    tap('3')
+    await tick(0)
+    expect(screen.getByText('Giỏi quá!')).toBeInTheDocument()
+    await tick(1_499)
+    expect(current(1)).toBeInTheDocument()
+    await tick(1)
+    expect(current(2)).toBeInTheDocument()
+
+    tap('4')
+    await tick(0)
+    expect(screen.getByText(/Gần đúng rồi/)).toBeInTheDocument()
+    await tick(1_500)
+    expect(current(3)).toBeInTheDocument()
+
+    tap('9')
+    await tick(0)
+    expect(screen.getByRole('button', { name: 'Xem kết quả' })).toBeInTheDocument()
+    await tick(1_500)
+    expect(screen.getByRole('heading', { name: 'Bé làm tốt lắm!' })).toBeInTheDocument()
+    expect(submit).toHaveBeenCalledTimes(3)
+  })
+
+  it('hủy lịch khi tạm dừng và chuyển đúng một lần khi bấm tay', async () => {
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+    vi.useFakeTimers()
+
+    tap('3')
+    await tick(0)
+    await tick(1_000)
+    press('Escape')
+    expect(pauseShown()).toBe(true)
+    await tick(5_000)
+    fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }))
+    expect(current(1)).toBeInTheDocument()
+    await tick(1_499)
+    const manual = screen.getByRole('button', { name: 'Câu tiếp theo' })
+    fireEvent.click(manual)
+    fireEvent.click(manual)
+    await tick(5_000)
+    expect(current(2)).toBeInTheDocument()
+  })
+
+  it.each(['retryable', 'offline'])('giữ câu hiện tại khi phản hồi là %s', async (scenario) => {
+    const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
+    if (scenario === 'retryable') {
+      submit.mockResolvedValue({ status: 'IN_PROGRESS', isCorrect: false, pointsEarned: 0, totalScore: 0, correctAnswer: null, retryable: true })
+    } else {
+      submit.mockRejectedValue(Object.assign(new Error('offline'), { isAxiosError: true }))
+    }
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+    vi.useFakeTimers()
+
+    tap('3')
+    await tick(0)
+    await tick(5_000)
+    expect(submit).toHaveBeenCalled()
+    expect(current(1)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Câu tiếp theo' })).not.toBeInTheDocument()
+  })
+
+  it.each([true, false])('chờ phản hồi giọng nói đến khi hết âm hoặc đủ 4 giây (hết âm sớm: %s)', async (endsEarly) => {
+    feedbackPlaying.mockReturnValue(true)
+    openPlay('MOCK03')
+    await start()
+    fireEvent.click(await screen.findByText(/a cute cat/))
+    await screen.findByRole('button', { name: 'Câu tiếp theo' })
+    vi.useFakeTimers()
+    // Tạm dừng rồi chơi tiếp để lịch chuyển bắt đầu trên đồng hồ mô phỏng.
+    press('Escape')
+    fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }))
+    await tick(endsEarly ? 1_900 : 3_999)
+    expect(screen.getByRole('button', { name: 'Câu tiếp theo' })).toBeInTheDocument()
+    expect(feedbackPlaying).toHaveBeenCalled()
+    if (endsEarly) feedbackPlaying.mockReturnValue(false)
+    await tick(endsEarly ? 100 : 1)
+    expect(screen.queryByRole('button', { name: 'Câu tiếp theo' })).not.toBeInTheDocument()
+  })
 })
 
 it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên chơi mô phỏng', async () => {
@@ -698,14 +804,14 @@ describe('lỗi và mất mạng (P2.5)', () => {
   })
 })
 
-// Giả lập `window.matchMedia`: chỉ truy vấn "điện thoại dọc" (có `portrait`) theo `portrait`; truy vấn khác luôn false.
+// Giả lập điện thoại cảm ứng đổi giữa hai hướng mà không thay trang.
 function stubPortraitPhone(initial: boolean) {
   let portrait = initial
   const listeners = new Set<() => void>()
 
   vi.stubGlobal('matchMedia', (query: string) => ({
     get matches() {
-      return query.includes('portrait') && portrait
+      return query === '(pointer: coarse)' || (query.includes('portrait') && portrait)
     },
     media: query,
     addEventListener: (_: string, listener: () => void) => listeners.add(listener),
@@ -719,19 +825,23 @@ function stubPortraitPhone(initial: boolean) {
     })
 }
 
-const ROTATE_TITLE = 'Xoay ngang điện thoại để chơi nhé!'
+const ROTATE_TITLE = 'Xoay ngang để có thêm chỗ chơi'
 
 describe('thiết bị: điện thoại dọc (P2.6)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('khung Bé, MATCHING, điện thoại dọc: nhắc xoay máy; xoay ngang thì tự vào câu', async () => {
+  it('MATCHING ở màn dọc: gợi ý xoay ngang và vẫn cho thao tác ngay', async () => {
     const rotate = stubPortraitPhone(true)
     openPlay('MOCK01')
     await start()
 
     expect(await screen.findByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
-    // Câu nằm phía sau lớp phủ, bị khóa (inert) cho tới khi xoay ngang.
-    expect((await screen.findByRole('img', { name: /^Câu 1\// })).closest('[inert]')).not.toBeNull()
+    expect((await screen.findByRole('img', { name: /^Câu 1\// })).closest('[inert]')).toBeNull()
+
+    const stayPortrait = screen.getByRole('button', { name: 'Chơi dọc' })
+    await pressUntil('Escape', pauseShown)
+    expect(stayPortrait.closest('[inert]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }))
 
     rotate(false)
 
@@ -739,36 +849,50 @@ describe('thiết bị: điện thoại dọc (P2.6)', () => {
     expect(screen.getByRole('img', { name: /^Câu 1\// }).closest('[inert]')).toBeNull()
   })
 
-  it('lỡ xoay dọc giữa câu: câu không bị dựng lại (vẫn là cùng phần tử), xoay ngang lại thì chơi tiếp', async () => {
+  it('MATCHING giữ cặp đã nối và thẻ trái đang chọn khi xoay hai lần', async () => {
+    const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
     const rotate = stubPortraitPhone(false)
     openPlay('MOCK01')
     await start()
     const progress = await screen.findByRole('img', { name: /^Câu 1\// })
 
+    tap('a')
+    tap('ao')
+    tap('ă')
     rotate(true)
     expect(screen.getByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
+    tap('ăn')
     rotate(false)
-
     expect(screen.getByRole('img', { name: /^Câu 1\// })).toBe(progress)
+    expect(submit).not.toHaveBeenCalled()
+
+    tap('â')
+    tap('ấm')
+    expect(await screen.findByRole('button', { name: 'Câu tiếp theo' })).toBeInTheDocument()
+    expect(screen.getByText('Giỏi quá!')).toBeInTheDocument()
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(submit.mock.calls[0][2]).toMatchObject({ matches: expect.any(Array) })
   })
 
-  it('"Người lớn: vẫn chơi màn dọc" bỏ màn nhắc và vào câu', async () => {
-    stubPortraitPhone(true)
+  it('"Chơi dọc" bỏ gợi ý cho lượt chơi hiện tại', async () => {
+    const rotate = stubPortraitPhone(true)
     openPlay('MOCK01')
     await start()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Người lớn: vẫn chơi màn dọc' }))
-
+    fireEvent.click(await screen.findByRole('button', { name: 'Chơi dọc' }))
+    rotate(false)
+    rotate(true)
     expect(await screen.findByRole('img', { name: /^Câu 1\// })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: ROTATE_TITLE })).not.toBeInTheDocument()
   })
 
-  it('khung Học sinh (MATCHING) và QUIZ ở khung Bé không bị chặn', async () => {
+  it('khung Học sinh cũng thấy gợi ý khi chơi MATCHING', async () => {
     stubPortraitPhone(true)
     const student = openPlay('MOCK11')
     await startStudent()
 
     expect(await screen.findByText(/^Câu 1\//)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: ROTATE_TITLE })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
     student.unmount()
     sessionStorage.clear()
 
@@ -777,6 +901,49 @@ describe('thiết bị: điện thoại dọc (P2.6)', () => {
 
     expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: ROTATE_TITLE })).not.toBeInTheDocument()
+  })
+
+  it('QUIZ giữ lựa chọn đang gửi rồi tự sang câu đúng một lần khi xoay', async () => {
+    let finish!: (result: AnswerResult) => void
+    const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
+      .mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    const rotate = stubPortraitPhone(true)
+    openPlay('MOCK00')
+    await start()
+    const option = await screen.findByRole('button', { name: '3' })
+    vi.useFakeTimers()
+    fireEvent.click(option)
+    rotate(false)
+    rotate(true)
+    expect(screen.getByRole('button', { name: '3' })).toBe(option)
+    expect(option).toBeDisabled()
+    expect(submit).toHaveBeenCalledTimes(1)
+
+    await act(async () => finish({ status: 'CORRECT', isCorrect: true, pointsEarned: 10, totalScore: 10, correctAnswer: { selectedOptionId: 'b' } }))
+    rotate(false)
+    expect(screen.getByText('Giỏi quá!')).toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_500) })
+    expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('Nghe chọn hình giữ cùng câu và không đọc lại khi xoay', async () => {
+    const speech = { speak: vi.fn(), cancel: vi.fn() }
+    vi.stubGlobal('speechSynthesis', speech)
+    vi.stubGlobal('SpeechSynthesisUtterance', class {
+      readonly text: string
+      constructor(text: string) { this.text = text }
+    })
+    const rotate = stubPortraitPhone(true)
+    openPlay('MOCK03')
+    await start()
+    const option = await screen.findByText(/a cute cat/)
+    await waitFor(() => expect(speech.speak).toHaveBeenCalledTimes(1))
+
+    rotate(false)
+    rotate(true)
+    expect(screen.getByText(/a cute cat/)).toBe(option)
+    expect(speech.speak).toHaveBeenCalledTimes(1)
   })
 })
 

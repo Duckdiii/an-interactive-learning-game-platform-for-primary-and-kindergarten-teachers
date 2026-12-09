@@ -11,13 +11,14 @@ vi.mock('../api/classroomsApi', () => ({ fetchClassrooms: vi.fn(), createClassro
 const mockedFetch = vi.mocked(fetchClassrooms)
 const mockedCreate = vi.mocked(createClassroom)
 const mockedDelete = vi.mocked(deleteClassroom)
+const optional = () => screen.getByText('Thông tin bổ sung')
 
 const CLASS_1A = { classroomId: 'c1', className: 'Lớp 1A', schoolYear: '2026-2027', schoolName: 'Trường Hoa Mai' }
 
-function apiError(status: number, code: string) {
+function apiError(status: number, code: string, details?: Record<string, string>) {
   const error = new AxiosError('boom', 'ERR_BAD_REQUEST', undefined, undefined, {
     status,
-    data: { success: false, error: { code, message: 'x' } },
+    data: { success: false, error: { code, message: 'x', details } },
   } as never)
 
   return error
@@ -61,17 +62,40 @@ describe('Trang Lớp học', () => {
     await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
 
     expect(screen.getByText('Cô nhập tên lớp nhé.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Tên lớp/)).toHaveFocus()
     expect(mockedCreate).not.toHaveBeenCalled()
   })
 
-  it('thêm lớp gửi đúng nội dung rồi xóa ô nhập và tải lại danh sách', async () => {
+  it('chỉ cần tên lớp, nút Thêm lớp đứng trước phần tùy chọn đang thu gọn', async () => {
+    const user = userEvent.setup()
+    mockedCreate.mockResolvedValue({ classroomId: 'c2', className: 'Lớp 1B' })
+    renderWithProviders(<ClassroomsPage />)
+    await screen.findByText('Lớp 1A')
+    const submit = screen.getByRole('button', { name: 'Thêm lớp' })
+    expect(submit.compareDocumentPosition(optional()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByLabelText('Năm học')).not.toBeVisible()
+
+    await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
+    await user.click(submit)
+
+    expect(await screen.findByText('Đã lưu lớp học.')).toBeInTheDocument()
+    expect(mockedCreate).toHaveBeenCalledWith({ className: 'Lớp 1B', schoolYear: '', schoolName: '' })
+  })
+
+  it('giữ giá trị tùy chọn qua mở/đóng và gửi cùng tên lớp khi phần đó đang đóng', async () => {
     const user = userEvent.setup()
     mockedCreate.mockResolvedValue({ classroomId: 'c2', className: 'Lớp 1B' })
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
 
     await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
+    await user.click(optional())
     await user.type(screen.getByLabelText('Năm học'), '2026-2027')
+    await user.click(optional())
+    expect(screen.getByLabelText('Năm học')).not.toBeVisible()
+    await user.click(optional())
+    expect(screen.getByLabelText('Năm học')).toHaveValue('2026-2027')
+    await user.click(optional())
     await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
 
     await waitFor(() =>
@@ -81,18 +105,59 @@ describe('Trang Lớp học', () => {
     expect(mockedFetch.mock.calls.length).toBeGreaterThan(1)
   })
 
-  it('nội dung không an toàn (422) hiện đúng câu của SRS', async () => {
+  it('sĩ số sai khi phần bổ sung đang đóng thì tự mở và đưa tiêu điểm tới ô lỗi', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<ClassroomsPage />)
+    await screen.findByText('Lớp 1A')
+    await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
+    await user.click(optional())
+    const count = screen.getByLabelText('Sĩ số')
+    await user.type(count, '201')
+    await user.click(optional())
+    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+
+    expect(count).toBeVisible()
+    expect(count).toHaveFocus()
+    expect(count).toHaveAccessibleDescription('Sĩ số phải từ 1 đến 200.')
+    expect(mockedCreate).not.toHaveBeenCalled()
+  })
+
+  it('lỗi lưu ở trường tùy chọn tự mở phần bổ sung và giữ dữ liệu', async () => {
+    const user = userEvent.setup()
+    mockedCreate.mockRejectedValueOnce(apiError(400, 'VALIDATION_ERROR', { 'learningProfile.knowledgeScope': 'Cô kiểm tra lại phạm vi kiến thức.' }))
+    renderWithProviders(<ClassroomsPage />)
+    await screen.findByText('Lớp 1A')
+    await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
+    await user.click(optional())
+    const scope = screen.getByLabelText('Phạm vi kiến thức đã học')
+    await user.type(scope, 'Đếm đến 10')
+    await user.click(optional())
+    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(scope).toBeVisible()
+    expect(scope).toHaveAccessibleDescription('Cô kiểm tra lại phạm vi kiến thức.')
+    expect(scope).toHaveValue('Đếm đến 10')
+  })
+
+  it('nội dung không an toàn (422) hiện đúng câu của SRS và mở lại ô tùy chọn đã điền', async () => {
     const user = userEvent.setup()
     mockedCreate.mockRejectedValue(apiError(422, 'UNSAFE_CONTENT'))
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
 
     await user.type(screen.getByLabelText(/Tên lớp/), 'xyz')
+    await user.click(optional())
+    const school = screen.getByLabelText('Trường')
+    await user.type(school, 'Nội dung mẫu')
+    await user.click(optional())
     await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
 
     expect(
       await screen.findByText('Nội dung chưa đạt chuẩn an toàn dành cho học sinh. Vui lòng điều chỉnh lại.'),
     ).toBeInTheDocument()
+    expect(school).toBeVisible()
+    expect(school).toHaveValue('Nội dung mẫu')
   })
 
   it('sửa lớp, giữ dữ liệu khi lưu thất bại và gửi đúng hồ sơ lớp khi thử lại', async () => {
@@ -104,6 +169,8 @@ describe('Trang Lớp học', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Sửa lớp Lớp 1A' }))
     expect(screen.getByLabelText(/Tên lớp/)).toHaveValue('Lớp 1A')
+    await user.click(optional())
+    expect(screen.getByLabelText('Trường')).toHaveValue('Trường Hoa Mai')
     await user.selectOptions(screen.getByLabelText('Khối lớp'), 'GRADE_1')
     await user.type(screen.getByLabelText('Sĩ số'), '24')
     await user.type(screen.getByLabelText('Phạm vi kiến thức đã học'), 'Đếm đến 10')

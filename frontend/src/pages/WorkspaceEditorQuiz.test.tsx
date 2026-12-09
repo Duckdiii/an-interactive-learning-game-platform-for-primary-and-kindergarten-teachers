@@ -93,6 +93,9 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(screen.getByRole('heading', { name: 'Sửa câu 2' })).toBeInTheDocument()
     expect(questionBox()).toHaveValue('Có mấy bông hoa?')
     expect(optionBox('D')).toHaveValue('7')
+    await user.click(screen.getByRole('tab', { name: 'Bé sẽ thấy' }))
+    expect(screen.getByRole('tab', { name: 'Bé sẽ thấy' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('heading', { name: 'Bé sẽ thấy · Câu 2' })).toBeInTheDocument()
   })
 
   it('sửa chữ câu hỏi: vùng xem và danh sách cập nhật ngay, hiện "Chưa lưu"', async () => {

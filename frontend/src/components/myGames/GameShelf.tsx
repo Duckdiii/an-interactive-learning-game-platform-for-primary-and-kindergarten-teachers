@@ -8,38 +8,45 @@ interface GameShelfProps {
   title: string
   note?: string
   games: ReadonlyArray<GameSummary>
-  // Nút "Xem tất cả" hay ô trống... nằm cùng hàng tiêu đề, bên phải.
   action?: ReactNode
-  // Thẻ thêm ở cuối hàng (ví dụ ô "+ Tạo game mới").
-  trailing?: ReactNode
+  empty?: string
   headingLevel?: 'h2' | 'h3'
   // Có thì mỗi thẻ có ô đánh dấu (chế độ chọn nhiều để xóa).
   selection?: { isSelected: (gameId: string) => boolean; toggle: (gameId: string) => void }
 }
 
 // Một tầng kệ gỗ: tiêu đề, rồi các thẻ game đứng trên tấm ván.
-export default function GameShelf({ id, title, note, games, action, trailing, headingLevel = 'h2', selection }: GameShelfProps) {
+export default function GameShelf({ id, title, note, games, action, empty, headingLevel = 'h2', selection }: GameShelfProps) {
   const Heading = headingLevel
 
   return (
-    <Shelf labelledBy={id}>
-      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <Heading id={id} className="font-display text-2xl font-extrabold text-ink">
-          {title}
-        </Heading>
-        {note ? <span className="text-sm font-semibold text-ink-soft">{note}</span> : null}
-        {action ? <span className="ml-auto">{action}</span> : null}
+    <section
+      aria-labelledby={id}
+      className={games.length === 0 ? 'rounded-card border border-line bg-surface/75 px-4 py-3' : undefined}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <Heading id={id} className={`font-display font-extrabold text-ink ${games.length ? 'text-2xl' : 'text-lg'}`}>
+            {title}
+          </Heading>
+          {games.length > 0 && note ? <span className="text-sm font-semibold text-ink-soft">{note}</span> : null}
+        </div>
+        {action ? <div className="flex flex-wrap gap-x-4">{action}</div> : null}
       </div>
-      <div className="grid gap-4 px-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {games.map((game) => (
-          <GameCard
-            key={game.gameId}
-            game={game}
-            selection={selection ? { selected: selection.isSelected(game.gameId), onToggle: () => selection.toggle(game.gameId) } : undefined}
-          />
-        ))}
-        {trailing}
-      </div>
-    </Shelf>
+      {games.length > 0 ? (
+        <div className="mt-3 grid gap-x-4 gap-y-5 px-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {games.map((game) => (
+            <Shelf key={game.gameId}>
+              <GameCard
+                game={game}
+                selection={selection ? { selected: selection.isSelected(game.gameId), onToggle: () => selection.toggle(game.gameId) } : undefined}
+              />
+            </Shelf>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-1 text-sm leading-relaxed text-ink-soft">{empty}</p>
+      )}
+    </section>
   )
 }

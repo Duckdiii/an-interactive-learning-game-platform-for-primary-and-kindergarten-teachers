@@ -48,12 +48,12 @@ export default function FileDropZone({
 
   if (file) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl border-2 border-brand/40 bg-brand-soft p-4">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white text-brand-strong">
-          <Icon name="file" className="h-6 w-6" />
+      <div className="flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand-soft px-3 py-1">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-brand-strong">
+          <Icon name="file" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-bold text-ink">{file.name}</p>
+          <p className="break-all text-sm font-bold text-ink">{file.name}</p>
           <p className="text-sm text-ink-soft">{formatFileSize(file.size)}</p>
         </div>
         <button
@@ -106,7 +106,7 @@ export default function FileDropZone({
       />
       <span
         className={[
-          'flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-4 py-8 text-center transition peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink',
+          'flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-dashed px-3 py-2 transition-colors motion-reduce:transition-none peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink',
           dragging
             ? 'border-brand bg-brand-soft'
             : invalid
@@ -114,12 +114,8 @@ export default function FileDropZone({
               : 'border-ink/30 bg-paper hover:border-brand hover:bg-brand-soft',
         ].join(' ')}
       >
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-white text-brand-strong shadow-sm">
-          <Icon name="upload" className="h-6 w-6" />
-        </span>
-        <span className="text-base font-bold text-ink">
-          {viText.generator.fileDrop}
-        </span>
+        <Icon name="upload" className="h-5 w-5 shrink-0 text-brand-strong" />
+        <span className="text-sm font-bold text-ink">{viText.generator.fileLabel}</span>
       </span>
     </label>
   )

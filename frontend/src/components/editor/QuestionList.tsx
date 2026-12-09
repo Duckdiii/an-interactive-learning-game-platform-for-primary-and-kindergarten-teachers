@@ -45,8 +45,8 @@ export default function QuestionList({ items, selectedIndex, onSelect, onMove }:
   }
 
   return (
-    <div className="space-y-3">
-      <ol aria-label={text.listLabel} className="flex gap-3 overflow-x-auto px-1 pb-2 pt-1">
+    <div className="space-y-1 sm:space-y-3">
+      <ol aria-label={text.listLabel} className="flex gap-2 overflow-x-auto px-1 pb-2 pt-1 sm:gap-3">
         {items.map((item, index) => {
           const selected = index === selectedIndex
           const warn = item.hasIssue || Boolean(item.note)
@@ -54,7 +54,7 @@ export default function QuestionList({ items, selectedIndex, onSelect, onMove }:
           return (
             <li
               key={index}
-              className={['w-44 shrink-0 rounded-2xl transition', dropAt === index && dragFrom !== index ? 'ring-4 ring-sun/60' : ''].join(' ')}
+              className={['w-36 shrink-0 rounded-2xl transition sm:w-44', dropAt === index && dragFrom !== index ? 'ring-4 ring-sun/60' : ''].join(' ')}
               draggable={Boolean(onMove)}
               onDragStart={(event) => {
                 event.dataTransfer.effectAllowed = 'move'
@@ -73,8 +73,8 @@ export default function QuestionList({ items, selectedIndex, onSelect, onMove }:
                 aria-current={selected ? 'true' : undefined}
                 onClick={() => onSelect(index)}
                 className={[
-                  'flex h-full min-h-28 w-full flex-col gap-2 rounded-2xl border-2 p-3 text-left transition',
-                  selected ? 'border-brand bg-surface shadow-card' : warn ? 'border-sun bg-sun-soft/40 hover:border-sun-ink/40' : 'border-line bg-surface hover:border-brand/40',
+                  'flex h-full min-h-22 w-full flex-col gap-1.5 rounded-2xl border-2 p-2 text-left transition sm:min-h-28 sm:gap-2 sm:p-3',
+                  selected ? 'border-brand bg-brand-soft/40 shadow-card' : warn ? 'border-sun bg-sun-soft/40 hover:border-sun-ink/40' : 'border-line bg-surface hover:border-brand/40',
                   dragFrom === index ? 'opacity-50' : '',
                 ].join(' ')}
               >

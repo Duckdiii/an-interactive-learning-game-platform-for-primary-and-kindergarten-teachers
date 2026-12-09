@@ -331,7 +331,9 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
                 e.target.moveToTop()
               }}
               onDragEnd={(e) => {
-                handleTileDragEnd(tile.tileId, { x: e.target.x(), y: e.target.y() })
+                if (e.evt && !e.evt.type.endsWith('cancel')) {
+                  handleTileDragEnd(tile.tileId, { x: e.target.x(), y: e.target.y() })
+                }
                 e.target.position({ x: trayPos.x, y: trayPos.y })
               }}
             >

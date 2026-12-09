@@ -104,6 +104,20 @@ describe('form sửa câu SPOT_THE_TARGET (WorkspaceEditor)', () => {
     }, { timeout: 10_000 })
   })
 
+  it('đi tới lỗi xuất bản của câu 3 thì mở đúng câu, đưa focus vào form và hiện lỗi vùng chạm', async () => {
+    await openLoaded()
+    fireEvent.click(listItems()[2])
+    fireEvent.click(screen.getByRole('button', { name: /Xóa vùng đã chọn/ }))
+    fireEvent.click(listItems()[0])
+    fireEvent.click(screen.getByRole('button', { name: /^(Xuất bản lại|Xuất bản)$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Đi tới câu 3' }))
+
+    const form = screen.getByRole('tabpanel', { name: 'Sửa câu' })
+    expect(within(form).getByRole('heading', { name: 'Sửa câu 3' })).toBeInTheDocument()
+    expect(within(form).getByText('Chưa chọn vùng đúng trên ảnh.')).toBeInTheDocument()
+    await waitFor(() => expect(form).toHaveFocus())
+  })
+
   it('nhấp vào ảnh để đặt tâm mục tiêu mới và điều chỉnh bán kính', async () => {
     await openLoaded()
 

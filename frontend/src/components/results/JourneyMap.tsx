@@ -18,7 +18,7 @@ interface JourneyMapProps {
   questions: ReadonlyArray<QuestionInsight>
   completionRate: number
   selectedId: string | null
-  onSelect: (questionId: string) => void
+  onSelect: (questionId: string, source: SVGGElement) => void
 }
 
 /** Bản đồ hành trình: mỗi câu là một trạm trên đường mòn (bản vẽ Figma "F8 Kết quả – Hành trình"). */
@@ -80,7 +80,7 @@ export default function JourneyMap({ questions, completionRate, selectedId, onSe
             x={layout.stations[index].x}
             y={layout.stations[index].y}
             selected={question.questionId === selectedId}
-            onSelect={() => onSelect(question.questionId)}
+            onSelect={(source) => onSelect(question.questionId, source)}
           />
         ))}
       </svg>
@@ -113,7 +113,7 @@ interface StationProps {
   x: number
   y: number
   selected: boolean
-  onSelect: () => void
+  onSelect: (source: SVGGElement) => void
 }
 
 function Station({ question, x, y, selected, onSelect }: StationProps) {
@@ -125,7 +125,7 @@ function Station({ question, x, y, selected, onSelect }: StationProps) {
   const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    onSelect()
+    onSelect(event.currentTarget)
   }
 
   return (
@@ -135,7 +135,7 @@ function Station({ question, x, y, selected, onSelect }: StationProps) {
       tabIndex={0}
       aria-pressed={selected}
       aria-label={`${text.questionLabel(question.order, question.text, percent)}${review ? `, ${text.stationReview}` : ''}. ${text.detailOpen(question.order)}`}
-      onClick={onSelect}
+      onClick={(event) => onSelect(event.currentTarget)}
       onKeyDown={onKeyDown}
       transform={`translate(${x - 36} ${y - 100})`}
     >

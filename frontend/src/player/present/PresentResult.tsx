@@ -11,6 +11,7 @@ import { classSummary, outcomeOf, recordOf } from './presentReducer'
 import type { PresentState } from './presentReducer'
 import { primaryButton, quietButton } from './presentStyles'
 import { usePresentKeys } from './usePresentKeys'
+import type { PresentFullscreen } from './useFullscreen'
 
 const text = viText.present.play.result
 
@@ -21,10 +22,11 @@ interface PresentResultProps {
   supported: boolean
   onReplay: () => void
   onLeave: () => void
+  fullscreen?: PresentFullscreen
 }
 
 // Tv-Result (SPEC A3): kết quả cả lớp, không điểm và không tên từng bé.
-export default function PresentResult({ game, state, supported, onReplay, onLeave }: PresentResultProps) {
+export default function PresentResult({ game, state, supported, onReplay, onLeave, fullscreen }: PresentResultProps) {
   const theme = useTheme()
   const [reviewing, setReviewing] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -36,7 +38,7 @@ export default function PresentResult({ game, state, supported, onReplay, onLeav
 
   usePresentKeys({
     Escape: () => {
-      if (!reviewing) return false
+      if (!reviewing) return fullscreen?.exitWithEscape() ?? false
       setReviewing(false)
     },
   })
@@ -49,19 +51,21 @@ export default function PresentResult({ game, state, supported, onReplay, onLeav
 
   if (reviewing) {
     const describer = REVIEW_DESCRIBERS[game.gameType]
-
+    const actions = (
+      <>
+        <button type="button" onClick={() => setReviewing(false)} className={primaryButton}>
+          {text.backToResult}
+        </button>
+        {end}
+      </>
+    )
     return (
       <PresentShell
-        controls={
-          <>
-            <button type="button" onClick={() => setReviewing(false)} className={primaryButton}>
-              {text.backToResult}
-            </button>
-            {end}
-          </>
-        }
+        controls={actions}
+        fullscreen={fullscreen}
+        fullscreenActions={<div className="flex shrink-0 flex-wrap justify-center gap-2 p-2">{actions}</div>}
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 px-10 pb-24 pt-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 px-10 py-6">
           <h1 ref={titleRef} tabIndex={-1} className="text-4xl font-extrabold outline-none">
             {text.reviewTitle}
           </h1>
@@ -92,23 +96,27 @@ export default function PresentResult({ game, state, supported, onReplay, onLeav
     )
   }
 
+  const actions = (
+    <>
+      <button type="button" onClick={onReplay} className={primaryButton}>
+        {text.replay}
+      </button>
+      {summary.total > 0 ? (
+        <button type="button" onClick={() => setReviewing(true)} className={quietButton}>
+          {text.review}
+        </button>
+      ) : null}
+      {end}
+    </>
+  )
+
   return (
     <>
       <ConfettiEffect active={summary.correct > 0} />
       <PresentShell
-      controls={
-        <>
-          <button type="button" onClick={onReplay} className={primaryButton}>
-            {text.replay}
-          </button>
-          {summary.total > 0 ? (
-            <button type="button" onClick={() => setReviewing(true)} className={quietButton}>
-              {text.review}
-            </button>
-          ) : null}
-          {end}
-        </>
-      }
+      controls={actions}
+      fullscreen={fullscreen}
+      fullscreenActions={<div className="flex shrink-0 flex-wrap justify-center gap-2 p-2">{actions}</div>}
       hint={text.noScoreNote}
     >
       <div className="m-auto flex flex-col items-center gap-6 px-16 text-center">

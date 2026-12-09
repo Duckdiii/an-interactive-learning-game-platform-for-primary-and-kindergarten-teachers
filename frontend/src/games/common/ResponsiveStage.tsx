@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { Node as KonvaNode } from 'konva/lib/Node'
+import type { Stage as KonvaStage } from 'konva/lib/Stage'
 import { Stage } from 'react-konva'
 
 interface ResponsiveStageProps {
@@ -20,15 +22,23 @@ interface ResponsiveStageProps {
  */
 export default function ResponsiveStage({ width, height, children, onScaleChange }: ResponsiveStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<KonvaStage>(null)
   const [scale, setScale] = useState(1)
 
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
 
+    const cancelDrag = () => {
+      stageRef.current?.find((node: KonvaNode) => node.isDragging()).forEach((node) => node.stopDrag())
+    }
+    let previousWidth = container.clientWidth
     const updateScale = () => {
       const availableWidth = container.clientWidth
       if (availableWidth > 0) {
+        // Con trỏ còn giữ toạ độ cũ. Kết thúc thao tác trước khi đổi hệ số co.
+        if (availableWidth !== previousWidth) cancelDrag()
+        previousWidth = availableWidth
         const next = Math.min(1, availableWidth / width)
         setScale(next)
         onScaleChange?.(next)
@@ -38,12 +48,17 @@ export default function ResponsiveStage({ width, height, children, onScaleChange
     updateScale()
     const observer = new ResizeObserver(updateScale)
     observer.observe(container)
-    return () => observer.disconnect()
+    const orientation = window.matchMedia?.('(orientation: portrait)')
+    orientation?.addEventListener?.('change', cancelDrag)
+    return () => {
+      orientation?.removeEventListener?.('change', cancelDrag)
+      observer.disconnect()
+    }
   }, [width, onScaleChange])
 
   return (
     <div ref={containerRef} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-      <Stage width={width * scale} height={height * scale} scaleX={scale} scaleY={scale}>
+      <Stage ref={stageRef} width={width * scale} height={height * scale} scaleX={scale} scaleY={scale}>
         {children}
       </Stage>
     </div>

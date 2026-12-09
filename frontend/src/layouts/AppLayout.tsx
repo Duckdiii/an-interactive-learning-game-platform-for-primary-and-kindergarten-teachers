@@ -224,7 +224,7 @@ function BrandMark() {
 
 function Brand() {
   return (
-    <div className="flex items-center gap-3 px-1">
+    <div className="flex min-w-0 items-center gap-3 px-1">
       <BrandMark />
       <p className="min-w-0 truncate font-display text-lg font-extrabold">{viText.appName}</p>
     </div>

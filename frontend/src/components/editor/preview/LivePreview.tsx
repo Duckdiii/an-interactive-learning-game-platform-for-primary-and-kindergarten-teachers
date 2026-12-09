@@ -200,7 +200,9 @@ export default function LivePreview({
   return (
     <div className="space-y-4 rounded-card bg-surface p-5 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-extrabold">{viText.editor.seeTab}</h2>
+        <h2 className="font-display text-xl font-extrabold">
+          {viText.editor.seeTab}{question ? ` · ${viText.editor.questionLabel} ${index + 1}` : ''}
+        </h2>
         {question && Renderer ? (
           <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-bold text-brand-strong">
             {profile.band === 'be' ? text.bandBe : text.bandHocSinh}

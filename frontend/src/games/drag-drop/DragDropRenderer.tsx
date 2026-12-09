@@ -373,7 +373,9 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
                 e.target.moveToTop()
               }}
               onDragEnd={(e) => {
-                handleDragEnd(item.id, { x: e.target.x(), y: e.target.y() })
+                if (e.evt && !e.evt.type.endsWith('cancel')) {
+                  handleDragEnd(item.id, { x: e.target.x(), y: e.target.y() })
+                }
                 // Đặt lại toạ độ node để Konva vẽ lại ở vị trí quy định của Reducer
                 e.target.position({ x: itemPos.x, y: itemPos.y })
               }}

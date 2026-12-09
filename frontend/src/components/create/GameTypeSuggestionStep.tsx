@@ -46,7 +46,7 @@ export default function GameTypeSuggestionStep({
   return (
     <section aria-label={text.suggestPick} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-base font-bold text-ink-soft">{context}</p>
+        <p className="min-w-0 text-base font-bold text-ink-soft [overflow-wrap:anywhere]">{context}</p>
         <span className="inline-flex items-center rounded-full bg-sun-soft px-3 py-1 text-sm font-bold text-ink ring-1 ring-sun">{text.suggestSampleNote}</span>
       </div>
 
@@ -72,7 +72,7 @@ export default function GameTypeSuggestionStep({
       ) : null}
 
       {shown.length > 0 ? (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div className="page-in grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <fieldset className="min-w-0 space-y-3 lg:sticky lg:top-4">
             <legend className="sr-only">{text.suggestPick}</legend>
             {shown.map((suggestion) => {

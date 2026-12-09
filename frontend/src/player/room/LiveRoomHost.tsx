@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useClassrooms } from '../../hooks/useClassrooms'
-import { ROUTES, roomJoinPath } from '../../routes/paths'
+import { liveArenaPresentationPath, ROUTES, roomJoinPath } from '../../routes/paths'
 import type { GameResponse } from '../../types/game-response.types'
 import { PROFILES } from '../profile/profiles'
 import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
@@ -129,6 +129,7 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
         ) : (
           <section className="space-y-4" aria-label="Phòng chơi">
             <p>Mã PIN <strong className="ml-2 text-3xl tracking-widest">{current.accessCode}</strong></p>
+            <Link className={actionClass} to={liveArenaPresentationPath(current.sessionId)} target="_blank" rel="noopener noreferrer">Mở màn TV</Link>
             {status !== 'CLOSED' ? <Link className="underline" to={roomJoinPath(current.accessCode)} target="_blank" rel="noopener noreferrer">Đường dẫn cho học sinh</Link> : null}
             <p role="status">{status === 'WAITING' ? 'Đang chờ học sinh' : status === 'CLOSED' ? 'Phòng đã kết thúc' : status === 'PAUSED' ? 'Phòng đang tạm dừng' : 'Đang chơi'}</p>
             {detail.isError ? <p role="alert">Chưa tải được phòng. Hãy thử lại.</p> : null}

@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { viText } from '../../constants/viText'
 import type { PlayerSession, PublishInfo, StudentGame } from '../../types/game-student.types'
 import { getPlayerApi } from '../api'
@@ -60,6 +60,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [state, dispatch] = useReducer(playReducer, room, (joined) => joined
     ? playReducer({ phase: 'starting' }, { type: 'STARTED', ...joined })
     : initialPlayState)
+  const nextQuestion = useCallback(() => dispatch({ type: 'NEXT' }), [])
   const Renderer = getPlayableRenderer(info.gameType)
   const [api, setApi] = useState<PlayerApi | undefined>(() => room ? new RealPlayerApi(room.session.participantId) : undefined)
   const { askNickname } = profile.interaction
@@ -72,10 +73,13 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [autoRead, setAutoRead] = useState(profile.audio.autoReadPrompt || info.gameType === 'AUDIO_VISUAL_MATCH')
   const [tapPending, setTapPending] = useState(false)
   const music = useBackgroundMusic()
-  // "Người lớn: vẫn chơi màn dọc": bỏ màn nhắc xoay máy cho tới hết lượt chơi.
+  // Khi chọn chơi dọc, ẩn gợi ý trong lượt chơi này.
   const [stayPortrait, setStayPortrait] = useState(false)
   const portraitPhone = useMediaQuery(PORTRAIT_PHONE_QUERY)
-  const needsRotate = profile.interaction.enforceLandscape && PLAYABLE_ORIENTATION[info.gameType] === 'landscape' && portraitPhone && !stayPortrait
+  const touchDevice = useMediaQuery('(pointer: coarse)')
+  const widePortrait = PLAYABLE_ORIENTATION[info.gameType] === 'landscape' && portraitPhone && !stayPortrait
+  const blocksForRotation = Boolean(room && profile.interaction.enforceLandscape && widePortrait)
+  const showRotateHint = !covered && (room ? blocksForRotation : touchDevice && widePortrait)
 
   // `online` và nút "Thử lại" có thể cùng lúc: chỉ một lượt vào chơi chạy, nếu không sẽ tạo hai phiên và lưu nhầm phiên thứ hai.
   const starting = useRef(false)
@@ -171,6 +175,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
 
   const replay = () => {
     clearSession(shareCode)
+    setStayPortrait(false)
     dispatch({ type: 'RESTART' })
   }
 
@@ -247,15 +252,16 @@ export default function PlayController({ shareCode, info, room, covered = false 
       const total = state.game.questions.length
       const question = state.game.questions[state.index]
 
-      // Nhắc xoay máy là lớp phủ, không thay câu: lỡ xoay dọc giữa câu không mất cặp đã nối hay lần nộp đang chờ.
+      // Câu luôn giữ key theo id, kể cả khi gợi ý xuất hiện hoặc biến mất.
       return (
         <>
-        {needsRotate && !covered ? <RotatePrompt onStayPortrait={() => setStayPortrait(true)} /> : null}
+        {showRotateHint && blocksForRotation ? <RotatePrompt blocking onStayPortrait={() => setStayPortrait(true)} /> : null}
         <QuestionStage
           extraControls={<MusicToggle on={music.on} onToggle={music.toggle} />}
           gameType={info.gameType}
           subject={info.metadata.subject}
-          covered={needsRotate || covered}
+          covered={blocksForRotation || covered}
+          orientationHint={showRotateHint && !blocksForRotation ? <RotatePrompt blocking={false} onStayPortrait={() => setStayPortrait(true)} /> : undefined}
           key={question.id}
           api={api}
           sessionId={state.session.sessionId}
@@ -268,8 +274,9 @@ export default function PlayController({ shareCode, info, room, covered = false 
           result={state.result}
           isLast={state.index + 1 >= total}
           autoRead={autoRead}
+          autoAdvance={!room && state.session.sessionType === 'SELF' && touchDevice}
           onAnswered={(result, answer) => dispatch({ type: 'ANSWERED', questionId: question.id, answer, result })}
-          onNext={() => dispatch({ type: 'NEXT' })}
+          onNext={nextQuestion}
         />
         </>
       )

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import DragDropRenderer from './DragDropRenderer'
 import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
 import type { DragDropQuestion } from '../../types/game-dsl.types'
+import { computeDragDropLayout } from './dragDropLayout'
 
 vi.mock('react-konva', () => ({
   Stage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
@@ -10,10 +11,12 @@ vi.mock('react-konva', () => ({
   Group: ({
     children,
     onClick,
+    onDragEnd,
   }: {
     children?: React.ReactNode
     onClick?: () => void
-  }) => <div onClick={onClick}>{children}</div>,
+    onDragEnd?: (event: unknown) => void
+  }) => <div onClick={onClick} onDragEnd={(event) => onDragEnd?.(event.nativeEvent.detail)}>{children}</div>,
   Rect: () => null,
   Text: ({ text }: { text?: string }) => <span>{text}</span>,
   Image: () => null,
@@ -75,6 +78,29 @@ describe('DragDropRenderer Component', () => {
       { itemId: 'fish', zoneId: 'water' },
       { itemId: 'rabbit', zoneId: 'water' },
     ])
+  })
+
+  it.each([undefined, 'touchcancel'])('returns a cancelled drag to its origin without changing a placed item (%s)', (eventType) => {
+    const onAnswered = vi.fn()
+    render(<DragDropRenderer mode="preview" question={sampleQuestion} onAnswered={onAnswered} />)
+    fireEvent.click(screen.getByText('Cá'))
+    fireEvent.click(screen.getByText('Dưới nước'))
+
+    const layout = computeDragDropLayout({ ...sampleQuestion, hasAudio: false, hasIllustration: false, promptHeight: 40 })
+    const [land] = layout.zones.filter((zone) => zone.id === 'land')
+    const position = vi.fn()
+    const target = { x: () => land.bounds.x + 8, y: () => land.bounds.y + 8, position }
+    const rabbit = screen.getByText('Thỏ')
+    const dragEnd = (type?: string) => fireEvent(rabbit, new CustomEvent('dragend', { bubbles: true, detail: { evt: type ? { type } : undefined, target } }))
+
+    dragEnd(eventType)
+    expect(position).toHaveBeenCalledWith(layout.trayPositions.rabbit)
+    fireEvent.click(screen.getByText('Xong rồi!'))
+    expect(onAnswered).not.toHaveBeenCalled()
+
+    dragEnd('touchend')
+    fireEvent.click(screen.getByText('Xong rồi!'))
+    expect(onAnswered).toHaveBeenCalledWith([{ itemId: 'fish', zoneId: 'water' }, { itemId: 'rabbit', zoneId: 'land' }])
   })
 
   it('resets placements when the teacher edits items under the same question id', () => {

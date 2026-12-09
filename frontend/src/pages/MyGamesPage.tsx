@@ -141,7 +141,7 @@ export default function MyGamesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">{viText.myGames.title}</h1>
         <ButtonLink to={ROUTES.createGame} variant="accent" className="shrink-0">
           {viText.myGames.createAction}
@@ -175,7 +175,7 @@ export default function MyGamesPage() {
       {hasData && games.length > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-3 shadow-card">
-            <div className="relative min-w-48 flex-1">
+            <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
               <label htmlFor="game-search" className="sr-only">
                 {viText.myGames.searchLabel}
               </label>
@@ -212,7 +212,7 @@ export default function MyGamesPage() {
                 />
               ))}
             </div>
-            <div className="w-48">
+            <div className="w-full sm:w-48">
               <label htmlFor="filter-grade" className="sr-only">
                 {viText.myGames.gradeLabel}
               </label>
@@ -267,6 +267,8 @@ export default function MyGamesPage() {
               // Đang lọc thì hiện đủ kết quả; không lọc thì mỗi kệ một hàng, phần còn lại ở "Xem tất cả".
               const shown = filtering ? shelfGames : shelfGames.slice(0, SHELF_PREVIEW)
               const shelf = SHELVES[status]
+              const showCreate = status === 'DRAFT' && shelfGames.length > 0 && !filtering
+              const hasMore = shown.length < shelfGames.length
 
               return (
                 <GameShelf
@@ -275,22 +277,21 @@ export default function MyGamesPage() {
                   title={shelf.title}
                   note={shelf.note}
                   games={shown}
-                  action={
-                    shown.length < shelfGames.length ? (
-                      <Link to={withParams({ status })} className={SEE_ALL_CLASS}>
-                        {viText.myGames.seeAll.replace('{n}', String(shelfGames.length))}
-                      </Link>
-                    ) : null
-                  }
-                  trailing={
-                    shelfGames.length === 0 ? (
-                      <p className="pb-3 text-base font-semibold text-ink-soft sm:col-span-2">
-                        {filtering ? viText.myGames.shelfNoMatch : shelf.empty}
-                      </p>
-                    ) : status === 'DRAFT' && !filtering ? (
-                      <NewGameTile />
-                    ) : null
-                  }
+                  empty={filtering ? viText.myGames.shelfNoMatch : shelf.empty}
+                  action={showCreate || hasMore ? (
+                    <>
+                      {showCreate ? (
+                        <Link to={ROUTES.createGame} className={SEE_ALL_CLASS}>
+                          {viText.myGames.newGame}
+                        </Link>
+                      ) : null}
+                      {hasMore ? (
+                        <Link to={withParams({ status })} className={SEE_ALL_CLASS}>
+                          {viText.myGames.seeAll.replace('{n}', String(shelfGames.length))}
+                        </Link>
+                      ) : null}
+                    </>
+                  ) : null}
                 />
               )
             })
@@ -475,17 +476,6 @@ function ShelfView({
         </div>
       ) : null}
     </section>
-  )
-}
-
-function NewGameTile() {
-  return (
-    <Link
-      to={ROUTES.createGame}
-      className="flex min-h-40 items-center justify-center rounded-card border-2 border-dashed border-brand/50 p-4 text-center font-display text-lg font-bold text-brand-strong hover:bg-brand-soft/50"
-    >
-      {viText.myGames.newGame}
-    </Link>
   )
 }
 

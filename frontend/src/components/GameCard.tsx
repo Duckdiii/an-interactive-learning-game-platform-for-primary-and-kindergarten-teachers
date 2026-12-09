@@ -5,6 +5,7 @@ import { gameStatusLabel, gameTypeLabel, gradeLevelLabel } from '../constants/la
 import { viText } from '../constants/viText'
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard'
 import { resultsLink } from '../utils/insights'
+import { shelfOf } from '../utils/gameShelves'
 import { formatRelativeTime } from '../utils/relativeTime'
 import { useNewGameIds } from '../utils/newGames'
 import { ROUTES, presentPath } from '../routes/paths'
@@ -24,6 +25,7 @@ const TILE_CLASS = 'grid h-16 w-16 place-items-center rounded-2xl border-2 bg-su
 
 export default function GameCard({ game, selection }: GameCardProps) {
   const isPublished = game.status === 'PUBLISHED'
+  const isPlayed = shelfOf(game) === 'PLAYED'
   // Game vừa tạo bằng AI trong phiên này: chỉ nằm trong bộ nhớ của tab, hết khi giáo viên mở game.
   const isNew = useNewGameIds().has(game.gameId)
   const theme = subjectTheme(game.subject)
@@ -66,14 +68,31 @@ export default function GameCard({ game, selection }: GameCardProps) {
   const menuItemClass =
     'flex min-h-12 w-full items-center px-4 text-left text-base font-semibold text-ink hover:bg-brand-soft'
 
+  // Mở trong thẻ mới để giáo viên kéo sang màn hình tivi.
+  const presentLink = (
+    <Link
+      to={presentPath(game.gameId)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={isPlayed ? menuItemClass : `${buttonClass('primary')} flex-1`}
+      onClick={isPlayed ? () => {
+        setMenuOpen(false)
+        moreRef.current?.focus()
+      } : undefined}
+    >
+      {viText.gameCard.present}{' '}
+      <span className="sr-only">({viText.gameCard.presentHint})</span>
+    </Link>
+  )
+
   return (
-    <Card as="article" padding="none" className="flex flex-col">
-      <div className={`relative h-36 overflow-hidden rounded-t-card ${theme.cover}`}>
+    <Card as="article" padding="none" className="flex min-w-0 flex-1 flex-col">
+      <div className={`relative h-28 overflow-hidden rounded-t-card border-l-[6px] sm:h-36 ${theme.cover} ${theme.chipBorder}`}>
         {game.thumbnailUrl ? (
           <img src={game.thumbnailUrl} alt="" className="h-full w-full object-cover" />
         ) : (
           <>
-            <div aria-hidden="true" className="flex h-full items-center justify-center gap-3">
+            <div aria-hidden="true" className="flex h-full items-end justify-center gap-3 bg-[linear-gradient(145deg,rgba(255,255,255,0.55),transparent_68%)] pb-3 sm:items-center sm:pb-0">
               <span className={`-rotate-6 ${TILE_CLASS} ${theme.chipBorder} ${theme.ink}`}>
                 {theme.tiles[0]}
               </span>
@@ -119,7 +138,7 @@ export default function GameCard({ game, selection }: GameCardProps) {
         </div>
 
         <div className="min-w-0">
-          <h3 className="line-clamp-2 font-display text-lg font-bold leading-snug text-ink">
+          <h3 className="line-clamp-2 break-words font-display text-lg font-bold leading-snug text-ink">
             {game.title}
           </h3>
           <p className="mt-1 text-sm text-ink-soft">
@@ -140,17 +159,15 @@ export default function GameCard({ game, selection }: GameCardProps) {
         </div>
 
         <div className="mt-auto flex items-center gap-2 pt-1">
-          {!isPublished ? (
+          {isPlayed ? (
+            <Link to={resultsLink(game.gameId)} className={`${buttonClass('primary')} flex-1 text-center`}>
+              {viText.gameCard.viewResults}
+            </Link>
+          ) : !isPublished ? (
             <Link to={editUrl} className={`${buttonClass('secondary')} flex-1`}>
               {viText.gameCard.continueEdit}
             </Link>
-          ) : (
-            // Mở trong thẻ mới để giáo viên kéo sang màn hình tivi; trang trình chiếu chạy từ bản game đầy đủ, không cần mã chia sẻ.
-            <Link to={presentPath(game.gameId)} target="_blank" rel="noopener noreferrer" className={`${buttonClass('primary')} flex-1`}>
-              {viText.gameCard.present}{' '}
-              <span className="sr-only">({viText.gameCard.presentHint})</span>
-            </Link>
-          )}
+          ) : presentLink}
 
           <div
             ref={menuRef}
@@ -184,7 +201,7 @@ export default function GameCard({ game, selection }: GameCardProps) {
                 >
                   {viText.gameCard.edit}
                 </Link>
-                {isPublished ? (
+                {isPlayed ? presentLink : isPublished ? (
                   <Link
                     to={resultsLink(game.gameId)}
                     onClick={() => setMenuOpen(false)}

@@ -114,8 +114,9 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
   const id = question?.id
   const text = question?.audioText
   const sourceUrl = hasSourceAudio(question?.audioUrl) ? question?.audioUrl?.trim() : undefined
-  const requestKey = enabled && !answered && gameId && id && text?.trim() && question?.saved && !sourceUrl && !localUrl
+  const narrationKey = gameId && id && text?.trim() && question?.saved && !sourceUrl && !localUrl
     ? JSON.stringify([gameId, id, text]) : undefined
+  const requestKey = enabled ? narrationKey : undefined
   const [loaded, setLoaded] = useState<{ key: string; url?: string }>()
   useEffect(() => {
     if (!requestKey || !gameId || !id) return
@@ -127,8 +128,8 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     })
     return () => controller.abort()
   }, [requestKey, gameId, id])
-  const questionAudioUrl = sourceUrl || localUrl || (loaded?.key === requestKey ? loaded?.url : undefined)
-  const questionStatus = requestKey && !questionAudioUrl
+  const questionAudioUrl = sourceUrl || localUrl || (loaded?.key === narrationKey ? loaded?.url : undefined)
+  const questionStatus = requestKey && !answered && !questionAudioUrl
     ? loaded?.key === requestKey ? 'Không tải được giọng đọc câu hỏi. Hãy mở lại Chơi thử để thử lại.' : 'Đang tải giọng đọc câu hỏi…'
     : undefined
 
@@ -157,11 +158,13 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     }
   }, [enabled, questionKey, answered, isCorrect, feedbackUrl, correctSpeechRate, playUrl, stopCurrentAudio])
 
-  useEffect(() => () => stopCurrentAudio(), [stopCurrentAudio])
+  useEffect(() => () => stopCurrentAudio(), [enabled, questionKey, stopCurrentAudio])
 
   const replayQuestion = useCallback(() => {
-    if (questionAudioUrl) void playUrl(questionAudioUrl)
-  }, [questionAudioUrl, playUrl])
+    if (!enabled || !questionAudioUrl) return
+    clearTimeout(feedbackTimer.current)
+    void playUrl(questionAudioUrl)
+  }, [enabled, questionAudioUrl, playUrl])
 
   const replayFeedback = useCallback(() => {
     clearTimeout(feedbackTimer.current)

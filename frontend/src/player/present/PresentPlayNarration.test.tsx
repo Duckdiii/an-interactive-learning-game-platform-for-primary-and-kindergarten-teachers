@@ -68,15 +68,16 @@ const narrationUrls = {
   wrong: 'https://storage.test/presentation-wrong.mp3',
 }
 
-const [quiz] = buildMockGameContents()
-const game = { ...quiz, gameId: 'saved-game', status: 'PUBLISHED', updatedAt: '' } as GameResponse
+const quiz = buildMockGameContents().find((item) => item.gameType === 'QUIZ')!
+const game = { ...quiz, gameId: 'saved-game', status: 'PUBLISHED', updatedAt: '' } satisfies GameResponse
 
-function renderPresentation() {
+function renderPresentation(fullGame = false, currentGame: GameResponse = game) {
   const profile = resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })
   render(
     <UiProfileProvider profile={profile}>
       <ThemeProvider theme={resolveTheme({ themeId: null, gameType: game.gameType, subject: game.metadata.subject })}>
-        <PresentPlay game={game} onLeave={vi.fn()} />
+        <PresentPlay game={currentGame} onLeave={vi.fn()}
+          fullscreen={fullGame ? { active: true, toggle: vi.fn(), exitWithEscape: () => false } : undefined} />
       </ThemeProvider>
     </UiProfileProvider>,
   )
@@ -129,6 +130,59 @@ describe('PresentPlay narration', () => {
 
     await act(async () => { await vi.advanceTimersByTimeAsync(550) })
     expect(audioInstances.at(-1)?.src).toBe(narrationUrls.correct)
+  })
+
+  it('keeps in-game replay active after answering in fullscreen', async () => {
+    const secondUrl = 'https://storage.test/second-question.mp3'
+    vi.mocked(postGenerateNarrationPreview).mockImplementation(async (_gameId, questionId) => ({
+      questionId, audioUrl: questionId === 'q1' ? narrationUrls.question : secondUrl, bytes: 1200, durationMillis: 1500,
+    }))
+    renderPresentation(true, {
+      ...game, questions: [game.questions[0], { ...game.questions[1], audioText: 'Câu hỏi thứ hai' }],
+    })
+    await flushNarrationRequests()
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+    fireEvent.click(screen.getByRole('button', { name: 'Answer incorrectly' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/Gần đúng rồi/)
+    const clipCount = audioInstances.length
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc lại' }))
+    expect(audioInstances).toHaveLength(clipCount + 1)
+    expect(audioInstances.at(-1)?.src).toBe(narrationUrls.question)
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    await flushNarrationRequests()
+    await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+    expect(audioInstances.at(-1)?.src).toBe(secondUrl)
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    await flushNarrationRequests()
+    expect(postGenerateNarrationPreview).toHaveBeenCalledTimes(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc lại' }))
+    expect(audioInstances.at(-1)?.src).toBe(narrationUrls.question)
+  })
+
+  it('offers HTML replay when revisiting an answered audio-visual question without its canvas', async () => {
+    const avm = buildMockGameContents().find((item) => item.gameType === 'AUDIO_VISUAL_MATCH')!
+    renderPresentation(true, { ...game, ...avm })
+    await flushNarrationRequests()
+    expect(screen.queryByRole('button', { name: 'Đọc lại' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Answer incorrectly' }))
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(window, { key: 'ArrowLeft' })
+    expect(screen.getByRole('button', { name: 'Đọc lại' })).toBeInTheDocument()
+  })
+
+  it('loads replay after a quick answer and stops it when moving to another question', async () => {
+    vi.mocked(postGenerateNarrationFeedback).mockRejectedValueOnce(new Error('feedback unavailable'))
+    renderPresentation(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Answer incorrectly' }))
+    await flushNarrationRequests()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc lại' }))
+    const clip = audioInstances.at(-1)
+    expect(clip?.src).toBe(narrationUrls.question)
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(clip?.pause).toHaveBeenCalled()
   })
 
   it('speaks the incorrect verdict after an incorrect presentation answer', async () => {

@@ -36,7 +36,7 @@ describe('LeaderboardDisplayView', () => {
 
     render(<LeaderboardDisplayView entries={entries} />)
 
-    expect(screen.getByText('🏆 Bảng xếp hạng')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Xếp hạng cá nhân' })).toBeInTheDocument()
     expect(screen.getByText('Bé An')).toBeInTheDocument()
     expect(screen.getByText('100')).toBeInTheDocument()
     expect(screen.getByText('Bé Bảo')).toBeInTheDocument()

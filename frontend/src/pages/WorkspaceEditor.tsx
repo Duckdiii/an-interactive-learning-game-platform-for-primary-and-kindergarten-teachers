@@ -105,6 +105,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   useEffect(() => unmarkNewGame(game.gameId), [game.gameId])
   const [selected, setSelected] = useState(0)
   const [pane, setPane] = useState<EditorPane>('preview')
+  const [publishIssueQuestion, setPublishIssueQuestion] = useState<string | null>(null)
   // Khung "Cài đặt chung" (chủ đề, mặc định, tạo lại cả game) mở từ chip trên thanh trên cùng; ngăn trợ lý mở từ thẻ cuối cột phải.
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
@@ -201,7 +202,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     const first = found.find((issue) => issue.questionIndex === null)
 
     if (first) focusGameField(first.field)
-    else if (found.length > 0 && found[0].questionIndex !== null) choose(found[0].questionIndex)
+    else if (found[0]?.questionIndex != null) focusQuestion(found[0].questionIndex)
   }
 
   const publishText = text.publish
@@ -231,6 +232,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
       const first = found.find((issue) => issue.questionIndex === null)
 
       if (first) focusGameField(first.field)
+      else if (found[0]?.questionIndex != null) focusQuestion(found[0].questionIndex)
 
       return
     }
@@ -249,8 +251,19 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   const choose = (next: number) => {
     setSelected(next)
     setRegenNotice(null)
+    setPublishIssueQuestion(null)
     // Điện thoại: chọn câu trên dải phim thì chuyển sang khung sửa câu (dải phim vẫn hiện, tiêu điểm giữ nguyên).
     setPane('preview')
+  }
+
+  const focusQuestion = (next: number, forPublish = false) => {
+    choose(next)
+    if (forPublish) setPublishIssueQuestion(draft.questions[next]?.id ?? null)
+    requestAnimationFrame(() => {
+      const panel = document.getElementById('editor-pane-preview')
+      panel?.focus({ preventScroll: true })
+      panel?.scrollIntoView?.({ block: 'start' })
+    })
   }
 
   // Đổi thứ tự trên dải phim: câu đang chọn vẫn được chọn ở vị trí mới. Nút "Đưa lên trước/ra sau" có thể vừa bị khóa (câu đã ở đầu/cuối):
@@ -339,7 +352,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           gameType={draft.gameType}
           question={draft.questions[index]}
           number={index + 1}
-          issues={issuesByQuestion.get(index) ?? []}
+          issues={(publishIssueQuestion === currentQuestionId ? readinessByQuestion : issuesByQuestion).get(index) ?? []}
           onUpdate={(update) => {
             // Sửa tiếp thì thông báo "Đã khôi phục câu cũ." hết đúng nghĩa.
             setRegenNotice((notice) => (notice?.kind === 'undone' ? null : notice))
@@ -396,7 +409,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
       <PublishReadiness
         issues={editor.readinessIssues}
         questionCount={items.length}
-        onSelectQuestion={choose}
+        onSelectQuestion={(next) => focusQuestion(next, true)}
         onSelectGameInfo={() => {
           const issue = editor.readinessIssues.find((item) => item.questionIndex === null)
           focusGameField(issue?.field ?? 'metadata.title')
@@ -451,7 +464,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     <PendingEditsContext.Provider value={pendingApi}>
     <VoiceContext.Provider value={voiceApi}>
     <GameDefaultsContext.Provider value={gameDefaults}>
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <EditorTopBar
         title={title}
         titleValue={draft.metadata.title}
@@ -582,7 +595,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
                       <button
                         type="button"
                         className="font-bold text-brand-strong underline"
-                        onClick={() => (issue.questionIndex === null ? focusGameField(issue.field) : choose(issue.questionIndex))}
+                        onClick={() => (issue.questionIndex === null ? focusGameField(issue.field) : focusQuestion(issue.questionIndex, true))}
                       >
                         {issue.questionIndex === null ? publishText.fixInfo : `${publishText.fixQuestion} ${issue.questionIndex + 1}`}
                       </button>
@@ -618,7 +631,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
             />
           ) : null}
 
-          <section id="question-strip" aria-labelledby="question-strip-title" className="flex flex-col gap-4 rounded-card bg-surface p-4 shadow-card sm:p-5 lg:flex-row lg:items-start">
+          <section id="question-strip" aria-labelledby="question-strip-title" className="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-card sm:gap-4 sm:p-5 lg:flex-row lg:items-start">
             <div className="shrink-0 lg:w-36 lg:pt-2">
               <h2 id="question-strip-title" className="font-display text-lg font-extrabold">{text.stripTitle}</h2>
               <p className="text-sm text-ink-soft">{text.stripHint(items.length)}</p>

@@ -333,12 +333,26 @@ describe('Trò chơi của tôi', () => {
     expect(screen.queryByText('Không có trò chơi nào khớp')).toBeNull()
   })
 
-  it('game đã đăng có nút Trình chiếu, bản nháp có nút Soạn tiếp', async () => {
+  it('mỗi kệ có thao tác chính theo trạng thái và game đã chơi vẫn mở lại trình chiếu được', async () => {
+    const user = userEvent.setup()
+    mockedGetGames.mockResolvedValue([...GAMES, makeGame(5, { status: 'PUBLISHED', playCount: 1 })])
     renderPage()
-    await screen.findByText('4 trò chơi')
+    await screen.findByText('5 trò chơi')
 
-    expect(screen.getAllByRole('link', { name: /Trình chiếu/ })).toHaveLength(2)
-    expect(screen.getAllByRole('link', { name: 'Soạn tiếp' })).toHaveLength(2)
+    const drafts = within(screen.getByRole('region', { name: 'Đang soạn dở' }))
+    const published = within(screen.getByRole('region', { name: 'Sẵn sàng cho lớp chơi' }))
+    const played = within(screen.getByRole('region', { name: 'Lớp đã chơi' }))
+    expect(drafts.getAllByRole('link', { name: 'Soạn tiếp' })).toHaveLength(2)
+    expect(published.getAllByRole('link', { name: /Trình chiếu/ })).toHaveLength(2)
+    expect(played.getByRole('link', { name: 'Xem kết quả' })).toHaveAttribute('href', '/results?gameId=g5')
+    expect(played.queryByRole('link', { name: /Trình chiếu/ })).toBeNull()
+    const more = played.getByRole('button', { name: /Thêm thao tác/ })
+    await user.click(more)
+    const present = played.getByRole('link', { name: /Trình chiếu/ })
+    expect(present).toHaveAttribute('href', '/present/g5')
+    await user.click(present)
+    expect(more).toHaveFocus()
+    expect(more).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('chưa có game nào: trạng thái trống có nút tạo trò chơi đầu tiên', async () => {

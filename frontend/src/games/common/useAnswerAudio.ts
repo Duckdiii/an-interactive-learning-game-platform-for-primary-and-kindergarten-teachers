@@ -3,9 +3,11 @@ import { Howl } from 'howler'
 
 /** One verdict channel: a quick retry replaces the previous spoken feedback. */
 export const CloudFeedbackContext = createContext(false)
+export const TrackAnswerAudioContext = createContext<((isPlaying: () => boolean) => void) | undefined>(undefined)
 
 export function useAnswerAudio() {
   const cloudFeedback = useContext(CloudFeedbackContext)
+  const trackAnswerAudio = useContext(TrackAnswerAudioContext)
   const clips = useRef<{ correct: Howl; wrong: Howl } | null>(null)
   useEffect(() => {
     const pair = {
@@ -25,7 +27,9 @@ export function useAnswerAudio() {
     try {
       pair.correct.stop()
       pair.wrong.stop()
-      ;(isCorrect ? pair.correct : pair.wrong).play()
+      const clip = isCorrect ? pair.correct : pair.wrong
+      const id = clip.play()
+      trackAnswerAudio?.(() => clip.playing(id))
     } catch { /* Unavailable audio must not change a grading result. */ }
-  }, [cloudFeedback])
+  }, [cloudFeedback, trackAnswerAudio])
 }

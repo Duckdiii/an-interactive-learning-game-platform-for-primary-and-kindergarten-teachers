@@ -7,7 +7,7 @@ import { heightScale } from './presentLayout'
  * Khung này giữ nguyên bề rộng, đo chiều cao thật rồi thu nhỏ bằng CSS transform (không đổi bố cục nên không đo đi đo lại;
  * Konva vẫn nhận đúng toạ độ chạm dưới transform).
  */
-export default function FitToHeight({ children }: { children: ReactNode }) {
+export default function FitToHeight({ children, centered = false }: { children: ReactNode; centered?: boolean }) {
   const outer = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
@@ -29,8 +29,9 @@ export default function FitToHeight({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <div ref={outer} className="h-full min-h-0 w-full overflow-hidden">
-      <div ref={inner} style={{ transform: `scale(${scale})`, transformOrigin: 'top center' }}>
+    <div ref={outer} className={`h-full min-h-0 w-full overflow-hidden ${centered ? 'flex flex-1 items-center' : ''}`}>
+      <div ref={inner} className={centered ? 'w-full' : undefined}
+        style={{ transform: `scale(${scale})`, transformOrigin: centered ? 'center' : 'top center' }}>
         {children}
       </div>
     </div>

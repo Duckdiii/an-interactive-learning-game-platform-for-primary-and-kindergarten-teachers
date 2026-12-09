@@ -121,23 +121,23 @@ export default function EditorTopBar({
   }
 
   return (
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-4 sm:gap-y-3">
       <Link
         to={ROUTES.workspace}
         aria-label={text.backToGamesLabel}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-xl font-extrabold text-ink shadow-sm hover:bg-brand-soft"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-xl font-extrabold text-ink shadow-sm hover:bg-brand-soft max-sm:self-start"
       >
         <span aria-hidden="true">‹</span>
       </Link>
-      <LetterTiles tiles={tile} className="shrink-0 pb-1" />
-      <div className="min-w-0 flex-1 basis-72">
+      <LetterTiles tiles={tile} className="hidden shrink-0 pb-1 sm:flex" />
+      <div className="min-w-0 flex-1 basis-0 sm:basis-72">
         {/* Đang chơi thử thì chỉ hiện tên; lúc soạn, tên là ô sửa được ngay tại chỗ và h1 chỉ dành cho trình đọc màn hình. */}
         <h1 className={playing ? 'font-display text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-3xl' : 'sr-only'}>{title}</h1>
         {playing ? null : (
           <>
-            <input
+            <textarea
               id="game-title"
-              type="text"
+              rows={2}
               value={titleValue}
               disabled={titleDisabled}
               placeholder={viText.editor.untitled}
@@ -145,9 +145,12 @@ export default function EditorTopBar({
               aria-required="true"
               aria-invalid={titleError ? true : undefined}
               aria-describedby={describedBy('game-title', { error: Boolean(titleError) })}
-              onChange={(event) => onTitleChange(event.target.value)}
+              onChange={(event) => onTitleChange(event.target.value.replace(/\r?\n/g, ' '))}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault()
+              }}
               className={[
-                '-ml-2 w-full rounded-xl border-2 bg-transparent px-2 py-0.5 font-display text-2xl font-extrabold leading-tight text-ink transition focus:bg-surface focus:outline-none focus:ring-4 disabled:opacity-60 sm:text-3xl',
+                'block w-full resize-none rounded-xl border-2 bg-transparent px-1 py-0.5 font-display text-2xl font-extrabold leading-tight [overflow-wrap:anywhere] [field-sizing:content] text-ink transition focus:bg-surface focus:outline-none focus:ring-4 disabled:opacity-60 sm:text-3xl',
                 titleError ? 'border-rose-600 focus:ring-rose-600/15' : 'border-transparent hover:border-line focus:border-brand focus:ring-brand/15',
               ].join(' ')}
             />
@@ -189,7 +192,7 @@ export default function EditorTopBar({
       </div>
       {playing ? null : (
         <>
-      <div className={`flex min-h-11 flex-wrap items-center gap-2 text-sm font-bold ${tone}`}>
+      <div className={`flex flex-wrap items-center gap-2 text-sm font-bold max-sm:basis-full sm:min-h-11 ${tone}`}>
         {/* Chỉ nhãn nằm trong vùng đọc to; hai nút để ngoài để trình đọc màn hình không đọc lại tên nút mỗi lần nhãn đổi. */}
         <p role="status" className="flex items-center gap-2">
           <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />
@@ -206,7 +209,7 @@ export default function EditorTopBar({
           </button>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-3 sm:ml-auto">
+      <div className="flex flex-wrap gap-2 sm:ml-auto sm:gap-3">
         {manualSaveRequired ? (
           <Button type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
         ) : null}

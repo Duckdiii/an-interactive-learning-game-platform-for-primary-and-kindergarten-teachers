@@ -79,7 +79,7 @@ export default function EditorLayout({ pane, onPaneChange, preview, see }: Edito
           id="editor-pane-preview"
           tabIndex={-1}
           {...panelProps('preview', text.previewTab)}
-          className={`${pane === 'preview' ? 'block' : 'hidden lg:block'} min-w-0 focus:outline-none`}
+          className={`${pane === 'preview' ? 'block' : 'hidden lg:block'} min-w-0 scroll-mt-20 focus-visible:outline-2 focus-visible:outline-brand lg:scroll-mt-4`}
         >
           {preview}
         </section>
@@ -87,7 +87,7 @@ export default function EditorLayout({ pane, onPaneChange, preview, see }: Edito
           id="editor-pane-see"
           tabIndex={-1}
           {...panelProps('see', text.seeTab)}
-          className={`${pane === 'see' ? 'block' : 'hidden lg:block'} min-w-0 focus:outline-none lg:sticky lg:top-6 lg:max-h-[calc(100vh-2.5rem)] lg:self-start lg:overflow-y-auto`}
+          className={`${pane === 'see' ? 'block' : 'hidden lg:block'} min-w-0 focus:outline-none lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto`}
         >
           {see}
         </section>

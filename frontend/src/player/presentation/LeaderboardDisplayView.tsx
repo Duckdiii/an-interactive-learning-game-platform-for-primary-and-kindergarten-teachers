@@ -2,16 +2,19 @@ import type { LiveArenaLeaderboardEntry } from './presentationTypes'
 
 export interface LeaderboardDisplayViewProps {
   entries: LiveArenaLeaderboardEntry[]
+  team?: boolean
 }
 
+const scoreFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
+
 /**
- * Hiển thị bảng xếp hạng điểm số của cả lớp trên màn chiếu sau mỗi câu hỏi.
+ * Hiển thị bảng xếp hạng phòng trên màn chiếu.
  */
-export function LeaderboardDisplayView({ entries }: LeaderboardDisplayViewProps) {
+export function LeaderboardDisplayView({ entries, team = false }: LeaderboardDisplayViewProps) {
   return (
-    <div className="w-full max-w-3xl bg-slate-800/80 p-8 rounded-3xl border border-slate-700 shadow-2xl space-y-6">
+    <section className="w-full max-w-3xl space-y-6 rounded-3xl border border-slate-700 bg-slate-900 p-4 sm:p-8">
       <h2 className="text-4xl font-extrabold text-center text-amber-400 tracking-wide mb-6">
-        🏆 Bảng xếp hạng
+        {team ? 'Xếp hạng đội' : 'Xếp hạng cá nhân'}
       </h2>
 
       {entries.length === 0 ? (
@@ -19,11 +22,11 @@ export function LeaderboardDisplayView({ entries }: LeaderboardDisplayViewProps)
           Chưa có điểm số nào được ghi nhận.
         </p>
       ) : (
-        <div className="divide-y divide-slate-700">
+        <ol aria-label={team ? 'Xếp hạng đội' : 'Xếp hạng cá nhân'} className="divide-y divide-slate-700">
           {entries.map((entry) => (
-            <div
-              key={entry.participantId || entry.name || entry.rank}
-              className={`flex justify-between items-center text-2xl py-3.5 px-4 rounded-xl my-1 transition-all duration-300 ease-in-out ${
+            <li
+              key={entry.rank}
+              className={`my-1 flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-3.5 text-xl sm:px-4 sm:text-2xl ${
                 entry.rank === 1
                   ? 'bg-amber-500/20 text-amber-300 font-extrabold'
                   : entry.rank === 2
@@ -35,16 +38,16 @@ export function LeaderboardDisplayView({ entries }: LeaderboardDisplayViewProps)
             >
               <div className="flex items-center gap-4">
                 <span className="font-mono text-3xl font-black w-12 text-center">#{entry.rank}</span>
-                <span className="font-bold truncate max-w-md">{entry.name}</span>
+                <span className="break-words font-bold">{entry.name}</span>
               </div>
               <span className="font-mono font-black text-3xl text-right">
-                {entry.score} <span className="text-lg font-normal text-slate-400">điểm</span>
+                {scoreFormat.format(entry.score)} <span className="text-lg font-normal text-slate-400">{team ? 'điểm trung bình' : 'điểm'}</span>
               </span>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
-    </div>
+    </section>
   )
 }
 
