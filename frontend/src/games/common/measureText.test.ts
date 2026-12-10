@@ -39,10 +39,10 @@ describe('measureWrappedTextHeight', () => {
     expect(destroyMock).toHaveBeenCalledTimes(1)
   })
 
-  it('truyền fontStyle cho node tạm khi có (chữ đậm wrap khác chữ thường)', () => {
-    measureWrappedTextHeight({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold' })
+  it('đo node tạm với cùng kiểu chữ và khoảng cách dòng', () => {
+    measureWrappedTextHeight({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold', lineHeight: 1.24 })
 
-    expect(textCtor).toHaveBeenCalledWith({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold' })
+    expect(textCtor).toHaveBeenCalledWith({ text: 'x', fontSize: 26, width: 200, fontStyle: 'bold', lineHeight: 1.24 })
   })
 
   it('truyền fontFamily cho node tạm khi có (font khác thì bề rộng glyph khác)', () => {

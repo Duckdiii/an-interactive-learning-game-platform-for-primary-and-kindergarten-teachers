@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { PROFILES } from '../profile/profiles'
 import type { AgeBand } from '../profile/types'
 import { UiProfileProvider } from '../profile/UiProfileContext'
+import { ThemeProvider } from '../theme/ThemeContext'
+import { THEMES } from '../theme/themes'
 import BeShell from './BeShell'
 import { getShell } from './index'
 import PlayerShell from './PlayerShell'
@@ -25,6 +27,25 @@ describe('registry', () => {
     expect(getShell('be')).toBe(BeShell)
     expect(getShell('hocSinh')).toBe(StudentShell)
   })
+})
+
+it.each(['be', 'hocSinh'] as const)('chỉ dùng cảnh Vườn táo cho theme Farm trong khung %s', (band) => {
+  const Shell = getShell(band)
+  const renderWorld = (world: 'farm' | 'ocean') => (
+    <ThemeProvider theme={THEMES.get(world)!}>
+      <UiProfileProvider profile={PROFILES[band]}>
+        <Shell title="Đếm con vật" progress={{ current: 1, total: 2 }}>Vùng chơi</Shell>
+      </UiProfileProvider>
+    </ThemeProvider>
+  )
+
+  const { container, rerender } = render(renderWorld('farm'))
+  const scenery = container.querySelector('.orchard-scenery')
+  expect(scenery).toHaveAttribute('aria-hidden', 'true')
+  expect(scenery?.children).toHaveLength(3)
+  rerender(renderWorld('ocean'))
+  expect(container.querySelector('.orchard-scenery')).toBeNull()
+  expect(container.querySelector('[style*="bg-ocean.svg"]')).toBeInTheDocument()
 })
 
 describe('embedded', () => {

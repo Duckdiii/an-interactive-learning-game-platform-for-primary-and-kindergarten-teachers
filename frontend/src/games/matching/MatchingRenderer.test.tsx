@@ -1,8 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MatchingQuestion } from '../../types/game-dsl.types'
 import MatchingRenderer from './MatchingRenderer'
 import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
+import { ThemeProvider } from '../../player/theme/ThemeContext'
+import { THEMES } from '../../player/theme/themes'
 import {
   mockMatchingQuestion,
   mockMatchingStudentCorrect,
@@ -377,15 +379,21 @@ describe('MatchingRenderer', () => {
         isCorrect: false,
         correctAnswer: { matches: mockMatchingStudentCorrect },
       } satisfies MatchingAnswerResult)
-      render(<MatchingRenderer mode="play" question={mockMatchingStudentQuestion} onAnswered={onAnswered} />)
+      render(<ThemeProvider theme={THEMES.get('farm')!}>
+        <MatchingRenderer mode="play" question={mockMatchingStudentQuestion} onAnswered={onAnswered} />
+      </ThemeProvider>)
       // apple-mèo, dog-chó (đúng), cat-táo: hai cặp sai
       link('apple', 'mèo')
       link('dog', 'chó')
       link('cat', 'táo')
 
+      expect(screen.getByText('3 / 3 cặp đã nối')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(0)
       tap(CONFIRM)
 
       await waitFor(() => expect(showFeedbackMock).toHaveBeenCalledWith(false))
+      expect(screen.getByText('1 / 3 cặp đúng')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(1)
       expect(solidLines()).toHaveLength(3)
       expect(dashedLines()).toHaveLength(2)
     })
@@ -530,5 +538,36 @@ describe('MatchingRenderer: đo chữ', () => {
     expect(measureMock).toHaveBeenCalled()
     for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
       expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
+  })
+})
+
+
+describe('MatchingRenderer compact landscape', () => {
+  it('keeps completed pairs through rotation and only submits after confirmation', async () => {
+    let landscape = false
+    const listeners = new EventTarget()
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width: 1100px') && landscape,
+      addEventListener: listeners.addEventListener.bind(listeners),
+      removeEventListener: listeners.removeEventListener.bind(listeners),
+    }))
+    try {
+      const onAnswered = vi.fn(async () => ({ isCorrect: true }))
+      render(<MatchingRenderer mode="play" question={mockMatchingStudentQuestion} onAnswered={onAnswered} submitOnComplete />)
+      act(() => { landscape = true; listeners.dispatchEvent(new Event('change')) })
+      linkAllStudent()
+      expect(onAnswered).not.toHaveBeenCalled()
+
+      act(() => { landscape = false; listeners.dispatchEvent(new Event('change')) })
+      expect(onAnswered).not.toHaveBeenCalled()
+      act(() => { landscape = true; listeners.dispatchEvent(new Event('change')) })
+
+      expect(screen.getByRole('button', { name: 'apple' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(screen.getByRole('button', { name: CONFIRM }))
+      await waitFor(() => expect(onAnswered).toHaveBeenCalledExactlyOnceWith(mockMatchingStudentCorrect))
+      expect(screen.getByRole('button', { name: 'apple' })).toBeDisabled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

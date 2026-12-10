@@ -825,23 +825,18 @@ function stubPortraitPhone(initial: boolean) {
     })
 }
 
-const ROTATE_TITLE = 'Xoay ngang để có thêm chỗ chơi'
+const ROTATE_TITLE = 'Xoay ngang điện thoại để chơi nhé!'
 
 describe('thiết bị: điện thoại dọc (P2.6)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('MATCHING ở màn dọc: gợi ý xoay ngang và vẫn cho thao tác ngay', async () => {
+  it('MATCHING ở màn dọc: che câu cho tới khi xoay ngang', async () => {
     const rotate = stubPortraitPhone(true)
     openPlay('MOCK01')
     await start()
 
     expect(await screen.findByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
-    expect((await screen.findByRole('img', { name: /^Câu 1\// })).closest('[inert]')).toBeNull()
-
-    const stayPortrait = screen.getByRole('button', { name: 'Chơi dọc' })
-    await pressUntil('Escape', pauseShown)
-    expect(stayPortrait.closest('[inert]')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }))
+    expect(screen.getByRole('dialog', { name: ROTATE_TITLE })).toBeInTheDocument()
 
     rotate(false)
 
@@ -861,8 +856,8 @@ describe('thiết bị: điện thoại dọc (P2.6)', () => {
     tap('ă')
     rotate(true)
     expect(screen.getByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
-    tap('ăn')
     rotate(false)
+    tap('ăn')
     expect(screen.getByRole('img', { name: /^Câu 1\// })).toBe(progress)
     expect(submit).not.toHaveBeenCalled()
 
@@ -879,43 +874,40 @@ describe('thiết bị: điện thoại dọc (P2.6)', () => {
     openPlay('MOCK01')
     await start()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Chơi dọc' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Người lớn: vẫn chơi màn dọc' }))
     rotate(false)
     rotate(true)
     expect(await screen.findByRole('img', { name: /^Câu 1\// })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: ROTATE_TITLE })).not.toBeInTheDocument()
   })
 
-  it('khung Học sinh cũng thấy gợi ý khi chơi MATCHING', async () => {
+  it('MATCHING và QUIZ đều nhắc xoay ngang khi bắt đầu trên điện thoại dọc', async () => {
     stubPortraitPhone(true)
     const student = openPlay('MOCK11')
     await startStudent()
 
-    expect(await screen.findByText(/^Câu 1\//)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
     student.unmount()
     sessionStorage.clear()
 
     openPlay('MOCK00')
     await start()
 
-    expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: ROTATE_TITLE })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
   })
 
   it('QUIZ giữ lựa chọn đang gửi rồi tự sang câu đúng một lần khi xoay', async () => {
     let finish!: (result: AnswerResult) => void
     const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
       .mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
-    const rotate = stubPortraitPhone(true)
+    const rotate = stubPortraitPhone(false)
     openPlay('MOCK00')
     await start()
     const option = await screen.findByRole('button', { name: '3' })
     vi.useFakeTimers()
     fireEvent.click(option)
-    rotate(false)
     rotate(true)
-    expect(screen.getByRole('button', { name: '3' })).toBe(option)
+    expect(screen.getByRole('heading', { name: ROTATE_TITLE })).toBeInTheDocument()
     expect(option).toBeDisabled()
     expect(submit).toHaveBeenCalledTimes(1)
 

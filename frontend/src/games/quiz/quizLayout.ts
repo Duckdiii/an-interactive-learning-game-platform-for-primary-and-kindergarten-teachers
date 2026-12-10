@@ -2,7 +2,8 @@ import { AUDIO_BUTTON_HEIGHT, ILLUSTRATION_SIZE, STAGE_WIDTH } from '../common/m
 import { optionGridHeight } from '../common/optionGrid'
 import type { PresentationLayout } from '../../types/game-dsl.types'
 
-export const QUESTION_FONT_SIZE = 32
+export const QUESTION_FONT_SIZE = 36
+export const QUESTION_LEADING = 1.24
 export const QUESTION_TEXT_WIDTH = STAGE_WIDTH - 80
 const QUESTION_LINE_HEIGHT = 40
 /** Ước lượng số ký tự tiếng Việt vừa một dòng chữ 32px rộng 720px (thiên về dư để không bị đè). */

@@ -15,6 +15,7 @@ import { mascotStateFor } from '../theme/mascotState'
 import { useAutoReadPrompt } from '../audio/useAutoReadPrompt'
 import { optionsSpeechText, speakText, speechAvailable, stopSpeech, textOptionsOf } from '../audio/optionSpeech'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
+import { useCompactLandscape } from '../../games/common/useCompactLandscape'
 import { TrackAnswerAudioContext } from '../../games/common/useAnswerAudio'
 import PauseOverlay from './PauseOverlay'
 import { useCountdown } from './useCountdown'
@@ -47,7 +48,6 @@ interface QuestionStageProps {
   autoAdvance?: boolean
   /** Một màn khác đang che câu (nhắc xoay máy): câu vẫn giữ nguyên, đồng hồ dừng, không nhận chạm/phím. */
   covered?: boolean
-  orientationHint?: ReactNode
   /** Nút phụ ở thanh đầu khung chơi (nhạc nền); trạng thái do PlayController giữ để không mất khi sang câu mới. */
   extraControls?: ReactNode
 }
@@ -56,8 +56,9 @@ interface QuestionStageProps {
  * Một câu hỏi trong khung: lo đồng hồ, đo thời gian, nộp lên máy chủ, thanh phản hồi theo kết quả chấm và nút sang câu sau. Renderer chỉ vẽ và gọi `onSubmit`.
  * Dùng với `key` theo id câu hỏi để mỗi câu có đồng hồ và trạng thái mới.
  */
-export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, orientationHint, extraControls }: QuestionStageProps) {
+export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls }: QuestionStageProps) {
   const profile = useUiProfile()
+  const compact = useCompactLandscape()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
   useAutoReadPrompt(question.audioUrl, autoRead && !isAudioVisual)
   // Chỉ câu có lựa chọn bằng chữ (QUIZ) mới có nút đọc đáp án; đọc bằng giọng trình duyệt, dừng khi sang câu khác.
@@ -261,32 +262,35 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   ) : showHint ? (
     <p>{viText.player.hint}</p>
   ) : null
+  const questionControls = (
+    <>
+      {optionTexts.length > 0 && speechAvailable() ? (
+        <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>
+          {viText.player.optionsReplay}
+        </PlayButton>
+      ) : null}
+      {gameType === 'MEMORY_CARD' && question.audioUrl ? (
+        <PlayButton onClick={replayPrompt}>{viText.player.questionAudioReplay}</PlayButton>
+      ) : null}
+    </>
+  )
 
   return (
     <>
       <ConfettiEffect active={Boolean(result?.isCorrect)} />
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted}>
-      {orientationHint}
       <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
-        showHotkeyHint onPause={() => setPaused(true)} extraControls={extraControls}
+        showHotkeyHint onPause={() => setPaused(true)}
+        extraControls={compact ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
-          {optionTexts.length > 0 && speechAvailable() ? (
-            <div className="mb-3 flex justify-center">
-              <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>
-                {viText.player.optionsReplay}
-              </PlayButton>
-            </div>
-          ) : null}
-          {gameType === 'MEMORY_CARD' && question.audioUrl ? (
-            <div className="mb-3 flex justify-center">
-              <PlayButton onClick={replayPrompt}>{viText.player.questionAudioReplay}</PlayButton>
-            </div>
-          ) : null}
+          <div className={compact ? 'hidden' : 'empty:hidden flex justify-center gap-2 mb-3'}>
+            {!compact && questionControls}
+          </div>
           <TrackAnswerAudioContext.Provider value={autoAdvance ? trackAnswerAudio : undefined}>
-            <Renderer question={question} profile={profile} onSubmit={submit} playAudio={isAudioVisual ? replayPrompt : undefined}
+            <Renderer question={question} profile={profile} subject={subject} onSubmit={submit} playAudio={isAudioVisual ? replayPrompt : undefined}
               answerDisabled={
                 halted || (isAudioVisual && (remaining === 0 || result?.status === 'TIMEOUT' || result?.status === 'SKIPPED')) ||
                 (gameType === 'MEMORY_CARD' && (remaining === 0 || result !== null))

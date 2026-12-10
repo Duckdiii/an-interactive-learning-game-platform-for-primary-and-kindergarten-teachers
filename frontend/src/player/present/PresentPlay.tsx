@@ -1,10 +1,15 @@
-import { useReducer } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import type { ComponentProps } from 'react'
 import { viText } from '../../constants/viText'
 import { toPreviewStudentQuestion } from '../../components/editor/preview/previewModel'
 import { usePreviewGrader } from '../../components/editor/preview/usePreviewGrader'
 import { usePlayTestNarrationAudio } from '../../components/editor/usePlayTestNarrationAudio'
 import { CloudFeedbackContext } from '../../games/common/useAnswerAudio'
+import { ExternalSceneryContext } from '../../games/common/externalSceneryContext'
+import { useCompactLandscape } from '../../games/common/useCompactLandscape'
+import { playOrchardCue } from '../../games/common/orchardCues'
+import { useBackgroundMusic } from '../audio/useBackgroundMusic'
+import MusicToggle from '../audio/MusicToggle'
 import type { AnswerPayload, AnswerResult } from '../../types/game-student.types'
 import type { GameResponse } from '../../types/game-response.types'
 import { feedbackRules } from '../policies/feedback'
@@ -16,6 +21,7 @@ import PresentShell from '../shells/PresentShell'
 import Mascot from '../theme/Mascot'
 import { mascotStateFor } from '../theme/mascotState'
 import { useTheme } from '../theme/useTheme'
+import PlayScenery from '../theme/PlayScenery'
 import { currentId, initialPresentState, isLastQuestion, presentReducer, recordOf } from './presentReducer'
 import { usePresentKeys } from './usePresentKeys'
 import type { PresentFullscreen } from './useFullscreen'
@@ -45,11 +51,22 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
   const profile = useUiProfile()
   const theme = useTheme()
   const [state, dispatch] = useReducer(presentReducer, game.questions, (questions) => initialPresentState(questions.map((question) => question.id)))
+  const music = useBackgroundMusic(state.phase === 'play' && !state.paused)
+  const completionPlayed = useRef(false)
+  const finishedAll = state.phase === 'result' && state.ids.length > 0 && state.ids.every((id) => recordOf(state, id).answered)
+  useEffect(() => {
+    if (state.phase === 'play') completionPlayed.current = false
+    if (finishedAll && !completionPlayed.current) {
+      completionPlayed.current = true
+      playOrchardCue('finish')
+    }
+  }, [finishedAll, state.phase])
   const question = game.questions[state.index]
   const grade = usePreviewGrader(game.gameType, question, `${state.phase}:${state.attempt}`)
   const Renderer = getPlayableRenderer(game.gameType)
   const isAudioVisual = game.gameType === 'AUDIO_VISUAL_MATCH'
   const fullGame = fullscreen?.active === true
+  const compactFullscreen = useCompactLandscape() && fullGame
   const record = recordOf(state, currentId(state))
   const revisitingAnswer = record.answered && !state.answeredHere
   const narrationAudio = usePlayTestNarrationAudio({
@@ -183,9 +200,11 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
         </div>
       ) : null}
     >
-      <div inert={state.paused} className={`flex min-h-0 flex-1 flex-col ${fullGame ? '' : 'gap-4 px-10 py-6'}`}>
+      <div inert={state.paused} data-play-world={theme.id}
+        className={`relative isolate flex min-h-0 flex-1 flex-col ${fullGame ? '' : 'gap-4 px-10 py-6'}`}>
+        {theme.id === 'farm' ? <PlayScenery /> : null}
         {!fullGame ? <div className="flex items-center gap-6">
-          <h1 className="text-4xl font-extrabold">{text.progress(state.index + 1, state.ids.length)}</h1>
+          <h1 className="font-display text-4xl font-extrabold leading-tight">{text.progress(state.index + 1, state.ids.length)}</h1>
           <p role="img" aria-label={text.progress(state.index + 1, state.ids.length)} className="flex flex-1 flex-wrap gap-1 text-3xl text-play-accent">
             {state.ids.map((id) => (
               <span key={id} aria-hidden="true">
@@ -194,14 +213,16 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
             ))}
           </p>
           {replayButton}
+          <MusicToggle on={music.on} onToggle={music.toggle} />
         </div> : null}
         <div className="flex min-h-0 flex-1 gap-6">
           <section aria-label={fullGame ? text.progress(state.index + 1, state.ids.length) : undefined}
-            className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-play-surface ${fullGame ? 'p-2' : 'rounded-3xl p-4'}`}>
+            className={`flex min-w-0 flex-1 flex-col overflow-hidden bg-play-surface ${game.gameType === 'QUIZ' ? 'orchard-present-board' : ''} ${fullGame ? 'p-2' : 'rounded-3xl p-4'}`}>
             {fullGame ? (
-              <div className="flex shrink-0 items-center gap-4 px-4 py-2 max-sm:portrait:pr-14">
+              <div className={`flex shrink-0 items-center gap-4 px-4 py-2 max-sm:portrait:pr-14 ${compactFullscreen ? 'landscape-present-hud' : ''}`}>
                 {/* Nghe chọn hình dùng nút trong canvas khi câu còn hiển thị. */}
                 {!isAudioVisual || revisitingAnswer ? replayButton : null}
+                <MusicToggle on={music.on} onToggle={music.toggle} />
                 <p role="status" className="text-2xl font-bold max-sm:portrait:text-sm">{result ? bubble : ''}</p>
               </div>
             ) : null}
@@ -213,11 +234,13 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
                   <p className="text-3xl font-extrabold">{text.answeredBefore}</p>
                 </div>
               ) : Renderer && question ? (
-                <FitToHeight key={`${question.id}-${state.attempt}`} centered={fullGame}>
+                <FitToHeight key={`${question.id}-${state.attempt}`} centered={fullGame} nativeLayout={compactFullscreen}>
                   <div className="question-in h-full w-full">
                     <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
-                      <PlayableQuestion Renderer={Renderer} question={toPreviewStudentQuestion(game.gameType, question)} profile={profile}
-                        subject={game.metadata.subject} onSubmit={onSubmit} playAudio={isAudioVisual ? replay : undefined} />
+                      <ExternalSceneryContext.Provider value={theme.id === 'farm'}>
+                        <PlayableQuestion Renderer={Renderer} question={toPreviewStudentQuestion(game.gameType, question)} profile={profile}
+                          subject={game.metadata.subject} onSubmit={onSubmit} playAudio={isAudioVisual ? replay : undefined} />
+                      </ExternalSceneryContext.Provider>
                     </CloudFeedbackContext.Provider>
                   </div>
                 </FitToHeight>

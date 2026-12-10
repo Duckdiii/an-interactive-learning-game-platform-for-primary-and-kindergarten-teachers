@@ -22,18 +22,20 @@ export default function MemoryCardFaces({ content, cardStyle, flipped, showConte
   return (
     <div className={`flip-inner${flipped ? ' is-flipped' : ''}`}>
       <div
-        className="flip-face flex items-center justify-center border-3 border-white/40 text-white shadow-sm"
+        className="flip-face orchard-card-back flex items-center justify-center border-3 border-white/40 text-white shadow-sm"
         style={{ borderRadius: cardStyle.radius, background: `linear-gradient(135deg, ${cardStyle.backFrom}, ${cardStyle.backTo})` }}
       >
-        <span className="text-2xl sm:text-3xl select-none">{cardStyle.emblem}</span>
+        <span aria-hidden="true" className="text-2xl sm:text-3xl select-none">{cardStyle.emblem}</span>
       </div>
       <div
+        data-matched={matched || undefined}
         className={[
           'flip-face flip-front flex flex-col items-center justify-center gap-1.5 p-2 border-3',
           matched ? 'border-emerald-400 bg-emerald-50' : 'border-amber-400 bg-white shadow-md',
         ].join(' ')}
         style={{ borderRadius: cardStyle.radius }}
       >
+        {matched && <span aria-hidden="true" className="orchard-material-mark">✓</span>}
         {showContent ? (
           <>
             {assetUrl ? (

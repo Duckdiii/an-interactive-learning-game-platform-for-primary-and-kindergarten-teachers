@@ -8,6 +8,7 @@ export interface MatchingLine {
   color: string
   /** Nét đứt dùng cho đáp án đúng được hiện thêm sau khi chấm sai. */
   dashed?: boolean
+  drawn?: number
 }
 
 /** Các đường nối giữa hai cột. Không nhận chạm để không chắn cú chạm vào thẻ. */
@@ -17,7 +18,11 @@ export default function MatchingLines({ lines }: { lines: MatchingLine[] }) {
       {lines.map((line) => (
         <Line
           key={line.key}
-          points={[line.from.x, line.from.y, line.to.x, line.to.y]}
+          points={[
+            line.from.x, line.from.y,
+            line.from.x + (line.to.x - line.from.x) * (line.drawn ?? 1),
+            line.from.y + (line.to.y - line.from.y) * (line.drawn ?? 1),
+          ]}
           stroke={line.color}
           strokeWidth={8}
           lineCap="round"

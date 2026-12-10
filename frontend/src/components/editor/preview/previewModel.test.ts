@@ -43,7 +43,7 @@ describe('previewDeviceSize', () => {
   })
 
   it('điện thoại: dọc, trừ loại cần màn ngang', () => {
-    expect(previewDeviceSize('QUIZ', 'phone')).toEqual({ width: 390, height: 844 })
+    expect(previewDeviceSize('QUIZ', 'phone')).toEqual({ width: 844, height: 390 })
     expect(previewDeviceSize('MATCHING', 'phone')).toEqual({ width: 844, height: 390 })
     expect(previewDeviceSize('MEMORY_CARD', 'phone')).toEqual({ width: 844, height: 390 })
   })

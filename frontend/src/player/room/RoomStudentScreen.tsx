@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useState } from 'react'
 import type { ReactNode } from 'react'
 import { viText } from '../../constants/viText'
+import RotatePrompt, { PORTRAIT_PHONE_QUERY } from '../device/RotatePrompt'
+import { useMediaQuery } from '../device/useMediaQuery'
 import type { AnswerResult, StudentGame } from '../../types/game-student.types'
 import { PROFILES } from '../profile/profiles'
 import { UiProfileProvider } from '../profile/UiProfileContext'
@@ -41,9 +43,11 @@ interface QuestionProps {
   question: RoomQuestion
   remainingMs: number | null
   paused: boolean
+  needsRotation: boolean
+  onStayPortrait: () => void
 }
 
-function Question({ client, game, question, remainingMs, paused }: QuestionProps) {
+function Question({ client, game, question, remainingMs, paused, needsRotation, onStayPortrait }: QuestionProps) {
   const seconds = useRoomSeconds(question, remainingMs, paused)
   const [answered, setAnswered] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -55,7 +59,9 @@ function Question({ client, game, question, remainingMs, paused }: QuestionProps
   const feedback = paused ? <p>{text.paused}</p> : answered ? <p>{text.answered}</p> : failed ? <p>{text.submitFailed}</p> : null
 
   return (
-    <div inert={paused}>
+    <>
+    {needsRotation && !paused ? <RotatePrompt onStayPortrait={onStayPortrait} /> : null}
+    <div inert={paused || needsRotation}>
       <PlayerShell title={game.metadata.title} progress={{ current: question.index + 1, total: question.total }} remainingSeconds={seconds} feedback={feedback}>
         {/* Question dựng lại theo questionId nên hiệu ứng sang câu chạy mỗi câu. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center">
@@ -82,6 +88,7 @@ function Question({ client, game, question, remainingMs, paused }: QuestionProps
         </div>
       </PlayerShell>
     </div>
+    </>
   )
 }
 
@@ -143,6 +150,9 @@ interface RoomStudentScreenProps {
 /** D5–D7 trên máy học sinh, chọn màn theo trạng thái phòng. Thứ hạng riêng chỉ đến qua kênh riêng (`me`, `myFinal`) nên chỉ hiện trên máy này. */
 export default function RoomStudentScreen({ client, nickname, game }: RoomStudentScreenProps) {
   const [state, dispatch] = useReducer(studentRoomReducer, initialStudentRoomState)
+  const [stayPortrait, setStayPortrait] = useState(false)
+  const portraitPhone = useMediaQuery(PORTRAIT_PHONE_QUERY)
+  const touchDevice = useMediaQuery('(pointer: coarse)')
   const view = studentRoomView(state)
   const { question, me } = state
 
@@ -171,7 +181,11 @@ export default function RoomStudentScreen({ client, nickname, game }: RoomStuden
       <ThemeProvider theme={roomTheme}>
         <PresentationProvider presentation={resolvePresentation(game.metadata.presentation, roomTheme.id, game.metadata.title)}>
         {view === 'wait' ? <Wait nickname={nickname} count={state.participantCount} /> : null}
-        {view === 'question' && question ? <Question key={question.questionId} client={client} game={game} question={question} remainingMs={state.remainingMs} paused={state.status === 'PAUSED'} /> : null}
+        {view === 'question' && question ? (
+          <Question key={question.questionId} client={client} game={game} question={question} remainingMs={state.remainingMs}
+            paused={state.status === 'PAUSED'} needsRotation={portraitPhone && touchDevice && !stayPortrait}
+            onStayPortrait={() => setStayPortrait(true)} />
+        ) : null}
         {view === 'feedback' && me ? <Feedback me={me} correctLine={correctLine} /> : null}
         {view === 'final' && state.myFinal ? <Final nickname={nickname} result={state.myFinal} /> : null}
         {view === 'kicked' ? <Centered><h1 className="text-2xl font-extrabold">{text.kicked}</h1></Centered> : null}

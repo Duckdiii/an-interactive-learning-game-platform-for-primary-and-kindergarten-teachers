@@ -142,12 +142,24 @@ export function stepMotion(
 export const boxOf = (inst: CpfInstance): Box => ({ x: inst.x, y: inst.y, w: inst.w, h: inst.h })
 
 /** Bản vật đang nhận chạm/va chạm được tại điểm (vật vẽ sau nằm trên). */
-export function instanceAt(instances: CpfInstance[], px: number, py: number): CpfInstance | undefined {
+export function instanceAt(instances: CpfInstance[], px: number, py: number, minHitSize = 0): CpfInstance | undefined {
+  let nearest: CpfInstance | undefined
+  let minDistance = Infinity
   for (let i = instances.length - 1; i >= 0; i--) {
     const inst = instances[i]
-    if (inst.visible && !inst.locked && px >= inst.x && px <= inst.x + inst.w && py >= inst.y && py <= inst.y + inst.h) return inst
+    if (!inst.visible || inst.locked) continue
+    if (px >= inst.x && px <= inst.x + inst.w && py >= inst.y && py <= inst.y + inst.h) return inst
+    const dx = px - inst.x - inst.w / 2
+    const dy = py - inst.y - inst.h / 2
+    if (minHitSize > 0 && Math.abs(dx) <= Math.max(inst.w, minHitSize) / 2 && Math.abs(dy) <= Math.max(inst.h, minHitSize) / 2) {
+      const distance = dx * dx + dy * dy
+      if (distance < minDistance) {
+        nearest = inst
+        minDistance = distance
+      }
+    }
   }
-  return undefined
+  return nearest
 }
 
 /** Các bản lựa chọn của `entityId` đang chạm `box`. */

@@ -67,7 +67,7 @@ const ASSET_FILES: Record<string, string> = {
   'object.basket': '/assets/fluent/object-basket.svg',
   'object.boat': '/assets/fluent/object-boat.svg',
   'object.bow': '/assets/fluent/object-bow.svg',
-  'object.target': '/assets/fluent/object-target.svg',
+  'object.target': '/assets/themes/farm/wooden-target-v1.svg',
   'object.sign': '/assets/fluent/object-sign.svg',
   'object.box': '/assets/fluent/object-box.svg',
   // Mở rộng 2026-12-03: hình có sẵn trong danh mục chung, theo các mô tả CPF mẫu (diều, bướm, tàu hỏa, mầm cây...).

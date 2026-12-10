@@ -74,6 +74,8 @@ Ghi chú (2026-12-03): thêm 32 tiếng vật thật vào `sfx/objects/` (`objec
 
 Ghi chú (2026-12-04): thêm 3 nền cảnh Việt Nam tự vẽ vào `custom/` cho CPF (`bg-classroom` lớp học, `bg-schoolyard` sân trường, `bg-village-market` chợ quê), SVG vẽ riêng cho dự án, không dùng nguồn bên ngoài. Bản gốc ở thư mục tài nguyên game của nhóm (`graphics/cartoon/backgrounds/`).
 
+Ghi chú (2026-12-10): bộ `custom/market-v1/` gồm sáu hình rau củ nguyên và cắt, rổ đếm quả và tranh sạp rau củ. Các SVG được vẽ riêng cho dự án.
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.
 
 ## Hình lớp học (`public/images/classroom/`)

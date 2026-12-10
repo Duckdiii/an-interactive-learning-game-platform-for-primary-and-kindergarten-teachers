@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import DragDropRenderer from './DragDropRenderer'
 import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
+import { ThemeProvider } from '../../player/theme/ThemeContext'
+import { THEMES } from '../../player/theme/themes'
 import type { DragDropQuestion } from '../../types/game-dsl.types'
 import { computeDragDropLayout } from './dragDropLayout'
 
@@ -234,5 +236,38 @@ describe('DragDropRenderer: đo chữ', () => {
     expect(measureMock).toHaveBeenCalled()
     for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
       expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
+  })
+})
+
+
+describe('DragDropRenderer compact landscape', () => {
+  it('places items by touch and keeps the existing one-submit contract', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1100px') }))
+    try {
+      const onAnswered = vi.fn()
+      render(<ThemeProvider theme={THEMES.get('farm')!}>
+        <DragDropRenderer mode="preview" question={sampleQuestion} onAnswered={onAnswered} />
+      </ThemeProvider>)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cá' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Dưới nước' }))
+      expect(screen.getByRole('button', { name: 'Cá, đã đặt vào Dưới nước' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Xong rồi!' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Thỏ' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Trên cạn' }))
+      expect(onAnswered).not.toHaveBeenCalled()
+      expect(screen.getByText('2 / 2 đã đặt')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Xong rồi!' }))
+      expect(screen.getByText('2 / 2 vật đúng')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(2)
+      expect(onAnswered).toHaveBeenCalledExactlyOnceWith([
+        { itemId: 'fish', zoneId: 'water' },
+        { itemId: 'rabbit', zoneId: 'land' },
+      ])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

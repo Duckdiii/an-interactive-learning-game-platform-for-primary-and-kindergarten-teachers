@@ -10,6 +10,9 @@ import type { VisualClozeImageBlank, VisualClozeImageQuestion } from './visualCl
 import { getSceneScale } from './visualClozeImageLayout'
 import type { AnswerResult, StudentVisualClozeImagePlacement } from '../../types/game-student.types'
 import { useAnswerAudio } from '../common/useAnswerAudio'
+import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useQuestionAudio } from '../common/useQuestionAudio'
+import CompactVisualCloze from './CompactVisualCloze'
 
 interface Props {
   question: VisualClozeImageQuestion
@@ -28,7 +31,9 @@ export default function VisualClozeImageRenderer({ question, onSubmit }: Props) 
 }
 
 function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
+  const compact = useCompactLandscape()
   const palette = useGamePalette()
+  const playAudio = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const activeRef = useRef(true)
   const containerRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<HTMLDivElement>(null)
@@ -55,7 +60,7 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
   }, [])
 
   useEffect(() => {
-    if (!wrongBlankId || shakeSequence === 0) return
+    if (compact || !wrongBlankId || shakeSequence === 0) return
     const offsets = [6, -6, 4, -4, 0]
     let step = 0
     setShakeOffset(offsets[step])
@@ -65,7 +70,7 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
       if (step === offsets.length - 1) window.clearInterval(timer)
     }, 60)
     return () => window.clearInterval(timer)
-  }, [wrongBlankId, shakeSequence])
+  }, [compact, wrongBlankId, shakeSequence])
 
   useEffect(() => {
     const container = containerRef.current
@@ -75,7 +80,7 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
     const observer = new ResizeObserver(updateSize)
     observer.observe(container)
     return () => observer.disconnect()
-  }, [])
+  }, [compact])
 
   const valid = useMemo(() => {
     const { blanks, options, sceneWidth, sceneHeight } = question
@@ -140,7 +145,14 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
   }
 
   const placeAt = (optionId: string, clientX: number, clientY: number) => {
-    if (!optionId || pending || !question.options.some((option) => option.id === optionId) || !scale) return
+    if (!optionId || pending || !question.options.some((option) => option.id === optionId) || (!compact && !scale)) return
+    const overlayId = compact ? document.elementFromPoint?.(clientX, clientY)?.closest<HTMLButtonElement>('[data-blank-id]')?.dataset.blankId : undefined
+    const overlay = overlayId && question.blanks.find((candidate) => candidate.id === overlayId && !filledBlanks[candidate.id])
+    if (overlay) {
+      setSelectedOptionId(optionId)
+      void submitPlacement({ blankId: overlay.id, optionId })
+      return
+    }
     const bounds = sceneRef.current?.getBoundingClientRect()
     if (!bounds) return
     if (bounds.width <= 0 || bounds.height <= 0) return
@@ -178,6 +190,33 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
     if (!touch || Math.hypot(touch.clientX - drag.x, touch.clientY - drag.y) < 10) return
     if (event.cancelable) event.preventDefault()
     placeAt(drag.optionId, touch.clientX, touch.clientY)
+  }
+
+  const selectOption = (optionId: string) => {
+    setSelectedOptionId(optionId)
+    setWrongBlankId(null)
+    setSubmissionFailed(false)
+  }
+
+  if (compact && valid && sceneStatus === 'loaded' && sceneImage) {
+    return <CompactVisualCloze
+      question={question}
+      sceneRef={sceneRef}
+      filledBlanks={filledBlanks}
+      rejectedPlacement={rejectedPlacement}
+      selectedOptionId={selectedOptionId}
+      pending={pending}
+      failed={submissionFailed}
+      onListen={question.audioUrl || question.audioText ? playAudio : undefined}
+      onBlank={tapBlank}
+      onOption={selectOption}
+      onDragOver={allowDrop}
+      onDrop={dropOption}
+      onStartTouchDrag={startTouchDrag}
+      onEndTouchDrag={endTouchDrag}
+      onCancelTouchDrag={() => { touchDragRef.current = null }}
+      onRetry={failedPlacement ? () => void submitPlacement(failedPlacement) : undefined}
+    />
   }
 
   return (
@@ -223,7 +262,7 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
                 onTouchStart={(event) => startTouchDrag(event, option.id)}
                 onTouchEnd={endTouchDrag}
                 onTouchCancel={() => { touchDragRef.current = null }}
-                onClick={() => { setSelectedOptionId(option.id); setWrongBlankId(null); setSubmissionFailed(false) }}>
+                onClick={() => selectOption(option.id)}>
                 <Stage width={tileSize} height={tileSize}>
                   <Layer><OptionImage option={studentOption} x={0} y={0} size={tileSize} transparentBackground state={selectedOptionId === option.id ? 'selected' : 'idle'} disabled onSelect={() => undefined} /></Layer>
                 </Stage>

@@ -3,6 +3,10 @@ import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 
 const LIMITS = TYPE_LIMITS.DRAG_DROP
 
+export function setItemImage(question: DragDropQuestion, itemId: string, imageUrl: string | undefined): DragDropQuestion {
+  return { ...question, items: question.items.map((item) => item.id === itemId ? { ...item, imageUrl } : item) }
+}
+
 export const canAddZone = (question: DragDropQuestion) => question.dropZones.length < LIMITS.dropZones.max
 export const canRemoveZone = (question: DragDropQuestion) => question.dropZones.length > LIMITS.dropZones.min
 export const canAddItem = (question: DragDropQuestion) => question.items.length < LIMITS.items.max

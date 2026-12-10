@@ -95,6 +95,7 @@ export default function CommonFieldsForm({ question, issues, onUpdate, gameType,
             kind="image"
             idPrefix={idPrefix}
             url={question.imageUrl}
+            market={gameType === 'SPOT_THE_TARGET' ? 'scene' : gameType === 'QUIZ' ? 'illustration' : undefined}
             onUpdate={onUpdate}
           />
         </div>

@@ -9,13 +9,17 @@ import { STAGE_WIDTH } from '../common/mediaLayout'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
+import OrchardProgress from '../common/OrchardProgress'
+import { useTheme } from '../../player/theme/useTheme'
 import { playSound } from '../common/sound'
 import { useFeedback } from '../common/useFeedback'
 import { useGamePalette } from '../common/useGamePalette'
 import { useIllustration } from '../common/useIllustration'
 import { useQuestionAudio } from '../common/useQuestionAudio'
 import SceneBackground, { QuestionPanel } from '../common/SceneBackground'
-import { prefersReducedMotion, useAnimationTime } from '../common/useAnimationTime'
+import { prefersReducedMotion, useAnimationTime, useReducedMotionPreference } from '../common/useAnimationTime'
+import { useCompactLandscape } from '../common/useCompactLandscape'
+import MatchingLandscape from './MatchingLandscape'
 import MatchingCard, { type MatchingCardState } from './MatchingCard'
 import MatchingConfirmButton from './MatchingConfirmButton'
 import MatchingLines, { type MatchingLine } from './MatchingLines'
@@ -85,6 +89,11 @@ export default function MatchingRenderer(props: MatchingRendererProps) {
 
 function MatchingBoard(props: MatchingRendererProps) {
   const { question } = props
+  const compact = useCompactLandscape()
+  const usedCompact = useRef(compact)
+  useEffect(() => {
+    if (compact) usedCompact.current = true
+  }, [compact])
   // Màu đường nối theo ô trái, ổn định khi nối/gỡ; cố ý không có đỏ hay xanh lá (hai màu dành cho kết quả). Xem games/common/palette.ts.
   const { linkColors: LINK_COLORS, correctLine: CORRECT_COLOR, wrongLine: WRONG_COLOR } = useGamePalette()
   const { showFeedback } = useFeedback()
@@ -99,11 +108,13 @@ function MatchingBoard(props: MatchingRendererProps) {
   )
   const [submitted, setSubmitted] = useState<MatchingResult | null>(null)
   const time = useAnimationTime(props.mode !== 'review')
+  const reducedMotion = useReducedMotionPreference()
+  const [lastLink, setLastLink] = useState<{ left: string; right: string; startedAt: number } | null>(null)
   // Thẻ bật vào lần lượt chỉ khi đồng hồ hoạt ảnh chạy; không thì đồng hồ đứng ở 0 và thẻ phải hiện ngay.
   const [entering] = useState(
     () => props.mode !== 'review' && !prefersReducedMotion() && typeof requestAnimationFrame === 'function',
   )
-  const appearDelayOf = (order: number) => (entering ? order * 0.07 : null)
+  const appearDelayOf = (order: number) => (entering && !reducedMotion ? order * 0.07 : null)
   // Lúc chấm xong (theo đồng hồ hoạt ảnh): thẻ đúng nảy lên, thẻ sai lắc nhẹ đúng một lần.
   const [reactedAt, setReactedAt] = useState<number | null>(null)
   const timeRef = useRef(time)
@@ -189,6 +200,7 @@ function MatchingBoard(props: MatchingRendererProps) {
     if (!interactive) return
     // Âm «nối được» phát đúng lúc một cặp mới được tạo (đang chọn một ô trái và chạm ô phải).
     if (state.phase === 'pairing' && state.selectedLeftId !== null) {
+      if (!reducedMotion && timeRef.current > 0) setLastLink({ left: state.selectedLeftId, right: id, startedAt: timeRef.current })
       if (props.mode === 'preview' && props.onPairLinked) {
         props.onPairLinked(isCorrectLocally([{ leftPairId: state.selectedLeftId, rightPairId: id }], 1))
       } else {
@@ -236,7 +248,7 @@ function MatchingBoard(props: MatchingRendererProps) {
 
   // Tự nộp một lần mỗi khi vừa nối đủ; sửa lại các cặp (không còn đủ) thì mới tự nộp lại được.
   const autoSubmittedRef = useRef(false)
-  const submitOnComplete = props.mode === 'play' && props.submitOnComplete === true
+  const submitOnComplete = props.mode === 'play' && props.submitOnComplete === true && !compact
   const readyToSubmit = interactive && canSubmit(state, pairCount)
   // Chỉ mở lại khi trẻ gỡ bớt cặp: đang nộp hoặc nộp lỗi (vẫn đủ cặp) không được tự nộp lại thành vòng lặp.
   const incomplete = state.links.length < pairCount
@@ -244,7 +256,7 @@ function MatchingBoard(props: MatchingRendererProps) {
     if (incomplete) autoSubmittedRef.current = false
   }, [incomplete])
   useEffect(() => {
-    if (readyToSubmit && submitOnComplete && !autoSubmittedRef.current) {
+    if (readyToSubmit && submitOnComplete && !usedCompact.current && !autoSubmittedRef.current) {
       autoSubmittedRef.current = true
       void handleSubmit()
     }
@@ -265,6 +277,9 @@ function MatchingBoard(props: MatchingRendererProps) {
       to: lineAnchor(layout, 'right', rightIndex),
       color,
       dashed,
+      drawn: !result && !reducedMotion && lastLink?.left === link.leftPairId && lastLink.right === link.rightPairId
+        ? Math.min(1, Math.max(0, (time - lastLink.startedAt) / 0.24))
+        : 1,
     }
   }
 
@@ -296,9 +311,28 @@ function MatchingBoard(props: MatchingRendererProps) {
   const accentOf = (link: PairLink | undefined) =>
     link ? LINK_COLORS[(leftIndexById.get(link.leftPairId) ?? 0) % LINK_COLORS.length] : undefined
 
+  const orchard = useTheme().id === 'farm' && props.mode !== 'review'
+  const earned = result && (result.isCorrect || result.correctLinks.length)
+    ? state.links.filter((link) => verdictOfLink(link, result) === 'correct').length
+    : null
+  const gardenProgress = orchard ? (
+    <OrchardProgress kind="flowers" earned={result ? earned : 0} total={pairCount}
+      label={earned !== null ? `${earned} / ${pairCount} cặp đúng`
+        : result ? 'Đã chấm bài' : `${state.links.length} / ${pairCount} cặp đã nối`} />
+  ) : null
+
+  if (compact && props.mode !== 'review') {
+    return <MatchingLandscape view={view} state={state} result={result} progress={gardenProgress}
+      heading={headingText} imageUrl={illustration?.src} onReplay={question.audioUrl ? playAudio : undefined}
+      disabled={!interactive} linkColors={LINK_COLORS} correctColor={CORRECT_COLOR} wrongColor={WRONG_COLOR}
+      onLeft={handleTapLeft} onRight={handleTapRight} onSubmit={handleSubmit} />
+  }
+
   const showConfirm = layout.confirmButtonY !== null && state.phase !== 'done'
 
   return (
+    <>
+    {gardenProgress && <div className="orchard-progress-edge">{gardenProgress}</div>}
     <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight} onScaleChange={setScale}>
       <Layer>
         <SceneBackground height={layout.stageHeight} />
@@ -334,7 +368,7 @@ function MatchingBoard(props: MatchingRendererProps) {
               accent={accentOf(link) ?? LINK_COLORS[index % LINK_COLORS.length]}
               colorIndex={index}
               time={time}
-              reactedAt={reactedAt}
+              reactedAt={reducedMotion ? null : reactedAt}
               appearDelay={appearDelayOf(index * 2)}
               onPress={() => handleTapLeft(item.id)}
               onImageFailed={() => markImageFailed(`left-${item.id}`)}
@@ -353,7 +387,7 @@ function MatchingBoard(props: MatchingRendererProps) {
               accent={accentOf(link)}
               colorIndex={index + 3}
               time={time}
-              reactedAt={reactedAt}
+              reactedAt={reducedMotion ? null : reactedAt}
               appearDelay={appearDelayOf(index * 2 + 1)}
               onPress={() => handleTapRight(item.id)}
               onImageFailed={() => markImageFailed(`right-${item.id}`)}
@@ -371,5 +405,6 @@ function MatchingBoard(props: MatchingRendererProps) {
         )}
       </Layer>
     </ResponsiveStage>
+    </>
   )
 }

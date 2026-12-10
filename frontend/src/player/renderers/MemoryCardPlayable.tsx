@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { playSound } from '../../games/common/sound'
+import { playOrchardCue } from '../../games/common/orchardCues'
+import OrchardProgress from '../../games/common/OrchardProgress'
 import PlayButton from '../components/PlayButton'
 import type { PairSide } from '../../types/game-dsl.types'
 import { cardStyleOf } from '../../utils/presentation'
 import { usePresentation } from '../theme/PresentationContext'
+import { useTheme } from '../theme/useTheme'
 import MemoryCardFaces from './MemoryCardFaces'
 import type { PlayableRendererProps } from './types'
 
@@ -33,6 +37,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
   const [isLocked, setIsLocked] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
   const cardStyle = cardStyleOf(usePresentation()?.world)
+  const orchard = useTheme().id === 'farm'
 
   // Nhân đôi các cặp thành 2 thẻ và xáo bài theo id câu hỏi
   const cards = useMemo<CardItem[]>(() => {
@@ -68,6 +73,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
     if (answerDisabled || isLocked) return
     if (matchedPairIds.includes(card.pairId)) return
     if (flippedCardIds.includes(card.id)) return
+    playOrchardCue('paper')
 
     const nextFlips = flips + 1
     setFlips(nextFlips)
@@ -112,12 +118,13 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
   }
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center p-4">
+    <div className="landscape-memory flex h-full w-full flex-col items-center justify-center p-4">
       {/* Lời nhắc hoặc số cặp đã tìm thấy */}
       <div className="mb-4 flex items-center justify-between w-full max-w-2xl px-2">
-        <span className="text-sm font-bold text-play-ink-soft">
+        {orchard ? <OrchardProgress kind="flowers" earned={matchedPairIds.length} total={question.pairs.length}
+          label={`Đã tìm được: ${matchedPairIds.length} / ${question.pairs.length} cặp`} /> : <span className="text-sm font-bold text-play-ink-soft">
           Đã tìm được: <strong className="text-play-primary">{matchedPairIds.length}</strong> / {question.pairs.length} cặp
-        </span>
+        </span>}
         <span className="text-sm font-semibold text-play-ink-soft">
           Số lần lật: <strong className="text-play-ink">{flips}</strong>
         </span>
@@ -126,8 +133,8 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
       {/* Lưới các thẻ nhớ */}
       {/* Số cột theo bề rộng thật của khung (cột 64px đến 112px): khung hẹp ở trình soạn thì xuống hàng, thẻ không đè nhau và không nhỏ hơn 64px. */}
       <div
-        className="grid gap-3 sm:gap-4 max-w-3xl w-full justify-center items-center"
-        style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(4rem, 7rem))' }}
+        className="landscape-memory-grid grid gap-3 sm:gap-4 max-w-3xl w-full justify-center items-center"
+        style={{ '--landscape-memory-cols': Math.max(1, question.pairs.length) } as CSSProperties}
       >
         {cards.map((card, index) => {
           const isMatched = matchedPairIds.includes(card.pairId)
@@ -154,8 +161,9 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
               className={[
                 'flip-card card-in relative aspect-[4/5] w-full select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-play-primary',
                 'transition-transform',
+                isMatched && 'landscape-pop',
                 isFlipped ? (isMatched ? 'scale-95' : '-translate-y-1') : 'cursor-pointer hover:scale-105 active:scale-95',
-              ].join(' ')}
+              ].filter(Boolean).join(' ')}
             >
               <MemoryCardFaces content={card.content} cardStyle={cardStyle} flipped={isFlipped} showContent={showContent} matched={isMatched} />
             </button>

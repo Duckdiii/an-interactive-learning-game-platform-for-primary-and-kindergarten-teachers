@@ -103,7 +103,7 @@ describe('LivePreview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Điện thoại' }))
     expect(pressed('Điện thoại')).toBe('true')
     expect(pressed('Máy tính bảng')).toBe('false')
-    expect(screen.getByTestId('preview-frame').style.width).toBe('390px')
+    expect(screen.getByTestId('preview-frame').style.width).toBe('844px')
   })
 
   it('điện thoại nằm ngang với loại cần màn ngang', () => {

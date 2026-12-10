@@ -17,7 +17,7 @@ export default function PresentLobby({ game }: { game: GameResponse }) {
           <span className={chip}>{gradeLevelLabel(game.metadata.gradeLevel)}</span>
           <span className={chip}>{text.questionCount.replace('{n}', String(game.questions.length))}</span>
         </div>
-        <h1 className={`w-full text-balance font-extrabold leading-tight [overflow-wrap:anywhere] ${game.metadata.title.length > 56 ? 'text-5xl' : 'text-7xl'}`}>
+        <h1 className={`w-full text-balance font-display font-extrabold leading-tight [overflow-wrap:anywhere] ${game.metadata.title.length > 56 ? 'text-5xl' : 'text-7xl'}`}>
           {game.metadata.title}
         </h1>
         <Mascot state="greet" className="text-8xl" />

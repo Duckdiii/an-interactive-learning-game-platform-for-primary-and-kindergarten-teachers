@@ -57,7 +57,7 @@ describe('useFeedback', () => {
     showFeedback(false)
 
     expect(howlCtorMock).toHaveBeenCalledTimes(1)
-    expect(howlCtorMock).toHaveBeenCalledWith({ src: ['/sounds/try-again.wav'] })
+    expect(howlCtorMock).toHaveBeenCalledWith({ src: ['/sounds/orchard/retry.wav'] })
     expect(howlPlayMock).toHaveBeenCalledTimes(2)
     expect(confettiMock).not.toHaveBeenCalled()
   })

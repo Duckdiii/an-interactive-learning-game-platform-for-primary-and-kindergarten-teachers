@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { viText } from '../../constants/viText'
 import CpfRenderer from '../../games/cpf/CpfRenderer'
@@ -25,10 +25,33 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
   const previewPending = useRef(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [focused, setFocused] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const openPreview = useRef<HTMLButtonElement>(null)
+  const closePreview = useRef<HTMLButtonElement>(null)
   const queryClient = useQueryClient()
   const shown = revised ?? game
   const { cpf } = shown
   useUnsavedChangesGuard(Boolean(revised), viText.editor.save.leaveConfirm)
+
+  useLayoutEffect(() => {
+    const preview = dialog.current
+    const opener = openPreview.current
+    if (!preview) return
+    if (!focused) {
+      preview.setAttribute('open', '')
+      return
+    }
+    preview.removeAttribute('open')
+    if (preview.showModal) preview.showModal()
+    else preview.setAttribute('open', '')
+    closePreview.current?.focus()
+    return () => {
+      if (preview.close) preview.close()
+      else preview.removeAttribute('open')
+      opener?.focus()
+    }
+  }, [focused])
 
   const keep = async () => {
     if (!revised) return
@@ -49,12 +72,16 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div inert={focused} className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-bold text-ink-soft">Trò chơi tự do · {cpf.content.rounds.length} màn</p>
           <h1 className="text-3xl font-extrabold sm:text-4xl">{cpf.metadata.title}</h1>
         </div>
         <div className="flex flex-wrap gap-3">
+          <button ref={openPreview} type="button" className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white"
+            onClick={() => setFocused(true)}>
+            Chơi thử toàn màn hình
+          </button>
           <RegenerateGameButton gameId={game.gameId} gameType="CUSTOM" disabled={saving || Boolean(revised)}
             onPreview={(preview) => {
               if (!isCpfGameResponse(preview) || previewPending.current) return false
@@ -74,9 +101,17 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
         </div>
       </div>
       {revised ? <p className="rounded-xl bg-sun-soft px-4 py-3 text-base font-semibold">{reviseText.cpfPreviewing}</p> : null}
-      <div className="overflow-hidden rounded-card bg-surface p-2 shadow-card sm:p-4">
-        <CpfRenderer key={`${run}-${revised ? 'revised' : 'saved'}`} mode="preview" game={cpf} />
-      </div>
+      <dialog ref={dialog} className={focused ? 'cpf-focus' : 'relative m-0 w-full max-w-none overflow-hidden rounded-card bg-surface p-2 shadow-card sm:p-4'}
+        aria-label={cpf.metadata.title} onCancel={(event) => { event.preventDefault(); setFocused(false) }}>
+        <CpfRenderer key={`${run}-${revised ? 'revised' : 'saved'}`} mode="preview" game={cpf}
+          viewportControls={focused ? (
+            <button ref={closePreview} type="button" className="cpf-focus-close" onClick={() => setFocused(false)}>
+              Thoát chơi thử
+            </button>
+          ) : undefined} />
+        {focused ? <p role="status" className="cpf-focus-rotate">Xoay ngang điện thoại để chơi nhé!</p> : null}
+      </dialog>
+      <div inert={focused}>
       <ReviseChatPanel
         gameId={game.gameId}
         blockedReason={revised ? reviseText.cpfDecideFirst : null}
@@ -105,6 +140,7 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
           </>
         }
       />
+      </div>
     </div>
   )
 }

@@ -9,6 +9,7 @@ interface MeasureTextOptions {
   fontStyle?: string
   /** Font của node thật (ví dụ font của `useCanvasFont`): font khác thì bề rộng glyph khác. */
   fontFamily?: string
+  lineHeight?: number
 }
 
 /**
@@ -23,9 +24,15 @@ export function measureWrappedTextHeight({
   width,
   fontStyle,
   fontFamily,
+  lineHeight,
 }: MeasureTextOptions): number | null {
   try {
-    const node = new Konva.Text({ text, fontSize, width, ...(fontStyle ? { fontStyle } : {}), ...(fontFamily ? { fontFamily } : {}) })
+    const node = new Konva.Text({
+      text, fontSize, width,
+      ...(fontStyle ? { fontStyle } : {}),
+      ...(fontFamily ? { fontFamily } : {}),
+      ...(lineHeight ? { lineHeight } : {}),
+    })
     const height = node.height()
     node.destroy()
     return Number.isFinite(height) && height > 0 ? height : null

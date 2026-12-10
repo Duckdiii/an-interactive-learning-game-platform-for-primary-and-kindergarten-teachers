@@ -9,6 +9,10 @@ interface ResponsiveStageProps {
   width: number
   height: number
   children: ReactNode
+  /** Giới hạn sân theo cả chiều rộng và chiều cao của vùng chứa có kích thước cố định. */
+  fitHeight?: boolean
+  /** Phần đầu của hệ tọa độ nằm ngoài khung hiển thị (ví dụ HUD đã đưa ra thành nút HTML). */
+  topInset?: number
   /** Báo hệ số co hiện tại (để renderer đổi bố cục theo vùng chạm thật, ví dụ Matching). Không bắt buộc. */
   onScaleChange?: (scale: number) => void
 }
@@ -20,10 +24,11 @@ interface ResponsiveStageProps {
  * Không phóng to vượt kích thước thiết kế trên màn hình lớn hơn (scale tối đa 1).
  * Dùng chung cho mọi renderer, không chỉ riêng Quiz.
  */
-export default function ResponsiveStage({ width, height, children, onScaleChange }: ResponsiveStageProps) {
+export default function ResponsiveStage({ width, height, children, fitHeight, topInset = 0, onScaleChange }: ResponsiveStageProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<KonvaStage>(null)
   const [scale, setScale] = useState(1)
+  const visibleHeight = height - topInset
 
   useEffect(() => {
     const container = containerRef.current
@@ -33,13 +38,16 @@ export default function ResponsiveStage({ width, height, children, onScaleChange
       stageRef.current?.find((node: KonvaNode) => node.isDragging()).forEach((node) => node.stopDrag())
     }
     let previousWidth = container.clientWidth
+    let previousHeight = container.clientHeight
     const updateScale = () => {
       const availableWidth = container.clientWidth
-      if (availableWidth > 0) {
+      const availableHeight = container.clientHeight
+      if (availableWidth > 0 && (!fitHeight || availableHeight > 0)) {
         // Con trỏ còn giữ toạ độ cũ. Kết thúc thao tác trước khi đổi hệ số co.
-        if (availableWidth !== previousWidth) cancelDrag()
+        if (availableWidth !== previousWidth || (fitHeight && availableHeight !== previousHeight)) cancelDrag()
         previousWidth = availableWidth
-        const next = Math.min(1, availableWidth / width)
+        previousHeight = availableHeight
+        const next = Math.min(1, availableWidth / width, fitHeight ? availableHeight / visibleHeight : 1)
         setScale(next)
         onScaleChange?.(next)
       }
@@ -54,11 +62,11 @@ export default function ResponsiveStage({ width, height, children, onScaleChange
       orientation?.removeEventListener?.('change', cancelDrag)
       observer.disconnect()
     }
-  }, [width, onScaleChange])
+  }, [fitHeight, onScaleChange, visibleHeight, width])
 
   return (
-    <div ref={containerRef} style={{ width: '100%', display: 'flex', justifyContent: 'center' }}>
-      <Stage ref={stageRef} width={width * scale} height={height * scale} scaleX={scale} scaleY={scale}>
+    <div ref={containerRef} style={{ width: '100%', height: fitHeight ? '100%' : undefined, display: 'flex', justifyContent: 'center', alignItems: fitHeight ? 'center' : undefined }}>
+      <Stage ref={stageRef} width={width * scale} height={visibleHeight * scale} y={-topInset * scale} scaleX={scale} scaleY={scale}>
         {children}
       </Stage>
     </div>

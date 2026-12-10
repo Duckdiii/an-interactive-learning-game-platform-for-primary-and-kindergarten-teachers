@@ -12,6 +12,9 @@ import { setMediaUrl } from './commonEditing'
 import type { MediaUrlField } from './commonEditing'
 import type { QuestionFormProps } from './formTypes'
 import OperationStatus from './OperationStatus'
+import MarketAssetPicker from './MarketAssetPicker'
+import { clearHitRegion } from './spotTheTargetEditing'
+import type { SpotTheTargetQuestion } from '../../../types/game-dsl.types'
 import ImagePickerModal from '../ImagePickerModal'
 import { useCancellableOperation } from '../../../hooks/useCancellableOperation'
 
@@ -22,6 +25,7 @@ interface MediaFieldProps {
   idPrefix: string
   url: string | undefined
   onUpdate: QuestionFormProps['onUpdate']
+  market?: 'illustration' | 'scene'
 }
 
 interface Selected {
@@ -43,7 +47,7 @@ function revokeIfBlob(url: string) {
 // Ô ảnh hoặc âm thanh của một câu (UC-05 luồng 1a): nút "Tải tệp lên" -> hộp chọn tệp -> kiểm tra loại tệp bằng byte đầu -> "Xác nhận tải lên"
 // -> tải (có tiến trình, hủy được) và rà an toàn -> gắn đường dẫn vào CÂU HIỆN HÀNH bằng bản vá. Lỗi ở bất kỳ bước nào thì ảnh/âm thanh
 // đang có vẫn được giữ nguyên (luồng 3a, 3b).
-export default function MediaField({ kind, idPrefix, url, onUpdate }: MediaFieldProps) {
+export default function MediaField({ kind, idPrefix, url, onUpdate, market }: MediaFieldProps) {
   const field = FIELD[kind]
   const isImage = kind === 'image'
   const op = useCancellableOperation()
@@ -87,7 +91,11 @@ export default function MediaField({ kind, idPrefix, url, onUpdate }: MediaField
     setFocusTick((tick) => tick + 1)
   }
 
-  const apply = useCallback((next: string | undefined) => onUpdate((current) => setMediaUrl(current, field, next)), [onUpdate, field])
+  const apply = useCallback((next: string | undefined) => onUpdate((current) => {
+    if (current[field] === next) return current
+    const updated = setMediaUrl(current, field, next)
+    return market === 'scene' ? clearHitRegion(updated as SpotTheTargetQuestion) : updated
+  }), [onUpdate, field, market])
 
   const handleChoose = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -261,6 +269,9 @@ export default function MediaField({ kind, idPrefix, url, onUpdate }: MediaField
               Đổi ảnh từ Pexels
             </Button>
           ) : null}
+          {isImage && market && (
+            <MarketAssetPicker scope={market} value={url} onSelect={apply} />
+          )}
           {url ? (
             <Button type="button" variant="secondary" onClick={() => {
                 apply(undefined)

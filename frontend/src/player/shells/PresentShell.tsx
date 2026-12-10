@@ -97,6 +97,7 @@ export default function PresentShell({ controls, hint, children, keepControlsVis
       ].join(' ')}>
         <div
           data-testid="present-stage"
+          data-game-stage={fullscreenGame ? 'true' : undefined}
           className={`absolute left-1/2 top-1/2 flex flex-col overflow-hidden bg-play-page text-play-ink ${fullscreenGame ? 'max-sm:portrait:inset-0 max-sm:portrait:w-full! max-sm:portrait:h-full! max-sm:portrait:transform-none! max-sm:portrait:[--present-scale:1]!' : ''}`}
           style={{ width: PRESENT_WIDTH, height: PRESENT_HEIGHT, transform: `translate(-50%, -50%) scale(${scale})`, transformOrigin: 'center', '--present-scale': scale } as CSSProperties}
         >

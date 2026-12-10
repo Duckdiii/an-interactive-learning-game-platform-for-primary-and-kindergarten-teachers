@@ -6,6 +6,7 @@ import type { CpfGame } from '../../types/cpf-game.types'
 import CpfRenderer from './CpfRenderer'
 import type { CpfCheckResult } from './cpfEngine'
 import { soundBus } from '../common/sound'
+import * as orchardCues from '../common/orchardCues'
 import { CPF_MUSIC_BUTTON } from './cpfLayout'
 import { CPF_MUSIC_DUCKED_VOLUME, CPF_MUSIC_VOLUME } from './cpfMusic'
 import { buildInstances } from './cpfScene'
@@ -243,6 +244,8 @@ describe('CpfRenderer', () => {
 
   it('preview SORT: thả sai nhóm không xong màn; thả đúng hết các vật thì hoàn thành', async () => {
     const game = load('sort-land-water-animals')
+    const cue = vi.spyOn(orchardCues, 'playOrchardCue')
+    const correct = vi.spyOn(soundBus, 'playCorrect').mockImplementation(() => {})
     render(<CpfRenderer mode="preview" game={game} />)
 
     await dragTo(game, 'c1', 'z2')
@@ -251,11 +254,19 @@ describe('CpfRenderer', () => {
     for (const [choice, zone] of [['c1', 'z1'], ['c2', 'z2'], ['c3', 'z1'], ['c4', 'z2']]) await dragTo(game, choice, zone)
 
     expect(screen.getByText('Hoàn thành! Bé giỏi quá!')).toBeInTheDocument()
+    expect(cue).not.toHaveBeenCalledWith('finish')
+    await act(async () => { vi.advanceTimersByTime(350) })
+    expect(correct).toHaveBeenCalledTimes(4)
+    expect(cue).not.toHaveBeenCalledWith('finish')
+    await act(async () => { vi.advanceTimersByTime(550) })
+    expect(cue).toHaveBeenLastCalledWith('finish')
+    correct.mockRestore()
+    cue.mockRestore()
   })
 
   it('thả sai con mèo vẫn kêu tiếng mèo trước, tiếng sai nhẹ nhàng đi sau; con cá không có tiếng thì phản hồi ngay', async () => {
     const game = load('sort-land-water-animals')
-    const wrong = vi.spyOn(soundBus, 'playWrong').mockImplementation(() => {})
+    const wrong = vi.spyOn(orchardCues, 'playOrchardCue').mockImplementation(() => {})
     const correct = vi.spyOn(soundBus, 'playCorrect').mockImplementation(() => {})
     render(<CpfRenderer mode="preview" game={game} />)
 
@@ -265,7 +276,7 @@ describe('CpfRenderer', () => {
     await act(async () => {
       vi.advanceTimersByTime(400)
     })
-    expect(wrong).toHaveBeenCalledTimes(1)
+    expect(wrong).toHaveBeenCalledExactlyOnceWith('retry')
 
     await dragTo(game, 'c2', 'z2')
     expect(objectSound).toHaveBeenLastCalledWith(null)
@@ -276,7 +287,7 @@ describe('CpfRenderer', () => {
 
   it('rời game ngay sau khi thả: tiếng phản hồi đang chờ bị hủy và tiếng vật dừng', async () => {
     const game = load('sort-land-water-animals')
-    const wrong = vi.spyOn(soundBus, 'playWrong').mockImplementation(() => {})
+    const wrong = vi.spyOn(orchardCues, 'playOrchardCue').mockImplementation(() => {})
     const { unmount } = render(<CpfRenderer mode="preview" game={game} />)
 
     await dragTo(game, 'c1', 'z2')

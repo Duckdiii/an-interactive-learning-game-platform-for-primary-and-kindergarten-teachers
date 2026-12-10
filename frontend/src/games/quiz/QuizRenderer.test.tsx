@@ -75,7 +75,7 @@ describe('QuizRenderer', () => {
     fireEvent.click(screen.getByText('🔊 Nghe lại'))
 
     expect(howlCtorMock).toHaveBeenCalledTimes(1)
-    expect(howlCtorMock).toHaveBeenCalledWith({ src: [mockQuizQuestion.audioUrl] })
+    expect(howlCtorMock).toHaveBeenCalledWith(expect.objectContaining({ src: [mockQuizQuestion.audioUrl] }))
     expect(howlStopMock).toHaveBeenCalledTimes(3)
     expect(howlPlayMock).toHaveBeenCalledTimes(3)
   })
@@ -96,7 +96,7 @@ describe('QuizRenderer', () => {
 
     expect(howlUnloadMock).toHaveBeenCalledTimes(1)
     expect(howlCtorMock).toHaveBeenCalledTimes(2)
-    expect(howlCtorMock).toHaveBeenLastCalledWith({ src: ['/mock/q3.wav'] })
+    expect(howlCtorMock).toHaveBeenLastCalledWith(expect.objectContaining({ src: ['/mock/q3.wav'] }))
   })
 
   it('đổi mode nhưng giữ nguyên câu thì không tạo lại audio', () => {
@@ -119,7 +119,9 @@ describe('QuizRenderer', () => {
 
     expect(measureMock).toHaveBeenCalledWith({
       text: mockQuizQuestion.questionText,
-      fontSize: 32,
+      fontSize: 36,
+      fontStyle: 'bold',
+      lineHeight: 1.24,
       width: 720,
       // jsdom không có document.fonts nên hook trả font dự phòng; node Text vẽ cùng font này.
       fontFamily: CANVAS_FALLBACK_FONT_FAMILY,

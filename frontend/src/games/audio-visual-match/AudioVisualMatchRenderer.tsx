@@ -8,6 +8,8 @@ import ResponsiveStage from '../common/ResponsiveStage'
 import { useQuestionAudio } from '../common/useQuestionAudio'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import OptionImage from './OptionImage'
+import CompactImageChoices from './CompactImageChoices'
+import { useCompactLandscape } from '../common/useCompactLandscape'
 
 interface AudioVisualMatchRendererProps {
   question: StudentAudioVisualMatchQuestion
@@ -22,6 +24,7 @@ const OPTION_SIZE = 160
 const OPTION_GAP = 32
 
 export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio, ttsLanguage = 'vi-VN', answerDisabled = false }: AudioVisualMatchRendererProps) {
+  const compact = useCompactLandscape()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [result, setResult] = useState<AnswerResult | null>(null)
   const [pending, setPending] = useState(false)
@@ -51,7 +54,7 @@ export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio
       if (verdict.status === 'TIMEOUT' || verdict.status === 'SKIPPED') {
         setSelectedId(null)
       } else if (verdict.isCorrect) {
-        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })
+        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })
       }
       if (verdict.status === 'CORRECT' || verdict.status === 'INCORRECT') playFeedback(verdict.isCorrect)
     } catch {
@@ -71,6 +74,20 @@ export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio
     new Set(options.map((option) => option.id)).size === options.length
   const rowWidth = options.length * OPTION_SIZE + (options.length - 1) * OPTION_GAP
   const startX = (STAGE_WIDTH - rowWidth) / 2
+
+  if (compact) {
+    return <CompactImageChoices
+      game="audio-visual-match"
+      title="Nghe và chọn đúng hình"
+      options={valid ? options : []}
+      selectedId={selectedId}
+      correctId={result?.isCorrect ? selectedId : correctId}
+      wrongId={result?.status === 'INCORRECT' ? selectedId : null}
+      disabled={answerDisabled || pending || result !== null}
+      onSelect={(id) => void select(id)}
+      onListen={playAudio ?? playLocalAudio}
+    />
+  }
 
   return (
     <ResponsiveStage width={STAGE_WIDTH} height={380}>

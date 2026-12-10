@@ -131,6 +131,13 @@ export const OPTION_OBJECT_FILLS: readonly string[] = [
   DEFAULT_PALETTE.dotOrange,
   DEFAULT_PALETTE.dotPurple,
 ]
+
+export const ORCHARD_WOOD = {
+  ready: { fill: '#f7de9e', rim: '#8e6445' },
+  selected: { fill: '#f7de9e', rim: '#335548' },
+  correct: { fill: '#d4e9a7', rim: '#376546' },
+  wrong: { fill: '#ffd7a9', rim: '#9c4d2c' },
+}
 /** Bảng màu chuyên biệt cho game Sắp xếp thứ tự (Ordering) theo yêu cầu thiết kế ô vị trí và bước đã khoá */
 export const ORDERING_SLOT_FILL = '#F3E5F5'
 export const ORDERING_SLOT_STROKE = '#7B1FA2'

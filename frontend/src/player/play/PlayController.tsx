@@ -9,6 +9,7 @@ import { isAudioLocked, resumeAudioContext, unlockAudio } from '../audio/audioLo
 import MusicToggle from '../audio/MusicToggle'
 import TapToStart from '../audio/TapToStart'
 import { useBackgroundMusic } from '../audio/useBackgroundMusic'
+import { playOrchardCue } from '../../games/common/orchardCues'
 import { ERROR_SCREENS } from '../errors'
 import { errorCodeOf } from '../errors/errorCode'
 import { INTROS } from '../intro'
@@ -72,14 +73,18 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [autoRead, setAutoRead] = useState(profile.audio.autoReadPrompt || info.gameType === 'AUDIO_VISUAL_MATCH')
   const [tapPending, setTapPending] = useState(false)
-  const music = useBackgroundMusic()
+  const music = useBackgroundMusic(state.phase === 'playing')
+  const previousPhase = useRef(state.phase)
+  useEffect(() => {
+    if (previousPhase.current === 'playing' && state.phase === 'finished') playOrchardCue('finish')
+    previousPhase.current = state.phase
+  }, [state.phase])
   // Khi chọn chơi dọc, ẩn gợi ý trong lượt chơi này.
   const [stayPortrait, setStayPortrait] = useState(false)
   const portraitPhone = useMediaQuery(PORTRAIT_PHONE_QUERY)
   const touchDevice = useMediaQuery('(pointer: coarse)')
-  const widePortrait = PLAYABLE_ORIENTATION[info.gameType] === 'landscape' && portraitPhone && !stayPortrait
-  const blocksForRotation = Boolean(room && profile.interaction.enforceLandscape && widePortrait)
-  const showRotateHint = !covered && (room ? blocksForRotation : touchDevice && widePortrait)
+  const blocksForRotation = !covered && touchDevice && portraitPhone && !stayPortrait
+    && PLAYABLE_ORIENTATION[info.gameType] === 'landscape'
 
   // `online` và nút "Thử lại" có thể cùng lúc: chỉ một lượt vào chơi chạy, nếu không sẽ tạo hai phiên và lưu nhầm phiên thứ hai.
   const starting = useRef(false)
@@ -255,13 +260,12 @@ export default function PlayController({ shareCode, info, room, covered = false 
       // Câu luôn giữ key theo id, kể cả khi gợi ý xuất hiện hoặc biến mất.
       return (
         <>
-        {showRotateHint && blocksForRotation ? <RotatePrompt blocking onStayPortrait={() => setStayPortrait(true)} /> : null}
+        {blocksForRotation ? <RotatePrompt onStayPortrait={() => setStayPortrait(true)} /> : null}
         <QuestionStage
           extraControls={<MusicToggle on={music.on} onToggle={music.toggle} />}
           gameType={info.gameType}
           subject={info.metadata.subject}
           covered={blocksForRotation || covered}
-          orientationHint={showRotateHint && !blocksForRotation ? <RotatePrompt blocking={false} onStayPortrait={() => setStayPortrait(true)} /> : undefined}
           key={question.id}
           api={api}
           sessionId={state.session.sessionId}

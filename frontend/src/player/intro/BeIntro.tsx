@@ -9,7 +9,7 @@ export default function BeIntro({ info, playable, onStart }: IntroProps) {
     <main data-band="be" className="grid min-h-screen place-items-center bg-play-page play-safe-x play-safe-y [--play-pad-y:0px] text-center text-play-ink">
       <section className="flex max-w-md flex-col items-center gap-6">
         <Mascot state="greet" />
-        <h1 className="text-3xl font-bold">{viText.player.intro.beGreeting(info.gameTitle)}</h1>
+        <h1 className="font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{viText.player.intro.beGreeting(info.gameTitle)}</h1>
         {playable ? (
           <PlayButton className="min-h-[calc(var(--play-min-touch)*1.5)] w-full text-2xl" onClick={onStart}>
             {viText.player.startButton}
