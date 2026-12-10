@@ -44,12 +44,15 @@ class GamesControllerRegenerateTest {
     @Mock
     private com.aigameplatform.backend.service.game.ReviewSeedService reviewSeed;
 
+    @Mock
+    private com.aigameplatform.backend.service.game.KpiRecorder kpi;
+
     private MockMvc mockMvc;
     private final AuthenticatedTeacher teacher = new AuthenticatedTeacher("teacher-1", "teacher@example.com", "s1");
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new GamesController(games, publication, reviewSeed))
+        mockMvc = MockMvcBuilders.standaloneSetup(new GamesController(games, publication, reviewSeed, kpi))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
@@ -78,6 +81,7 @@ class GamesControllerRegenerateTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.gameId").value("g1"))
                 .andExpect(jsonPath("$.data.gameType").value("CUSTOM"));
+        verify(kpi).record(com.aigameplatform.backend.entity.enums.KpiEventType.REGENERATE_GAME, "teacher-1", "g1", true);
     }
 
     @Test
@@ -100,6 +104,7 @@ class GamesControllerRegenerateTest {
                 .andExpect(jsonPath("$.data.question.audioUrl").value("https://audio.mp3"));
 
         verify(games).regenerateQuestion(eq("teacher-1"), eq("g1"), eq("q2"), any());
+        verify(kpi).record(com.aigameplatform.backend.entity.enums.KpiEventType.REGENERATE_QUESTION, "teacher-1", "g1", true);
     }
 
     @Test
@@ -138,6 +143,7 @@ class GamesControllerRegenerateTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("CONFLICT"));
+        verify(kpi).record(com.aigameplatform.backend.entity.enums.KpiEventType.REGENERATE_QUESTION, "teacher-1", "g1", false);
     }
 
     @Test

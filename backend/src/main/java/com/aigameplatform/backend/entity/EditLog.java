@@ -41,4 +41,14 @@ public class EditLog {
     /** JSON array of changed JSON Pointer paths. No field values are retained. */
     @Column(name = "changed_paths", nullable = false, columnDefinition = "text")
     private String changedPaths;
+
+    public static EditLog byTeacher(Game game, String teacherId, String changedPaths) {
+        EditLog log = new EditLog();
+        log.game = game;
+        log.editedBy = EditorType.TEACHER;
+        log.editorTeacherId = teacherId;
+        log.editedAt = LocalDateTime.now();
+        log.changedPaths = changedPaths;
+        return log;
+    }
 }
