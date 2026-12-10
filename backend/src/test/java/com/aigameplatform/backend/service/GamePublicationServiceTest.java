@@ -62,10 +62,12 @@ class GamePublicationServiceTest {
             mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class);
     private final com.aigameplatform.backend.service.media.PublishedImageMirror imageMirror =
             mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class);
+    private final com.aigameplatform.backend.repository.EditLogRepository editLogs =
+            mock(com.aigameplatform.backend.repository.EditLogRepository.class);
     private final GamePublicationService service = new GamePublicationService(games, validation, strategies, images, reviews,
             reviewerProvider, mapper, false,
             "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
-            imageSafety, imageMirror);
+            imageSafety, imageMirror, editLogs);
 
     GamePublicationServiceTest() {
         Teacher owner = new Teacher(); owner.setId("teacher-1");
@@ -108,6 +110,22 @@ class GamePublicationServiceTest {
         service.publish("game-1", mapper.valueToTree(dsl), teacher);
         verify(reviews, never()).saveEditedGame(any(), any());
         verify(games).saveAndFlush(game);
+    }
+
+    @Test
+    void editsSentWithPublishAreLoggedAsTeacherEdits() {
+        var changedTree = (tools.jackson.databind.node.ObjectNode) mapper.valueToTree(dsl);
+        ((tools.jackson.databind.node.ObjectNode) changedTree.get("metadata")).put("title", "Tên mới");
+        var changed = mapper.treeToValue(changedTree, VisualClozeGameDsl.class);
+        when(strategy.toGameDsl(game)).thenReturn(dsl);
+        when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), changed));
+        when(strategy.parseToQuestions(changed)).thenReturn(List.of());
+
+        service.publish("game-1", changedTree, teacher);
+
+        var log = org.mockito.ArgumentCaptor.forClass(com.aigameplatform.backend.entity.EditLog.class);
+        verify(editLogs).save(log.capture());
+        assertThat(log.getValue().getChangedPaths()).isEqualTo("[\"/metadata/title\"]");
     }
 
     @Test
@@ -273,7 +291,7 @@ class GamePublicationServiceTest {
         when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), odd));
         when(strategies.get(GameType.ODD_ONE_OUT)).thenReturn(strategy);
         var ragService = new GamePublicationService(games, validation, strategies, images, reviews, reviewerProvider,
-                mapper, true, "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(), imageSafety, imageMirror);
+                mapper, true, "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(), imageSafety, imageMirror, org.mockito.Mockito.mock(com.aigameplatform.backend.repository.EditLogRepository.class));
         assertThatThrownBy(() -> ragService.publish("game-1", mapper.valueToTree(odd), teacher))
                 .isInstanceOf(com.aigameplatform.backend.exception.CurriculumEvidenceNotFoundException.class);
         verify(reviewerProvider, never()).getIfAvailable();

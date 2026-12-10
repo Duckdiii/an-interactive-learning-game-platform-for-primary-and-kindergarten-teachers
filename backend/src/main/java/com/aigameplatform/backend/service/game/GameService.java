@@ -7,7 +7,6 @@ import com.aigameplatform.backend.dto.request.ReviseGameRequest;
 import com.aigameplatform.backend.dto.response.GameSummaryResponse;
 import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
-import com.aigameplatform.backend.entity.enums.EditorType;
 import com.aigameplatform.backend.entity.enums.GameStatus;
 import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import com.aigameplatform.backend.entity.enums.GameType;
@@ -213,8 +212,7 @@ public class GameService {
         ObjectNode after = toResponse(game);
         before.remove(GameReports.MANAGEMENT_FIELDS);
         after.remove(GameReports.MANAGEMENT_FIELDS);
-        List<String> changes = new ArrayList<>();
-        diffPaths("", before, after, changes);
+        List<String> changes = changedPaths(before, after);
         if (changes.isEmpty()) return toResponse(game);
 
         // Game đã xuất bản mà thêm ảnh/âm thanh từ nguồn ngoài hệ thống thì các bước kiểm của lúc xuất bản (tải ảnh, rà nội dung) chưa chạy
@@ -224,13 +222,7 @@ public class GameService {
         }
         game.setUpdatedAt(Instant.now());
         Game saved = curriculumReviews.saveEditedGame(game, teacherId);
-        EditLog log = new EditLog();
-        log.setGame(saved);
-        log.setEditedBy(EditorType.TEACHER);
-        log.setEditorTeacherId(teacherId);
-        log.setEditedAt(LocalDateTime.now());
-        log.setChangedPaths(jsonMapper.writeValueAsString(changes));
-        editLogs.save(log);
+        editLogs.save(EditLog.byTeacher(saved, teacherId, jsonMapper.writeValueAsString(changes)));
         return toResponse(saved);
     }
 
@@ -302,6 +294,13 @@ public class GameService {
         if (sessions.hasUnfinishedSession(gameId, UNFINISHED, now, now.minus(SELF_SESSION_LOCK))) {
             throw new ApiException(ErrorCode.CONFLICT, "Game đang có phiên chơi chưa kết thúc, chưa sửa được");
         }
+    }
+
+    /** Đường dẫn JSON Pointer của những giá trị khác nhau giữa hai bản nội dung. */
+    public static List<String> changedPaths(JsonNode before, JsonNode after) {
+        List<String> changes = new ArrayList<>();
+        diffPaths("", before, after, changes);
+        return changes;
     }
 
     private static void diffPaths(String path, JsonNode before, JsonNode after, List<String> changes) {

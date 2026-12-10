@@ -74,7 +74,7 @@ class VisualClozeImagePublishReviewTest {
         return new GamePublicationService(games, validation, strategies, images, reviews, reviewerProvider, mapper,
                 rag, ORIGIN, "https://play.example/room", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
                 mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class),
-            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class));
+            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class), org.mockito.Mockito.mock(com.aigameplatform.backend.repository.EditLogRepository.class));
     }
 
     @BeforeEach

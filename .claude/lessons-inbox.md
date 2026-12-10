@@ -17,6 +17,19 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-10 — Đo sửa tay mà chỉ nhìn một đường ghi
+- Lỗi: tính KPI-03 từ `edit_logs` nhưng không kiểm mọi đường lưu nội dung; `POST /publish` cũng lưu bản sửa mà không ghi log.
+- Phát hiện: agent reviewer.
+- Đề xuất quy tắc: dùng một bảng log làm nguồn số liệu thì grep mọi chỗ ghi dữ liệu gốc trước.
+- Đã chặn: test `editsSentWithPublishAreLoggedAsTeacherEdits`.
+
+### 2026-12-10 — Chọn vùng máy ảo mà chưa thử gọi API AI từ đó
+- Lỗi: đề xuất Azure Malaysia West chỉ dựa trên chính sách đăng ký và kích cỡ máy; triển khai xong thì Gemini từ chối ("User location is not supported for the API use"), dù Malaysia có trong danh sách vùng hỗ trợ.
+- Phát hiện nhờ: thử luồng tạo game trên bản triển khai.
+- Nguyên nhân gốc: không kiểm phụ thuộc ngoài (Gemini) có phục vụ địa chỉ của máy chủ hay không trước khi tạo máy.
+- Cách chặn: trước khi chốt vùng, gọi thử API AI từ một máy tạm trong vùng đó; smoke test sau deploy nên gọi được Gemini.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-10 — Bản cấu hình triển khai đầu tiên thiếu ba chốt bảo mật
 - Lỗi: hướng dẫn đặt khóa SSH deploy ở cấp repository (nhánh nào cũng đọc được); file env mẫu điền sẵn secret chạy được; không dặn tắt Data API của Supabase.
 - Phát hiện nhờ: security-auditor.

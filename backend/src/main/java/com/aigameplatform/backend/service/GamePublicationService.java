@@ -1,12 +1,15 @@
 package com.aigameplatform.backend.service;
 
 import com.aigameplatform.backend.dto.dsl.GameDsl;
+import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.enums.GameStatus;
 import com.aigameplatform.backend.entity.enums.VisualClozeMode;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.repository.EditLogRepository;
 import com.aigameplatform.backend.repository.GameRepository;
+import com.aigameplatform.backend.service.game.GameService;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.service.media.LoadedSceneImage;
 import com.aigameplatform.backend.service.media.PublishedImageMirror;
@@ -55,6 +58,7 @@ public class GamePublicationService {
     private final com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog;
     private final PublishedImageSafety imageSafety;
     private final PublishedImageMirror imageMirror;
+    private final EditLogRepository editLogs;
 
     public GamePublicationService(GameRepository games, GameValidationService validation,
             GameContentStrategyRegistry strategies, SceneImageLoader imageLoader,
@@ -65,7 +69,8 @@ public class GamePublicationService {
             @Value("${app.player.browser-origin}") String browserOrigin,
             @Value("${app.player.share-base-url}") String shareBaseUrl,
             com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog, PublishedImageSafety imageSafety,
-            PublishedImageMirror imageMirror) {
+            PublishedImageMirror imageMirror, EditLogRepository editLogs) {
+        this.editLogs = editLogs;
         this.notoCatalog = notoCatalog;
         this.imageSafety = imageSafety;
         this.imageMirror = imageMirror;
@@ -97,6 +102,8 @@ public class GamePublicationService {
         if (!report.valid()) throw new ApiException(ErrorCode.VALIDATION_ERROR,
                 report.errors().stream().map(e -> e.path() + " " + e.message()).findFirst().orElse("Invalid game DSL"));
         GameDsl dsl = report.game();
+        // So hai bản cùng một bộ tuần tự hóa, trước khi thay URL ảnh, để chỉ tính phần giáo viên sửa.
+        var teacherChanges = edited ? GameService.changedPaths(savedContent, mapper.valueToTree(dsl)) : java.util.List.<String>of();
         // Ảnh nguồn ngoài đã tải và qua kiểm duyệt, chờ chép vào kho hệ thống sau khi mọi bước kiểm xong.
         Map<String, LoadedSceneImage> externalImages = new java.util.LinkedHashMap<>();
         if (dsl.gameType() != game.getGameType()) throw new ApiException(ErrorCode.VALIDATION_ERROR,
@@ -143,7 +150,10 @@ public class GamePublicationService {
         game.setStatus(GameStatus.PUBLISHED);
         // Xuất bản lại sau khi về nháp thì giữ mã chia sẻ cũ để link đã phát cho lớp vẫn dùng được.
         if (game.getShareCode() == null || game.getShareCode().isBlank()) game.setShareCode(uniqueShareCode());
-        return publishResult(edited ? curriculumReviews.saveEditedGame(game, principal.teacherId()) : games.saveAndFlush(game));
+        Game saved = edited ? curriculumReviews.saveEditedGame(game, principal.teacherId()) : games.saveAndFlush(game);
+        if (!teacherChanges.isEmpty())
+            editLogs.save(EditLog.byTeacher(saved, principal.teacherId(), mapper.writeValueAsString(teacherChanges)));
+        return publishResult(saved);
     }
 
     private void verifyContentForPublish(GameDsl game, String gameId, String teacherId,
