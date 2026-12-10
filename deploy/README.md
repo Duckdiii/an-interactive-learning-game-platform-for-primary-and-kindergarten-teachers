@@ -16,24 +16,24 @@ Chỉ chạy **một** bản backend: phòng chơi và bảng điểm Live Arena
 
 ## 2. Tạo máy ảo (Azure Cloud Shell, Bash)
 
-Gói sinh viên không cho tạo ở Singapore, nên máy đặt ở **Malaysia West**. Tạo khóa SSH riêng cho deploy trên máy mình (không passphrase, vì GitHub Actions dùng tự động): `ssh-keygen -t ed25519 -f ~/.ssh/aigame-deploy -C aigame-deploy`.
+Gói sinh viên không cho tạo ở Singapore, nên máy đặt ở **Indonesia Central**. Đừng dùng Malaysia West: Gemini từ chối yêu cầu từ đó ("User location is not supported", gặp ngày 2026-12-10) dù Malaysia có trong danh sách hỗ trợ; đổi vùng thì gọi thử Gemini từ một máy tạm trước. Tạo khóa SSH riêng cho deploy trên máy mình (không passphrase, vì GitHub Actions dùng tự động): `ssh-keygen -t ed25519 -f ~/.ssh/aigame-deploy -C aigame-deploy`.
 
 ```bash
-az group create --name aigame-rg --location malaysiawest
-az vm create --resource-group aigame-rg --name aigame --location malaysiawest \
+az group create --name aigame-rg --location indonesiacentral
+az vm create --resource-group aigame-rg --name aigame-id --location indonesiacentral \
   --image Canonical:ubuntu-24_04-lts:server:latest --size Standard_B2als_v2 \
   --admin-username azureuser --ssh-key-values "<nội dung file .pub, giữ dấu ngoặc kép>" \
   --storage-sku StandardSSD_LRS --public-ip-sku Standard --public-ip-address-dns-name aigame-tlcn
-az vm open-port --resource-group aigame-rg --name aigame --port 80,443 --priority 900
+az vm open-port --resource-group aigame-rg --name aigame-id --port 80,443 --priority 900
 ```
 
-- Tên miền miễn phí của máy: `aigame-tlcn.malaysiawest.cloudapp.azure.com`, không cần mua.
+- Tên miền miễn phí của máy: `aigame-tlcn.indonesiacentral.cloudapp.azure.com`, không cần mua.
 - Cổng 22 mở cho mọi nơi vì GitHub Actions không có IP cố định; máy chỉ nhận đăng nhập bằng khóa, giữ nguyên như vậy.
-- Không dùng thì tắt bằng `az vm deallocate -g aigame-rg -n aigame` (tắt từ trong máy vẫn bị tính tiền), bật lại bằng `az vm start`.
+- Không dùng thì tắt bằng `az vm deallocate -g aigame-rg -n aigame-id` (tắt từ trong máy vẫn bị tính tiền), bật lại bằng `az vm start`.
 
 ## 3. Cài đặt trên máy (một lần)
 
-Đăng nhập: `ssh -i ~/.ssh/aigame-deploy azureuser@aigame-tlcn.malaysiawest.cloudapp.azure.com`, rồi:
+Đăng nhập: `ssh -i ~/.ssh/aigame-deploy azureuser@aigame-tlcn.indonesiacentral.cloudapp.azure.com`, rồi:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y docker.io docker-compose-v2
@@ -54,7 +54,7 @@ Làm theo thứ tự này. Khóa SSH mở được toàn bộ máy (kể cả `.
    | Tên | Giá trị |
    |---|---|
    | `DEPLOY_SSH_KEY` | nội dung file khóa riêng `~/.ssh/aigame-deploy` |
-   | `DEPLOY_KNOWN_HOSTS` | kết quả `ssh-keyscan <tên miền>` (đối chiếu vân tay với `az vm run-command invoke -g aigame-rg -n aigame --command-id RunShellScript --scripts "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"`) |
+   | `DEPLOY_KNOWN_HOSTS` | kết quả `ssh-keyscan <tên miền>`; Windows báo lỗi KEX thì đăng nhập SSH một lần rồi dùng `ssh-keygen -F <tên miền>` (đối chiếu vân tay với `az vm run-command invoke -g aigame-rg -n aigame-id --command-id RunShellScript --scripts "ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub"`) |
 
    Không đặt hai giá trị này ở cấp repository: khi đó workflow trên nhánh bất kỳ đều đọc được.
 2. Settings → **Rules** → thêm ruleset cho nhánh `production`: giới hạn người được đẩy, cấm force push. (Repo private gói Free có thể không có hai tính năng trên.)
