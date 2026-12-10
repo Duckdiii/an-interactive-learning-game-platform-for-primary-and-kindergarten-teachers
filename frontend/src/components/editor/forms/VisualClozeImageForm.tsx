@@ -1,6 +1,7 @@
 import type { VisualClozeImageQuestionDsl } from '../../../types/game-dsl.types'
 import type { QuestionDsl } from '../../../types/game-dsl.types'
 import { seedClozeQuestion } from '../../../utils/seedToFruit'
+import { handwashingClozeMedia, handwashingClozeQuestion } from '../../../utils/handwashing'
 import FormField from '../../ui/FormField'
 import ListenPreviewButton from './ListenPreviewButton'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
@@ -15,6 +16,9 @@ export default function VisualClozeImageForm({ question: raw, onUpdate }: Questi
   return (
     <div className="space-y-5">
       <SeedToFruitTemplate onImages={(media) => onUpdate((current) => seedClozeQuestion(
+        current as VisualClozeImageQuestionDsl, media,
+      ))} />
+      <SeedToFruitTemplate title="Rửa tay" sourceMedia={handwashingClozeMedia} onImages={(media) => onUpdate((current) => handwashingClozeQuestion(
         current as VisualClozeImageQuestionDsl, media,
       ))} />
       <FormField id="cloze-image-question" label="Hướng dẫn cho học sinh">

@@ -6,6 +6,7 @@ import { ThemeProvider } from '../../player/theme/ThemeContext'
 import { THEMES } from '../../player/theme/themes'
 import type { DragDropQuestion } from '../../types/game-dsl.types'
 import { computeDragDropLayout } from './dragDropLayout'
+import { schoolbagDragQuestion } from '../../utils/schoolbag'
 
 vi.mock('react-konva', () => ({
   Stage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
@@ -53,6 +54,29 @@ const sampleQuestion: DragDropQuestion = {
 }
 
 describe('DragDropRenderer Component', () => {
+  it.each([true, false])('submits the supplies left on the table and grades the bag (%s)', (complete) => {
+    const question = schoolbagDragQuestion(sampleQuestion, 1, 1)
+    const onAnswered = vi.fn()
+    render(<DragDropRenderer mode="preview" question={question} onAnswered={onAnswered} />)
+
+    for (const name of complete ? ['Vở', 'Bút chì', 'Thước kẻ'] : ['Vở', 'Gấu bông']) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      fireEvent.click(screen.getAllByRole('button', { name: 'Cặp sách' })[0])
+    }
+    expect(screen.queryByRole('button', { name: /^Vở$/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lấy Vở ra khỏi cặp' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xong rồi!' }))
+
+    expect(onAnswered).toHaveBeenCalledWith([
+      { itemId: 'i1', zoneId: 'z1' },
+      { itemId: 'i2', zoneId: complete ? 'z2' : 'z1' },
+      { itemId: 'i3', zoneId: complete ? 'z1' : 'z2' },
+      { itemId: 'i4', zoneId: 'z2' },
+      { itemId: 'i5', zoneId: complete ? 'z1' : 'z2' },
+    ])
+    expect(screen.getByRole('status')).toHaveTextContent(complete ? 'Tuyệt vời' : /chưa đúng/i)
+  })
+
   it('renders prompt, drop zones, items, and confirm button', () => {
     render(<DragDropRenderer mode="preview" question={sampleQuestion} />)
 

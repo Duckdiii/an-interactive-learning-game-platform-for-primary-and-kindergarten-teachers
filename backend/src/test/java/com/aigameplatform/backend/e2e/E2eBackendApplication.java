@@ -47,17 +47,22 @@ public final class E2eBackendApplication {
                 @Override
                 public Result review(GameDsl game, String topic, CurriculumEvidence evidence) {
                     return new Result(List.of(), CurriculumEvidenceReview.unavailable(),
-                            game.metadata().title().startsWith("Từ hạt đến quả"));
+                            isIllustratedFixture(game));
                 }
 
                 @Override
                 public Result review(GameDsl game, String topic, CurriculumEvidence evidence, LoadedSceneImage scene,
                         Map<String, LoadedSceneImage> options) {
-                    boolean fixture = game.metadata().title().startsWith("Từ hạt đến quả");
+                    boolean fixture = isIllustratedFixture(game);
                     return new Result(List.of(), CurriculumEvidenceReview.unavailable(),
                             fixture && scene != null && !options.isEmpty());
                 }
             };
+        }
+
+        private static boolean isIllustratedFixture(GameDsl game) {
+            String title = game.metadata().title();
+            return title.startsWith("Từ hạt đến quả") || title.startsWith("Rửa tay");
         }
 
         @Bean
