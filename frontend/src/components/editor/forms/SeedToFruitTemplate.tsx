@@ -6,7 +6,7 @@ import Button from '../../Button'
 import Dialog from '../../ui/Dialog'
 import { usePendingEdits } from './PendingEditsContext'
 
-type Props = { onApply: () => void; onImages?: never }
+type Props = { onApply: () => void; onImages?: never; title?: string }
   | { onApply?: never; onImages: (media: SeedClozeMedia) => void; imagesOnly?: boolean }
 
 export default function SeedToFruitTemplate(props: Props) {
@@ -14,6 +14,7 @@ export default function SeedToFruitTemplate(props: Props) {
   const operation = useCancellableOperation()
   const { pending } = usePendingEdits()
   const imagesOnly = 'imagesOnly' in props && props.imagesOnly
+  const title = 'title' in props ? props.title ?? 'Từ hạt đến quả' : 'Từ hạt đến quả'
 
   const close = () => { operation.cancel(); setOpen(false) }
   const apply = async () => {
@@ -31,9 +32,9 @@ export default function SeedToFruitTemplate(props: Props) {
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Dùng mẫu Từ hạt đến quả</Button>
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Dùng mẫu {title}</Button>
       {open && (
-        <Dialog title="Từ hạt đến quả" onEscape={close}>
+        <Dialog title={title} onEscape={close}>
           <p className="text-sm text-ink-soft">{imagesOnly
             ? 'Dùng tranh cảnh và ba tranh lựa chọn của bộ mẫu thay cho các ảnh đang nhập.'
             : 'Thay nội dung của câu đang soạn bằng câu mẫu đã có lời đọc và tranh.'}</p>

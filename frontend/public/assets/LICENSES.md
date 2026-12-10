@@ -78,6 +78,8 @@ Ghi chú (2026-12-10): bộ `custom/market-v1/` gồm sáu hình rau củ nguyê
 
 Ghi chú (2026-12-10): bộ `custom/seed-to-fruit-v1/` gồm bốn tranh giai đoạn của cây táo và một bảng Điền hình dựng từ các tranh đó. Minh họa tạo riêng cho dự án từ bản mẫu đã duyệt.
 
+Ghi chú (2026-12-10): bộ `custom/schoolbag-v1/` gồm ba tranh soạn cặp, hai cảnh cặp sách và năm hình đồ vật. Minh họa tạo riêng cho dự án từ bản mẫu đã duyệt.
+
 Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa tiết của gói Planets, đặt tên sao Thủy, sao Kim, sao Hỏa theo màu gần đúng, không phải ảnh thật của các hành tinh.
 
 ## Hình lớp học (`public/images/classroom/`)

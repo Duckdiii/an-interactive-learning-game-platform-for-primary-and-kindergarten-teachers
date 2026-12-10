@@ -3,6 +3,7 @@ import { viText } from '../../../constants/viText'
 import type { OrderingQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import { seedOrderingQuestion } from '../../../utils/seedToFruit'
+import { schoolbagOrderingQuestion } from '../../../utils/schoolbag'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
@@ -76,6 +77,11 @@ export default function OrderingForm({ gameType, question: raw, issues, onUpdate
         const template = seedOrderingQuestion(question, firstStep)
         nextNumber.current += template.steps.length
         onUpdate((current) => seedOrderingQuestion(current as OrderingQuestion, firstStep))
+      }} />
+      <SeedToFruitTemplate title="Soạn cặp" onApply={() => {
+        const firstStep = nextNumber.current
+        nextNumber.current += schoolbagOrderingQuestion(question, firstStep).steps.length
+        onUpdate((current) => schoolbagOrderingQuestion(current as OrderingQuestion, firstStep))
       }} />
       <fieldset className="space-y-3" aria-describedby={describedBy}>
         <legend className="text-base font-semibold text-ink">{text.stepsLegend}</legend>

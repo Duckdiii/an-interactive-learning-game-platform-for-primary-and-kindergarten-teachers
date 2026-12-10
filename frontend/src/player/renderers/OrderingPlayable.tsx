@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useCompactLandscape } from '../../games/common/useCompactLandscape'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
+import { schoolbagAssets } from '../../utils/schoolbag'
 import { soundBus } from '../../services/pipeline/soundBus'
 import type { AnswerResult } from '../../types/game-student.types'
 import { resolveAssetUrl } from '../../utils/assetResolver'
@@ -163,7 +164,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   src={assetUrl}
                   alt=""
                   aria-hidden="true"
-                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/')
+                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/') || assetUrl.startsWith(schoolbagAssets)
                     ? 'landscape-order-stage-image h-24 w-auto max-w-full rounded-lg object-contain drop-shadow-xs'
                     : 'my-2 h-12 w-12 object-contain drop-shadow-xs sm:h-16 sm:w-16'}
                 />
