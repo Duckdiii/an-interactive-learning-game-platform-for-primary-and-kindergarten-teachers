@@ -12,7 +12,7 @@
 #
 # Còn thiếu so với sơ đồ CI/CD gốc (để làm sau, cần thêm tài khoản/hạ tầng):
 # - SonarCloud (cần tài khoản) — khi có, gộp luôn phần "lint backend" vào đó.
-# - Docker build, deploy staging/production — chưa có Dockerfile, chưa có server staging/production.
+# - Deploy production nằm ở deploy.yml (xem deploy/README.md); chưa có staging.
 
 name: ci-pr
 

@@ -173,6 +173,8 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
     expect(inner.className).toMatch(/\bsticky\b/)
     expect(inner.className).toMatch(/\btop-0\b/)
     expect(inner.className).toMatch(/\bh-screen\b/)
+    // Màn hình thấp vẫn phải cuộn tới được nút Đăng xuất.
+    expect(inner.className).toMatch(/\boverflow-y-auto\b/)
   })
 
   it('placeholder và tên trợ năng cũng bằng tiếng Việt', async () => {

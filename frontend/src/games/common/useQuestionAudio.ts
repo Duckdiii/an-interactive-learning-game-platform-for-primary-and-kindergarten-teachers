@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Howl } from 'howler'
+import { beginNarration, howlNarration } from './narrationActivity'
 
 /**
  * Âm thanh đọc câu hỏi (`audioUrl`) cho nút «Nghe lại». Tạo `Howl` một lần theo `audioUrl` rồi dùng lại cho
@@ -20,26 +21,41 @@ interface QuestionAudioOptions {
 export function useQuestionAudio(audioUrl: string | undefined, options: QuestionAudioOptions = {}) {
   const audioRef = useRef<Howl | null>(null)
   const speechRef = useRef<SpeechSynthesisUtterance | null>(null)
+  const releaseSpeechRef = useRef<(() => void) | undefined>(undefined)
   const failedAudioRef = useRef(false)
   const audioAttemptedRef = useRef(false)
   const autoPlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { autoPlayOnMount = false, html5 = false, questionId, ttsText, ttsLanguage = 'vi-VN' } = options
 
+  const stopSpeech = useCallback(() => {
+    if (!speechRef.current) return
+    speechRef.current = null
+    releaseSpeechRef.current?.()
+    releaseSpeechRef.current = undefined
+    globalThis.speechSynthesis?.cancel()
+  }, [])
+
   const playSpeech = useCallback(() => {
     if (!ttsText?.trim() || typeof globalThis.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return
     try {
-      if (speechRef.current) globalThis.speechSynthesis.cancel()
       const utterance = new SpeechSynthesisUtterance(ttsText)
       utterance.lang = ttsLanguage
+      const release = beginNarration()
+      stopSpeech()
+      releaseSpeechRef.current = release
       utterance.onend = utterance.onerror = () => {
-        if (speechRef.current === utterance) speechRef.current = null
+        release()
+        if (speechRef.current === utterance) {
+          speechRef.current = null
+          releaseSpeechRef.current = undefined
+        }
       }
       speechRef.current = utterance
       globalThis.speechSynthesis.speak(utterance)
     } catch {
-      speechRef.current = null
+      stopSpeech()
     }
-  }, [ttsText, ttsLanguage])
+  }, [stopSpeech, ttsText, ttsLanguage])
 
   useEffect(() => {
     if (!audioUrl && !ttsText?.trim()) return
@@ -47,7 +63,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     failedAudioRef.current = false
     audioAttemptedRef.current = false
     const onLoadError = () => {
-      if (!active || failedAudioRef.current) return
+      if (!active || failedAudioRef.current || !ttsText?.trim()) return
       failedAudioRef.current = true
       if (audioAttemptedRef.current) playSpeech()
     }
@@ -56,8 +72,12 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     const onPlayError = () => {
       if (active && !failedAudioRef.current && audioAttemptedRef.current) playSpeech()
     }
-    const howl = audioUrl ? new Howl({ src: [audioUrl], ...(html5 ? { html5: true } : {}),
-      ...(ttsText?.trim() ? { onloaderror: onLoadError, onplayerror: onPlayError } : {}) }) : null
+    const narration = howlNarration()
+    const howl = audioUrl ? new Howl({
+      src: [audioUrl], ...(html5 ? { html5: true } : {}), ...narration.events,
+      onloaderror(id) { narration.events.onloaderror(id); onLoadError() },
+      onplayerror(id) { narration.events.onplayerror(id); onPlayError() },
+    }) : null
     audioRef.current = howl
     if (autoPlayOnMount) {
       autoPlayTimerRef.current = setTimeout(() => {
@@ -72,14 +92,12 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
         clearTimeout(autoPlayTimerRef.current)
         autoPlayTimerRef.current = null
       }
+      narration.dispose()
       howl?.unload()
       audioRef.current = null
-      if (speechRef.current && typeof globalThis.speechSynthesis !== 'undefined') {
-        speechRef.current = null
-        globalThis.speechSynthesis.cancel()
-      }
+      stopSpeech()
     }
-  }, [audioUrl, autoPlayOnMount, html5, questionId, ttsText, playSpeech])
+  }, [audioUrl, autoPlayOnMount, html5, questionId, ttsText, playSpeech, stopSpeech])
 
   return () => {
     if (autoPlayTimerRef.current !== null) {
@@ -87,10 +105,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
       autoPlayTimerRef.current = null
     }
     if (audioRef.current && !failedAudioRef.current) {
-      if (speechRef.current && typeof globalThis.speechSynthesis !== 'undefined') {
-        speechRef.current = null
-        globalThis.speechSynthesis.cancel()
-      }
+      stopSpeech()
       audioAttemptedRef.current = true
       audioRef.current.stop()
       audioRef.current.play()

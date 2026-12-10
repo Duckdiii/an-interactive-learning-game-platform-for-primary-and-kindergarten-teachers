@@ -48,6 +48,10 @@ export function checkFiles(files) {
       if (/\.env\.example$/.test(path) && /^\s*OPENAI_API_KEY\s*=\s*\S/.test(line)) {
         errors.push(`${at}: OPENAI_API_KEY trong .env.example phải để trống`);
       }
+      // File này được chép thành .env trên server: giá trị mẫu đủ dài vẫn khởi động được với một secret công khai.
+      if (/(^|\/)deploy\/\.env\.example$/.test(path) && /^\s*(JWT_SECRET|APP_ADMIN_PASSWORD)\s*=\s*\S/.test(line)) {
+        errors.push(`${at}: JWT_SECRET và APP_ADMIN_PASSWORD trong deploy/.env.example phải để trống`);
+      }
     });
   }
   return errors;

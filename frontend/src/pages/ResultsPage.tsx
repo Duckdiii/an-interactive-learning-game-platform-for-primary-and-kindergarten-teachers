@@ -1,10 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
+import { buttonClass } from '../components/buttonStyles'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
+import Icon from '../components/ui/Icon'
 import JourneyMap from '../components/results/JourneyMap'
 import LetterTiles from '../components/ui/LetterTiles'
 import SubjectChip from '../components/ui/SubjectChip'
@@ -15,7 +18,7 @@ import { sortByUpdatedDesc, useGames } from '../hooks/useGames'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useGameInsights, useQuestionInsights } from '../hooks/useHomeData'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { ROUTES } from '../routes/paths'
+import { ROUTES, presentPath } from '../routes/paths'
 import type { GameInsights, InsightsRange, InsightsSessionType, QuestionInsight } from '../services/home'
 import type { GameSummary } from '../types/game-summary.types'
 import { parseApiError } from '../utils/apiError'
@@ -74,7 +77,8 @@ function Pending() {
 
 function GamePicker() {
   const gamesQuery = useGames()
-  const published = sortByUpdatedDesc(gamesQuery.data ?? []).filter((game) => game.status === 'PUBLISHED')
+  const games = gamesQuery.data ?? []
+  const published = sortByUpdatedDesc(games).filter((game) => game.status === 'PUBLISHED')
   const played = published
     .filter((game) => (game.playCount ?? 0) > 0)
     .sort((x, y) => (Date.parse(y.lastPlayedAt ?? '') || 0) - (Date.parse(x.lastPlayedAt ?? '') || 0))
@@ -90,13 +94,21 @@ function GamePicker() {
       {gamesQuery.isPending ? <Pending /> : null}
       {gamesQuery.isError ? <LoadError error={gamesQuery.error} onRetry={() => gamesQuery.refetch()} /> : null}
 
-      {gamesQuery.data && published.length === 0 ? (
+      {gamesQuery.isSuccess && published.length === 0 ? (
         <Card className="flex flex-col items-start gap-3 border-2 border-dashed border-line shadow-none">
           <LetterTiles tiles={MIXED_TILES} size="md" />
-          <p className="font-display text-xl font-extrabold">{text.pickerEmptyTitle}</p>
-          <p className="text-base text-ink-soft">{text.pickerEmptyDescription}</p>
-          <ButtonLink to={ROUTES.workspace}>{text.pickerEmptyAction}</ButtonLink>
+          <h2 className="font-display text-xl font-extrabold">{games.length > 0 ? text.pickerEmptyTitle : text.pickerNewTitle}</h2>
+          <p className="text-base text-ink-soft">{games.length > 0 ? text.pickerEmptyDescription : text.pickerNewDescription}</p>
+          {games.length > 0 ? (
+            <ButtonLink to={`${ROUTES.workspace}?status=DRAFT`}>{text.pickerEmptyAction}</ButtonLink>
+          ) : (
+            <ButtonLink to={ROUTES.createGame}>{text.pickerNewAction}</ButtonLink>
+          )}
         </Card>
+      ) : null}
+
+      {gamesQuery.isSuccess && published.length > 0 && played.length === 0 ? (
+        <Notice title={text.pickerWaitingTitle} description={text.pickerWaitingDescription} />
       ) : null}
 
       <PickerSection title={text.pickerPlayedTitle} games={played} />
@@ -239,6 +251,7 @@ function GameResults({ gameId }: { gameId: string }) {
   }
 
   const result = insightsQuery.data
+  const filtered = filter !== 'ALL' || Boolean(from || to || classroomId)
 
   return (
     <div className="space-y-6">
@@ -249,7 +262,7 @@ function GameResults({ gameId }: { gameId: string }) {
         >
           {text.backLink}
         </Link>
-        <h1 className="font-display text-3xl font-extrabold leading-tight">{game.title}</h1>
+        <h1 className="font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{game.title}</h1>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-base font-bold text-ink-soft">
           <SubjectChip subject={game.subject} />
           {[gradeLevelLabel(game.gradeLevel), gameTypeLabel(game.gameType), game.questionCount ? text.questionCount(game.questionCount) : null]
@@ -278,34 +291,34 @@ function GameResults({ gameId }: { gameId: string }) {
           ))}
         </div>
 
-        <div role="group" aria-label={text.dateGroupLabel} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col text-sm font-bold text-ink-soft">
+        <div role="group" aria-label={text.dateGroupLabel} className="grid w-full grid-cols-2 items-end gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
+          <label className="flex min-w-0 flex-col text-sm font-bold text-ink-soft">
             {text.dateFrom}
             <input
               type="date"
               value={from ?? ''}
               max={to}
               onChange={(event) => setDate('from', event.target.value)}
-              className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+              className="mt-1 min-h-11 w-full min-w-0 rounded-card border-2 border-line bg-surface px-2 text-base font-semibold text-ink sm:w-auto sm:px-3"
             />
           </label>
-          <label className="flex flex-col text-sm font-bold text-ink-soft">
+          <label className="flex min-w-0 flex-col text-sm font-bold text-ink-soft">
             {text.dateTo}
             <input
               type="date"
               value={to ?? ''}
               min={from}
               onChange={(event) => setDate('to', event.target.value)}
-              className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+              className="mt-1 min-h-11 w-full min-w-0 rounded-card border-2 border-line bg-surface px-2 text-base font-semibold text-ink sm:w-auto sm:px-3"
             />
           </label>
           {classroomsQuery.data && classroomsQuery.data.length > 0 ? (
-            <label className="flex flex-col text-sm font-bold text-ink-soft">
+            <label className="flex min-w-0 max-w-full flex-col text-sm font-bold text-ink-soft">
               {text.classroomLabel}
               <select
                 value={classroomId ?? ''}
                 onChange={(event) => setClassroom(event.target.value)}
-                className="mt-1 min-h-11 rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
+                className="mt-1 min-h-11 max-w-full rounded-card border-2 border-line bg-surface px-3 text-base font-semibold text-ink"
               >
                 <option value="">{text.classroomAll}</option>
                 {classroomsQuery.data.map((classroom) => (
@@ -330,8 +343,21 @@ function GameResults({ gameId }: { gameId: string }) {
       {result && !result.insights ? (
         <Notice title={text.unsupportedTitle} description={text.unsupportedDescription} />
       ) : null}
-      {result?.insights && result.insights.playCount === 0 ? (
-        <Notice title={text.noPlaysTitle} description={text.noPlaysDescription} />
+      {result?.insights?.playCount === 0 ? (
+        <Notice
+          title={filtered ? text.noFilteredPlaysTitle : text.noPlaysTitle}
+          description={filtered ? text.noFilteredPlaysDescription : text.noPlaysDescription}
+          action={filtered ? (
+            <Link to={resultsLink(gameId)} replace className={buttonClass('secondary')}>{text.clearFilters}</Link>
+          ) : game.status === 'PUBLISHED' ? (
+            <Link to={presentPath(gameId)} target="_blank" rel="noopener noreferrer" className={buttonClass()}>
+              {viText.gameCard.present}{' '}
+              <span className="sr-only">({viText.gameCard.presentHint})</span>
+            </Link>
+          ) : (
+            <ButtonLink to={`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(gameId)}`}>{viText.gameCard.continueEdit}</ButtonLink>
+          )}
+        />
       ) : null}
       {result?.insights?.lowSample ? (
         <p role="note" className="rounded-card bg-warn-soft px-4 py-3 text-base font-bold text-warn-ink">
@@ -354,11 +380,12 @@ function GameResults({ gameId }: { gameId: string }) {
   )
 }
 
-function Notice({ title, description }: { title: string; description: string }) {
+function Notice({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
     <Card className="border-2 border-dashed border-line shadow-none">
-      <p className="font-display text-xl font-extrabold">{title}</p>
+      <h2 className="font-display text-xl font-extrabold">{title}</h2>
       <p className="mt-1 text-base text-ink-soft">{description}</p>
+      {action ? <div className="mt-4">{action}</div> : null}
     </Card>
   )
 }
@@ -380,6 +407,26 @@ const LEGEND = [
 
 function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter, range }: InsightsProps) {
   const selected = insights.questions.find((question) => question.questionId === selectedQuestionId)
+  const detailHeading = useRef<HTMLHeadingElement>(null)
+  const trigger = useRef<HTMLElement | SVGElement>(null)
+
+  const closeQuestion = () => {
+    onSelectQuestion(null)
+    if (trigger.current?.isConnected) trigger.current.focus()
+    else detailHeading.current?.focus()
+  }
+
+  const openQuestion = (questionId: string, source: HTMLElement | SVGElement) => {
+    trigger.current = source
+    if (questionId === selectedQuestionId) {
+      closeQuestion()
+      return
+    }
+    onSelectQuestion(questionId)
+    detailHeading.current?.focus({ preventScroll: true })
+    detailHeading.current?.scrollIntoView?.({ block: 'start' })
+  }
+
   const stats = [
     { value: `${toPercent(insights.correctRate)}%`, label: text.statCorrect },
     { value: `${toPercent(insights.completionRate)}%`, label: text.statCompletion },
@@ -388,68 +435,75 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
   ]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-      <section aria-labelledby="results-map" className="min-w-0 space-y-3">
-        <div>
-          <h2 id="results-map" className="font-display text-2xl font-extrabold">
-            {text.mapTitle}
+    <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Card as="section" aria-labelledby="results-summary" padding="sm" className="flex flex-col">
+          <h2 id="results-summary" className="font-display text-xl font-extrabold">
+            {text.summaryTitle}
           </h2>
-          <p className="text-base font-semibold text-ink-soft">{text.mapHint}</p>
-        </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
-          {LEGEND.map((item) => (
-            <li key={item.label} className="flex items-center gap-2">
-              <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
-              {item.label}
-            </li>
-          ))}
-        </ul>
-        <JourneyMap
+          <dl className="mt-3 grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:auto-rows-fr">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex min-w-0 flex-col-reverse justify-end rounded-2xl bg-journey-sky/60 p-3 lg:justify-center">
+                <dt className="text-sm font-bold text-ink-soft">{stat.label}</dt>
+                <dd className="font-display text-2xl font-extrabold sm:text-3xl">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+        <ReviewCard
           questions={insights.questions}
-          completionRate={insights.completionRate}
+          game={game}
+          lowSample={insights.lowSample}
           selectedId={selectedQuestionId}
-          onSelect={(questionId) => onSelectQuestion(questionId === selectedQuestionId ? null : questionId)}
+          onOpen={openQuestion}
         />
-      </section>
+      </div>
 
-      <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <Card
           as="section"
+          id="results-question-panel"
           aria-labelledby="results-selected"
           padding="sm"
-          className={selected?.needsReview ? 'border-2 border-journey-review' : ''}
+          className={`min-w-0 lg:col-start-2 lg:row-start-1 ${selected?.needsReview ? 'ring-1 ring-journey-review' : ''}`}
         >
-          <h2 id="results-selected" className="text-sm font-extrabold uppercase tracking-wide text-ink-soft">
+          <h2
+            ref={detailHeading}
+            id="results-selected"
+            tabIndex={-1}
+            className="scroll-mt-24 text-sm font-extrabold uppercase tracking-wide text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 lg:scroll-mt-5"
+          >
             {text.selectedTitle}
           </h2>
           {selected ? (
-            <QuestionDetail
-              gameId={game.gameId}
-              question={selected}
-              filter={filter}
-              range={range}
-              onClose={() => onSelectQuestion(null)}
-            />
+            <QuestionDetail gameId={game.gameId} question={selected} filter={filter} range={range} onClose={closeQuestion} />
           ) : (
             <p className="mt-2 text-base font-semibold text-ink-soft">{text.detailHint}</p>
           )}
         </Card>
 
-        <Card as="section" aria-labelledby="results-summary" padding="sm">
-          <h2 id="results-summary" className="font-display text-xl font-extrabold">
-            {text.summaryTitle}
-          </h2>
-          <dl className="mt-3 grid grid-cols-2 gap-3">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col-reverse rounded-card bg-journey-sky/60 p-3">
-                <dt className="text-sm font-bold text-ink-soft">{stat.label}</dt>
-                <dd className="font-display text-3xl font-extrabold">{stat.value}</dd>
-              </div>
+        <section aria-labelledby="results-map" className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
+          <div>
+            <h2 id="results-map" className="font-display text-2xl font-extrabold">
+              {text.mapTitle}
+            </h2>
+            <p className="text-base font-semibold text-ink-soft">{text.mapHint}</p>
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
+            {LEGEND.map((item) => (
+              <li key={item.label} className="flex items-center gap-2">
+                <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
+                {item.label}
+              </li>
             ))}
-          </dl>
-        </Card>
-
-        <ReviewCard questions={insights.questions} game={game} lowSample={insights.lowSample} />
+          </ul>
+          <JourneyMap
+            questions={insights.questions}
+            completionRate={insights.completionRate}
+            selectedId={selectedQuestionId}
+            onSelect={openQuestion}
+          />
+        </section>
       </div>
     </div>
   )
@@ -473,21 +527,21 @@ function QuestionDetail({
   const { commonWrong } = question
 
   return (
-    <section aria-label={detail ? text.detailTitle(detail.order) : text.detailLoading} className="mt-2">
+    <section aria-label={text.detailTitle(question.order)} className="mt-2 [overflow-wrap:anywhere]">
+      <div className="flex items-start justify-between gap-3">
+        <h3 className="min-w-0 font-display text-xl font-extrabold">
+          {text.detailTitle(question.order)}
+          {/* Câu không có đề thì Backend trả nhãn "Câu N": không lặp lại sau tiêu đề */}
+          {detail && !/^Câu \d+$/.test(detail.text) ? `: ${detail.text}` : ''}
+        </h3>
+        <Button variant="secondary" className="shrink-0" onClick={onClose}>
+          {text.detailClose}
+        </Button>
+      </div>
       {query.isPending ? <Pending /> : null}
       {query.isError ? <p role="alert" className="font-bold">{text.detailError}</p> : null}
       {detail ? (
         <>
-          <div className="flex items-start justify-between gap-3">
-            <h3 className="font-display text-xl font-extrabold">
-              {text.detailTitle(detail.order)}
-              {/* Câu không có đề thì Backend trả nhãn "Câu N": không lặp lại sau tiêu đề */}
-              {/^Câu \d+$/.test(detail.text) ? '' : `: ${detail.text}`}
-            </h3>
-            <Button variant="secondary" onClick={onClose}>
-              {text.detailClose}
-            </Button>
-          </div>
           {detail.needsReview ? <p className="mt-1 text-base font-extrabold text-warn-ink">{text.detailNeedsReview}</p> : null}
           <p className="mt-1 text-base font-bold text-ink-soft">
             {text.detailRate(toPercent(question.correctRate))} ·{' '}
@@ -531,10 +585,14 @@ function ReviewCard({
   questions,
   game,
   lowSample,
+  selectedId,
+  onOpen,
 }: {
   questions: ReadonlyArray<QuestionInsight>
   game: GameSummary
   lowSample: boolean
+  selectedId: string | null
+  onOpen: (questionId: string, source: HTMLButtonElement) => void
 }) {
   const review = reviewQuestions(questions)
   const shown = review.slice(0, REVIEW_SHOWN)
@@ -543,26 +601,36 @@ function ReviewCard({
   const orders = seeded.map(({ order }) => order).sort((a, b) => a - b)
 
   return (
-    <Card as="section" aria-labelledby="results-review" padding="sm" className="bg-warn-soft text-warn-ink">
+    <Card as="section" aria-labelledby="results-review" padding="sm" className="min-w-0 border-sun/70 bg-warn-soft text-warn-ink">
       <h2 id="results-review" className="font-display text-xl font-extrabold">
         {text.reviewTitle}
       </h2>
       {review.length > 0 ? (
         <>
-          <ul className="mt-2 space-y-3">
+          <ul className="mt-2 space-y-2">
             {shown.map((question) => {
               const wrong = question.commonWrong[0]?.label
 
               return (
-                <li key={question.questionId} className="flex gap-2">
-                  <span aria-hidden="true" className="mt-1 h-4 w-3 shrink-0 rounded-sm bg-pin-red" />
-                  <span>
-                    <span className="block text-lg font-extrabold">{text.reviewQuestion(question.order, question.text)}</span>
-                    <span className="block text-base font-bold">
-                      {text.reviewRate(toPercent(question.correctRate))}
-                      {wrong ? ` ${text.reviewCommonWrong(wrong)}` : ''}
+                <li key={question.questionId}>
+                  <button
+                    type="button"
+                    aria-controls="results-question-panel"
+                    aria-expanded={question.questionId === selectedId}
+                    aria-label={`${text.detailOpen(question.order)}: ${question.text}`}
+                    aria-describedby={`results-review-summary-${question.order}`}
+                    onClick={(event) => onOpen(question.questionId, event.currentTarget)}
+                    className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-sun/50 bg-surface px-3 py-2 text-left text-ink hover:border-brand focus-visible:outline-2 aria-expanded:border-brand"
+                  >
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                      <span className="block font-bold">{text.reviewQuestion(question.order, question.text)}</span>
+                      <span id={`results-review-summary-${question.order}`} className="block text-sm font-semibold text-warn-ink">
+                        {text.reviewRate(toPercent(question.correctRate))}
+                        {wrong ? ` ${text.reviewCommonWrong(wrong)}` : ''}
+                      </span>
                     </span>
-                  </span>
+                    <Icon name="chevronDown" className="h-5 w-5 -rotate-90 shrink-0 text-brand-strong" />
+                  </button>
                 </li>
               )
             })}

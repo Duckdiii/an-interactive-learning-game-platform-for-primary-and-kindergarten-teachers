@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import type { CSSProperties } from 'react'
+import { useCompactLandscape } from '../../games/common/useCompactLandscape'
+import { useQuestionAudio } from '../../games/common/useQuestionAudio'
 import { soundBus } from '../../services/pipeline/soundBus'
 import type { AnswerResult } from '../../types/game-student.types'
 import { resolveAssetUrl } from '../../utils/assetResolver'
@@ -12,10 +15,13 @@ import type { PlayableRendererProps } from './types'
  * - Nút "Xong rồi!" để nộp bài và nhận phản hồi chấm điểm trực quan
  */
 export default function OrderingPlayable({ question, profile, onSubmit }: PlayableRendererProps<'ORDERING'>) {
+  const compact = useCompactLandscape()
+  const replay = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const [items, setItems] = useState(() => [...question.steps])
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<AnswerResult | null>(null)
+  const [changedIds, setChangedIds] = useState<string[]>([])
 
   const swap = (idxA: number, idxB: number) => {
     if (idxA < 0 || idxA >= items.length || idxB < 0 || idxB >= items.length || idxA === idxB) return
@@ -24,12 +30,14 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
     next[idxA] = next[idxB]
     next[idxB] = temp
     setItems(next)
+    setChangedIds([next[idxA].id, next[idxB].id])
     soundBus.playPop()
     setSelectedIndex(null)
   }
 
   const handleCardClick = (index: number) => {
     if (submitting || result !== null) return
+    setChangedIds([])
 
     if (selectedIndex === null) {
       setSelectedIndex(index)
@@ -41,7 +49,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
     }
   }
 
-  const handleMove = (index: number, direction: 'left' | 'right', e: React.MouseEvent) => {
+  const handleMove = (index: number, direction: 'left' | 'right', e: React.SyntheticEvent) => {
     e.stopPropagation()
     if (submitting || result !== null) return
     const targetIdx = direction === 'left' ? index - 1 : index + 1
@@ -75,9 +83,10 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
   const autoImagesDistinct = new Set(autoImages).size === autoImages.length && !autoImages.includes(null)
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
+    <div className="landscape-order flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
       {/* Tiêu đề / Lời nhắc */}
-      <div className="text-center mb-4">
+      <div className="landscape-order-prompt mb-4 flex items-center justify-center gap-2 text-center">
+        <div className="min-w-0">
         <h2 className="text-xl sm:text-2xl font-black text-play-ink">
           {question.audioText ?? 'Bé hãy sắp xếp theo thứ tự đúng nhé!'}
         </h2>
@@ -86,10 +95,15 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
             ? '👉 Hãy chạm vào một ô khác để đổi chỗ!'
             : 'Chạm chọn 2 ô để đổi chỗ, hoặc bấm mũi tên ⬅️ ➡️'}
         </p>
+        </div>
+        {compact && (question.audioText || question.audioUrl) && (
+          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={replay}>Đọc lại</button>
+        )}
       </div>
 
       {/* Dãy các khối thẻ đồ chơi (thẻ w-40: hai nút mũi tên mỗi nút rộng khoảng 66px, cao 64px) */}
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl w-full my-auto py-2">
+      <div className="landscape-order-grid flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl w-full my-auto py-2"
+        style={{ '--landscape-order-cols': items.length } as CSSProperties}>
         {items.map((item, index) => {
           const isSelected = selectedIndex === index
           const isLocked = result !== null
@@ -113,10 +127,15 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
               role="button"
               tabIndex={0}
               aria-label={`Vị trí ${index + 1}: ${item.text ?? 'Thẻ'}`}
+              aria-pressed={isSelected}
               onClick={() => handleCardClick(index)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
                   handleCardClick(index)
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                  e.preventDefault()
+                  handleMove(index, e.key === 'ArrowLeft' ? 'left' : 'right', e)
                 }
               }}
               style={{
@@ -124,8 +143,10 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                 minHeight: Math.min(profile.tokens.minTouch, 100),
               }}
               className={[
-                'relative flex flex-col items-center justify-between rounded-3xl p-3 sm:p-4 transition-all duration-200 cursor-pointer w-40 md:w-44',
+                'landscape-order-card relative flex flex-col items-center justify-between rounded-3xl p-3 sm:p-4 transition-all duration-200 cursor-pointer w-40 md:w-44',
                 borderBgClasses,
+                changedIds.includes(item.id) ? 'landscape-pop' : '',
+                result ? (result.isCorrect ? 'landscape-correct' : 'landscape-wrong') : '',
               ].join(' ')}
             >
               {/* Số thứ tự khối */}
@@ -142,7 +163,9 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   src={assetUrl}
                   alt=""
                   aria-hidden="true"
-                  className="h-12 w-12 sm:h-16 sm:w-16 my-2 object-contain drop-shadow-xs"
+                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/')
+                    ? 'landscape-order-stage-image h-24 w-auto max-w-full rounded-lg object-contain drop-shadow-xs'
+                    : 'my-2 h-12 w-12 object-contain drop-shadow-xs sm:h-16 sm:w-16'}
                 />
               ) : null}
 
@@ -155,7 +178,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
 
               {/* Nút mũi tên di chuyển nhanh: cao 64px (cỡ chạm tối thiểu cho trẻ nhỏ), nằm hàng riêng dưới chữ */}
               {!isLocked && (
-                <div className="mt-2 flex w-full items-center gap-1">
+                <div className="landscape-order-arrows mt-2 flex w-full items-center gap-1">
                   <button
                     type="button"
                     disabled={index === 0}
@@ -183,7 +206,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
 
       {/* Hiển thị đáp án đúng nếu bé xếp sai */}
       {result && !result.isCorrect && correctOrder && (
-        <div className="mt-2 text-center rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 max-w-lg w-full">
+        <div className="landscape-order-answer mt-2 text-center rounded-2xl bg-amber-50 border-2 border-amber-300 p-3 max-w-lg w-full">
           <p className="text-xs sm:text-sm font-bold text-amber-900 mb-1">
             💡 Thứ tự đúng là:
           </p>
@@ -205,7 +228,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
 
       {/* Nút xác nhận nộp bài */}
       {result === null && (
-        <div className="mt-4 flex items-center justify-center w-full">
+        <div className="landscape-order-submit mt-4 flex items-center justify-center w-full">
           <button
             type="button"
             disabled={submitting}

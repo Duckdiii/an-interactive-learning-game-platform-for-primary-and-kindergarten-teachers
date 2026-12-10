@@ -118,6 +118,7 @@ describe('Trang Kết quả', () => {
       const section = await screen.findByRole('region', { name: 'Các trò chơi khác' })
       const links = within(section).getAllByRole('link')
 
+      expect(screen.getByRole('heading', { name: 'Chưa có lượt chơi ở lớp' })).toBeInTheDocument()
       expect(links).toHaveLength(1)
       expect(links[0]).toHaveTextContent('Ghép chữ về gia đình')
       expect(links[0]).toHaveAttribute('href', '/results?gameId=g1')
@@ -137,12 +138,20 @@ describe('Trang Kết quả', () => {
       expect(within(screen.getByRole('region', { name: 'Các trò chơi khác' })).getAllByRole('link')).toHaveLength(1)
     })
 
-    it('chưa có game đã đăng thì trạng thái trống dẫn tới Trò chơi của tôi', async () => {
+    it('chỉ có bản nháp thì hướng dẫn quay lại kệ nháp', async () => {
       mockedGetGames.mockResolvedValue([DRAFT])
       renderResults()
 
       expect(await screen.findByText('Cô chưa đăng trò chơi nào')).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: 'Tới Trò chơi của tôi' })).toHaveAttribute('href', '/workspace')
+      expect(screen.getByRole('link', { name: 'Tới Trò chơi của tôi' })).toHaveAttribute('href', '/workspace?status=DRAFT')
+    })
+
+    it('chưa có trò chơi nào thì hướng dẫn tạo trò chơi đầu tiên', async () => {
+      mockedGetGames.mockResolvedValue([])
+      renderResults()
+
+      expect(await screen.findByRole('heading', { name: 'Cô chưa có trò chơi nào' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Tạo trò chơi đầu tiên' })).toHaveAttribute('href', '/games/new')
     })
 
     it('lỗi tải danh sách: có nút Thử lại', async () => {
@@ -187,6 +196,31 @@ describe('Trang Kết quả', () => {
       expect(url.searchParams.get('subject')).toBe('VIETNAMESE')
       expect(link.getAttribute('href')).not.toMatch(/CHI|CHỊ/)
       expect(screen.queryByText(/AI soạn từ lỗi/)).toBeNull()
+    })
+
+    it('đặt Cần ôn lại cạnh tổng quan, mở chi tiết với bộ lọc hiện tại rồi trả tiêu điểm khi đóng', async () => {
+      const user = userEvent.setup()
+      const requests = useInsights(() => Promise.resolve(INSIGHTS))
+      renderResults('/results?gameId=g1&type=TEAM&from=2026-11-01')
+
+      const review = await screen.findByRole('region', { name: 'Cần ôn lại' })
+      expect(screen.getByRole('region', { name: 'Cả hành trình' }).nextElementSibling).toBe(review)
+      const map = screen.getByRole('region', { name: 'Bản đồ hành trình' })
+      expect(review.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      const open = within(review).getByRole('button', { name: 'Xem chi tiết câu 4: CHỊ' })
+      expect(open).toHaveAccessibleDescription('Chỉ 41% bạn đúng. Lỗi hay gặp: ghép thành “CHI”.')
+      expect(requests.getQuestionInsights).not.toHaveBeenCalled()
+      await user.click(open)
+
+      const detail = await screen.findByRole('region', { name: 'Chi tiết câu 4' })
+      await within(detail).findByText('Các đáp án học sinh chọn')
+      expect(requests.getQuestionInsights).toHaveBeenCalledWith('g1', 'q4', 'TEAM', { from: '2026-11-01', to: undefined, classroomId: undefined })
+      expect(open).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByRole('heading', { name: 'Trạm đang chọn' })).toHaveFocus()
+
+      await user.click(within(detail).getByRole('button', { name: 'Đóng' }))
+      expect(open).toHaveFocus()
+      expect(open).toHaveAttribute('aria-expanded', 'false')
     })
 
     it('thiếu commonWrong thì bỏ vế "Lỗi hay gặp"', async () => {
@@ -366,7 +400,7 @@ describe('Trang Kết quả', () => {
 
       const detail = await screen.findByRole('region', { name: 'Chi tiết câu 4' })
       expect(fetchInsights.getQuestionInsights).toHaveBeenCalled()
-      expect(within(detail).getByText('Lớp mình cần ôn lại')).toBeInTheDocument()
+      expect(await within(detail).findByText('Lớp mình cần ôn lại')).toBeInTheDocument()
       expect(within(detail).getByText('(đáp án đúng)')).toBeInTheDocument()
       expect(within(detail).getByText('9 lượt')).toBeInTheDocument()
       expect(within(detail).getByText(/Các đáp án khác .*: 4 lượt/)).toBeInTheDocument()
@@ -388,7 +422,8 @@ describe('Trang Kết quả', () => {
       await user.click(screen.getByRole('button', { name: /Câu 4: CHỊ.*Xem chi tiết câu 4/ }))
 
       const detail = await screen.findByRole('region', { name: 'Chi tiết câu 4' })
-      expect(await within(detail).findByRole('heading', { level: 3 })).toHaveTextContent(/^Chi tiết câu 4$/)
+      await within(detail).findByText('Các đáp án học sinh chọn')
+      expect(within(detail).getByRole('heading', { level: 3 })).toHaveTextContent(/^Chi tiết câu 4$/)
     })
 
     it('chưa có lượt chơi thì hiện "Chưa có lượt chơi nào" thay cho bảng', async () => {
@@ -396,7 +431,20 @@ describe('Trang Kết quả', () => {
       renderResults('/results?gameId=g1')
 
       expect(await screen.findByText('Chưa có lượt chơi nào')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Trình chiếu/ })).toHaveAttribute('href', '/present/g1')
       expect(screen.queryByRole('region', { name: 'Bản đồ hành trình' })).toBeNull()
+    })
+
+    it('không có lượt sau khi lọc thì cho bỏ bộ lọc và xem lại kết quả của game đang chọn', async () => {
+      const user = userEvent.setup()
+      useInsights((type) => Promise.resolve(type ? { ...INSIGHTS, playCount: 0, questions: [] } : INSIGHTS))
+      renderResults('/results?gameId=g1&type=TEAM&from=2026-11-01')
+
+      expect(await screen.findByRole('heading', { name: 'Không có lượt chơi khớp bộ lọc' })).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /Trình chiếu/ })).toBeNull()
+      await user.click(screen.getByRole('link', { name: 'Bỏ bộ lọc' }))
+      expect(await screen.findByRole('region', { name: 'Cần ôn lại' })).toBeInTheDocument()
+      expect(screen.getByTestId('where')).toHaveTextContent(/^\/results\?gameId=g1$/)
     })
 
     it('endpoint báo chưa hỗ trợ: "Chưa có số liệu", không báo lỗi', async () => {

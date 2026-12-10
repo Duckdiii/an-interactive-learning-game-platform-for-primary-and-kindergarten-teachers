@@ -143,3 +143,26 @@ describe('WordScrambleRenderer: đo chữ', () => {
       expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
   })
 })
+
+
+describe('WordScrambleRenderer compact landscape', () => {
+  it('places letters in the chosen slots and submits the assembled word', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1100px') }))
+    try {
+      const onAnswered = vi.fn()
+      render(<WordScrambleRenderer mode="preview" question={sampleQuestion} onAnswered={onAnswered} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Á' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ô 2' }))
+      expect(screen.getByRole('button', { name: 'Ô 2: Á' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Xong rồi!' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'C' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Ô 1' }))
+      expect(onAnswered).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Xong rồi!' }))
+      expect(onAnswered).toHaveBeenCalledExactlyOnceWith('CÁ')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

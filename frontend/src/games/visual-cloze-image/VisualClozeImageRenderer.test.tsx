@@ -291,3 +291,39 @@ describe('VisualClozeImageRenderer', () => {
     expect(screen.getAllByTestId('stage')[0]).toHaveAttribute('data-height', '460')
   })
 })
+
+it('keeps placements across rotation and exposes separate controls for neighboring blanks', async () => {
+  let compact = true
+  let onChange: (() => void) | undefined
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('orientation: landscape') && compact,
+    addEventListener: (_: string, listener: () => void) => { if (query.includes('orientation: landscape')) onChange = listener },
+    removeEventListener: vi.fn(),
+  }))
+  try {
+    const submit = vi.fn()
+      .mockResolvedValueOnce({ status: 'IN_PROGRESS', isCorrect: true, placementCorrect: true, retryable: true })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ status: 'CORRECT', isCorrect: true, placementCorrect: true })
+    const question = { ...visualClozeImageDemo, blanks: [{ id: 'first', x: 50, y: 240 }, { id: 'second', x: 70, y: 240 }] }
+    render(<VisualClozeImageRenderer question={question} onSubmit={submit} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Con bướm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ô trống 1' }))
+    await screen.findByRole('button', { name: 'Ô trống 1: Con bướm' })
+
+    act(() => { compact = false; onChange?.() })
+    expect(within(screen.getByTestId('visual-cloze-blank-first')).getByTestId('avm-option-butterfly')).toBeInTheDocument()
+    act(() => { compact = true; onChange?.() })
+    expect(screen.getByRole('button', { name: 'Ô trống 1: Con bướm' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Con ong' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ô trống 2' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Thử gửi lại' }))
+    await screen.findByText('Hoàn thành!')
+    expect(submit).toHaveBeenLastCalledWith({ placements: [{ blankId: 'second', optionId: 'bee' }] })
+    expect(submit).toHaveBeenCalledTimes(3)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

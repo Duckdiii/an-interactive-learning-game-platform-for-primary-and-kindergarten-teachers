@@ -1,20 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import { Howl } from 'howler'
+import { howlNarration } from './narrationActivity'
 
 /** One verdict channel: a quick retry replaces the previous spoken feedback. */
 export const CloudFeedbackContext = createContext(false)
+export const TrackAnswerAudioContext = createContext<((isPlaying: () => boolean) => void) | undefined>(undefined)
 
 export function useAnswerAudio() {
   const cloudFeedback = useContext(CloudFeedbackContext)
+  const trackAnswerAudio = useContext(TrackAnswerAudioContext)
   const clips = useRef<{ correct: Howl; wrong: Howl } | null>(null)
   useEffect(() => {
+    const correct = howlNarration()
+    const wrong = howlNarration()
     const pair = {
-      correct: new Howl({ src: ['/sounds/feedback/correct.mp3'], html5: true, rate: 0.85 }),
-      wrong: new Howl({ src: ['/sounds/feedback/try-again.mp3'], html5: true }),
+      correct: new Howl({ src: ['/sounds/feedback/correct.mp3'], html5: true, rate: 0.85, ...correct.events }),
+      wrong: new Howl({ src: ['/sounds/feedback/try-again.mp3'], html5: true, ...wrong.events }),
     }
     clips.current = pair
     return () => {
       clips.current = null
+      correct.dispose()
+      wrong.dispose()
       pair.correct.unload()
       pair.wrong.unload()
     }
@@ -25,7 +32,9 @@ export function useAnswerAudio() {
     try {
       pair.correct.stop()
       pair.wrong.stop()
-      ;(isCorrect ? pair.correct : pair.wrong).play()
+      const clip = isCorrect ? pair.correct : pair.wrong
+      const id = clip.play()
+      trackAnswerAudio?.(() => clip.playing(id))
     } catch { /* Unavailable audio must not change a grading result. */ }
-  }, [cloudFeedback])
+  }, [cloudFeedback, trackAnswerAudio])
 }

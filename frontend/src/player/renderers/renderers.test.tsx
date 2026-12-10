@@ -416,6 +416,7 @@ describe('SpotTheTargetPlayable với MockPlayerApi', () => {
     expect(image.className).toContain('invisible')
 
     fireEvent.click(board, { clientX: 30, clientY: 55 })
+    fireEvent.keyDown(board, { key: 'Enter' })
 
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -431,7 +432,7 @@ describe('SpotTheTargetPlayable với MockPlayerApi', () => {
     expect(image.parentElement!.querySelectorAll('img').length).toBe(2)
   })
 
-  it('ảnh lớn cũng object-contain như trình soạn; ảnh lỗi tải vẫn hiện để bé chơi được', async () => {
+  it('giữ khung ảnh lớn như trình soạn và cho tải lại khi chưa có tranh để chơi', async () => {
     const big = await renderSpot()
     loadImage(big.image, 1200)
     await waitFor(() => expect(big.image.className).not.toContain('invisible'))
@@ -439,8 +440,17 @@ describe('SpotTheTargetPlayable với MockPlayerApi', () => {
     expect(big.image.className).not.toContain('object-cover')
     cleanup()
 
-    const broken = await renderSpot()
+    const onSubmit = vi.fn().mockResolvedValue({ isCorrect: true })
+    const broken = await renderSpot(onSubmit)
     fireEvent.error(broken.image)
-    await waitFor(() => expect(broken.image.className).not.toContain('invisible'))
+    expect(screen.getByRole('status')).toHaveTextContent('Chưa tải được tranh.')
+    fireEvent.click(broken.board, { clientX: 30, clientY: 55 })
+    fireEvent.keyDown(broken.board, { key: 'Enter' })
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại tranh' }))
+    loadImage(screen.getByTestId('spot-target-image'), 960)
+    fireEvent.click(broken.board, { clientX: 30, clientY: 55 })
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ x: 0.3, y: 0.55 }))
   })
 })

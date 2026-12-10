@@ -3,10 +3,11 @@ import type { QuizCorrectAnswer } from '../../games/quiz/QuizRenderer'
 import type { PlayableRendererProps } from './types'
 
 /** Adapter: đưa `QuizRenderer` (mode play, trả đúng/sai) về hợp đồng chung `onSubmit(answer) → AnswerResult`. */
-export default function QuizPlayable({ question, onSubmit }: PlayableRendererProps<'QUIZ'>) {
+export default function QuizPlayable({ question, onSubmit, subject }: PlayableRendererProps<'QUIZ'>) {
   return (
     <QuizRenderer
       mode="play"
+      audioLanguage={subject === 'ENGLISH' ? 'en-US' : undefined}
       question={question}
       onAnswered={async (selectedOptionId) => {
         const result = await onSubmit({ selectedOptionId })

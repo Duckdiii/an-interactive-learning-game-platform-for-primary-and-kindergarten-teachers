@@ -1,17 +1,20 @@
+import { useContext } from 'react'
 import { Image as KonvaImage, Rect } from 'react-konva'
 import useImage from 'use-image'
 import { useTheme } from '../../player/theme/useTheme'
+import { ExternalSceneryContext } from './externalSceneryContext'
 import { STAGE_WIDTH } from './mediaLayout'
 import { useGamePalette } from './useGamePalette'
 
 /** Nền thế giới game theo theme (ảnh phủ kín sân khấu) (không vẽ mây trôi: mây mờ xuyên qua bảng câu hỏi trông như vệt bẩn). Dùng chung cho các renderer. */
 export default function SceneBackground({ height }: { height: number }) {
   const theme = useTheme()
-  const [image] = useImage(theme.bgUrl ?? '')
+  const externalScenery = useContext(ExternalSceneryContext)
+  const [image] = useImage(externalScenery ? '' : (theme.bgUrl ?? ''))
   const cover = image ? Math.max(STAGE_WIDTH / image.width, height / image.height) : 1
   return (
     <>
-      {image ? (
+      {!externalScenery && image ? (
         <KonvaImage
           image={image}
           width={image.width * cover}

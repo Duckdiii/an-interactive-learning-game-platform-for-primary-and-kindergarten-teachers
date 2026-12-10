@@ -17,6 +17,48 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-10 — Bản cấu hình triển khai đầu tiên thiếu ba chốt bảo mật
+- Lỗi: hướng dẫn đặt khóa SSH deploy ở cấp repository (nhánh nào cũng đọc được); file env mẫu điền sẵn secret chạy được; không dặn tắt Data API của Supabase.
+- Phát hiện nhờ: security-auditor.
+- Nguyên nhân gốc: chỉ kiểm cho chạy được, không soi ai đọc được secret và điều gì xảy ra khi quên đổi giá trị mẫu.
+- Cách chặn: `check-config.mjs` cho file env mẫu; khóa deploy luôn là environment secret giới hạn theo nhánh.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-09 — Màn TV lỗi lúc nạp SockJS trên bản build
+- Lỗi: mở tab TV trong Chromium báo `global is not defined` trước khi tải dữ liệu phiên.
+- Phát hiện nhờ: Playwright mở tab từ nút Mở màn TV trên bản build sản phẩm.
+- Nguyên nhân gốc: mã nguồn CommonJS của SockJS dùng `global`, còn test unit giả lập module socket.
+- Cách chặn: Vite dùng bản phân phối trình duyệt của chính SockJS và kiểm tra kết nối STOMP trên bản build thật.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-09 — Đổi khóa truy vấn làm mất bảng điểm gần nhất khi đóng phòng
+- Lỗi: màn TV bản đầu mất bảng điểm đội nếu yêu cầu lấy kết quả cuối thất bại đúng lúc đóng phòng.
+- Phát hiện nhờ: reviewer đối chiếu khóa truy vấn và dữ liệu dự phòng của màn TV.
+- Nguyên nhân gốc: kết quả cuối dùng khóa riêng, còn bảng điểm đang chiếu được lưu dưới khóa của phiên đang chạy.
+- Cách chặn: dùng chung khóa trong suốt phiên, tải lại khi phòng đóng và kiểm tra tình huống yêu cầu kết quả cuối thất bại.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-09 — Gợi ý xoay nhận focus khi hộp tạm dừng đang mở
+- Lỗi: bản đầu đặt nút Chơi dọc cạnh vùng câu hỏi, khiến bàn phím vẫn vào được nút phía sau hộp tạm dừng.
+- Phát hiện nhờ: reviewer dùng Shift+Tab để tái hiện trên Chromium.
+- Nguyên nhân gốc: chỉ vùng câu hỏi được đặt inert khi tạm dừng, còn nút gợi ý nằm ngoài vùng đó.
+- Cách chặn: đặt gợi ý xoay trong vùng bị inert cùng câu hỏi và kiểm hồi quy trạng thái inert khi mở hộp tạm dừng.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-09 — Gắn prop của pha chơi vào màn vào game
+- Lỗi: `autoAdvance` dùng `state.session` nhưng lần đầu được đặt vào `Intro`, làm luồng tự chơi lỗi trước nút Bắt đầu.
+- Phát hiện nhờ: bộ test `PlayFlow` chạy qua đường dẫn tự chơi.
+- Nguyên nhân gốc: dòng `autoRead` có ở cả `Intro` và `QuestionStage`, đoạn vá chỉ chọn theo prop trùng tên.
+- Cách chặn: khi thêm prop theo pha, dùng tên component và các prop liền kề để định vị đoạn vá, rồi kiểm type và luồng vào chơi.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-08 — Hình trang trí `absolute` làm trang dài thêm khi di chuyển
+- Lỗi: cây chỉ bảng cao `h-72` đặt theo mục đang rê, không bị cắt, nên rê vào mục ở đáy thì `scrollHeight` tăng (1366x768: 1005 lên 1085).
+- Phát hiện nhờ: subagent `reviewer` đo bằng Playwright.
+- Nguyên nhân gốc: chỉ chụp kiểm trạng thái nghỉ và một vị trí chỉ ở màn 1920, không đo vị trí gần đáy ở màn thấp.
+- Cách chặn: đã sửa bằng lớp bọc `absolute inset-0 overflow-y-clip`. Phần tử trang trí di chuyển được thì đo `scrollHeight` trước và sau ở màn thấp; jsdom không có bố cục nên chưa có test máy.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-06 — Gỡ `CheckedTextField` khỏi trang (phần "•••" của form Nối cặp) làm mất chữ đang chờ kiểm tra
 - Lỗi: phần chi tiết cặp dựng bằng `{open ? … : null}`; đóng lại khi ô mô tả hình còn đang kiểm tra từ ngữ thì hàm dọn của `CheckedTextField` bỏ kết quả, nội dung mất lặng lẽ. Cặp tự mở vì lỗi cũng tự đóng khi hết lỗi, gỡ ô đang gõ.
 - Phát hiện nhờ: subagent `reviewer` (chạy repro thấy đỏ).

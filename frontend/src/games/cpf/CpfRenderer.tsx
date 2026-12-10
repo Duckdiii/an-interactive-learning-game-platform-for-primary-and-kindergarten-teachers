@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type Konva from 'konva'
 import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Star, Text } from 'react-konva'
 import useImage from 'use-image'
@@ -9,7 +10,10 @@ import { measureWrappedTextHeight } from '../common/measureText'
 import { DEFAULT_PALETTE } from '../common/palette'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { soundBus } from '../common/sound'
+import { playOrchardCue } from '../common/orchardCues'
 import { useCanvasFont } from '../common/useCanvasFont'
+import { useReducedMotionPreference } from '../common/useAnimationTime'
+import { wiggle as gentleWiggle } from '../common/motion'
 import { assetUrl, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
 import { useCpfMusic } from './cpfMusic'
 import { playObjectSound, stopObjectSound } from './cpfObjectSound'
@@ -35,22 +39,31 @@ import { boxOf, buildInstances, clampX, instanceAt, snapZone, stepMotion, stepWa
  * - review: xem lại, khóa sẵn, làm sáng đáp án đúng của màn `roundIndex`.
  */
 export type CpfRendererProps =
-  | { mode: 'preview'; game: CpfGame; onFinished?: (results: CpfRoundResult[]) => void }
+  | { mode: 'preview'; game: CpfGame; onFinished?: (results: CpfRoundResult[]) => void; viewportControls?: ReactNode }
   | { mode: 'play'; game: CpfStudentGame; onAnswered: CpfGrader; onFinished?: (results: CpfRoundResult[]) => void }
   | { mode: 'review'; game: CpfGame; roundIndex?: number }
 
 const REVEAL_MS = 1500
 const EFFECT_MS = 800
+const IMPACT_MS = 180
 const SHOT_SPEED = 900
 const MIN_PULL = 30
 const HUD_AUDIO = { x: 20, y: 20, size: 70 }
 const OBJECT_SOUND_LEAD_MS = 350
+const FINISH_AFTER_FEEDBACK_MS = 550
+
+function clearQueuedSounds(timers: Set<ReturnType<typeof setTimeout>>) {
+  for (const timer of timers) clearTimeout(timer)
+  timers.clear()
+  stopObjectSound()
+}
 
 interface Effect {
   id: number
-  name: 'STARS' | 'POP' | 'GLOW' | 'WIGGLE' | 'CONFETTI'
+  name: 'STARS' | 'POP' | 'GLOW' | 'WIGGLE' | 'CONFETTI' | 'IMPACT'
   x: number
   y: number
+  radius: number
   key?: string
   start: number
 }
@@ -65,7 +78,10 @@ interface Shot {
 
 export default function CpfRenderer(props: CpfRendererProps) {
   const { game, mode } = props
+  const viewportControls = props.mode === 'preview' ? props.viewportControls : undefined
+  const fitted = viewportControls !== undefined
   const font = useCanvasFont()
+  const reducedMotion = useReducedMotionPreference()
   // Nhạc nền: chơi thật thì bật sẵn; xem trước trong trình sửa thì tắt sẵn (giáo viên tự bật); xem lại thì không có nhạc.
   const music = useCpfMusic(mode === 'review' ? undefined : (assetUrl(musicIdFor(game.world)) ?? undefined), mode === 'play')
   const speechRef = useRef(0)
@@ -78,6 +94,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
     })
   }
   const entities = useMemo(() => new Map<string, CpfEntity>(game.entities.map((e) => [e.id, e])), [game])
+  const tapTargets = useMemo(() => new Set(game.rules.flatMap((r) => r.on.type === 'TAP' ? [r.on.target] : [])), [game])
   const grader: CpfGrader = useMemo(
     () => (props.mode === 'play' ? props.onAnswered : localGrader(props.game)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -115,19 +132,23 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const progressRef = useRef(progress)
   progressRef.current = progress
   const soundTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>())
+  const finishSoundAt = useRef(0)
+  const activeRef = useRef(true)
 
   // Rời game thì không để tiếng vật hay tiếng phản hồi đang chờ phát lạc sang màn khác.
   useEffect(() => {
+    activeRef.current = true
     const timers = soundTimersRef.current
     return () => {
-      for (const t of timers) clearTimeout(t)
-      timers.clear()
-      stopObjectSound()
+      activeRef.current = false
+      clearQueuedSounds(timers)
     }
   }, [])
 
   const round = currentRound(game, state)
   const locked = mode === 'review' || state.phase !== 'playing'
+  const roundLabel = `${Math.min(state.roundIndex + 1, game.content.rounds.length)}/${game.content.rounds.length}`
+  const caption = state.phase === 'finished' ? 'Hoàn thành! Bé giỏi quá!' : (round?.prompt ?? '')
 
   // review: theo màn cha chỉ định (cha có thể đổi roundIndex mà không dựng lại component).
   useEffect(() => {
@@ -168,16 +189,18 @@ export default function CpfRenderer(props: CpfRendererProps) {
   useEffect(() => {
     if (state.phase !== 'finished' || props.mode === 'review') return
     setCelebrate(true)
-    soundBus.playFanfare()
+    const timer = setTimeout(() => playOrchardCue('finish'), Math.max(0, finishSoundAt.current - Date.now()))
     props.onFinished?.(state.results)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.phase])
 
   const addEffect = useCallback((name: Effect['name'], at: CpfInstance | undefined, key?: string) => {
     if (!at) return
-    effectsRef.current.push({ id: effectSeq.current++, name, x: at.x + at.w / 2, y: at.y + at.h / 2, key, start: performance.now() })
-    if (name === 'CONFETTI') setCelebrate(true)
-  }, [])
+    effectsRef.current.push({ id: effectSeq.current++, name, x: at.x + at.w / 2, y: at.y + at.h / 2,
+      radius: Math.max(at.w, at.h) / 2, key, start: performance.now() })
+    if (name === 'CONFETTI' && !reducedMotion) setCelebrate(true)
+  }, [reducedMotion])
 
   const updateInstance = (key: string, patch: Partial<CpfInstance>) => {
     instancesRef.current = instancesRef.current.map((i) => (i.key === key ? { ...i, ...patch } : i))
@@ -196,7 +219,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
       case 'SOUND': {
         const play = () => {
           if (action.name === 'CORRECT') soundBus.playCorrect()
-          else if (action.name === 'GENTLE_WRONG') soundBus.playWrong()
+          else if (action.name === 'GENTLE_WRONG') playOrchardCue('retry')
           else if (action.name === 'POP') soundBus.playPop()
           else soundBus.playSling()
         }
@@ -241,7 +264,11 @@ export default function CpfRenderer(props: CpfRendererProps) {
     if (!roundNow || stateRef.current.phase !== 'playing' || busyRef.current) return
     // Tiếng vật thật đi trước, kể cả khi trẻ chọn sai; tiếng đúng/sai của luật phát sau một nhịp tính từ lúc tiếng vật bắt đầu
     // (ở mode play, thời gian chờ Backend chấm đã tính vào nhịp đó).
-    const feedbackAt = playObjectSound(objectSoundUrl(subject.assetId)) ? Date.now() + OBJECT_SOUND_LEAD_MS : 0
+    const woodenTarget = subject.assetId === 'object.target'
+    if (woodenTarget) playOrchardCue('wood')
+    const impactUntil = woodenTarget && rule.on.type === 'COLLIDE' ? Date.now() + IMPACT_MS : 0
+    if (impactUntil) addEffect('IMPACT', subject, subject.key)
+    const feedbackAt = woodenTarget || playObjectSound(objectSoundUrl(subject.assetId)) ? Date.now() + OBJECT_SOUND_LEAD_MS : 0
     for (const action of rule.do) {
       if (action.type !== 'CHECK') {
         runSimple(action, subject, feedbackAt)
@@ -253,6 +280,9 @@ export default function CpfRenderer(props: CpfRendererProps) {
       let result: CpfCheckResult
       try {
         result = await grader(pick)
+        const hold = impactUntil - Date.now()
+        if (hold > 0) await new Promise<void>((resolve) => setTimeout(resolve, hold))
+        if (!activeRef.current) return
       } catch {
         // Không chấm được (mất mạng...): trả vật về chỗ, cho trẻ thử lại; không tính là sai.
         updateInstance(subject.key, { x: subject.homeX, y: subject.homeY })
@@ -260,9 +290,16 @@ export default function CpfRenderer(props: CpfRendererProps) {
       } finally {
         busyRef.current = false
       }
-      for (const followUp of result.isCorrect ? action.onCorrect : action.onWrong) runSimple(followUp, subject, feedbackAt)
+      const next = applyCheck(game, stateRef.current, pick, result)
+      const followUps = result.isCorrect ? action.onCorrect : action.onWrong
+      for (const followUp of followUps) runSimple(followUp, subject, feedbackAt)
+      if (next.phase === 'finished') {
+        const hasSound = rule.do.some((step) => step.type === 'SOUND') || followUps.some((step) => step.type === 'SOUND')
+        finishSoundAt.current = Math.max(feedbackAt, Date.now()) + (hasSound ? FINISH_AFTER_FEEDBACK_MS : 0)
+      }
       afterCheck(roundNow.task, subject, zoneId, result.isCorrect)
-      setState((s) => applyCheck(game, s, pick, result))
+      stateRef.current = next
+      setState(next)
     }
     setFrame((f) => f + 1)
   }
@@ -292,7 +329,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
         instancesRef.current = stepMotion(instancesRef.current, entities, dt, now / 1000, dragRef.current?.key)
         collideRef.current(dt)
       }
-      effectsRef.current = effectsRef.current.filter((e) => now - e.start < EFFECT_MS)
+      effectsRef.current = effectsRef.current.filter((e) => now - e.start < (e.name === 'IMPACT' ? IMPACT_MS : EFFECT_MS))
       setFrame((f) => (f + 1) % 1_000_000)
       frameId = requestAnimationFrame(tick)
     }
@@ -360,25 +397,30 @@ export default function CpfRenderer(props: CpfRendererProps) {
     const stage = e.target.getStage()
     const p = stage?.getPointerPosition()
     if (!stage || !p) return null
-    return { x: p.x / stage.scaleX(), y: p.y / stage.scaleY() }
+    return fitted
+      ? stage.getAbsoluteTransform().copy().invert().point(p)
+      : { x: p.x / stage.scaleX(), y: p.y / stage.scaleY() }
   }
 
   const onDown = (e: Konva.KonvaEventObject<PointerEvent>) => {
     const p = pointer(e)
     if (!p) return
     // Nghe lại câu hỏi lúc nào cũng được, kể cả khi đang khóa (review, đang chỉ đáp án).
-    if (p.x <= HUD_AUDIO.x + HUD_AUDIO.size && p.y <= HUD_AUDIO.y + HUD_AUDIO.size && round) {
+    if (!fitted && p.x <= HUD_AUDIO.x + HUD_AUDIO.size && p.y <= HUD_AUDIO.y + HUD_AUDIO.size && round) {
       speak(round.prompt)
       return
     }
     const b = CPF_MUSIC_BUTTON
-    if (music.available && p.x >= b.x && p.x <= b.x + b.size && p.y >= b.y && p.y <= b.y + b.size) {
+    if (!fitted && music.available && p.x >= b.x && p.x <= b.x + b.size && p.y >= b.y && p.y <= b.y + b.size) {
       music.toggle()
       return
     }
     // Chạm vào dải HUD không tính là chọn vật đang khuất sau nó.
     if (locked || busyRef.current || p.y < CPF_HUD_HEIGHT) return
-    const inst = instanceAt(instancesRef.current, p.x, p.y)
+    const interactive = fitted
+      ? instancesRef.current.filter((item) => item.choiceId || entities.get(item.entityId)?.control || tapTargets.has(item.entityId))
+      : instancesRef.current
+    const inst = instanceAt(interactive, p.x, p.y, fitted ? 64 / (e.target.getStage()?.scaleX() || 1) : undefined)
     const control = inst && entities.get(inst.entityId)?.control
     // TAP_MOVE: chạm vào đâu thì nhân vật chạy tới đó; chạm vào vật lựa chọn thì nhân vật đuổi theo và chỉ chấm vật đó.
     if (walkerId && control !== 'DRAG_X' && control !== 'DRAG_FREE' && control !== 'AIM_SHOOT') {
@@ -433,6 +475,24 @@ export default function CpfRenderer(props: CpfRendererProps) {
     else updateInstance(inst.key, { x: inst.homeX, y: inst.homeY })
   }
 
+  const cancelGesture = useCallback(() => {
+    setAim(null)
+    const drag = dragRef.current
+    dragRef.current = null
+    const instance = instancesRef.current.find((item) => item.key === drag?.key)
+    if (instance && entities.get(instance.entityId)?.control === 'DRAG_FREE') {
+      instancesRef.current = instancesRef.current.map((item) => item.key === instance.key
+        ? { ...item, x: item.homeX, y: item.homeY } : item)
+      setFrame((frame) => frame + 1)
+    }
+  }, [entities])
+
+  useEffect(() => {
+    const orientation = window.matchMedia?.('(orientation: portrait)')
+    orientation?.addEventListener?.('change', cancelGesture)
+    return () => orientation?.removeEventListener?.('change', cancelGesture)
+  }, [cancelGesture])
+
   // ---- vẽ ----
   const reviewGlow = useMemo(() => {
     if (props.mode !== 'review') return [] as string[]
@@ -451,6 +511,8 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const ghostZone = dragged && dropRule && dropRule.on.type === 'DROP' ? snapZone(instancesRef.current, dropRule.on.zone, dragged) : undefined
 
   const restart = () => {
+    clearQueuedSounds(soundTimersRef.current)
+    finishSoundAt.current = 0
     setState(initialState())
     setScore(0)
     setProgress(0)
@@ -460,11 +522,23 @@ export default function CpfRenderer(props: CpfRendererProps) {
   }
 
   return (
-    <div className="relative">
+    <div className={fitted ? 'cpf-landscape-renderer relative' : 'relative'}>
+      {fitted ? (
+        <header className="cpf-landscape-hud">
+          <div className="cpf-landscape-caption">
+            <p>{caption}</p>
+            <small>Màn {roundLabel} · {score} điểm</small>
+          </div>
+          {round && <button type="button" onClick={() => speak(round.prompt)}>Đọc lại</button>}
+          {music.available && <button type="button" aria-pressed={music.on} onClick={music.toggle}>Nhạc nền</button>}
+          {state.phase === 'finished' ? <button type="button" onClick={restart}>Chơi lại</button> : null}
+          {viewportControls}
+        </header>
+      ) : null}
       {/* Chỉ khung Stage trượt: hoạt ảnh giữ transform nên phần tử fixed bên trong (pháo giấy) sẽ bị nhốt trong khung. */}
-      <div ref={sceneRef} data-testid="cpf-scene">
-      <ResponsiveStage width={CPF_STAGE_WIDTH} height={CPF_STAGE_HEIGHT}>
-        <Layer onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
+      <div ref={sceneRef} data-testid="cpf-scene" className={fitted ? 'cpf-landscape-scene' : undefined}>
+      <ResponsiveStage width={CPF_STAGE_WIDTH} height={CPF_STAGE_HEIGHT} fitHeight={fitted} topInset={fitted ? CPF_HUD_HEIGHT : 0}>
+        <Layer onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={cancelGesture}>
           <Background assetId={game.world.backgroundId} />
           {instancesRef.current.map((inst) =>
             inst.visible ? (
@@ -474,13 +548,14 @@ export default function CpfRenderer(props: CpfRendererProps) {
                 isChoice={Boolean(inst.choiceId || inst.zoneId)}
                 glow={(inst.choiceId != null && glow.has(inst.choiceId)) || (inst.zoneId != null && inst.zoneId === state.glowZoneId)}
                 done={inst.locked && Boolean(inst.choiceId)}
-                wiggle={effectsRef.current.find((e) => e.name === 'WIGGLE' && e.key === inst.key)}
+                wiggle={reducedMotion ? undefined : effectsRef.current.find((e) => (e.name === 'IMPACT' || e.name === 'WIGGLE') && e.key === inst.key)}
                 now={now}
                 font={font}
               />
             ) : null,
           )}
-          {aim ? <Line points={[aim.from.x, aim.from.y, aim.to.x, aim.to.y]} stroke={DEFAULT_PALETTE.ink} strokeWidth={4} dash={[12, 8]} listening={false} /> : null}
+          {aim ? <Line name="cpf-pull-line" points={[aim.from.x, aim.from.y, aim.to.x, aim.to.y]}
+            stroke={DEFAULT_PALETTE.ink} strokeWidth={5} lineCap="round" listening={false} /> : null}
           {trajectory ? (
             <Line points={[trajectory.from.x, trajectory.from.y, trajectory.end.x, trajectory.end.y]} stroke={DEFAULT_PALETTE.primary} strokeWidth={6}
               dash={[2, 18]} lineCap="round" opacity={0.8} listening={false} />
@@ -495,21 +570,21 @@ export default function CpfRenderer(props: CpfRendererProps) {
           ) : null}
           {shotRef.current ? <Circle x={shotRef.current.x} y={shotRef.current.y} radius={12} fill={DEFAULT_PALETTE.primary} listening={false} /> : null}
           {effectsRef.current.map((effect) => (
-            <EffectShape key={effect.id} effect={effect} now={now} />
+            <EffectShape key={effect.id} effect={effect} now={now} reducedMotion={reducedMotion} />
           ))}
-          <Hud
-            prompt={state.phase === 'finished' ? 'Hoàn thành! Bé giỏi quá!' : (round?.prompt ?? '')}
-            roundLabel={`${Math.min(state.roundIndex + 1, game.content.rounds.length)}/${game.content.rounds.length}`}
+          {!fitted ? <Hud
+            prompt={caption}
+            roundLabel={roundLabel}
             score={score}
             mascotId={game.world.mascotId}
             font={font}
             musicOn={music.available ? music.on : undefined}
-          />
+          /> : null}
         </Layer>
       </ResponsiveStage>
       </div>
-      <ConfettiEffect active={celebrate} onComplete={() => setCelebrate(false)} />
-      {state.phase === 'finished' && mode !== 'review' ? (
+      <ConfettiEffect active={celebrate && !reducedMotion} onComplete={() => setCelebrate(false)} />
+      {state.phase === 'finished' && mode !== 'review' && !fitted ? (
         <div className="mt-3 flex justify-center">
           <button type="button" onClick={restart} className="min-h-16 rounded-2xl bg-brand px-8 text-lg font-bold text-white">
             Chơi lại
@@ -517,7 +592,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
         </div>
       ) : null}
       <p className="sr-only" aria-live="polite">
-        {round?.prompt}
+        {effectsRef.current.some((effect) => effect.name === 'IMPACT') ? 'Đã chạm bia.' : round?.prompt}
       </p>
     </div>
   )
@@ -543,7 +618,7 @@ function Sprite({ inst, isChoice, glow, done, wiggle, now, font }: {
 }) {
   const [image] = useImage(assetUrl(inst.assetId) ?? '')
   // Lắc nhẹ khi sai (không rung mạnh, docs mục 3.6).
-  const offset = wiggle ? Math.sin((now - wiggle.start) / 40) * 6 * (1 - (now - wiggle.start) / EFFECT_MS) : 0
+  const offset = wiggle ? gentleWiggle((now - wiggle.start) / 1000, (wiggle.name === 'IMPACT' ? IMPACT_MS : EFFECT_MS) / 1000, 6) : 0
   return (
     <Group x={inst.x + offset} y={inst.y} opacity={done ? 0.45 : 1}>
       {glow ? <Rect x={-10} y={-10} width={inst.w + 20} height={inst.h + 20} cornerRadius={24} stroke={DEFAULT_PALETTE.dotYellow} strokeWidth={8} /> : null}
@@ -574,8 +649,12 @@ function LabelBadge({ label, itemWidth, itemHeight, font }: { label: string; ite
   )
 }
 
-function EffectShape({ effect, now }: { effect: Effect; now: number }) {
-  const t = Math.min(1, (now - effect.start) / EFFECT_MS)
+function EffectShape({ effect, now, reducedMotion }: { effect: Effect; now: number; reducedMotion: boolean }) {
+  const t = reducedMotion ? 0 : Math.min(1, Math.max(0, (now - effect.start) / (effect.name === 'IMPACT' ? IMPACT_MS : EFFECT_MS)))
+  if (effect.name === 'IMPACT') {
+    return <Circle name="cpf-impact-ring" x={effect.x} y={effect.y} radius={effect.radius + 7 + t * 13}
+      stroke={DEFAULT_PALETTE.dotYellow} strokeWidth={7} opacity={1 - t * 0.65} listening={false} />
+  }
   if (effect.name === 'POP') {
     return <Circle x={effect.x} y={effect.y} radius={30 + t * 70} stroke={DEFAULT_PALETTE.dotPink} strokeWidth={6} opacity={1 - t} listening={false} />
   }

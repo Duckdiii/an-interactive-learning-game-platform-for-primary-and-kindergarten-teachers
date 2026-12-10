@@ -20,6 +20,23 @@ const createInitialQuestion = (): DragDropQuestion => ({
 })
 
 describe('DragDropForm', () => {
+  it('chọn hình cho đúng vật và bỏ ảnh mà vẫn giữ rổ đích', () => {
+    function Harness() {
+      const [question, setQuestion] = useState<QuestionDsl>(createInitialQuestion())
+      return <DragDropForm gameType="DRAG_DROP" question={question} issues={[]} onUpdate={setQuestion} />
+    }
+
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn hình Chợ quê cho vật 3' }))
+    expect(screen.queryByRole('button', { name: 'Tranh sạp rau củ chợ quê' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Lát cà rốt' }))
+    const item = screen.getByText('Mục 3').closest('li')
+    expect(item?.querySelector('img')).toHaveAttribute('src', '/assets/custom/market-v1/carrot-cut.svg')
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ ảnh đã chọn' }))
+    expect(item?.querySelector('img')).toBeNull()
+    expect(item?.querySelector('select')).toHaveValue('z2')
+  })
+
   it('hiển thị danh sách giỏ và danh sách các mục kéo thả', () => {
     const q = createInitialQuestion()
     render(<DragDropForm gameType="DRAG_DROP" question={q} issues={[]} onUpdate={() => {}} />)

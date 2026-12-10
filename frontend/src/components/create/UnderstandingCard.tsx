@@ -104,7 +104,7 @@ export default function UnderstandingCard({ understanding, pending, awaitingAnsw
   return (
     <CorkBoard labelledBy="understanding-title">
       {heading}
-      <ul className="space-y-6 pt-2">
+      <ul className="page-in space-y-6 pt-2">
         <StickyNote tone="yellow" label={text.lessonNote} tilt={false}>
           <div className="space-y-3">
             <CardField key={`goal:${card.learningGoal}`} id="card-goal" label={text.learningGoal} value={card.learningGoal} disabled={pending}

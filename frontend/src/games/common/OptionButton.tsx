@@ -1,12 +1,15 @@
+import { useMemo, useState } from 'react'
 import { Group, Image as KonvaImage, Rect } from 'react-konva'
 import Text from './CanvasText'
 import useImage from 'use-image'
 import type { PresentationLayout, TextChoice } from '../../types/game-dsl.types'
 import { bob, breathe, burstParticle, easeOutBack, progress, wiggle } from './motion'
 import { colorWordOf, quantityPicture, singlePicture, type OptionObjectKind } from './optionVisual'
-import { COLOR_WORD_FILLS, OPTION_OBJECT_FILLS } from './palette'
+import { COLOR_WORD_FILLS, OPTION_OBJECT_FILLS, ORCHARD_WOOD } from './palette'
 import { useGamePalette } from './useGamePalette'
 import { OPTION_BUTTON_HEIGHT, OPTION_BUTTON_WIDTH, optionPosition } from './optionGrid'
+import { measureWrappedTextHeight } from './measureText'
+import { useCanvasFont } from './useCanvasFont'
 
 interface OptionButtonProps {
   option: TextChoice
@@ -20,6 +23,8 @@ interface OptionButtonProps {
   onClick: () => void
   /** Vật đại diện theo thế giới game. */
   kind?: OptionObjectKind
+  paintedWood?: boolean
+  isWrong?: boolean
   /** Bố cục lưới đáp án và tổng số lựa chọn (để đặt ô lẻ cuối vào giữa). */
   layout?: PresentationLayout
   count?: number
@@ -48,6 +53,8 @@ export default function OptionButton({
   locked,
   onClick,
   kind = 'balloon',
+  paintedWood = false,
+  isWrong,
   layout = 'row',
   count = 0,
   time = 0,
@@ -55,6 +62,7 @@ export default function OptionButton({
   autoPictures = true,
 }: OptionButtonProps) {
   const palette = useGamePalette()
+  const [pressed, setPressed] = useState(false)
   const { x, y } = optionPosition(index, originY, count, layout)
   const extra = option as unknown as { imageUrl?: string }
 
@@ -67,35 +75,78 @@ export default function OptionButton({
 
   const elapsed = reactedAt === null ? -1 : time - reactedAt
   const showCorrect = locked && isCorrect
-  const showWrong = locked && isSelected && !isCorrect
+  const showWrong = isWrong ?? (locked && isSelected && !isCorrect)
   const pop = showCorrect ? easeOutBack(progress(elapsed, 0.5)) : 0
   const scale = breathe(time, index * 1.3) * (1 + 0.05 * pop)
   const offsetY = bob(time, index * 1.1) - 8 * pop
   const offsetX = showWrong ? wiggle(elapsed) : 0
   // Sai thì vật mờ đi một chút (không đỏ), đáp án đúng sáng viền vàng để trẻ học được.
-  const opacity = locked && !isCorrect ? (showWrong ? 0.75 : 0.55) : 1
+  const opacity = locked && !isCorrect && !paintedWood ? (showWrong ? 0.75 : 0.55) : 1
 
   const labelLong = option.text.length > 14
   const labelWidth = Math.min(OPTION_BUTTON_WIDTH - 20, Math.max(96, Math.ceil(option.text.length * (labelLong ? 13 : 18)) + 36))
-  const labelHeight = labelLong ? 72 : 52
+  const font = useCanvasFont()
+  const labelLeading = 1.18
+  const preferredSize = /^\d+$/.test(option.text.trim()) ? 34 : labelLong ? 23 : 27
   const pictures = quantity ? Math.min(quantity.count, 10) : picture && pictureUrl ? 1 : 0
-  const pictureSize = pictures > 4 ? 32 : pictures > 1 ? 36 : 56
+  const pictureSize = pictures > 4 ? 30 : pictures > 1 ? 34 : 52
   // Tối đa 4 hình mỗi hàng (4 x 36px) để nằm gọn trong thân vật rộng khoảng 150px.
   const perRow = Math.min(pictures, 4)
-  const labelY = pictures > 0 ? 72 - labelHeight : -labelHeight / 2
+  const pictureTop = -74
+  const pictureBottom = pictures ? pictureTop + Math.ceil(pictures / perRow) * (pictureSize + 4) - 4 : null
+  const labelMaxHeight = pictureBottom === null ? 148 : 71 - pictureBottom
+  const { labelFontSize, labelHeight } = useMemo(() => {
+    let size = preferredSize
+    let height = labelLong ? 62 : 52
+    for (; size >= 15; size -= 2) {
+      const measured = measureWrappedTextHeight({
+        text: option.text, width: labelWidth - 14, fontSize: size,
+        fontFamily: font, fontStyle: 'bold', lineHeight: labelLeading,
+      })
+      height = Math.max(44, (measured ?? height - 14) + 14)
+      if (height <= labelMaxHeight || size <= 16) break
+    }
+    return { labelFontSize: size, labelHeight: height }
+  }, [font, preferredSize, labelLong, labelMaxHeight, labelWidth, option.text])
+  const labelY = pictureBottom === null ? -labelHeight / 2 : Math.max(pictureBottom + 3, 74 - labelHeight)
   // Vòng vàng trên vật màu vàng khó thấy: đổi sang màu chính.
   const ringColor = color === 'yellow' ? palette.primary : palette.dotYellow
   // Hạt mừng chỉ vẽ trong lúc hiệu ứng chạy (giảm chuyển động: đồng hồ đứng ở 0 nên không vẽ, tránh hạt kẹt che chữ).
   const bursting = showCorrect && elapsed > 0 && elapsed < 0.9
 
+  const wood = ORCHARD_WOOD[showCorrect ? 'correct' : showWrong ? 'wrong' : isSelected ? 'selected' : 'ready']
+  const woodWidth = Math.max(208, labelWidth + 16)
+  const woodLeft = -woodWidth / 2
   return (
-    <Group x={x + CX + offsetX} y={y + CY + offsetY} onClick={onClick} onTap={onClick} opacity={opacity}>
-      <Group scaleX={scale} scaleY={scale}>
-        {showCorrect ? (
+    <Group x={x + CX + (paintedWood ? 0 : offsetX)} y={y + CY + (paintedWood ? 0 : offsetY)}
+      onClick={onClick} onTap={onClick} opacity={opacity}
+      onPointerDown={paintedWood && !locked ? () => setPressed(true) : undefined}
+      onPointerUp={() => setPressed(false)} onPointerLeave={() => setPressed(false)} onPointerCancel={() => setPressed(false)}>
+      {paintedWood && !locked && <Rect x={woodLeft} y={-87} width={woodWidth} height={174} fill="transparent" />}
+      <Group x={paintedWood ? offsetX : 0} y={paintedWood ? offsetY : 0} scaleX={scale} scaleY={scale} listening={!paintedWood}>
+        {showCorrect && !paintedWood ? (
           <Rect x={-96} y={-96} width={192} height={184} cornerRadius={92} stroke={ringColor} strokeWidth={8} listening={false} />
         ) : null}
         {/* Câu về màu: bong bóng gần như đặc, không để nền xuyên qua làm sai màu (đỏ trên cát hóa cam). */}
-        <ObjectShape kind={kind} fill={fill} outline={palette.outline} highlight={palette.surface} solid={color !== null} />
+        {paintedWood ? (
+          <>
+            <Rect x={woodLeft - 2} y={-81} width={woodWidth} height={174} cornerRadius={24} fill={wood.rim} opacity={pressed && !locked ? 0.22 : 0.65} />
+            <Rect x={woodLeft} y={-87} width={woodWidth} height={174} cornerRadius={24}
+              fill={wood.fill} stroke={wood.rim} strokeWidth={isSelected || showCorrect ? 6 : 3} />
+            {[-57, -29, 8, 48, 67].map((grainY) => (
+              <Rect key={grainY} x={woodLeft + 12} y={grainY} width={woodWidth - 24} height={2} cornerRadius={1} fill={wood.rim} opacity={0.22} />
+            ))}
+            {(showCorrect || showWrong) && (
+              <Text text={showCorrect ? '✓' : '×'} x={woodWidth / 2 - 33} y={-74} width={25} fontSize={23}
+                fontStyle="bold" align="center" fill={wood.rim} />
+            )}
+          </>
+        ) : (
+          <ObjectShape kind={kind} fill={fill} outline={palette.outline} highlight={palette.surface} solid={color !== null} />
+        )}
+        {paintedWood && color && (
+          <Rect x={-91} y={-72} width={34} height={22} cornerRadius={8} fill={fill} stroke={palette.ink} strokeWidth={2} />
+        )}
         {pictures > 0 && picture
           ? Array.from({ length: pictures }, (_, i) => {
               const row = Math.floor(i / perRow)
@@ -106,7 +157,7 @@ export default function OptionButton({
                   key={i}
                   image={picture}
                   x={(col - (inRow - 1) / 2) * (pictureSize + 4) - pictureSize / 2}
-                  y={-70 + row * (pictureSize + 4)}
+                  y={pictureTop + row * (pictureSize + 4)}
                   width={pictureSize}
                   height={pictureSize}
                   listening={false}
@@ -133,9 +184,11 @@ export default function OptionButton({
           height={labelHeight}
           align="center"
           verticalAlign="middle"
-          fontSize={labelLong ? 20 : 26}
+          fontSize={labelFontSize}
+          fontFamily={font}
+          lineHeight={labelLeading}
           fontStyle="bold"
-          padding={8}
+          padding={7}
           fill={palette.ink}
           listening={false}
         />

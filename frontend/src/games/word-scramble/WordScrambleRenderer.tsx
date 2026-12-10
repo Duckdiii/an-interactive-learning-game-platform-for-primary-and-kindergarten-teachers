@@ -17,6 +17,8 @@ import { useQuestionAudio } from '../common/useQuestionAudio'
 import {
   computeWordScrambleLayout,
 } from './wordScrambleLayout'
+import { useCompactLandscape } from '../common/useCompactLandscape'
+import WordScrambleLandscape from './WordScrambleLandscape'
 import { isWordMatch } from './wordScrambleLogic'
 import {
   canSubmit,
@@ -33,6 +35,7 @@ import type {
 
 export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   const { question, mode, disabled } = props
+  const compact = useCompactLandscape()
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.wordScramble.prompt
@@ -210,6 +213,12 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
 
   const tileMap = useMemo(() => new Map(tiles.map((t) => [t.tileId, t])), [tiles])
 
+  if (compact && mode !== 'review') {
+    return <WordScrambleLandscape prompt={promptText} imageUrl={illustration.image?.src}
+      onReplay={question.audioUrl ? playAudio : undefined} tiles={tiles} state={state}
+      disabled={Boolean(disabled)} onTile={handleTileTap} onSlot={handleSlotTap} onSubmit={handleSubmit} />
+  }
+
   return (
     <ResponsiveStage width={layout.width} height={layout.height} onScaleChange={setScale}>
       <Layer>
@@ -331,7 +340,9 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
                 e.target.moveToTop()
               }}
               onDragEnd={(e) => {
-                handleTileDragEnd(tile.tileId, { x: e.target.x(), y: e.target.y() })
+                if (e.evt && !e.evt.type.endsWith('cancel')) {
+                  handleTileDragEnd(tile.tileId, { x: e.target.x(), y: e.target.y() })
+                }
                 e.target.position({ x: trayPos.x, y: trayPos.y })
               }}
             >

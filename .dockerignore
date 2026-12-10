@@ -1,0 +1,19 @@
+# Chỉ gửi vào Docker đúng những gì cần build; mọi thứ khác (kể cả .env) bị loại từ đầu.
+*
+!backend/pom.xml
+!backend/src
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/index.html
+!frontend/vite.config.ts
+!frontend/playwright.config.ts
+!frontend/tailwind.config.js
+!frontend/tsconfig*.json
+!frontend/src
+!frontend/e2e
+!frontend/public
+!deploy/Caddyfile
+frontend/public/experiments-demo-audio
+frontend/public/mock
+**/.env*
+**/application-local.yml

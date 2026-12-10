@@ -12,6 +12,8 @@ import OptionButton from '../common/OptionButton'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
+import { useCompactLandscape } from '../common/useCompactLandscape'
+import CompactQuiz from './CompactQuiz'
 import { useFeedback } from '../common/useFeedback'
 import { useIllustration } from '../common/useIllustration'
 import { useQuestionAudio } from '../common/useQuestionAudio'
@@ -20,7 +22,7 @@ import { autoPicturesAllowed, objectKindForTheme, illustrationCount } from '../c
 import { usePresentation } from '../../player/theme/PresentationContext'
 import SceneBackground, { QuestionPanel } from '../common/SceneBackground'
 import { useTheme } from '../../player/theme/useTheme'
-import { QUESTION_FONT_SIZE, QUESTION_TEXT_WIDTH, computeQuizLayout } from './quizLayout'
+import { QUESTION_FONT_SIZE, QUESTION_LEADING, QUESTION_TEXT_WIDTH, computeQuizLayout } from './quizLayout'
 
 /**
  * Prop phụ thuộc `mode` (union) để sai là lỗi lúc build thay vì lỗi lúc chạy:
@@ -36,11 +38,12 @@ export interface QuizCorrectAnswer {
 
 type QuizVerdict = boolean | AnswerResult<QuizCorrectAnswer>
 
-type QuizRendererProps =
+type QuizRendererProps = { audioLanguage?: string } & (
   | { mode: 'preview'; question: QuizQuestion; onAnswered?: (optionId: string) => void }
   // question là dạng học sinh (không có correctOptionId). Cha có thể trả kèm correctAnswer để hiện đáp án đúng cho trẻ học khi trả lời sai.
   | { mode: 'play'; question: StudentQuizQuestion; onAnswered: (optionId: string) => QuizVerdict | Promise<QuizVerdict> }
   | { mode: 'review'; question: QuizQuestion; selectedOptionId?: string }
+)
 
 function initialLocalState(mode: QuizRendererProps['mode'], selectedOptionId: string | undefined) {
   return {
@@ -52,6 +55,7 @@ function initialLocalState(mode: QuizRendererProps['mode'], selectedOptionId: st
 
 export default function QuizRenderer(props: QuizRendererProps) {
   const { question, mode } = props
+  const compact = useCompactLandscape()
   const selectedOptionId = props.mode === 'review' ? props.selectedOptionId : undefined
   const [chosenId, setChosenId] = useState<string | null>(
     () => initialLocalState(mode, selectedOptionId).chosenId,
@@ -64,11 +68,12 @@ export default function QuizRenderer(props: QuizRendererProps) {
   )
   const { showFeedback } = useFeedback()
   const { image: illustration, reserveSpace: hasIllustration } = useIllustration(question.imageUrl)
-  const playAudio = useQuestionAudio(question.audioUrl)
+  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
   const theme = useTheme()
-  const time = useAnimationTime(mode !== 'review')
+  const time = useAnimationTime(mode !== 'review' && !compact)
   // Lúc bắt đầu phản hồi đúng/sai (theo đồng hồ hoạt ảnh) để vật nảy lên hoặc lắc nhẹ đúng một lần.
   const [reactedAt, setReactedAt] = useState<number | null>(null)
+  const [verdict, setVerdict] = useState<boolean | null>(null)
   const timeRef = useRef(time)
   useEffect(() => {
     timeRef.current = time
@@ -84,12 +89,15 @@ export default function QuizRenderer(props: QuizRendererProps) {
         fontSize: QUESTION_FONT_SIZE,
         width: QUESTION_TEXT_WIDTH,
         fontFamily: font,
+        fontStyle: 'bold',
+        lineHeight: QUESTION_LEADING,
       }),
     [question.questionText, font],
   )
 
   // Vật và bố cục theo cách trình bày của game; chưa có nơi cung cấp (vd. xem trước cũ) thì theo thế giới và lưới cũ.
   const presentation = usePresentation()
+  const paintedWood = theme.id === 'farm' && !presentation?.customCarrier
   const optionKind = presentation?.carrier ?? objectKindForTheme(theme.id)
   const autoPictures = useMemo(() => autoPicturesAllowed(question.options), [question.options])
   const optionLayout = presentation?.layout ?? 'row'
@@ -116,6 +124,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
     setRevealCorrect(next.revealCorrect)
     setRevealedCorrectId(null)
     setReactedAt(null)
+    setVerdict(null)
   }
 
   // Đếm số lần "thế hệ" (tăng mỗi lần đổi câu/mode) để huỷ kết quả `onAnswered` cũ nếu nó resolve
@@ -134,6 +143,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
 
     if (props.mode === 'preview') {
       const isCorrect = optionId === props.question.correctOptionId
+      setVerdict(isCorrect)
       setRevealCorrect(true)
       setReactedAt(timeRef.current)
       showFeedback(isCorrect)
@@ -155,6 +165,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
       if (typeof verdict?.isCorrect === 'boolean') {
         setRevealedCorrectId(verdict.correctAnswer?.selectedOptionId ?? null)
         setRevealCorrect(true)
+        setVerdict(verdict.isCorrect)
         setReactedAt(timeRef.current)
         showFeedback(verdict.isCorrect)
       }
@@ -191,6 +202,25 @@ export default function QuizRenderer(props: QuizRendererProps) {
   // Ở mode play CHỈ tin đáp án đúng do máy chủ trả sau khi chấm, kể cả khi cha lỡ truyền cả correctOptionId vào question.
   const correctId = props.mode === 'play' ? revealedCorrectId : props.question.correctOptionId
 
+  if (compact) {
+    const illustrationUrl = hasIllustration ? illustration?.src : undefined
+
+    return <CompactQuiz
+      prompt={question.questionText}
+      illustration={illustrationUrl}
+      illustrationCount={illustrationCount(question.visualPrompt, question.imageUrl)}
+      options={question.options}
+      chosenId={chosenId}
+      correctId={correctId}
+      reveal={revealCorrect}
+      verdict={verdict}
+      locked={locked}
+      autoPictures={autoPictures}
+      onListen={question.audioUrl || question.audioText ? playAudio : undefined}
+      onSelect={(optionId) => void handleSelect(optionId)}
+    />
+  }
+
   return (
     <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight}>
       <Layer>
@@ -203,6 +233,9 @@ export default function QuizRenderer(props: QuizRendererProps) {
         <Text
           text={question.questionText}
           fontSize={QUESTION_FONT_SIZE}
+          fontStyle="bold"
+          lineHeight={QUESTION_LEADING}
+          fontFamily={font}
           x={(STAGE_WIDTH - QUESTION_TEXT_WIDTH) / 2}
           y={layout.questionY}
           width={QUESTION_TEXT_WIDTH}
@@ -223,10 +256,12 @@ export default function QuizRenderer(props: QuizRendererProps) {
             index={index}
             originY={layout.optionsOriginY}
             isSelected={chosenId === option.id}
-            isCorrect={revealCorrect && option.id === correctId}
+            isCorrect={revealCorrect && (option.id === correctId || (paintedWood && verdict === true && chosenId === option.id))}
             locked={locked}
             onClick={() => handleSelect(option.id)}
             kind={optionKind}
+            paintedWood={paintedWood}
+            isWrong={paintedWood ? revealCorrect && chosenId === option.id && (verdict === false || (mode === 'review' && option.id !== correctId)) : undefined}
             layout={optionLayout}
             count={question.options.length}
             time={time}

@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders } from '../../test/renderWithApp'
 import LiveRoomJoin from './LiveRoomJoin'
+import { roomDisplayName } from './roomDisplayName'
 
 const api = vi.hoisted(() => ({ findLiveRoom: vi.fn(), joinLiveRoom: vi.fn(), changeLiveTeam: vi.fn(), getLiveResult: vi.fn() }))
 
@@ -42,6 +43,7 @@ describe('LiveRoomJoin', () => {
     await submitNickname()
 
     expect(await screen.findByText('Đang đợi giáo viên bắt đầu')).toBeInTheDocument()
+    expect(screen.getByText(roomDisplayName('p1'))).toBeInTheDocument()
     expect(api.findLiveRoom).toHaveBeenCalledWith('482913')
     expect(api.joinLiveRoom).toHaveBeenCalledWith('s1', { nickname: 'Ong Vàng' }, undefined)
   })

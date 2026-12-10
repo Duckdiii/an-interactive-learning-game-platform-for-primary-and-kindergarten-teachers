@@ -1,5 +1,6 @@
+import confetti from 'canvas-confetti'
 import { QRCodeSVG } from 'qrcode.react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { resolveShareUrl } from '../../config/studentApp'
 import { presentPath, roomHostPath } from '../../routes/paths'
@@ -57,6 +58,31 @@ function PlayOption({ id, recommended, children }: { id: PlayId; recommended: bo
 // Hộp thoại sau khi xuất bản (F7): một "phiếu mời" có cuống xé (mã to + QR), hai cách chơi cả lớp, in phiếu, tin nhắn phụ huynh và cài đặt khi chơi.
 // Liên kết và mã QR CHỈ hiện khi địa chỉ là http/https (kể cả khi Backend trả về).
 export default function PublishDialog({ result, gameTitle, gameType, gradeLevel, hasUnsavedAfter, onClose }: PublishDialogProps) {
+  const celebrationCanvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = celebrationCanvas.current
+    if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+
+    let burst: ReturnType<typeof confetti.create> | undefined
+    const frame = window.requestAnimationFrame(() => {
+      if (!canvas.getContext('2d')) return
+      burst = confetti.create(canvas, { resize: true, disableForReducedMotion: true })
+      void burst({
+        particleCount: 28,
+        spread: 66,
+        startVelocity: 20,
+        scalar: 0.75,
+        ticks: 54,
+        origin: { x: 0.5, y: 0.4 },
+        colors: ['#F5B83D', '#5BAA6A', '#3A8BDD', '#E4604E'],
+      })
+    })
+    return () => {
+      window.cancelAnimationFrame(frame)
+      burst?.reset()
+    }
+  }, [])
+
   const url = safeHttpUrl(resolveShareUrl(result.shareCode, result.shareUrl))
   const settings = usePublishSettings(result.gameId)
   const recommended = RECOMMENDED[resolveAgeBand({ gradeLevel, uiOverride: settings.settings?.uiOverride })]
@@ -108,6 +134,7 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
 
   return (
     <Dialog title={text.panelTitle} initialFocusId="share-code" describedById="share-intro" onEscape={onClose} wide hideTitle>
+      <canvas ref={celebrationCanvas} data-publish-celebration="" aria-hidden="true" className="pointer-events-none fixed inset-0 z-10 h-full w-full motion-reduce:hidden print:hidden" />
       <div className="relative space-y-5">
         <button type="button" aria-label={text.close} onClick={onClose} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-xl bg-paper text-xl font-bold text-ink hover:bg-brand-soft">
           <span aria-hidden="true">×</span>

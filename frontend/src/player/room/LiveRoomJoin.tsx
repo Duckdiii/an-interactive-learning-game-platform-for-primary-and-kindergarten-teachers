@@ -16,6 +16,7 @@ import { PresentationProvider } from '../theme/PresentationContext'
 import { resolveTheme } from '../theme/resolveTheme'
 import { ThemeProvider } from '../theme/ThemeContext'
 import { changeLiveTeam, findLiveRoom, getLiveResult, joinLiveRoom, liveRoomError } from './liveRoomApi'
+import { roomDisplayName } from './roomDisplayName'
 
 const button = 'min-h-12 rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink disabled:opacity-50'
 
@@ -49,6 +50,9 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
 
   const room = query.data
   const participant = joined?.sessionId === room?.sessionId ? joined : null
+  const tvName = participant && room?.sessionType === 'SOLO'
+    ? <p className="py-2 text-center text-sm">Mã của em trên TV <strong>{roomDisplayName(participant.participantId)}</strong></p>
+    : null
   const choosesTeam = room?.groupingStrategy === 'FREE_CHOICE'
   const paused = room?.status === 'PAUSED'
   const closed = room?.status === 'CLOSED'
@@ -108,6 +112,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
               </p>
             ) : null}
             <div inert={blocked} aria-hidden={blocked}>
+              {tvName}
               <PlayController shareCode={storageKey} room={opened} covered={blocked} info={{
                 gameTitle: title,
                 gameType: opened.game.gameType,
@@ -179,6 +184,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
           </form>
         ) : null}
         {participant && paused ? <p role="status">{pauseMessage}</p> : null}
+        {tvName}
         {participant && room?.status === 'WAITING' ? <p role="status">Đang đợi giáo viên bắt đầu</p> : null}
         {participant && room?.status === 'WAITING' && choosesTeam ? (
           <>

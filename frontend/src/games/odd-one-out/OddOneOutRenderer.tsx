@@ -4,6 +4,8 @@ import { Layer } from 'react-konva'
 import { viText } from '../../constants/viText'
 import type { AnswerResult, StudentOddOneOutQuestion } from '../../types/game-student.types'
 import OptionImage from '../audio-visual-match/OptionImage'
+import CompactImageChoices from '../audio-visual-match/CompactImageChoices'
+import { useCompactLandscape } from '../common/useCompactLandscape'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import { getOddOneOutLayout } from './oddOneOutLayout'
@@ -18,6 +20,7 @@ export default function OddOneOutRenderer(props: Props) {
 }
 
 function ImageQuestion({ question, onSubmit }: Props) {
+  const compact = useCompactLandscape()
   const active = useRef(true)
   const locked = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -50,7 +53,7 @@ function ImageQuestion({ question, onSubmit }: Props) {
       setResult(answer)
       if (answer.isCorrect) {
         // A failed visual/audio effect must not invalidate an already graded answer.
-        try { void confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })?.catch(() => {}) } catch { /* Effect unavailable. */ }
+        try { void confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })?.catch(() => {}) } catch { /* Effect unavailable. */ }
       }
       playFeedback(answer.isCorrect)
     } catch {
@@ -67,6 +70,20 @@ function ImageQuestion({ question, onSubmit }: Props) {
   const rawCorrectId = result?.correctAnswer?.selectedItemId
   const correctId = result?.isCorrect ? selectedId
     : typeof rawCorrectId === 'string' && rawCorrectId !== selectedId && items.some((item) => item.id === rawCorrectId) ? rawCorrectId : null
+
+  if (compact) {
+    return <CompactImageChoices
+      game="odd-one-out"
+      title={question.questionText || viText.player.oddOneOutPrompt}
+      options={items.map(({ id, text, imageUrl }) => ({ id, visualPrompt: text, imageUrl }))}
+      selectedId={selectedId}
+      correctId={correctId}
+      wrongId={result && !result.isCorrect ? selectedId : null}
+      disabled={pending || result !== null}
+      onSelect={(id) => void select(id)}
+      error={failed && <p role="alert" className="landscape-paper rounded-xl px-2 py-1 text-center text-sm font-bold">Chưa gửi được câu trả lời. Con thử chọn lại nhé.</p>}
+    />
+  }
 
   return <div>
     <p className="mx-6 mb-3 break-words text-center text-xl font-bold">

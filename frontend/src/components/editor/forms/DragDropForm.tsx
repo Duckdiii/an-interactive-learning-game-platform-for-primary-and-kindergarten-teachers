@@ -6,6 +6,7 @@ import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
+import MarketAssetPicker from './MarketAssetPicker'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import {
@@ -21,6 +22,7 @@ import {
   removeZoneById,
   setItemTargetZone,
   setItemText,
+  setItemImage,
   setZoneLabel,
 } from './dragDropEditing'
 
@@ -201,6 +203,25 @@ export default function DragDropForm({ gameType, question: raw, issues, onUpdate
                       ))}
                     </select>
                   </div>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {item.imageUrl && <img src={item.imageUrl} alt="" className="size-10 rounded-lg bg-paper object-contain" />}
+                  <MarketAssetPicker
+                    id={`item-${item.id}-market`}
+                    scope="item"
+                    value={item.imageUrl}
+                    label={`Chọn hình Chợ quê cho vật ${index + 1}`}
+                    onSelect={(url) => onUpdate((current) => setItemImage(current as DragDropQuestion, item.id, url))}
+                  />
+                  {item.imageUrl && (
+                    <Button type="button" variant="secondary"
+                      onClick={() => {
+                        onUpdate((current) => setItemImage(current as DragDropQuestion, item.id, undefined))
+                        focusLater(`item-${item.id}-market`)
+                      }}>
+                      Bỏ ảnh đã chọn
+                    </Button>
+                  )}
                 </div>
               </li>
             )

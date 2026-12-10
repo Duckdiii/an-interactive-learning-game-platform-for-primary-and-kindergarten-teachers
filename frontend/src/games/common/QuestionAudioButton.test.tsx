@@ -31,7 +31,7 @@ describe('QuestionAudioButton', () => {
     vi.useFakeTimers()
     const { unmount } = render(<QuestionAudioButton y={0} audioUrl="/mock/meow.mp3" />)
 
-    expect(audio.options).toHaveBeenCalledWith({ src: ['/mock/meow.mp3'], html5: true })
+    expect(audio.options).toHaveBeenCalledWith(expect.objectContaining({ src: ['/mock/meow.mp3'], html5: true }))
     act(() => vi.advanceTimersByTime(300))
     expect(audio.play).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Nghe lại' }))

@@ -46,6 +46,8 @@
 
 AI Strategy and reviewer receive the actual decoded scene image bytes. They must ground visible target descriptions, option meanings, and proposed coordinates in that image. Backend independently checks schema, bounds, unique IDs and one-to-one mapping. RAG curriculum evidence remains an independent gate: visual correctness cannot establish YCCĐ support.
 
+A visual sequence may include a clearly marked empty slot. Its coordinates must identify that slot, and the visible neighboring stages must uniquely justify the missing image.
+
 Image retrieval is HTTPS-only, rejects private/reserved network addresses including redirects, and enforces configured size, dimensions, redirect, and timeout bounds. Failures stop generation/publication; do not log image bytes, raw prompts/outputs, or secret-bearing URLs.
 
 See `backend/src/main/resources/schema/game-dsl/1.1.0/visual-cloze.schema.json` for the machine-readable schema and `docs/openapi/openapi.yaml` for HTTP payloads.

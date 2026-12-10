@@ -312,10 +312,13 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
 
     const add = page.getByRole('region', { name: 'Thêm lớp mới' })
     await add.getByRole('textbox', { name: /Tên lớp/ }).fill('Lớp 1A')
+    await add.getByText('Thông tin bổ sung', { exact: true }).click()
     await add.getByLabel('Khối lớp').selectOption('GRADE_1')
+    await add.getByText('Thông tin bổ sung', { exact: true }).click()
     await add.getByRole('button', { name: 'Thêm lớp', exact: true }).click()
     await page.getByRole('button', { name: 'Sửa lớp Lớp 1A' }).click()
     const edit = page.getByRole('region', { name: 'Sửa lớp học' })
+    await edit.getByText('Thông tin bổ sung', { exact: true }).click()
     await edit.getByLabel('Sĩ số').fill('24')
     await edit.getByLabel('Phạm vi kiến thức đã học').fill('Đếm đến 5')
     await edit.getByRole('button', { name: 'Lưu lớp' }).click()

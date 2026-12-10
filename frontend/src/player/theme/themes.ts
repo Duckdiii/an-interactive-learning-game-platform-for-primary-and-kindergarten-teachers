@@ -22,7 +22,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       name: 'Nông Trại Vui Vẻ',
       mascotBase: '🐥',
       mascotAvatar: '/assets/mascots/pippy.svg',
-      bgUrl: '/assets/themes/farm/bg-farm.svg',
+      bgUrl: '/assets/themes/farm/orchard-depth-v1.svg',
       progress: { filled: '🌽', empty: '⚪' },
     },
     {

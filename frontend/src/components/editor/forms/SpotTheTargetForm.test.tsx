@@ -14,6 +14,44 @@ const createInitialQuestion = (): SpotTheTargetQuestion => ({
 })
 
 describe('SpotTheTargetForm', () => {
+  it('gắn tranh Chợ quê và yêu cầu đặt lại vùng mục tiêu trên tranh mới', () => {
+    function Harness() {
+      const [question, setQuestion] = useState<QuestionDsl>(createInitialQuestion())
+      return <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+    }
+
+    render(<Harness />)
+    const trigger = screen.getByRole('button', { name: 'Chọn hình Chợ quê' })
+    trigger.focus()
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Kho hình Chợ quê' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Lát cà rốt' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Tranh sạp rau củ chợ quê' }))
+
+    expect(screen.getByTestId('spot-target-canvas-box').querySelector('img')).toHaveAttribute('src', '/assets/custom/market-v1/produce-stall.svg')
+    expect(screen.queryByTestId('spot-target-hit-circle')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+    const canvas = screen.getByTestId('spot-target-canvas-box')
+    fireEvent.keyDown(canvas, { key: 'Enter' })
+    fireEvent.keyDown(canvas, { key: 'ArrowRight' })
+    expect(screen.getByTestId('spot-target-hit-circle')).toHaveStyle({ left: '52%', top: '50%' })
+  })
+
+  it('giữ đích khi chọn lại đúng tranh và xóa đích khi bỏ tranh', () => {
+    const imageUrl = '/assets/custom/market-v1/produce-stall.svg'
+    function Harness() {
+      const [question, setQuestion] = useState<QuestionDsl>({ ...createInitialQuestion(), imageUrl })
+      return <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+    }
+
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn hình Chợ quê' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tranh sạp rau củ chợ quê', pressed: true }))
+    expect(screen.getByTestId('spot-target-hit-circle')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa ảnh' }))
+    expect(screen.queryByTestId('spot-target-hit-circle')).not.toBeInTheDocument()
+  })
+
   it('hiển thị mô tả đối tượng và vùng ảnh tương tác', () => {
     const q = createInitialQuestion()
     render(<SpotTheTargetForm gameType="SPOT_THE_TARGET" question={q} issues={[]} onUpdate={() => {}} />)

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { StudentMemoryCardQuestion } from '../../types/game-student.types'
 import { PROFILES } from '../profile/profiles'
 import { PresentationProvider } from '../theme/PresentationContext'
+import { ThemeProvider } from '../theme/ThemeContext'
+import { THEMES } from '../theme/themes'
 import MemoryCardPlayable from './MemoryCardPlayable'
 
 vi.mock('../../games/common/sound', () => ({
@@ -45,12 +47,16 @@ describe('MemoryCardPlayable', () => {
 
   it('lật đúng cặp thẻ thì gọi onSubmit hoàn thành trò chơi', async () => {
     const onSubmit = vi.fn().mockResolvedValue({ status: 'CORRECT', isCorrect: true, pointsEarned: 10, totalScore: 10 })
-    render(<MemoryCardPlayable question={question} profile={PROFILES.be} onSubmit={onSubmit} />)
+    render(<ThemeProvider theme={THEMES.get('farm')!}>
+      <MemoryCardPlayable question={question} profile={PROFILES.be} onSubmit={onSubmit} />
+    </ThemeProvider>)
 
     const buttons = screen.getAllByRole('button')
+    expect(screen.getByRole('status')).toHaveTextContent('0 / 1 cặp')
     // Cặp p1 có 2 thẻ, lật cả 2 thẻ
     fireEvent.click(buttons[0])
     fireEvent.click(buttons[1])
+    expect(screen.getByRole('status')).toHaveTextContent('1 / 1 cặp')
 
     await waitFor(() => {
       expect(onSubmit).toHaveBeenCalledWith({

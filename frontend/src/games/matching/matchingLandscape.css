@@ -1,0 +1,13 @@
+.matching-link-draw {
+  stroke-dasharray: 1;
+  animation: matching-link-draw 300ms ease-out;
+}
+
+@keyframes matching-link-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matching-link-draw { animation: none; }
+}

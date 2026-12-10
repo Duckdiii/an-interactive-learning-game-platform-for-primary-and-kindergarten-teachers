@@ -347,10 +347,14 @@ describe('Tạo game mới: giáo án', () => {
   it('giáo án sai định dạng bị từ chối bằng câu của UC-02, tệp quá lớn bị từ chối, tệp đúng được nhận', async () => {
     const user = userEvent.setup()
     renderPage()
-    const input = document.getElementById('create-file') as HTMLInputElement
+    const input = screen.getByLabelText('Đính kèm giáo án (.docx, .pdf)')
+    const idea = screen.getByLabelText('Ý tưởng bài học')
+    fireEvent.change(idea, { target: { value: 'Ôn các hình cơ bản cho lớp' } })
 
     fireEvent.change(input, { target: { files: [pdf('ghi-chu.txt')] } })
-    expect(await screen.findByText(/Tệp giáo án phải là \.docx hoặc \.pdf/)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Tệp giáo án phải là \.docx hoặc \.pdf/)
+    expect(input).toHaveAccessibleDescription(/Tệp giáo án phải là \.docx hoặc \.pdf/)
+    expect(idea).toHaveValue('Ôn các hình cơ bản cho lớp')
 
     fireEvent.change(input, { target: { files: [pdf('lon.pdf', 11 * 1024 * 1024)] } })
     expect(await screen.findByText(/vượt quá dung lượng cho phép/)).toBeInTheDocument()

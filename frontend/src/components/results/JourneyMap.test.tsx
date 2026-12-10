@@ -32,7 +32,7 @@ describe('JourneyMap', () => {
     stations[0].focus()
     await user.keyboard('{Enter}')
     await user.keyboard(' ')
-    expect(onSelect).toHaveBeenNthCalledWith(1, 'q1')
+    expect(onSelect).toHaveBeenNthCalledWith(1, 'q1', stations[0])
     expect(onSelect).toHaveBeenCalledTimes(2)
   })
 })

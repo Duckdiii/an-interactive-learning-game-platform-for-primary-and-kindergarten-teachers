@@ -48,14 +48,14 @@ export const getPlayableRenderer = (gameType: GameType) => RENDERERS.get(gameTyp
 /** Registry name used by the student self-practice flow. */
 export const getSelfPracticeRenderer = getPlayableRenderer
 
-/** Loại game cần màn ngang để chơi thoải mái (nối cặp, lật thẻ, kéo thả, sắp xếp). Khung Bé trên điện thoại dọc thì nhắc xoay máy (xem `device/RotatePrompt`). */
+/** Hướng chơi mặc định trên điện thoại, cũng dùng khi giáo viên chọn xem trước điện thoại. */
 export const PLAYABLE_ORIENTATION: Readonly<Record<GameType, 'any' | 'landscape'>> = {
-  QUIZ: 'any',
-  AUDIO_VISUAL_MATCH: 'any',
-  ODD_ONE_OUT: 'any',
-  SPOT_THE_TARGET: 'any',
-  VISUAL_CLOZE: 'any',
-  WORD_SCRAMBLE: 'any',
+  QUIZ: 'landscape',
+  AUDIO_VISUAL_MATCH: 'landscape',
+  ODD_ONE_OUT: 'landscape',
+  SPOT_THE_TARGET: 'landscape',
+  VISUAL_CLOZE: 'landscape',
+  WORD_SCRAMBLE: 'landscape',
   MATCHING: 'landscape',
   MEMORY_CARD: 'landscape',
   DRAG_DROP: 'landscape',

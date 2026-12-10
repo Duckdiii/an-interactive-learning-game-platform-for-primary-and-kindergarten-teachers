@@ -10,10 +10,10 @@ export default function StudentIntro({ info, playable, autoRead, onAutoReadChang
   return (
     <main data-band="hocSinh" className="grid min-h-screen place-items-start bg-play-page play-safe-x play-safe-y text-play-ink md:place-items-center">
       <div className="w-full min-w-0 md:max-w-md md:rounded-2xl md:border md:border-play-outline md:bg-play-surface md:p-8">
-        <h1 className="text-3xl font-bold">{info.gameTitle}</h1>
+        <h1 className="font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{info.gameTitle}</h1>
         <p className="mt-1 text-play-ink-soft">{text.meta(subjectLabel(info.metadata.subject), gradeLevelLabel(info.metadata.gradeLevel))}</p>
         <p className="text-play-ink-soft">{text.questionCount(info.questionCount)}</p>
-        <h2 className="mt-6 text-lg font-bold">{text.howToTitle}</h2>
+        <h2 className="mt-6 font-display text-lg font-extrabold">{text.howToTitle}</h2>
         <ul className="mt-2 list-disc pl-6">
           {text.howTo.map((line) => (
             <li key={line}>{line}</li>

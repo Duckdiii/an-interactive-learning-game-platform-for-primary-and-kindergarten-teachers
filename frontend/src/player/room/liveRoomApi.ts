@@ -38,7 +38,8 @@ export interface OpenLiveRoom {
 }
 
 interface LiveRoomDetail extends OpenLiveRoom {
-  participants: { participantId: string; nickname: string; score: number; answeredCount: number; teamId: string | null }[]
+  gameTitle: string
+  participants: { participantId: string; nickname: string; status: string; score: number; answeredCount: number; teamId: string | null }[]
   teams: LiveTeam[]
 }
 

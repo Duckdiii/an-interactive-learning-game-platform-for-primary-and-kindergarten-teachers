@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import DragDropRenderer from './DragDropRenderer'
 import { CANVAS_FALLBACK_FONT_FAMILY } from '../common/useCanvasFont'
+import { ThemeProvider } from '../../player/theme/ThemeContext'
+import { THEMES } from '../../player/theme/themes'
 import type { DragDropQuestion } from '../../types/game-dsl.types'
+import { computeDragDropLayout } from './dragDropLayout'
 
 vi.mock('react-konva', () => ({
   Stage: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
@@ -10,10 +13,12 @@ vi.mock('react-konva', () => ({
   Group: ({
     children,
     onClick,
+    onDragEnd,
   }: {
     children?: React.ReactNode
     onClick?: () => void
-  }) => <div onClick={onClick}>{children}</div>,
+    onDragEnd?: (event: unknown) => void
+  }) => <div onClick={onClick} onDragEnd={(event) => onDragEnd?.(event.nativeEvent.detail)}>{children}</div>,
   Rect: () => null,
   Text: ({ text }: { text?: string }) => <span>{text}</span>,
   Image: () => null,
@@ -75,6 +80,29 @@ describe('DragDropRenderer Component', () => {
       { itemId: 'fish', zoneId: 'water' },
       { itemId: 'rabbit', zoneId: 'water' },
     ])
+  })
+
+  it.each([undefined, 'touchcancel'])('returns a cancelled drag to its origin without changing a placed item (%s)', (eventType) => {
+    const onAnswered = vi.fn()
+    render(<DragDropRenderer mode="preview" question={sampleQuestion} onAnswered={onAnswered} />)
+    fireEvent.click(screen.getByText('Cá'))
+    fireEvent.click(screen.getByText('Dưới nước'))
+
+    const layout = computeDragDropLayout({ ...sampleQuestion, hasAudio: false, hasIllustration: false, promptHeight: 40 })
+    const [land] = layout.zones.filter((zone) => zone.id === 'land')
+    const position = vi.fn()
+    const target = { x: () => land.bounds.x + 8, y: () => land.bounds.y + 8, position }
+    const rabbit = screen.getByText('Thỏ')
+    const dragEnd = (type?: string) => fireEvent(rabbit, new CustomEvent('dragend', { bubbles: true, detail: { evt: type ? { type } : undefined, target } }))
+
+    dragEnd(eventType)
+    expect(position).toHaveBeenCalledWith(layout.trayPositions.rabbit)
+    fireEvent.click(screen.getByText('Xong rồi!'))
+    expect(onAnswered).not.toHaveBeenCalled()
+
+    dragEnd('touchend')
+    fireEvent.click(screen.getByText('Xong rồi!'))
+    expect(onAnswered).toHaveBeenCalledWith([{ itemId: 'fish', zoneId: 'water' }, { itemId: 'rabbit', zoneId: 'land' }])
   })
 
   it('resets placements when the teacher edits items under the same question id', () => {
@@ -208,5 +236,38 @@ describe('DragDropRenderer: đo chữ', () => {
     expect(measureMock).toHaveBeenCalled()
     for (const [options] of measureMock.mock.calls as unknown as [Record<string, unknown>][])
       expect(options).toMatchObject({ fontFamily: CANVAS_FALLBACK_FONT_FAMILY })
+  })
+})
+
+
+describe('DragDropRenderer compact landscape', () => {
+  it('places items by touch and keeps the existing one-submit contract', () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 1100px') }))
+    try {
+      const onAnswered = vi.fn()
+      render(<ThemeProvider theme={THEMES.get('farm')!}>
+        <DragDropRenderer mode="preview" question={sampleQuestion} onAnswered={onAnswered} />
+      </ThemeProvider>)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cá' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Dưới nước' }))
+      expect(screen.getByRole('button', { name: 'Cá, đã đặt vào Dưới nước' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Xong rồi!' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Thỏ' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Trên cạn' }))
+      expect(onAnswered).not.toHaveBeenCalled()
+      expect(screen.getByText('2 / 2 đã đặt')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Xong rồi!' }))
+      expect(screen.getByText('2 / 2 vật đúng')).toBeInTheDocument()
+      expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(2)
+      expect(onAnswered).toHaveBeenCalledExactlyOnceWith([
+        { itemId: 'fish', zoneId: 'water' },
+        { itemId: 'rabbit', zoneId: 'land' },
+      ])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

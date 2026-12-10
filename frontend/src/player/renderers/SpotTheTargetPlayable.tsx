@@ -34,14 +34,19 @@ export default function SpotTheTargetPlayable({
     '/assets/themes/farm/bg-farm.svg'
 
   const themeBackground = deduced.background || '/assets/themes/farm/bg-farm.svg'
-  // null khi chưa biết kích thước ảnh (chưa tải xong, hoặc môi trường không tải ảnh như test).
-  const [smallImage, setSmallImage] = useState<boolean | null>(null)
+  const [imageState, setImageState] = useState<'loading' | 'sprite' | 'scene' | 'failed'>('loading')
+  const [imageAttempt, setImageAttempt] = useState(0)
+  // Đổi URL lần tải lại với asset nội bộ, giữ nguyên URL ngoài có thể chứa chữ ký.
+  const imageUrl = imageAttempt > 0 && backgroundUrl.startsWith('/assets/')
+    ? `${backgroundUrl.split('#')[0]}${backgroundUrl.includes('?') ? '&' : '?'}retry=${imageAttempt}`
+    : backgroundUrl
+  const ready = imageState === 'sprite' || imageState === 'scene'
+  const canPick = ready && !submitting && result === null
 
   const targetIcon = resolveAssetUrl(question.targetDescription)
 
-  const handleContainerClick = async (e: React.MouseEvent<HTMLDivElement>) => {
-    // Ảnh chưa hiện (đang tải) thì chưa nhận chạm: bé chưa thấy gì để tìm.
-    if (submitting || result !== null || smallImage === null) return
+  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!canPick) return
 
     const container = containerRef.current
     if (!container) return
@@ -56,6 +61,11 @@ export default function SpotTheTargetPlayable({
     const x = Number.isFinite(rawX) ? Math.max(0, Math.min(1, rawX)) : 0.5
     const y = Number.isFinite(rawY) ? Math.max(0, Math.min(1, rawY)) : 0.5
 
+    void pick(x, y)
+  }
+
+  const pick = async (x: number, y: number) => {
+    if (!canPick) return
     setClickCoord({ x, y })
     setSubmitting(true)
     soundBus.playPop()
@@ -81,9 +91,9 @@ export default function SpotTheTargetPlayable({
     | undefined
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-between p-3 sm:p-5 select-none">
+    <div className="landscape-spot flex h-full w-full flex-col items-center justify-between p-3 sm:p-5 select-none">
       {/* Tiêu đề & Lời nhắc tìm kiếm */}
-      <div className="flex items-center gap-3 bg-play-surface px-5 py-2.5 rounded-2xl border-2 border-play-outline shadow-sm mb-3">
+      <div className="landscape-spot-title flex items-center gap-3 bg-play-surface px-5 py-2.5 rounded-2xl border-2 border-play-outline shadow-sm mb-3">
         <span className="text-2xl sm:text-3xl" aria-hidden="true">
           🔍
         </span>
@@ -92,7 +102,7 @@ export default function SpotTheTargetPlayable({
             Bé hãy tìm: <span className="text-play-primary">{question.targetDescription}</span>
           </h2>
           <p className="text-xs font-semibold text-play-ink-soft">
-            Chạm vào đúng vị trí mục tiêu trong bức tranh nhé!
+            Chạm vào vật trong tranh.
           </p>
         </div>
         {targetIcon && (
@@ -111,32 +121,34 @@ export default function SpotTheTargetPlayable({
         role="button"
         tabIndex={0}
         aria-label={`Bức tranh tìm kiếm ${question.targetDescription}`}
+        aria-disabled={!canPick}
         onClick={handleContainerClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
-            // Hỗ trợ trợ năng bàn phím: mặc định nhắm vào tâm
-            void onSubmit({ x: 0.5, y: 0.5 })
+            e.preventDefault()
+            void pick(0.5, 0.5)
           }
         }}
-        className="relative aspect-[16/9] w-[min(100%,56rem,calc(55dvh*16/9))] rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
+        className="landscape-spot-scene relative aspect-[16/9] w-[min(100%,56rem,calc(55dvh*16/9))] rounded-3xl overflow-hidden border-4 border-play-outline shadow-xl cursor-crosshair bg-play-surface my-auto select-none"
       >
         {/* Ảnh nhỏ (sprite như ảnh Kenney) đặt trên nền chủ đề. */}
-        {smallImage ? (
+        {imageState === 'sprite' ? (
           <img src={themeBackground} alt="" className="absolute inset-0 h-full w-full object-cover pointer-events-none" />
         ) : null}
         {/* Mọi ảnh phủ khung 16:9 bằng object-contain như ở trình soạn (SpotTheTargetForm) để tọa độ chạm khớp hitRegion;
             ẩn tới khi biết kích thước để không nháy từ ảnh kéo giãn sang nền chủ đề. */}
         <img
-          src={backgroundUrl}
+          key={imageAttempt}
+          src={imageUrl}
           alt=""
           data-testid="spot-target-image"
-          onLoad={(e) => setSmallImage(e.currentTarget.naturalWidth < SPRITE_MAX_WIDTH)}
-          onError={() => setSmallImage(false)}
+          onLoad={(e) => setImageState(e.currentTarget.naturalWidth < SPRITE_MAX_WIDTH ? 'sprite' : 'scene')}
+          onError={() => setImageState('failed')}
           className={[
             'absolute inset-0 h-full w-full pointer-events-none',
             'object-contain',
-            smallImage ? '[image-rendering:pixelated]' : '',
-            smallImage === null ? 'invisible' : '',
+            imageState === 'sprite' ? '[image-rendering:pixelated]' : '',
+            !ready ? 'invisible' : '',
           ].join(' ')}
         />
 
@@ -150,11 +162,11 @@ export default function SpotTheTargetPlayable({
             className="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20"
           >
             {result?.isCorrect ? (
-              <div className="flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-emerald-400/90 text-white font-black text-2xl shadow-xl ring-4 ring-emerald-200 animate-ping duration-700">
+              <div className="landscape-pop flex h-12 w-12 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-emerald-400/90 text-white font-black text-2xl shadow-xl ring-4 ring-emerald-200">
                 ⭐
               </div>
             ) : (
-              <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-rose-500 text-white font-black text-lg shadow-md ring-2 ring-white">
+              <div className="landscape-shake flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-amber-300 text-play-ink font-black text-lg shadow-md ring-2 ring-white">
                 ✕
               </div>
             )}
@@ -170,13 +182,22 @@ export default function SpotTheTargetPlayable({
               width: `${Math.max(correctRegion.radius * 2 * 100, 16)}%`,
               height: `${Math.max(correctRegion.radius * 2 * 100, 16)}%`,
             }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-dashed border-emerald-400 bg-emerald-300/30 animate-pulse pointer-events-none z-10"
+            className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-dashed border-emerald-400 bg-emerald-300/30 motion-safe:animate-pulse pointer-events-none z-10"
           />
         )}
       </div>
 
       {/* Thanh phản hồi kết quả */}
-      <div className="min-h-11 flex items-center justify-center mt-2">
+      <div className="landscape-spot-feedback min-h-11 flex items-center justify-center mt-2">
+        {imageState === 'failed' && (
+          <div className="grid gap-1 text-center text-sm font-bold text-play-ink">
+            <p role="status">Chưa tải được tranh.</p>
+            <button type="button" className="landscape-tile min-h-16 rounded-xl bg-play-surface px-2"
+              onClick={() => { setImageState('loading'); setImageAttempt((attempt) => attempt + 1) }}>
+              Tải lại tranh
+            </button>
+          </div>
+        )}
         {result && (
           <p
             className={[

@@ -10,7 +10,9 @@ import { STAGE_WIDTH } from '../common/mediaLayout'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
-import { playSound } from '../common/sound'
+import OrchardProgress from '../common/OrchardProgress'
+import { useTheme } from '../../player/theme/useTheme'
+import { playOrchardCue } from '../common/orchardCues'
 import { useFeedback } from '../common/useFeedback'
 import { useGamePalette } from '../common/useGamePalette'
 import { useIllustration } from '../common/useIllustration'
@@ -20,6 +22,8 @@ import {
   isInsideZone,
 } from './dragDropLayout'
 import { resolveAssetUrl } from '../../utils/assetResolver'
+import { useCompactLandscape } from '../common/useCompactLandscape'
+import DragDropLandscape from './DragDropLandscape'
 import { canSubmit, createDragDropState, dragDropReducer } from './dragDropReducer'
 import type { DragDropAnswerResult, DragDropDisplayItem, DragDropRendererProps, Point } from './dragDropTypes'
 
@@ -31,6 +35,7 @@ function ItemIllustration({ url, x, y, size }: { url: string; x: number; y: numb
 
 export default function DragDropRenderer(props: DragDropRendererProps) {
   const { question, mode, disabled } = props
+  const compact = useCompactLandscape()
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.dragDrop.prompt
@@ -126,7 +131,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
       const targetZone = layout.zones.find((z) => isInsideZone(center, z.bounds))
 
       if (targetZone) {
-        playSound('/sounds/pair-matched.wav')
+        playOrchardCue('basket')
         dispatch({ type: 'PLACE_ITEM', itemId, zoneId: targetZone.id })
       } else {
         // Rơi ra ngoài: nếu đang ở trong zone thì trả về khay
@@ -146,7 +151,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
       if (zoneId) {
         // Đang chọn vật khác mà chạm trúng vật trong rổ: trẻ đang nhắm vào rổ đó, đặt vật đang chọn vào.
         if (state.selectedItemId) {
-          playSound('/sounds/pair-matched.wav')
+          playOrchardCue('basket')
           dispatch({ type: 'PLACE_ITEM', itemId: state.selectedItemId, zoneId })
         } else {
           dispatch({ type: 'UNPLACE_ITEM', itemId })
@@ -164,7 +169,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
     (zoneId: string) => {
       if (state.locked || disabled) return
       if (state.selectedItemId) {
-        playSound('/sounds/pair-matched.wav')
+        playOrchardCue('basket')
         dispatch({ type: 'PLACE_ITEM', itemId: state.selectedItemId, zoneId })
       }
     },
@@ -240,7 +245,38 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
     return map
   }, [state.result, mode, props, items])
 
+  const orchard = useTheme().id === 'farm' && mode !== 'review'
+  const placements = Object.entries(state.placements)
+  const earned = state.result?.isCorrect ? placements.length
+    : state.result?.correctPlacements?.length
+      ? placements.filter(([itemId, zoneId]) => correctZoneByItem.get(itemId) === zoneId).length
+      : null
+  const gardenProgress = orchard ? (
+    <OrchardProgress kind="basket" earned={state.result ? earned : 0} total={items.length}
+      label={earned !== null ? `${earned} / ${items.length} vật đúng`
+        : state.result ? viText.player.dragDrop.tryAgain : state.submitFailed ? viText.player.dragDrop.submitFailed
+          : `${placements.length} / ${items.length} đã đặt`} />
+  ) : null
+
+  if (compact && mode !== 'review') {
+    return <DragDropLandscape prompt={promptText} imageUrl={illustration.image?.src}
+      onReplay={question.audioUrl ? playAudio : undefined} items={items} zones={question.dropZones}
+      state={state} progress={gardenProgress} disabled={Boolean(disabled)} correctZoneByItem={correctZoneByItem}
+      onItem={handleItemTap} onZone={handleZoneTap} onSubmit={handleSubmit}
+      onDrop={(itemId, zoneId) => {
+        if (state.locked || state.submitting || disabled) return
+        if (zoneId) {
+          playOrchardCue('basket')
+          dispatch({ type: 'PLACE_ITEM', itemId, zoneId })
+        } else if (state.placements[itemId]) {
+          dispatch({ type: 'UNPLACE_ITEM', itemId })
+        }
+      }} />
+  }
+
   return (
+    <>
+    {gardenProgress && <div className="orchard-progress-edge">{gardenProgress}</div>}
     <ResponsiveStage width={layout.width} height={layout.height} onScaleChange={setScale}>
       <Layer>
         {/* Nền toàn màn */}
@@ -373,7 +409,9 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
                 e.target.moveToTop()
               }}
               onDragEnd={(e) => {
-                handleDragEnd(item.id, { x: e.target.x(), y: e.target.y() })
+                if (e.evt && !e.evt.type.endsWith('cancel')) {
+                  handleDragEnd(item.id, { x: e.target.x(), y: e.target.y() })
+                }
                 // Đặt lại toạ độ node để Konva vẽ lại ở vị trí quy định của Reducer
                 e.target.position({ x: itemPos.x, y: itemPos.y })
               }}
@@ -515,5 +553,6 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
         )}
       </Layer>
     </ResponsiveStage>
+    </>
   )
 }

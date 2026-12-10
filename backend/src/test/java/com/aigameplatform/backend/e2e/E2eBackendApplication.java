@@ -2,13 +2,20 @@ package com.aigameplatform.backend.e2e;
 
 import com.aigameplatform.backend.AigameBackendApplication;
 import com.aigameplatform.backend.db.AbstractPostgresTest;
+import com.aigameplatform.backend.dto.dsl.GameDsl;
+import com.aigameplatform.backend.service.curriculum.review.CurriculumEvidence;
+import com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview;
+import com.aigameplatform.backend.service.generation.GeneratedContentReviewer;
+import com.aigameplatform.backend.service.media.LoadedSceneImage;
 import com.aigameplatform.backend.service.validation.safety.ModerationResult;
 import com.aigameplatform.backend.service.validation.safety.OpenAiModerationClient;
 import java.util.List;
+import java.util.Map;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 import org.springframework.boot.context.TypeExcludeFilter;
 import org.springframework.core.type.classreading.MetadataReader;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
@@ -33,6 +40,26 @@ public final class E2eBackendApplication {
 
     @TestConfiguration(proxyBeanMethods = false)
     static class MediaStub {
+        @Bean
+        @Profile("seed-review-fixtures")
+        GeneratedContentReviewer seedContentReviewer() {
+            return new GeneratedContentReviewer() {
+                @Override
+                public Result review(GameDsl game, String topic, CurriculumEvidence evidence) {
+                    return new Result(List.of(), CurriculumEvidenceReview.unavailable(),
+                            game.metadata().title().startsWith("Từ hạt đến quả"));
+                }
+
+                @Override
+                public Result review(GameDsl game, String topic, CurriculumEvidence evidence, LoadedSceneImage scene,
+                        Map<String, LoadedSceneImage> options) {
+                    boolean fixture = game.metadata().title().startsWith("Từ hạt đến quả");
+                    return new Result(List.of(), CurriculumEvidenceReview.unavailable(),
+                            fixture && scene != null && !options.isEmpty());
+                }
+            };
+        }
+
         @Bean
         @Primary
         OpenAiModerationClient e2eMediaModeration() {

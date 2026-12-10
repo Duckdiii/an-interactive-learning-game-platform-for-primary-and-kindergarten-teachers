@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="wood" x1=".85" y1="0" x2=".2" y2="1">
+      <stop stop-color="#f5d093"/>
+      <stop offset="1" stop-color="#a26a47"/>
+    </linearGradient>
+    <clipPath id="disk"><circle cx="64" cy="61" r="48"/></clipPath>
+  </defs>
+  <ellipse cx="60" cy="117" rx="36" ry="6" fill="#193b2d" opacity=".29"/>
+  <path d="M48 92H80L90 117H79L71 105H55L48 117H38Z" fill="#986342" stroke="#593d30" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="62" cy="65" r="51" fill="#814d34" stroke="#5b3e31" stroke-width="4"/>
+  <circle cx="64" cy="61" r="49" fill="url(#wood)" stroke="#674430" stroke-width="4"/>
+  <g clip-path="url(#disk)" fill="none" stroke="#935b3e" stroke-width="2" opacity=".36">
+    <path d="M8 37Q38 30 64 37T120 37M9 51Q35 44 64 51T120 51M8 78Q37 72 64 78T120 78M8 94Q36 87 64 94T120 94"/>
+  </g>
+  <circle cx="64" cy="61" r="40" fill="none" stroke="#ffebbe" stroke-width="5"/>
+  <circle cx="64" cy="61" r="30" fill="#608256" stroke="#3e5b41" stroke-width="3"/>
+  <circle cx="64" cy="61" r="23" fill="#f8dfaa" stroke="#9e7549" stroke-width="2"/>
+  <path d="M78 22Q93 27 101 42" fill="none" stroke="#fff0bd" stroke-width="3" stroke-linecap="round"/>
+</svg>

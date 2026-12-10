@@ -21,6 +21,7 @@ let backend: ReturnType<typeof stubMockBackend>
 let settingsSpy: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   backend = stubMockBackend()
   settingsSpy = vi.spyOn(publishSettings, 'getPublishSettingsApi').mockResolvedValue(new MockPublishSettingsApi())
   vi.stubEnv('VITE_MOCK_LATENCY_MS', '0')

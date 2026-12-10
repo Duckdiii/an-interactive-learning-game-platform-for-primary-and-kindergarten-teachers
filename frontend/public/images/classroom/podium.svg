@@ -1,0 +1,26 @@
+<svg preserveAspectRatio="none" width="1200" height="260" viewBox="0 0 1200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Linh ki&#225;&#187;&#135;n l&#225;&#187;&#155;p h&#225;&#187;&#141;c">
+<g id="L&#225;&#187;&#155;p h&#225;&#187;&#141;c/B&#225;&#187;&#165;c gi&#225;&#186;&#163;ng">
+<g id="upper-step">
+<path id="Vector" d="M40 40H1160V151H40V40Z" fill="#C07F37"/>
+<path id="Vector_2" d="M40 127H1160V151H40V127Z" fill="#A9763D"/>
+<path id="Vector_3" d="M41 88H1159" stroke-width="2" stroke="#8A5E2E" stroke-opacity="0.28"/>
+<path id="Vector_4" d="M42 91H1158" stroke-width="2" stroke="#D99A4E" stroke-opacity="0.55"/>
+<path id="Vector_5" d="M86 66H260M312 112H510M738 68H931M1000 110H1113" stroke-width="2" stroke-linecap="round" stroke="#8A5E2E" stroke-opacity="0.2"/>
+<path id="Vector_6" d="M40 47H1160V55H40V47Z" fill="#8A5E2E" fill-opacity="0.2"/>
+<path id="Vector_7" d="M1165 27H35C31.134 27 28 30.134 28 34V42C28 45.866 31.134 49 35 49H1165C1168.87 49 1172 45.866 1172 42V34C1172 30.134 1168.87 27 1165 27Z" fill="#D99A4E"/>
+<path id="Vector_8" d="M43 43H1157" stroke-width="2" stroke-linecap="round" stroke="#C07F37" stroke-opacity="0.4"/>
+</g>
+<g id="lower-step">
+<path id="Vector_9" d="M8 151H1192V226C1192 232.667 1188.67 236 1182 236H18C11.3333 236 8 232.667 8 226V151Z" fill="#C07F37"/>
+<path id="Vector_10" d="M8 213H1192V226C1192 232.667 1188.67 236 1182 236H18C11.3333 236 8 232.667 8 226V213Z" fill="#A9763D"/>
+<path id="Vector_11" d="M9 194H1191" stroke-width="2" stroke="#8A5E2E" stroke-opacity="0.28"/>
+<path id="Vector_12" d="M10 197H1190" stroke-width="2" stroke="#D99A4E" stroke-opacity="0.5"/>
+<path id="Vector_13" d="M57 175H221M344 217H569M671 175H875M980 216H1138" stroke-width="2" stroke-linecap="round" stroke="#8A5E2E" stroke-opacity="0.2"/>
+<path id="Vector_14" d="M8 156H1192V164H8V156Z" fill="#8A5E2E" fill-opacity="0.22"/>
+<path id="Vector_15" d="M1194 140H6C2.68629 140 0 142.686 0 146V153C0 156.314 2.68629 159 6 159H1194C1197.31 159 1200 156.314 1200 153V146C1200 142.686 1197.31 140 1194 140Z" fill="#D99A4E"/>
+<path id="Vector_16" d="M15 154H1185" stroke-width="2" stroke-linecap="round" stroke="#C07F37" stroke-opacity="0.4"/>
+</g>
+</g>
+</g>
+</svg>

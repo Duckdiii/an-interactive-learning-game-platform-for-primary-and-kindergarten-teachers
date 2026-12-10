@@ -14,6 +14,8 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     plugins: [react(), tailwindcss()],
+    // Bản dành cho trình duyệt tự bọc global mà mã nguồn CommonJS của SockJS dùng.
+    resolve: { alias: [{ find: /^sockjs-client$/, replacement: 'sockjs-client/dist/sockjs.js' }] },
     test: {
       environment: 'jsdom',
       globals: true,

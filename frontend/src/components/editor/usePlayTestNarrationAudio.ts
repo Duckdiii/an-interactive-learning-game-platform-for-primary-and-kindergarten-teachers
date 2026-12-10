@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { postGenerateNarrationFeedback, postGenerateNarrationPreview } from '../../api/gamesApi'
 import type { Subject } from '../../types/game-dsl.types'
 import { hasSourceAudio } from '../../utils/audioUrl'
+import { beginNarration } from '../../games/common/narrationActivity'
 
 export interface PlayTestQuestionNarration {
   gameId: string
@@ -46,12 +47,15 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
   const feedbackLoading = Boolean(feedbackKey && !currentFeedback)
   const correctSpeechRate = subject === 'ENGLISH' ? ENGLISH_CORRECT_SPEECH_RATE : 1
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const releaseAudio = useRef<(() => void) | undefined>(undefined)
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const requestRef = useRef<{ key: string; promise: ReturnType<typeof postGenerateNarrationFeedback> } | null>(null)
 
   const stopCurrentAudio = useCallback(() => {
     const audio = audioRef.current
     audioRef.current = null
+    releaseAudio.current?.()
+    releaseAudio.current = undefined
     if (!audio) return
     audio.onended = null
     audio.onerror = null
@@ -64,21 +68,27 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     const audio = new Audio(url)
     audio.playbackRate = rate
     audioRef.current = audio
-    audio.onended = () => {
+    const finish = () => {
       if (audioRef.current !== audio) return
+      releaseAudio.current?.()
+      releaseAudio.current = undefined
       audioRef.current = null
     }
+    audio.onended = finish
     audio.onerror = () => {
       if (audioRef.current !== audio) return
-      audioRef.current = null
+      finish()
       setPlaybackError(PLAYBACK_ERROR)
     }
     try {
       await audio.play()
-      if (audioRef.current === audio) setPlaybackError(undefined)
+      if (audioRef.current === audio) {
+        releaseAudio.current = beginNarration()
+        setPlaybackError(undefined)
+      }
     } catch {
       if (audioRef.current === audio) {
-        audioRef.current = null
+        finish()
         setPlaybackError(PLAYBACK_ERROR)
       }
     }
@@ -114,8 +124,9 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
   const id = question?.id
   const text = question?.audioText
   const sourceUrl = hasSourceAudio(question?.audioUrl) ? question?.audioUrl?.trim() : undefined
-  const requestKey = enabled && !answered && gameId && id && text?.trim() && question?.saved && !sourceUrl && !localUrl
+  const narrationKey = gameId && id && text?.trim() && question?.saved && !sourceUrl && !localUrl
     ? JSON.stringify([gameId, id, text]) : undefined
+  const requestKey = enabled ? narrationKey : undefined
   const [loaded, setLoaded] = useState<{ key: string; url?: string }>()
   useEffect(() => {
     if (!requestKey || !gameId || !id) return
@@ -127,8 +138,8 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     })
     return () => controller.abort()
   }, [requestKey, gameId, id])
-  const questionAudioUrl = sourceUrl || localUrl || (loaded?.key === requestKey ? loaded?.url : undefined)
-  const questionStatus = requestKey && !questionAudioUrl
+  const questionAudioUrl = sourceUrl || localUrl || (loaded?.key === narrationKey ? loaded?.url : undefined)
+  const questionStatus = requestKey && !answered && !questionAudioUrl
     ? loaded?.key === requestKey ? 'Không tải được giọng đọc câu hỏi. Hãy mở lại Chơi thử để thử lại.' : 'Đang tải giọng đọc câu hỏi…'
     : undefined
 
@@ -157,11 +168,13 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     }
   }, [enabled, questionKey, answered, isCorrect, feedbackUrl, correctSpeechRate, playUrl, stopCurrentAudio])
 
-  useEffect(() => () => stopCurrentAudio(), [stopCurrentAudio])
+  useEffect(() => () => stopCurrentAudio(), [enabled, questionKey, stopCurrentAudio])
 
   const replayQuestion = useCallback(() => {
-    if (questionAudioUrl) void playUrl(questionAudioUrl)
-  }, [questionAudioUrl, playUrl])
+    if (!enabled || !questionAudioUrl) return
+    clearTimeout(feedbackTimer.current)
+    void playUrl(questionAudioUrl)
+  }, [enabled, questionAudioUrl, playUrl])
 
   const replayFeedback = useCallback(() => {
     clearTimeout(feedbackTimer.current)

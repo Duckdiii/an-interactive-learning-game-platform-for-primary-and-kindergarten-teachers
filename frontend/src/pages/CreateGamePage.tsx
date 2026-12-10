@@ -405,8 +405,8 @@ export default function CreateGamePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-4">
+    <div className="space-y-4 sm:space-y-6">
+      <header className="space-y-3">
         {step === 'describe' ? (
           <Link
             to={ROUTES.dashboard}
@@ -427,7 +427,7 @@ export default function CreateGamePage() {
         )}
         <ol
           aria-label={text.stepsLabel}
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 text-base font-semibold"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold sm:gap-x-3 sm:text-base"
         >
           <StepMarker
             number={1}
@@ -436,30 +436,31 @@ export default function CreateGamePage() {
             done={step !== 'describe'}
             onSelect={step !== 'describe' ? backToDescribe : undefined}
           />
-          <li aria-hidden="true" className="h-0.5 w-6 bg-ink/20" />
+          <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker
             number={2}
             label={step === 'review' ? text.stepReview : step === 'chat' ? text.stepChat : text.stepPick}
             current={step !== 'describe' && !creation.creating}
             done={step !== 'describe' && creation.creating}
           />
-          <li aria-hidden="true" className="h-0.5 w-6 bg-ink/20" />
+          <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker number={3} label={text.stepCompose} current={step !== 'describe' && creation.creating} done={false} />
         </ol>
-        <h1 ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
+        <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
           {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
         </h1>
       </header>
 
       <div
-        className={`grid items-start gap-6 ${step === 'describe' ? 'lg:grid-cols-[2fr_1fr]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
+        key={step}
+        className={`grid items-start gap-6 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
       >
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {step === 'describe' ? (
             <form
               onSubmit={onSubmit}
               noValidate
-              className="space-y-6 rounded-3xl bg-surface p-5 shadow-sm sm:p-7"
+              className="space-y-4 rounded-3xl border border-line bg-surface p-4 shadow-sm sm:space-y-5 sm:p-7"
             >
               <FormField
                 id="create-idea"
@@ -537,12 +538,7 @@ export default function CreateGamePage() {
                   touch()
                 }}
               />
-              <FormField
-                id="create-file"
-                label={text.fileLabel}
-                hint={text.fileHint.replace('{n}', String(LESSON_FILE_MAX_BYTES / (1024 * 1024)))}
-                error={fileError}
-              >
+              <div className="space-y-1">
                 <FileDropZone
                   id="create-file"
                   file={file}
@@ -554,14 +550,46 @@ export default function CreateGamePage() {
                     touch()
                   }}
                 />
-              </FormField>
+                {!file ? (
+                  <p id="create-file-hint" className="text-sm text-ink-soft">
+                    {text.fileHint.replace('{n}', String(LESSON_FILE_MAX_BYTES / (1024 * 1024)))}
+                  </p>
+                ) : null}
+                {fileError ? <p id="create-file-error" role="alert" className="text-sm font-semibold text-rose-800">{fileError}</p> : null}
+              </div>
 
               {preparationMessage ? <p role="alert" className="text-sm font-semibold text-rose-800">{preparationMessage}</p> : null}
+
+              <div className="space-y-2 border-t border-line pt-4">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <Button type="submit" size="lg" className="gap-2" disabled={preparation.preparing}>
+                    <Icon name="sparkles" />
+                    {preparation.preparing ? text.preparingLesson : text.submit}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="gap-2"
+                    disabled={randomBlocked}
+                    aria-describedby="create-random-hint"
+                    onClick={() => submit('random')}
+                  >
+                    <Icon name="dice" />
+                    {text.random}
+                  </Button>
+                </div>
+                <p id="create-random-hint" className="text-sm text-ink-soft">
+                  {randomBlocked ? text.randomBlockedHint : text.randomHint}
+                </p>
+                <p role="status" className="sr-only">
+                  {preparation.preparing ? text.preparingLesson : null}
+                </p>
+              </div>
 
               <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
                   {text.advancedTitle}
-                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180" />
+                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
                 </summary>
                 <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
                   <FormField id="create-voice-region" label={text.voiceRegionLabel}>
@@ -594,34 +622,10 @@ export default function CreateGamePage() {
                   </FormField>
                 </div>
               </details>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Button type="submit" size="lg" className="gap-2" disabled={preparation.preparing}>
-                  <Icon name="sparkles" />
-                  {preparation.preparing ? text.preparingLesson : text.submit}
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="gap-2"
-                  disabled={randomBlocked}
-                  aria-describedby="create-random-hint"
-                  onClick={() => submit('random')}
-                >
-                  <Icon name="dice" />
-                  {text.random}
-                </Button>
-              </div>
-              <p id="create-random-hint" className="-mt-2 text-sm text-ink-soft">
-                {randomBlocked ? text.randomBlockedHint : text.randomHint}
-              </p>
             </form>
           ) : step === 'review' ? (
-            <section aria-labelledby="prepared-lesson-heading" className="space-y-4 rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4">
-              <div>
-                <h2 id="prepared-lesson-heading" className="font-bold text-ink">{text.reviewPreparedTitle}</h2>
-                <p className="mt-1 text-sm text-ink-soft">{text.reviewPreparedIntro}</p>
-              </div>
+            <section aria-labelledby="create-step-title" className="space-y-4 rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 sm:p-6">
+              <p className="text-sm text-ink-soft">{text.reviewPreparedIntro}</p>
               <FormField id="prepared-lesson-idea" label={text.preparedIdeaLabel} error={preparationMessage || undefined}>
                 <textarea
                   id="prepared-lesson-idea"
@@ -632,10 +636,10 @@ export default function CreateGamePage() {
                     setPreparationMessage('')
                   }}
                   aria-invalid={Boolean(preparationMessage) || undefined}
+                  aria-describedby={describedBy('prepared-lesson-idea', { error: Boolean(preparationMessage) })}
                   className={textareaClass(Boolean(preparationMessage))}
                 />
               </FormField>
-              <p className="text-sm text-ink-soft">{text.filePreparedNote}</p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button type="button" size="lg" onClick={confirmPreparedIdea} disabled={preparation.preparing}>
                   {text.confirmPreparedIdea}
@@ -764,7 +768,7 @@ function StepMarker({
       <span
         aria-hidden="true"
         className={[
-          'grid h-8 w-8 place-items-center rounded-full text-sm font-extrabold',
+          'grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-extrabold sm:h-8 sm:w-8',
           current ? 'bg-brand text-white' : done ? 'bg-brand-soft text-brand-strong' : 'bg-ink/10 text-ink-soft',
         ].join(' ')}
       >

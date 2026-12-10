@@ -58,7 +58,7 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
     })
   })
 
-  it('giữ người dùng ở bước nhập nếu backend chuẩn bị giáo án báo lỗi', async () => {
+  it('giữ ý tưởng và tệp để gửi lại nếu backend chuẩn bị giáo án báo lỗi', async () => {
     const user = userEvent.setup()
     renderWithProviders(<CreateGamePage />, '/games/new')
     post.mockRejectedValueOnce(new Error('prepare failed'))
@@ -73,8 +73,12 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
 
     await screen.findByText(/Chưa đọc được giáo án/)
     expect(screen.getByLabelText('Ý tưởng bài học')).toHaveValue('Bài học về các hình cơ bản')
-    expect(screen.getByText('Đính kèm giáo án (.docx, .pdf)')).toBeInTheDocument()
+    expect(screen.getByText('giao-an.pdf')).toBeInTheDocument()
     expect(suggest).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Để AI soạn giúp' }))
+    await screen.findByRole('heading', { level: 1, name: 'Xem lại ý tưởng AI chuẩn bị' })
+    expect((post.mock.calls[1][1] as FormData).get('idea')).toBe('Bài học về các hình cơ bản')
+    expect((post.mock.calls[1][1] as FormData).get('file')).toBe((post.mock.calls[0][1] as FormData).get('file'))
   })
 
   it('không gửi trùng yêu cầu Gemini khi giáo viên bấm nút chuẩn bị liên tiếp', async () => {

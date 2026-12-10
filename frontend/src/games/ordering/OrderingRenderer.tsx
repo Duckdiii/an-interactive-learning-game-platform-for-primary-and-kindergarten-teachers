@@ -419,7 +419,9 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
                 e.target.moveToTop()
               }}
               onDragEnd={(e) => {
-                handleDragEnd(step.id, { x: e.target.x(), y: e.target.y() })
+                if (e.evt && !e.evt.type.endsWith('cancel')) {
+                  handleDragEnd(step.id, { x: e.target.x(), y: e.target.y() })
+                }
                 // Reset node position để Konva vẽ theo vị trí quản lý bởi state
                 e.target.position({ x: itemPos.x, y: itemPos.y })
               }}

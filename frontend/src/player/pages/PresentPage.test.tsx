@@ -46,6 +46,7 @@ const renderPage = () =>
 beforeEach(() => loginAsTeacher())
 afterEach(() => {
   localStorage.clear()
+  Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
   vi.clearAllMocks()
 })
 
@@ -71,10 +72,11 @@ describe('PresentPage', () => {
     expect(await screen.findByText('Cả lớp sẵn sàng chưa nào?')).toBeInTheDocument()
     expect(screen.getByText(`${content.questions.length} câu`)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /chào/i })).toBeInTheDocument()
-    expect(screen.getByText('Phím Space để bắt đầu · thanh tự ẩn sau 3 giây')).toBeInTheDocument()
+    expect(screen.getByText('Phím Space để bắt đầu')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Toàn màn hình' }))
     expect(requestFullscreen).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Thoát toàn màn hình' }))
     await user.click(screen.getByRole('button', { name: 'Kiểm tra âm thanh' }))
     expect(playSound).toHaveBeenCalledWith('/sounds/correct.wav')
 
@@ -121,6 +123,37 @@ describe('PresentPage', () => {
     await user.keyboard('{Escape}1')
     await waitFor(() => expect(screen.getByRole('status')).not.toHaveTextContent('Bạn nào biết nào?'))
     expect(screen.getByRole('button', { name: 'Cho thử lại' })).toHaveAttribute('aria-disabled', 'false')
+  })
+
+  it('toàn màn hình giữ câu hiện tại, cho dùng mũi tên và chỉ hiện nút chạm sau khi trả lời', async () => {
+    const user = userEvent.setup()
+    const content = buildMockGameContents()[0]
+    mockedGetGame.mockResolvedValue({ ...content, questions: content.questions.slice(0, 2), gameId: 'g1', status: 'PUBLISHED' } as GameResponse)
+    renderPage()
+    await screen.findByText('Cả lớp sẵn sàng chưa nào?')
+    await user.click(screen.getByRole('button', { name: 'Toàn màn hình' }))
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu' }))
+    const gameView = await screen.findByRole('region', { name: 'Câu 1/2' })
+    expect(screen.queryByRole('heading', { name: 'Câu 1/2' })).toBeNull()
+    expect(screen.queryByText('Bạn nào biết nào?')).toBeNull()
+    expect(gameView).toContainElement(screen.getByRole('button', { name: 'Đọc lại' }))
+    expect(screen.queryByRole('group', { name: 'Điều khiển của giáo viên' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Câu sau' })).toBeNull()
+
+    await user.keyboard('1')
+    expect(await screen.findByRole('button', { name: 'Câu sau' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Câu 1/2' })).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('region', { name: 'Câu 2/2' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('group', { name: 'Điều khiển của giáo viên' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Câu 2/2' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Toàn màn hình' }))
+    expect(screen.queryByRole('button', { name: 'Xem kết quả' })).toBeNull()
+    await user.keyboard('1')
+    await user.click(await screen.findByRole('button', { name: 'Xem kết quả' }))
+    expect(await screen.findByRole('button', { name: 'Chơi lại' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Thoát toàn màn hình' })).toBeInTheDocument()
   })
 
   it('game không có (404) thì báo không mở được và dẫn về kệ, không mời thử lại', async () => {

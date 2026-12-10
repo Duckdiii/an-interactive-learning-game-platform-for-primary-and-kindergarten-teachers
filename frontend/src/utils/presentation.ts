@@ -29,6 +29,7 @@ export interface ResolvedPresentation {
   /** Thế giới (theme id) đã giải, dùng để chọn kiểu thẻ (cardStyleOf). */
   world: string
   carrier: PresentationCarrier
+  customCarrier?: true
   layout: PresentationLayout
 }
 
@@ -63,6 +64,7 @@ export function resolvePresentation(saved: GamePresentation | undefined, themeId
   return {
     world: themeId,
     carrier: saved?.carrier ?? carriers[hash % carriers.length],
+    ...(saved?.carrier ? { customCarrier: true } : {}),
     layout: saved?.layout ?? PRESENTATION_LAYOUTS[Math.floor(hash / 7) % PRESENTATION_LAYOUTS.length],
   }
 }

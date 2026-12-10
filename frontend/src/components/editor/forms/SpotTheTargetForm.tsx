@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { useId, useRef } from 'react'
+import type { KeyboardEvent } from 'react'
 import { viText } from '../../../constants/viText'
 import type { SpotTheTargetQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
@@ -15,8 +16,12 @@ import {
 } from './spotTheTargetEditing'
 
 const LIMITS = TYPE_LIMITS.SPOT_THE_TARGET
+const OFFSETS: Record<string, readonly [number, number] | undefined> = {
+  Enter: [0, 0], ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02],
+}
 
 export default function SpotTheTargetForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+  const keyboardHintId = useId()
   const text = viText.editor.form
   const question = raw as SpotTheTargetQuestion
   const imageContainerRef = useRef<HTMLDivElement>(null)
@@ -52,6 +57,17 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
 
   const hit = question.hitRegion
 
+  const handleImageKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const offset = OFFSETS[event.key]
+    if (!imageUrl || !offset) return
+    event.preventDefault()
+    onUpdate((current) => {
+      const spot = current as SpotTheTargetQuestion
+      const { x, y, radius } = spot.hitRegion ?? { x: 0.5, y: 0.5, radius: 0.1 }
+      return setHitRegion(spot, x + offset[0], y + offset[1], radius)
+    })
+  }
+
   return (
     <div className="space-y-6">
       {/* 1. Mô tả mục tiêu cần tìm */}
@@ -69,6 +85,7 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
       <fieldset className="space-y-3 rounded-2xl border-2 border-ink/10 p-4 bg-paper/30">
         <legend className="text-base font-bold text-ink">{text.hitRegionLegend}</legend>
         <p className="text-sm text-ink-soft">{text.hitRegionHint}</p>
+        <p id={keyboardHintId} className="sr-only">Trong khung tranh, nhấn Enter để đặt đích và dùng các phím mũi tên để di chuyển.</p>
 
         {/* Khung ảnh tương tác */}
         <div
@@ -77,7 +94,9 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
           tabIndex={0}
           role="region"
           aria-label={text.hitRegionLegend}
+          aria-describedby={keyboardHintId}
           onClick={handleImageClick}
+          onKeyDown={handleImageKey}
           className="relative mx-auto aspect-video w-[min(100%,calc(24rem*16/9))] rounded-xl border-2 border-dashed border-ink/20 bg-paper overflow-hidden flex items-center justify-center cursor-crosshair select-none focus:outline-none focus:border-sun"
         >
           {imageUrl ? (

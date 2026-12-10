@@ -2,10 +2,12 @@ import { useRef } from 'react'
 import { viText } from '../../../constants/viText'
 import type { OrderingQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
+import { seedOrderingQuestion } from '../../../utils/seedToFruit'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
+import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import {
@@ -69,6 +71,12 @@ export default function OrderingForm({ gameType, question: raw, issues, onUpdate
 
   return (
     <div className="space-y-5">
+      <SeedToFruitTemplate onApply={() => {
+        const firstStep = nextNumber.current
+        const template = seedOrderingQuestion(question, firstStep)
+        nextNumber.current += template.steps.length
+        onUpdate((current) => seedOrderingQuestion(current as OrderingQuestion, firstStep))
+      }} />
       <fieldset className="space-y-3" aria-describedby={describedBy}>
         <legend className="text-base font-semibold text-ink">{text.stepsLegend}</legend>
         <p id="ordering-steps-hint" className="text-sm text-ink-soft">
@@ -133,6 +141,7 @@ export default function OrderingForm({ gameType, question: raw, issues, onUpdate
                     error={stepError}
                     onCommit={(value) => onUpdate((current) => setStepText(current as OrderingQuestion, step.id, value))}
                   />
+                  {step.imageUrl && <img src={step.imageUrl} alt="" className="mt-2 h-16 w-16 object-contain" />}
                 </fieldset>
               </li>
             )

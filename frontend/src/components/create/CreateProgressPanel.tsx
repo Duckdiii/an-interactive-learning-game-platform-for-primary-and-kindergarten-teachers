@@ -48,7 +48,7 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
         tabIndex={-1}
         role="group"
         aria-labelledby={titleId}
-        className="w-full max-w-xl space-y-4 rounded-card bg-surface p-6 shadow-card outline-none sm:p-8"
+        className="page-in w-full max-w-xl space-y-4 rounded-card bg-surface p-6 shadow-card outline-none sm:p-8"
       >
         <h1 id={titleId} className="font-display text-3xl font-extrabold leading-tight">
           {title}

@@ -85,6 +85,15 @@ describe('chạm và va chạm', () => {
     expect(instanceAt(insts.map((i) => (i.key === sign.key ? { ...i, locked: true } : i)), cx, cy)).toBeUndefined()
   })
 
+  it('mở rộng vùng chạm khi sân thu nhỏ, ưu tiên vật chạm trực tiếp', () => {
+    const [base] = buildInstances(load('race-multiplication'), 0)
+    const first = { ...base, x: 0, y: 0, w: 40, h: 40, visible: true, locked: false }
+    const second = { ...first, key: 'second', x: 64 }
+    expect(instanceAt([first, second], 34, 20, 120)).toBe(first)
+    expect(instanceAt([first, second], 57, 20, 120)).toBe(second)
+    expect(instanceAt([first, second], 57, 20)).toBeUndefined()
+  })
+
   it('touching chỉ trả bản lựa chọn đang chồng lên hộp', () => {
     const insts = buildInstances(load('catch-even-apples'), 0)
     const apple = insts.find((i) => i.entityId === 'apples')!

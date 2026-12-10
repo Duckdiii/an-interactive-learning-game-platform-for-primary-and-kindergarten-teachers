@@ -33,4 +33,22 @@ describe('useAnimationTime', () => {
     expect(reduced.result.current).toBe(0)
     expect(disabled.result.current).toBe(0)
   })
+
+  it('dừng và chạy lại đồng hồ khi đổi tùy chọn giữa lượt chơi', async () => {
+    vi.useFakeTimers()
+    let onChange: ((event: { matches: boolean }) => void) | undefined
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: (_event: string, handler: typeof onChange) => { onChange = handler },
+      removeEventListener: vi.fn(),
+    }))
+    const { result } = renderHook(() => useAnimationTime())
+    await act(async () => { vi.advanceTimersByTime(100) })
+    expect(result.current).toBeGreaterThan(0)
+    act(() => onChange?.({ matches: true }))
+    expect(result.current).toBe(0)
+    act(() => onChange?.({ matches: false }))
+    await act(async () => { vi.advanceTimersByTime(100) })
+    expect(result.current).toBeGreaterThan(0)
+  })
 })

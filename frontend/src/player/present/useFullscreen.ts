@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-/** Bật/tắt toàn màn hình cho cả trang (Fullscreen API). Trình duyệt không hỗ trợ thì `supported` là false và nút ẩn đi. */
+/** Chế độ chỉ hiện game vẫn dùng được khi trình duyệt không cho ẩn thanh địa chỉ. */
 export function useFullscreen() {
-  const supported = typeof document !== 'undefined' && typeof document.documentElement.requestFullscreen === 'function'
-  const [active, setActive] = useState(() => typeof document !== 'undefined' && Boolean(document.fullscreenElement))
+  const [active, setActive] = useState(false)
 
   useEffect(() => {
     const update = () => setActive(Boolean(document.fullscreenElement))
@@ -18,15 +17,24 @@ export function useFullscreen() {
   }, [])
 
   const toggle = useCallback(() => {
-    // Trình duyệt có thể từ chối (không phải do người bấm): bỏ qua, nút vẫn bấm lại được.
+    setActive(!active)
     try {
-      const request = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-
+      const request = active
+        ? document.fullscreenElement && document.exitFullscreen?.()
+        : document.documentElement.requestFullscreen?.()
       void request?.catch(() => undefined)
     } catch {
-      // Một số trình duyệt ném lỗi ngay thay vì trả promise bị từ chối.
+      // Bố cục toàn màn hình vẫn hoạt động trong trang.
     }
-  }, [])
+  }, [active])
 
-  return { supported, active, toggle }
+  const exitWithEscape = () => {
+    if (!active || document.fullscreenElement) return false
+    toggle()
+    return true
+  }
+
+  return { active, toggle, exitWithEscape }
 }
+
+export type PresentFullscreen = ReturnType<typeof useFullscreen>

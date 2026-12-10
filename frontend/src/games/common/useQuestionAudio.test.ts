@@ -140,7 +140,7 @@ describe('useQuestionAudio', () => {
     vi.useFakeTimers()
     const { result } = renderHook(() => useQuestionAudio('/mock/meow.mp3', { autoPlayOnMount: true, html5: true }))
 
-    expect(howlCtorMock).toHaveBeenCalledWith({ src: ['/mock/meow.mp3'], html5: true })
+    expect(howlCtorMock).toHaveBeenCalledWith(expect.objectContaining({ src: ['/mock/meow.mp3'], html5: true }))
     act(() => vi.advanceTimersByTime(300))
     expect(calls).toEqual(['play'])
     act(() => result.current())
@@ -178,7 +178,7 @@ describe('useQuestionAudio', () => {
     act(() => vi.advanceTimersByTime(300))
     expect(howlUnloadMock).toHaveBeenCalledTimes(1)
     expect(calls).toEqual(['play'])
-    expect(howlCtorMock).toHaveBeenLastCalledWith({ src: ['/mock/b.mp3'], html5: true })
+    expect(howlCtorMock).toHaveBeenLastCalledWith(expect.objectContaining({ src: ['/mock/b.mp3'], html5: true }))
   })
 
   it('sang câu khác có cùng audioUrl vẫn tự phát lại', () => {
@@ -210,7 +210,7 @@ describe('useQuestionAudio', () => {
     result.current()
 
     expect(howlCtorMock).toHaveBeenCalledTimes(1)
-    expect(howlCtorMock).toHaveBeenCalledWith({ src: ['/mock/q1.wav'] })
+    expect(howlCtorMock).toHaveBeenCalledWith(expect.objectContaining({ src: ['/mock/q1.wav'] }))
     expect(calls).toEqual(['stop', 'play', 'stop', 'play'])
   })
 
@@ -232,7 +232,7 @@ describe('useQuestionAudio', () => {
 
     expect(howlUnloadMock).toHaveBeenCalledTimes(1)
     expect(howlCtorMock).toHaveBeenCalledTimes(2)
-    expect(howlCtorMock).toHaveBeenLastCalledWith({ src: ['/mock/b.wav'] })
+    expect(howlCtorMock).toHaveBeenLastCalledWith(expect.objectContaining({ src: ['/mock/b.wav'] }))
   })
 
   it('đóng component thì unload', () => {

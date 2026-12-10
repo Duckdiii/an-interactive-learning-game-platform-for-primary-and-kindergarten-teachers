@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./player/landscape.css";
 @config "../tailwind.config.js";
 
 /* Font tự host (SIL OFL 1.1, bản variable của Fontsource 5.3.0). Tách latin và vietnamese theo unicode-range: trang không có chữ có dấu
@@ -158,6 +159,13 @@
     background: var(--color-paper);
   }
 
+  /* Màn hình lớn (24 inch trở lên): chữ và khoảng cách tính theo rem phóng to cùng nhau. */
+  @media (min-width: 1600px) {
+    html {
+      font-size: 112.5%;
+    }
+  }
+
   body {
     margin: 0;
     min-width: 320px;
@@ -188,6 +196,273 @@
   }
 }
 
+/* Trang chủ "lớp học". Bóng đổ khai báo một chỗ, cùng một hướng sáng (trên trái). */
+:root {
+  --shade: 66 40 16;
+}
+
+.shadow-wall {
+  box-shadow: 8px 10px 18px rgb(var(--shade) / 0.25);
+}
+
+.shadow-object {
+  filter: drop-shadow(4px 5px 4px rgb(var(--shade) / 0.3));
+}
+
+.shadow-ground {
+  position: relative;
+  isolation: isolate;
+}
+
+.shadow-ground::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -2%;
+  bottom: -6px;
+  left: 4%;
+  height: 14px;
+  border-radius: 50%;
+  background: rgb(var(--shade) / 0.35);
+  filter: blur(5px);
+}
+
+.classroom-wall {
+  background-color: #f6ebd3;
+}
+
+@media (max-width: 1023px) {
+  html:has(.classroom-wall) {
+    scroll-padding-block: 4.5rem calc(7rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (min-width: 1024px) {
+  .classroom-wall {
+    background-image: linear-gradient(120deg, #fbf2df, #f6ebd3 55%);
+  }
+
+  .classroom-wall::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: 0.125rem;
+    left: calc((100% - 20rem) * 0.16);
+    width: 20rem;
+    height: 3rem;
+    background: url('/images/classroom/bunting.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .classroom-wall::before {
+      transform-origin: center top;
+      animation: classroom-bunting-sway 8s ease-in-out infinite;
+    }
+
+    .classroom-plant-leaves {
+      transform-box: view-box;
+      transform-origin: 50% 64.8%;
+      animation: classroom-leaves-sway 7s ease-in-out infinite;
+    }
+
+    .classroom-wall:has([data-classroom-ambient-paused])::before,
+    [data-classroom-ambient-paused] .classroom-plant-leaves {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes classroom-bunting-sway {
+  0%, 100% { transform: rotate(-0.7deg); }
+  50% { transform: rotate(0.7deg); }
+}
+
+@keyframes classroom-leaves-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(4deg); }
+}
+
+@media (min-width: 1280px) {
+  .classroom-draft-link {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .classroom-draft-link::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto 16% 2.38rem 16%;
+    height: 0.35rem;
+    border-radius: 50%;
+    background: rgb(var(--shade) / 0.4);
+    filter: blur(2px);
+    pointer-events: none;
+  }
+}
+
+/* Chân tường ốp (::before) nằm trên, sàn gỗ nằm dưới. Rộng quá khung rồi để khung cắt bớt. */
+.classroom-floor {
+  position: absolute;
+  z-index: -1;
+  top: calc(100% - 3.5rem);
+  left: 50%;
+  width: 200vw;
+  height: 200rem;
+  translate: -50% 0;
+  border-top: 0.45rem solid #8f6236;
+  background-color: #c58f55;
+  background-image:
+    repeating-linear-gradient(0deg, transparent 0 1.7rem, rgb(var(--shade) / 0.18) 1.7rem 1.8rem),
+    repeating-linear-gradient(90deg, transparent 0 11rem, rgb(var(--shade) / 0.12) 11rem 11.1rem);
+}
+
+.classroom-floor::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 0.45rem);
+  left: 0;
+  height: 9rem;
+  border-top: 0.35rem solid #c99a5b;
+  background-color: #ead8b4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .classroom-board {
+    animation: classroom-board-arrival 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .classroom-chalk-word {
+    animation: classroom-chalk-write 150ms linear backwards;
+  }
+
+  .classroom-notebook {
+    --notebook-delay: 290ms;
+    animation: classroom-notebook-arrival 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--notebook-delay) - var(--notebook-elapsed, 0ms));
+  }
+
+  .classroom-notebook:nth-child(2) {
+    --notebook-delay: 435ms;
+  }
+
+  .classroom-notebook:nth-child(3) {
+    --notebook-delay: 580ms;
+  }
+}
+
+@keyframes classroom-board-arrival {
+  from { transform: translateY(-1.125rem); }
+  to { transform: translateY(0); }
+}
+
+@keyframes classroom-chalk-write {
+  from {
+    clip-path: inset(-0.2em 100% -0.2em -0.1em);
+    opacity: 0;
+    filter: blur(0.6px);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em);
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes classroom-notebook-arrival {
+  from { transform: translateY(-1.25rem); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .classroom-book {
+    transform: translateY(var(--book-lift, 0px));
+    transition: transform 180ms ease-out;
+  }
+
+  /* Trang giấy ở nguyên vị trí khi bìa có nhãn xoay quanh gáy. */
+  .classroom-book::before {
+    content: '';
+    position: absolute;
+    inset: 9% 14% 9% 15%;
+    border-radius: 0.4rem;
+    background: linear-gradient(to left, #e5e5da 0.18rem, #fffef5 0.18rem);
+    opacity: var(--book-pages, 0);
+    transition: opacity 180ms ease-out;
+  }
+
+  .classroom-book-cover {
+    transform: perspective(820px) rotateY(var(--book-cover-angle, 0deg));
+    transform-origin: 14% center;
+    transition: transform 180ms ease-out;
+  }
+
+  .classroom-book-link:is(:active, :focus-visible, [data-classroom-pressed]) {
+    --book-lift: -0.42rem;
+    --book-pages: 1;
+    --book-cover-angle: -34deg;
+  }
+
+  .classroom-notes > li {
+    transform-origin: center 0.125rem;
+  }
+
+  .classroom-notes > li:is([data-classroom-tapped], :has(:focus-visible)) {
+    animation: classroom-note-swing 440ms ease-in-out;
+  }
+
+  .classroom-chalk[data-classroom-tapped] {
+    animation: classroom-chalk-bounce 340ms ease-out;
+  }
+
+  .classroom-press {
+    transition: transform 120ms ease-out, background-color 120ms ease-out, box-shadow 120ms ease-out;
+  }
+
+  .classroom-press-target:is(:active, [data-classroom-pressed]) .classroom-press {
+    transform: translateY(2px);
+  }
+
+  .classroom-raised-action:active {
+    translate: none;
+  }
+
+  .classroom-press-target[data-classroom-pressed]:is(.classroom-raised-action, .classroom-random-action),
+  .classroom-random-action:active {
+    box-shadow: inset 0 2px 0 rgb(var(--shade) / 0.2);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .classroom-book-link:hover {
+      --book-lift: -0.42rem;
+      --book-pages: 1;
+      --book-cover-angle: -34deg;
+    }
+
+    .classroom-notes > li:hover {
+      animation: classroom-note-swing 440ms ease-in-out;
+    }
+
+    .classroom-chalk-tray:hover .classroom-chalk {
+      animation: classroom-chalk-bounce 340ms ease-out;
+    }
+  }
+}
+
+@keyframes classroom-note-swing {
+  0%, 100% { transform: rotate(0); }
+  28% { transform: rotate(2.5deg); }
+  64% { transform: rotate(-1.5deg); }
+}
+
+@keyframes classroom-chalk-bounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-0.4rem) rotate(-5deg); }
+  68% { transform: translateY(-0.1rem) rotate(2deg); }
+}
+
 /* Chuyển trang nhẹ (mờ dần và trượt 6px trong 0,2 giây); tắt hẳn khi người dùng chọn giảm chuyển động. */
 @keyframes page-in {
   from {
@@ -202,6 +477,10 @@
 
 .page-in {
   animation: page-in 200ms ease-out both;
+}
+
+.classroom-wall > .page-in {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

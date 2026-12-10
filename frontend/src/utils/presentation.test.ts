@@ -3,13 +3,19 @@ import { PRESENTATION_CARRIERS, PRESENTATION_LAYOUTS, cardStyleOf, resolvePresen
 
 describe('resolvePresentation', () => {
   it('giá trị đã lưu luôn thắng phần tự chọn', () => {
-    expect(resolvePresentation({ carrier: 'card', layout: 'arc' }, 'ocean', 'game-1')).toEqual({ world: 'ocean', carrier: 'card', layout: 'arc' })
+    expect(resolvePresentation({ carrier: 'card', layout: 'arc' }, 'ocean', 'game-1')).toEqual({
+      world: 'ocean',
+      carrier: 'card',
+      customCarrier: true,
+      layout: 'arc',
+    })
   })
 
   it('chưa lưu thì chọn cố định theo game: mở lại vẫn như cũ, vật hợp với thế giới', () => {
     const first = resolvePresentation(undefined, 'ocean', 'game-42')
 
     expect(resolvePresentation(undefined, 'ocean', 'game-42')).toEqual(first)
+    expect(first.customCarrier).toBeUndefined()
     expect(['fish', 'bubble']).toContain(first.carrier)
     expect(['planet', 'balloon']).toContain(resolvePresentation(undefined, 'space', 'game-42').carrier)
     expect(PRESENTATION_CARRIERS).toContain(resolvePresentation(undefined, 'bee', 'game-42').carrier)

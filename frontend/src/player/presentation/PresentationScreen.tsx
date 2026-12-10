@@ -1,131 +1,141 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
-import axiosInstance from '../../api/axiosInstance'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { useLiveArenaSocket } from '../../hooks/useLiveArenaSocket'
-import type {
-  LiveArenaLeaderboardEntry,
-  LiveArenaParticipant,
-  LiveArenaQuestion,
-  SessionPhase,
-} from './presentationTypes'
-import { WaitingRoomView } from './WaitingRoomView'
-import { QuestionDisplayView } from './QuestionDisplayView'
+import { roomJoinPath } from '../../routes/paths'
+import { useFullscreen } from '../present/useFullscreen'
+import { getLiveRoom, getLiveTeamLeaderboard } from '../room/liveRoomApi'
+import { roomDisplayName } from '../room/roomDisplayName'
 import { LeaderboardDisplayView } from './LeaderboardDisplayView'
+import { WaitingRoomView } from './WaitingRoomView'
 
-/**
- * Màn hình Presentation lớn (chiếu máy chiếu / tivi lớp học):
- * - Hiển thị mã PIN siêu to và mã QR để học sinh quét vào phòng chơi bằng điện thoại/tablet.
- * - Subscriber thuần (chỉ lắng nghe WebSocket STOMP, không gửi message /app/... điều khiển).
- * - Tự động chuyển đổi giữa 4 trạng thái: WAITING_ROOM -> QUESTION -> LEADERBOARD -> ENDED.
- * - Tự động khôi phục kết nối và đồng bộ lại phase qua REST API nếu rớt mạng.
- */
-export function PresentationScreen() {
-  const { sessionId } = useParams<{ sessionId: string }>()
-  const location = useLocation()
+const REFRESH_MS = 3_000
+const TOP_COUNT = 5
+const statusText = {
+  WAITING: 'Đang chờ học sinh',
+  ACTIVE: 'Đang chơi',
+  PAUSED: 'Đang tạm dừng',
+  CLOSED: 'Phòng đã kết thúc',
+}
 
-  // shareCode lấy từ route state hoặc search param hoặc qua REST API
-  const [shareCode, setShareCode] = useState<string>(() => {
-    const fromState = (location.state as { shareCode?: string; pin?: string } | null)
-    const fromSearch = new URLSearchParams(location.search).get('pin') || new URLSearchParams(location.search).get('code')
-    return fromState?.shareCode || fromState?.pin || fromSearch || ''
+function RoomPresentation({ sessionId }: { sessionId: string }) {
+  const [selectedView, setSelectedView] = useState<'progress' | 'leaderboard'>()
+  const fullscreen = useFullscreen()
+  const client = useQueryClient()
+  const roomKey = ['live-room', sessionId]
+  const teamKey = ['live-team-leaderboard', sessionId]
+  const detail = useQuery({
+    queryKey: roomKey,
+    queryFn: () => getLiveRoom(sessionId),
+    refetchInterval: (query) => query.state.data?.status === 'CLOSED' ? false : REFRESH_MS,
+    refetchIntervalInBackground: true,
+    retry: false,
   })
-
-  const [phase, setPhase] = useState<SessionPhase>('WAITING_ROOM')
-  const [participants, setParticipants] = useState<LiveArenaParticipant[]>([])
-  const [currentQuestion, setCurrentQuestion] = useState<LiveArenaQuestion | null>(null)
-  const [leaderboard, setLeaderboard] = useState<LiveArenaLeaderboardEntry[]>([])
-
-  // Đồng bộ lại trạng thái từ REST API khi reconnect hoặc khởi tạo. Gọi qua axiosInstance để có token và xử lý 401.
-  const syncSession = useCallback(() => {
-    if (!sessionId) return Promise.resolve()
-    return axiosInstance.get(`/sessions/${encodeURIComponent(sessionId)}`)
-      .then((res) => {
-        if (!res.data) return
-        const d = res.data.data ?? res.data
-        if (d.shareCode) setShareCode(d.shareCode)
-        if (d.phase) setPhase(d.phase)
-        if (Array.isArray(d.participants)) setParticipants(d.participants)
-        if (d.currentQuestion) setCurrentQuestion(d.currentQuestion)
-        if (Array.isArray(d.leaderboard)) setLeaderboard(d.leaderboard)
-      })
-      .catch(() => {
-        // Bỏ qua khi ở môi trường mock hoặc chưa có session API
-      })
-  }, [sessionId])
-
+  const room = detail.data
+  const status = room?.status
+  const teamRoom = room?.sessionType === 'TEAM'
+  const team = useQuery({
+    queryKey: teamKey,
+    queryFn: () => getLiveTeamLeaderboard(sessionId),
+    enabled: teamRoom && status !== 'WAITING',
+    refetchInterval: status === 'CLOSED' ? false : REFRESH_MS,
+    refetchIntervalInBackground: true,
+    retry: false,
+  })
+  const { refetch: refetchTeam } = team
   useEffect(() => {
-    void syncSession()
-  }, [syncSession])
-
-  const origin = typeof window !== 'undefined' ? window.location.origin : ''
-  const joinUrl = `${origin}/join/${encodeURIComponent(shareCode)}`
-
-  // Kết nối STOMP subscriber
-  const { connected } = useLiveArenaSocket(sessionId ?? '', {
-    onParticipantsUpdate: (payload) => {
-      if (Array.isArray(payload.participants)) {
-        setParticipants(payload.participants)
-      }
-    },
-    onStateChange: (payload) => {
-      if (payload.phase) {
-        setPhase(payload.phase)
-      }
-    },
-    onQuestion: (payload) => {
-      setCurrentQuestion(payload.question ?? null)
-    },
-    onLeaderboard: (payload) => {
-      if (Array.isArray(payload.entries)) {
-        setLeaderboard(payload.entries)
-      }
-    },
-    onReconnect: syncSession,
+    if (teamRoom && status === 'CLOSED') void refetchTeam()
+  }, [refetchTeam, status, teamRoom])
+  const refresh = () => {
+    void client.invalidateQueries({ queryKey: roomKey }, { cancelRefetch: false })
+    if (teamRoom) void client.invalidateQueries({ queryKey: teamKey }, { cancelRefetch: false })
+  }
+  useLiveArenaSocket(room && status !== 'CLOSED' ? sessionId : '', {
+    onParticipantsUpdate: refresh,
+    onStateChange: refresh,
+    onLeaderboard: refresh,
+    onReconnect: refresh,
   })
+
+  if (!room) {
+    return (
+      <main className="grid min-h-dvh place-items-center bg-slate-950 p-6 text-center text-xl font-bold text-white">
+        {detail.isError || detail.fetchStatus === 'paused' ? (
+          <div role="alert">
+            <p>Chưa tải được phòng chiếu.</p>
+            <button type="button" className="mt-4 min-h-12 rounded-xl border border-slate-600 px-4" onClick={() => void detail.refetch()}>Thử lại</button>
+          </div>
+        ) : <p role="status">Đang tải phòng chiếu…</p>}
+      </main>
+    )
+  }
+
+  const view = selectedView ?? (room.status === 'CLOSED' ? 'leaderboard' : 'progress')
+  const finished = room.participants.filter(({ status }) => status === 'COMPLETED').length
+  const responded = room.participants.filter(({ answeredCount }) => answeredCount > 0)
+  const entries = responded.length === 0 ? [] : teamRoom
+    ? (team.data ?? []).slice(0, TOP_COUNT).map(({ rank, teamName, score }) => ({ rank, name: teamName, score }))
+    : responded.sort((a, b) => b.score - a.score).slice(0, TOP_COUNT)
+      .map(({ participantId, score }, index) => ({ rank: index + 1, name: roomDisplayName(participantId), score }))
+  const stale = detail.isRefetchError || detail.fetchStatus === 'paused' || (view === 'leaderboard' && (team.isError || team.fetchStatus === 'paused'))
 
   return (
-    <main className="presentation-screen min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-8 relative selection:bg-amber-500 selection:text-slate-900 overflow-hidden">
-      {/* Chỉ báo trạng thái kết nối STOMP ở góc màn hình */}
-      <aside
-        className="absolute top-4 right-4 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-sm shadow-md"
-        aria-live="polite"
-      >
-        <span
-          className={`size-2.5 rounded-full ${connected ? 'bg-green-500' : 'bg-amber-500 animate-pulse'}`}
-          aria-hidden="true"
-        />
-        <span className="text-slate-300 font-medium">
-          {connected ? 'Trực tuyến' : 'Đang kết nối lại...'}
-        </span>
-      </aside>
-
-      {/* Hiển thị màn hình theo 4 Phase */}
-      {phase === 'WAITING_ROOM' && (
-        <WaitingRoomView
-          shareCode={shareCode}
-          joinUrl={joinUrl}
-          participants={participants}
-        />
-      )}
-
-      {phase === 'QUESTION' && (
-        <QuestionDisplayView question={currentQuestion} />
-      )}
-
-      {phase === 'LEADERBOARD' && (
-        <LeaderboardDisplayView entries={leaderboard} />
-      )}
-
-      {phase === 'ENDED' && (
-        <div className="text-center space-y-6 max-w-2xl bg-slate-800/80 p-12 rounded-3xl border border-slate-700 shadow-2xl">
-          <p className="text-6xl font-black text-amber-400">🎉 Trò chơi đã kết thúc!</p>
-          <p className="text-2xl text-slate-200">
-            Cảm ơn các con đã tham gia và thi đấu thật xuất sắc!
-          </p>
+    <main className="min-h-dvh bg-slate-950 px-5 py-6 text-white sm:px-10">
+      <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 border-b border-slate-700 pb-5">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-extrabold sm:text-4xl">{room.gameTitle}</h1>
+          <p className="mt-2 text-lg text-slate-300" role="status">{statusText[room.status]}</p>
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="Màn chiếu" className="flex flex-wrap gap-2">
+            {([{ value: 'progress', label: 'Tiến độ' }, { value: 'leaderboard', label: 'Bảng xếp hạng' }] as const).map(({ value, label }) => (
+              <button key={value} type="button" aria-pressed={value === view} onClick={() => setSelectedView(value)}
+                className="min-h-12 rounded-xl border border-slate-600 px-5 text-lg font-bold aria-pressed:border-amber-400 aria-pressed:bg-amber-300 aria-pressed:text-slate-950">
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={fullscreen.toggle} className="min-h-12 rounded-xl border border-slate-600 px-4 font-bold">
+            {fullscreen.active ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+          </button>
+        </div>
+      </header>
+
+      {stale ? (
+        <div role="alert" className="mx-auto mt-4 flex max-w-6xl flex-wrap items-center gap-3 rounded-xl bg-amber-900 px-4 py-2">
+          <p>Chưa cập nhật được. Đang giữ dữ liệu gần nhất.</p>
+          <button type="button" onClick={refresh} className="min-h-11 px-2 font-bold underline">Thử lại</button>
+        </div>
+      ) : null}
+
+      <div className="mx-auto flex max-w-6xl justify-center py-8 sm:py-12">
+        {view === 'leaderboard' ? (
+          teamRoom && status !== 'WAITING' && !team.data ? (
+            <p role="status" className="text-2xl">{team.isError || team.fetchStatus === 'paused' ? 'Chưa có dữ liệu xếp hạng đội.' : 'Đang tải bảng xếp hạng đội…'}</p>
+          ) : <LeaderboardDisplayView entries={entries} team={teamRoom} />
+        ) : room.status === 'WAITING' ? (
+          <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode)}`} participantCount={room.participants.length} />
+        ) : (
+          <section className="w-full space-y-6" aria-labelledby="live-progress-title">
+            <h2 id="live-progress-title" className="text-3xl font-extrabold sm:text-4xl">Tiến độ cả lớp</h2>
+            <dl className="grid gap-4 sm:grid-cols-3">
+              {[{ label: 'Đã tham gia', count: room.participants.length }, { label: 'Đã có lượt trả lời', count: responded.length }, { label: 'Đã hoàn thành', count: finished }].map(({ label, count }) => (
+                <div key={label} className="flex flex-col rounded-2xl border border-slate-700 bg-slate-900 p-5 sm:p-8">
+                  <dt className="text-lg font-bold text-slate-300 sm:text-xl">{label}</dt>
+                  <dd className="mt-4 text-5xl font-extrabold tabular-nums text-amber-300 sm:text-7xl">{count}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+      </div>
     </main>
   )
+}
+
+export function PresentationScreen() {
+  const { sessionId = '' } = useParams()
+  return <RoomPresentation key={sessionId} sessionId={sessionId} />
 }
 
 export default PresentationScreen

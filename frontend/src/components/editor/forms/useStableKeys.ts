@@ -22,5 +22,6 @@ export function useStableKeys(initialCount: number) {
     count: () => latest.current.length,
     append: () => replace([...latest.current, `k${counter.current++}`]),
     remove: (key: string) => replace(latest.current.filter((item) => item !== key)),
+    reset: (count: number) => replace(Array.from({ length: count }, () => `k${counter.current++}`)),
   }
 }

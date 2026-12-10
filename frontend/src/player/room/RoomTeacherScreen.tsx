@@ -82,7 +82,7 @@ export default function RoomTeacherScreen({ client, room }: RoomTeacherScreenPro
   }
 
   return (
-    <PresentShell hint={bars[view]?.hint} controls={bars[view]?.controls}>
+    <PresentShell overlayControls hint={bars[view]?.hint} controls={bars[view]?.controls}>
       {view === 'lobby' ? <RoomLobby room={room} participants={state.participants} /> : null}
       {view === 'question' && question ? (
         <RoomQuestionScreen
