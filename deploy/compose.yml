@@ -1,0 +1,54 @@
+name: aigame
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  backend:
+    image: ${IMAGE_PREFIX:-aigame}-backend:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    env_file: .env
+    # Các giá trị dưới đây đè lên .env: chúng suy ra từ DOMAIN hoặc phải đúng với cách đóng gói này.
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SWAGGER_ENABLED: "false"
+      FORWARD_HEADERS_STRATEGY: native
+      MEDIA_STORAGE_LOCAL_DIR: /data/media
+      MEDIA_STORAGE_BASE_URL: https://${DOMAIN:?thiếu DOMAIN trong .env}/media
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      PLAYER_ORIGIN: https://${DOMAIN}
+      PLAYER_SHARE_BASE_URL: https://${DOMAIN}/play
+      PASSWORD_RESET_URL: https://${DOMAIN}/reset-password
+    volumes:
+      - media:/data/media
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    image: ${IMAGE_PREFIX:-aigame}-web:${IMAGE_TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  media:
+  caddy_data:
+  caddy_config:

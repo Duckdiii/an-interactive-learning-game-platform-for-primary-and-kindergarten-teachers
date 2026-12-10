@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-10 — Bản cấu hình triển khai đầu tiên thiếu ba chốt bảo mật
+- Lỗi: hướng dẫn đặt khóa SSH deploy ở cấp repository (nhánh nào cũng đọc được); file env mẫu điền sẵn secret chạy được; không dặn tắt Data API của Supabase.
+- Phát hiện nhờ: security-auditor.
+- Nguyên nhân gốc: chỉ kiểm cho chạy được, không soi ai đọc được secret và điều gì xảy ra khi quên đổi giá trị mẫu.
+- Cách chặn: `check-config.mjs` cho file env mẫu; khóa deploy luôn là environment secret giới hạn theo nhánh.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-09 — Màn TV lỗi lúc nạp SockJS trên bản build
 - Lỗi: mở tab TV trong Chromium báo `global is not defined` trước khi tải dữ liệu phiên.
 - Phát hiện nhờ: Playwright mở tab từ nút Mở màn TV trên bản build sản phẩm.
