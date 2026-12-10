@@ -1,0 +1,71 @@
+# deploy: đẩy vào nhánh production thì build 2 image, đưa lên GHCR rồi SSH vào server chạy lại. Hướng dẫn: deploy/README.md.
+# Chưa khai báo biến DEPLOY_HOST thì cả workflow bị bỏ qua.
+name: deploy
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/production' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.DOMAIN }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      DEPLOY_TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+      REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build and push images
+        run: |
+          IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "IMAGE_PREFIX=$IMAGE_PREFIX" >> "$GITHUB_ENV"
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in backend web; do
+            docker build -f "deploy/$service.Dockerfile" -t "$IMAGE_PREFIX-$service:$IMAGE_TAG" .
+            docker push "$IMAGE_PREFIX-$service:$IMAGE_TAG"
+          done
+
+      - name: Prepare SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        run: |
+          scp deploy/compose.yml "$DEPLOY_TARGET:aigame/compose.yml"
+          echo "$REGISTRY_TOKEN" | ssh "$DEPLOY_TARGET" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          ssh "$DEPLOY_TARGET" "cd aigame && export IMAGE_PREFIX='$IMAGE_PREFIX' IMAGE_TAG='$IMAGE_TAG' \
+            && docker compose pull && docker compose up -d --no-build --remove-orphans \
+            && docker image prune -af; status=\$?; docker logout ghcr.io; exit \$status"
+
+      # 401 nghĩa là Caddy, HTTPS và backend đều đã chạy (endpoint này đòi đăng nhập).
+      - name: Smoke test
+        env:
+          DOMAIN: ${{ vars.DOMAIN }}
+        run: |
+          for _ in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$DOMAIN/api/classrooms" || true)
+            [ "$code" = "401" ] && exit 0
+            sleep 10
+          done
+          echo "Backend chưa trả lời đúng (mã cuối: $code)"
+          exit 1

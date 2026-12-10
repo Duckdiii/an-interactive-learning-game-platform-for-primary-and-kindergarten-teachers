@@ -2,6 +2,7 @@ import { viText } from '../../../constants/viText'
 import type { AudioVisualMatchQuestion } from '../../../types/game-dsl.types'
 import { QUESTION_LIMITS } from '../../../utils/questionSpecs'
 import { seedListeningQuestion } from '../../../utils/seedToFruit'
+import { handwashingListeningQuestion } from '../../../utils/handwashing'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import { addDistractor, canAddDistractor, canRemoveDistractor, DISTRACTOR_LIMITS, hasImage, removeDistractor, setCorrectPrompt, setDistractorPrompt } from './avmEditing'
@@ -65,6 +66,10 @@ export default function AudioVisualMatchForm({ gameType, question: raw, issues, 
       <SeedToFruitTemplate onApply={() => {
         distractorKeys.reset(seedListeningQuestion(question).distractors.length)
         onUpdate((current) => seedListeningQuestion(current as AudioVisualMatchQuestion))
+      }} />
+      <SeedToFruitTemplate title="Rửa tay" onApply={() => {
+        distractorKeys.reset(handwashingListeningQuestion(question).distractors.length)
+        onUpdate((current) => handwashingListeningQuestion(current as AudioVisualMatchQuestion))
       }} />
       <CheckedTextField
         id="avm-correct"

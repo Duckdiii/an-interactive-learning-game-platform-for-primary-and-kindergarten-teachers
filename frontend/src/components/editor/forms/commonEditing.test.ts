@@ -3,11 +3,18 @@ import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { GameType, QuestionDsl } from '../../../types/game-dsl.types'
 import { GAME_TYPES } from '../../../types/game-dsl.types'
 import { REQUIRED_COMMON_FIELDS, validateQuestion } from '../../../utils/gameValidation'
+import { handwashingListeningAudio } from '../../../utils/handwashing'
 import { setMediaUrl, setOptionalText, setPoints, setTimeLimit } from './commonEditing'
 
 const questionOf = (type: GameType): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === type)!.questions[0])
 
 describe('trường chung', () => {
+  it('bỏ bản đọc mẫu Rửa tay khi giáo viên đổi lời dẫn', () => {
+    const question = { ...questionOf('AUDIO_VISUAL_MATCH'), audioText: 'Bé chọn tranh bạn nhỏ đang chà kẽ ngón tay.', audioUrl: handwashingListeningAudio }
+    expect(setOptionalText(question, 'audioText', question.audioText).audioUrl).toBe(handwashingListeningAudio)
+    expect(setOptionalText(question, 'audioText', 'Bé chọn tranh bạn nhỏ đang xả sạch bọt.').audioUrl).toBeUndefined()
+  })
+
   it('đổi thời gian và điểm, không đổi bản cũ', () => {
     const before = questionOf('QUIZ')
     const after = setPoints(setTimeLimit(before, 45), 20)

@@ -1,0 +1,26 @@
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+	}
+
+	@backend path /api/* /ws/* /media/*
+	handle @backend {
+		# Spring chỉ giới hạn multipart (11MB); chặn cả body JSON để một yêu cầu lớn không ép heap của bản backend duy nhất.
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		# File trong /assets có tên cố định lẫn tên băm, còn lại (index.html) phải hỏi lại server để nhận bản mới.
+		@fresh not path /assets/*
+		header @fresh Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

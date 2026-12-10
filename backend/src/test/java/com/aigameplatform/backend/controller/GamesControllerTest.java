@@ -46,6 +46,7 @@ class GamesControllerTest {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     @Mock private GameService games;
+    @org.mockito.Mock private com.aigameplatform.backend.service.game.KpiRecorder kpi;
     @Mock private com.aigameplatform.backend.service.GamePublicationService publication;
     @Mock private com.aigameplatform.backend.service.game.ReviewSeedService reviewSeed;
     private MockMvc mvc;
@@ -54,7 +55,7 @@ class GamesControllerTest {
     void setUp() {
         LocalValidatorFactoryBean validator = new LocalValidatorFactoryBean();
         validator.afterPropertiesSet();
-        mvc = MockMvcBuilders.standaloneSetup(new GamesController(games, publication, reviewSeed))
+        mvc = MockMvcBuilders.standaloneSetup(new GamesController(games, publication, reviewSeed, kpi))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .setValidator(validator)
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
@@ -77,6 +78,7 @@ class GamesControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.gameType").value("CUSTOM"));
+        verify(kpi).generated(eq("teacher-1"), org.mockito.ArgumentMatchers.notNull(), org.mockito.ArgumentMatchers.anyLong());
 
         ArgumentCaptor<GenerateGameRequest> request = ArgumentCaptor.forClass(GenerateGameRequest.class);
         verify(games).generate(eq("teacher-1"), request.capture());
@@ -142,6 +144,7 @@ class GamesControllerTest {
                         .content("{\"subject\":\"MATH\",\"gradeLevel\":\"GRADE_1\",\"idea\":\"Bé hứng táo số chẵn\"}"))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.error.code").value("UNSAFE_CONTENT"));
+        verify(kpi).generated(eq("teacher-1"), org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyLong());
     }
 
     @Test
@@ -190,6 +193,16 @@ class GamesControllerTest {
                         .content("{\"instruction\":\"Câu 2 đổi thành phép trừ\",\"history\":[{\"role\":\"TEACHER\",\"text\":\"dễ hơn\"}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.gameId").value("g1"));
+        verify(kpi).record(com.aigameplatform.backend.entity.enums.KpiEventType.REVISE_GAME, "teacher-1", "g1");
+    }
+
+    @Test
+    void publishIsRecordedForKpi() throws Exception {
+        when(publication.publish(eq("g1"), any(), any())).thenReturn(java.util.Map.of("gameId", "g1"));
+
+        mvc.perform(post("/api/games/g1/publish")).andExpect(status().isOk());
+
+        verify(kpi).record(com.aigameplatform.backend.entity.enums.KpiEventType.PUBLISH, "teacher-1", "g1");
     }
 
     @Test

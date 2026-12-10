@@ -50,3 +50,10 @@ test("test và tài liệu được nhắc tới các chuỗi này", () => {
   assert.deepEqual(one("backend/src/test/resources/application-test.yml", "url: h:6543"), []);
   assert.deepEqual(one("docs/openapi/openapi.yaml", "MODERATION_REQUIRED=false"), []);
 });
+
+test("deploy/.env.example không được điền sẵn secret, kể cả dạng <...>", () => {
+  for (const line of ["JWT_SECRET=<RANDOM_STRING_AT_LEAST_32_CHARS>", "APP_ADMIN_PASSWORD=<LONG_RANDOM_PASSWORD>"]) {
+    assert.ok(one("deploy/.env.example", line).some((e) => /để trống/.test(e)), line);
+  }
+  assert.deepEqual(one("deploy/.env.example", "JWT_SECRET=\nAPP_ADMIN_PASSWORD=\n"), []);
+});

@@ -59,8 +59,8 @@ public class VisualClozeGameStrategy extends GameContentStrategy<VisualClozeQues
                 Return only JSON matching the supplied IMAGE schema. Do not include TEXT-mode fields such as sentenceTemplate, correctAnswer, or distractors.
                 """ + "\n\n" + scope + curriculum + "\n\n" + """
                 IMAGE MODE:
-                Inspect the attached scene. Center each blank on a visible target or on a clearly marked empty slot
-                in a visual sequence. For a sequence gap, the visible neighboring stages must uniquely determine
+                Inspect the actual scene image attached to the user message. Center each blank on a visible target
+                or on a clearly marked empty slot in a visual sequence. For a sequence gap, the visible neighboring stages must uniquely determine
                 the missing option. Return questionText, blanks, and options using source-image pixel coordinates
                 within %d by %d pixels and unique blank and option IDs.
                 Every blank must map to one distinct correct option ID. Use only the teacher-provided option assets listed below.

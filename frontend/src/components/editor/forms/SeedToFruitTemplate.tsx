@@ -6,20 +6,25 @@ import Button from '../../Button'
 import Dialog from '../../ui/Dialog'
 import { usePendingEdits } from './PendingEditsContext'
 
-type Props = { onApply: () => void; onImages?: never; title?: string }
-  | { onApply?: never; onImages: (media: SeedClozeMedia) => void; imagesOnly?: boolean }
+type Props = { title?: string } & (
+  { onApply: () => void; onImages?: never }
+  | { onApply?: never; onImages: (media: SeedClozeMedia) => void; imagesOnly?: boolean; sourceMedia?: SeedClozeMedia }
+)
 
 export default function SeedToFruitTemplate(props: Props) {
   const [open, setOpen] = useState(false)
   const operation = useCancellableOperation()
   const { pending } = usePendingEdits()
   const imagesOnly = 'imagesOnly' in props && props.imagesOnly
-  const title = 'title' in props ? props.title ?? 'Từ hạt đến quả' : 'Từ hạt đến quả'
+  const title = props.title ?? 'Từ hạt đến quả'
 
   const close = () => { operation.cancel(); setOpen(false) }
   const apply = async () => {
     if (props.onImages) {
-      const images = await operation.run(({ signal }) => uploadSeedClozeMedia(signal), {
+      const { sourceMedia } = props
+      const images = await operation.run(({ signal }) => sourceMedia
+        ? uploadSeedClozeMedia(signal, sourceMedia)
+        : uploadSeedClozeMedia(signal), {
         describeError: () => 'Chưa tải được bộ tranh lên kho ảnh HTTPS. Bạn có thể thử lại.',
       })
       if (!images) return

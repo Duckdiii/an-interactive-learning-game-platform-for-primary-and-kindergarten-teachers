@@ -369,6 +369,11 @@ export const ASSET_CATALOG: readonly AssetItem[] = [
   { id: 'custom-plant-apple-sprout', name: 'Hạt nảy mầm', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/sprout.png', keywords: [], matchKeywords: ['germinating apple seed'], exactKeywords: ['hạt táo nảy mầm', 'hạt nảy mầm'] },
   { id: 'custom-plant-apple-sapling', name: 'Cây táo non', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/sapling.png', keywords: [], matchKeywords: ['apple sapling'], exactKeywords: ['cây táo non'] },
   { id: 'custom-plant-apple-fruit-tree', name: 'Cây táo có quả', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/fruit-tree.png', keywords: [], matchKeywords: ['fruiting apple tree'], exactKeywords: ['cây táo có quả'] },
+  { id: 'custom-scene-handwashing-wet', name: 'Làm ướt tay', category: 'objects', url: '/assets/custom/handwashing-v1/wet.png', keywords: [], matchKeywords: ['wet hands before soap'], exactKeywords: ['làm ướt tay'] },
+  { id: 'custom-scene-handwashing-soap', name: 'Lấy xà phòng', category: 'objects', url: '/assets/custom/handwashing-v1/soap.png', keywords: [], matchKeywords: ['dispense hand soap'], exactKeywords: ['lấy xà phòng'] },
+  { id: 'custom-scene-handwashing-scrub', name: 'Chà tay', category: 'objects', url: '/assets/custom/handwashing-v1/scrub.png', keywords: [], matchKeywords: ['scrub hands with soap'], exactKeywords: ['chà tay'] },
+  { id: 'custom-scene-handwashing-rinse', name: 'Xả sạch bọt', category: 'objects', url: '/assets/custom/handwashing-v1/rinse.png', keywords: [], matchKeywords: ['rinse soap suds off hands'], exactKeywords: ['xả sạch bọt'] },
+  { id: 'custom-scene-handwashing-dry', name: 'Lau khô tay', category: 'objects', url: '/assets/custom/handwashing-v1/dry.png', keywords: [], matchKeywords: ['dry hands with a towel'], exactKeywords: ['lau khô tay'] },
   { id: 'custom-scene-tiem-banh', name: 'Tiệm bánh', category: 'objects', url: '/assets/custom/scene-tiem-banh.svg', keywords: [], matchKeywords: ['tiem banh', 'cua hang banh', 'bakery', 'cake shop'] },
   { id: 'custom-scene-ao', name: 'Cái ao (ao làng)', category: 'objects', url: '/assets/custom/scene-ao.svg', keywords: [], matchKeywords: ['pond'], exactKeywords: ['ao', 'cái ao', 'ao làng', 'ao cá'] },
   // Đồ dùng Toán lớp 1 (đo nhu cầu 2026-12-03). "tẩy", "dây" bỏ dấu trùng "tay", "đây" nên chỉ khớp dạng có dấu;

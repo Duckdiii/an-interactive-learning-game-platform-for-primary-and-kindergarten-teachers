@@ -4,6 +4,7 @@ import type { OrderingQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import { seedOrderingQuestion } from '../../../utils/seedToFruit'
 import { schoolbagOrderingQuestion } from '../../../utils/schoolbag'
+import { handwashingOrderingQuestion } from '../../../utils/handwashing'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
@@ -82,6 +83,11 @@ export default function OrderingForm({ gameType, question: raw, issues, onUpdate
         const firstStep = nextNumber.current
         nextNumber.current += schoolbagOrderingQuestion(question, firstStep).steps.length
         onUpdate((current) => schoolbagOrderingQuestion(current as OrderingQuestion, firstStep))
+      }} />
+      <SeedToFruitTemplate title="Rửa tay" onApply={() => {
+        const firstStep = nextNumber.current
+        nextNumber.current += handwashingOrderingQuestion(question, firstStep).steps.length
+        onUpdate((current) => handwashingOrderingQuestion(current as OrderingQuestion, firstStep))
       }} />
       <fieldset className="space-y-3" aria-describedby={describedBy}>
         <legend className="text-base font-semibold text-ink">{text.stepsLegend}</legend>

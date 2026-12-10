@@ -62,7 +62,7 @@ class OddOneOutPublishCurriculumScopeTest {
             mock(SceneImageLoader.class), reviews, reviewers, mapper, true,
             "http://localhost:5173", "http://localhost:5173/play", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(),
             mock(com.aigameplatform.backend.service.media.PublishedImageSafety.class),
-            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class));
+            mock(com.aigameplatform.backend.service.media.PublishedImageMirror.class), org.mockito.Mockito.mock(com.aigameplatform.backend.repository.EditLogRepository.class));
 
     @BeforeEach void setup() {
         Teacher owner = new Teacher();
