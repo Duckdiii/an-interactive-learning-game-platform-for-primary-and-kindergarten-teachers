@@ -365,6 +365,10 @@ export const ASSET_CATALOG: readonly AssetItem[] = [
   { id: 'custom-food-market-eggplant-cut', name: 'Nửa quả cà tím', category: 'objects', url: '/assets/custom/market-v1/eggplant-cut.svg', keywords: ['nua qua ca tim', 'ca tim cat doi', 'halved eggplant'] },
   { id: 'custom-food-market-tomato-tray-three', name: 'Rổ có ba quả cà chua', category: 'objects', url: '/assets/custom/market-v1/tomato-tray-three.svg', keywords: ['ro co ba qua ca chua', 'ro co 3 qua ca chua', 'basket of three tomatoes'] },
   { id: 'custom-scene-market-produce-stall', name: 'Tranh sạp rau củ chợ quê', category: 'objects', url: '/assets/custom/market-v1/produce-stall.svg', keywords: ['tranh sap rau cu cho que', 'tranh quay rau cu', 'produce stall scene'] },
+  { id: 'custom-plant-apple-seed', name: 'Hạt táo', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/seed.png', keywords: [], matchKeywords: ['apple seed'], exactKeywords: ['hạt táo'] },
+  { id: 'custom-plant-apple-sprout', name: 'Hạt nảy mầm', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/sprout.png', keywords: [], matchKeywords: ['germinating apple seed'], exactKeywords: ['hạt táo nảy mầm', 'hạt nảy mầm'] },
+  { id: 'custom-plant-apple-sapling', name: 'Cây táo non', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/sapling.png', keywords: [], matchKeywords: ['apple sapling'], exactKeywords: ['cây táo non'] },
+  { id: 'custom-plant-apple-fruit-tree', name: 'Cây táo có quả', category: 'objects', url: '/assets/custom/seed-to-fruit-v1/fruit-tree.png', keywords: [], matchKeywords: ['fruiting apple tree'], exactKeywords: ['cây táo có quả'] },
   { id: 'custom-scene-tiem-banh', name: 'Tiệm bánh', category: 'objects', url: '/assets/custom/scene-tiem-banh.svg', keywords: [], matchKeywords: ['tiem banh', 'cua hang banh', 'bakery', 'cake shop'] },
   { id: 'custom-scene-ao', name: 'Cái ao (ao làng)', category: 'objects', url: '/assets/custom/scene-ao.svg', keywords: [], matchKeywords: ['pond'], exactKeywords: ['ao', 'cái ao', 'ao làng', 'ao cá'] },
   // Đồ dùng Toán lớp 1 (đo nhu cầu 2026-12-03). "tẩy", "dây" bỏ dấu trùng "tay", "đây" nên chỉ khớp dạng có dấu;

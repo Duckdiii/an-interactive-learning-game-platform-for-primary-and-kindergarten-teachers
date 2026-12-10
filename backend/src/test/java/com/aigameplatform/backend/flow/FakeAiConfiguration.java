@@ -31,6 +31,30 @@ class FakeAiConfiguration {
             if (attempt.revision() != null) return revise(attempt.revision());
             if (attempt.gameType() == null || attempt.gameType() == com.aigameplatform.backend.entity.enums.GameType.CUSTOM)
                 throw new IllegalArgumentException("Unknown DSL verification scenario");
+            if (attempt.gameType() == com.aigameplatform.backend.entity.enums.GameType.AUDIO_VISUAL_MATCH
+                    && attempt.topic() != null && attempt.topic().startsWith("Từ hạt đến quả")) {
+                return """
+                        {"questions":[{"audioText":"Quả táo","correct":{"visualPrompt":"apple"},
+                        "distractors":[{"visualPrompt":"banana"},{"visualPrompt":"carrot"}]}]}
+                        """;
+            }
+            if (attempt.imageInput() != null && attempt.topic() != null && attempt.topic().startsWith("Từ hạt đến quả")) {
+                var mapper = JsonMapper.builder().build();
+                var root = mapper.createObjectNode();
+                var question = root.putArray("questions").addObject();
+                String text = "Hạt đã nảy mầm. Trước khi cây có quả, còn thiếu tranh nào?";
+                question.put("questionText", text).put("audioText", text);
+                var options = question.putArray("options");
+                String answer = null;
+                for (var image : attempt.imageInput().optionImages()) {
+                    String id = "o" + (options.size() + 1);
+                    options.addObject().put("id", id).put("visualPrompt", image.visualPrompt()).put("imageUrl", image.imageUrl());
+                    if (image.visualPrompt().equals("Cây táo non")) answer = id;
+                }
+                if (answer == null) throw new IllegalArgumentException("Seed fixture needs the sapling option");
+                question.putArray("blanks").addObject().put("id", "b1").put("x", 600).put("y", 280).put("correctOptionId", answer);
+                return mapper.writeValueAsString(root);
+            }
             return classpath("ai-output-examples/" + attempt.gameType().name().toLowerCase(Locale.ROOT).replace('_', '-') + ".json");
         };
     }

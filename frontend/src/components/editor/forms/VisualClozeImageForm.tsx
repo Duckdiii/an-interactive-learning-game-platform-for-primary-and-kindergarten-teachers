@@ -1,7 +1,9 @@
 import type { VisualClozeImageQuestionDsl } from '../../../types/game-dsl.types'
 import type { QuestionDsl } from '../../../types/game-dsl.types'
+import { seedClozeQuestion } from '../../../utils/seedToFruit'
 import FormField from '../../ui/FormField'
 import ListenPreviewButton from './ListenPreviewButton'
+import SeedToFruitTemplate from './SeedToFruitTemplate'
 import { inputClass, textareaClass } from '../../ui/formStyles'
 import type { QuestionFormProps } from './formTypes'
 
@@ -12,6 +14,9 @@ export default function VisualClozeImageForm({ question: raw, onUpdate }: Questi
 
   return (
     <div className="space-y-5">
+      <SeedToFruitTemplate onImages={(media) => onUpdate((current) => seedClozeQuestion(
+        current as VisualClozeImageQuestionDsl, media,
+      ))} />
       <FormField id="cloze-image-question" label="Hướng dẫn cho học sinh">
         <textarea
           id="cloze-image-question"

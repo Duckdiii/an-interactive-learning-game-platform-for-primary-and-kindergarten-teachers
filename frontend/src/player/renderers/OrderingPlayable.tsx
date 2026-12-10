@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
+import { useCompactLandscape } from '../../games/common/useCompactLandscape'
+import { useQuestionAudio } from '../../games/common/useQuestionAudio'
 import { soundBus } from '../../services/pipeline/soundBus'
 import type { AnswerResult } from '../../types/game-student.types'
 import { resolveAssetUrl } from '../../utils/assetResolver'
@@ -13,6 +15,8 @@ import type { PlayableRendererProps } from './types'
  * - Nút "Xong rồi!" để nộp bài và nhận phản hồi chấm điểm trực quan
  */
 export default function OrderingPlayable({ question, profile, onSubmit }: PlayableRendererProps<'ORDERING'>) {
+  const compact = useCompactLandscape()
+  const replay = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const [items, setItems] = useState(() => [...question.steps])
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -81,7 +85,8 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
   return (
     <div className="landscape-order flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
       {/* Tiêu đề / Lời nhắc */}
-      <div className="landscape-order-prompt text-center mb-4">
+      <div className="landscape-order-prompt mb-4 flex items-center justify-center gap-2 text-center">
+        <div className="min-w-0">
         <h2 className="text-xl sm:text-2xl font-black text-play-ink">
           {question.audioText ?? 'Bé hãy sắp xếp theo thứ tự đúng nhé!'}
         </h2>
@@ -90,6 +95,10 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
             ? '👉 Hãy chạm vào một ô khác để đổi chỗ!'
             : 'Chạm chọn 2 ô để đổi chỗ, hoặc bấm mũi tên ⬅️ ➡️'}
         </p>
+        </div>
+        {compact && (question.audioText || question.audioUrl) && (
+          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={replay}>Đọc lại</button>
+        )}
       </div>
 
       {/* Dãy các khối thẻ đồ chơi (thẻ w-40: hai nút mũi tên mỗi nút rộng khoảng 66px, cao 64px) */}
@@ -154,7 +163,9 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   src={assetUrl}
                   alt=""
                   aria-hidden="true"
-                  className="h-12 w-12 sm:h-16 sm:w-16 my-2 object-contain drop-shadow-xs"
+                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/')
+                    ? 'landscape-order-stage-image h-24 w-auto max-w-full rounded-lg object-contain drop-shadow-xs'
+                    : 'my-2 h-12 w-12 object-contain drop-shadow-xs sm:h-16 sm:w-16'}
                 />
               ) : null}
 

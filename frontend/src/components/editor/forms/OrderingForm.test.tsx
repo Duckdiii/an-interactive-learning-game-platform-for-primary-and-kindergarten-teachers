@@ -16,6 +16,22 @@ const createInitialQuestion = (): OrderingQuestion => ({
 })
 
 describe('OrderingForm', () => {
+  it('dùng mẫu rồi thêm bước với mã chưa dùng', () => {
+    function Harness() {
+      const [question, setQuestion] = useState<QuestionDsl>(createInitialQuestion())
+      return <>
+        <OrderingForm gameType="ORDERING" question={question} issues={[]} onUpdate={setQuestion} />
+        <output data-testid="ids">{(question as OrderingQuestion).steps.map((step) => step.id).join(',')}</output>
+      </>
+    }
+
+    render(<Harness />)
+    fireEvent.click(screen.getByRole('button', { name: 'Dùng mẫu Từ hạt đến quả' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Thay bằng câu mẫu' }))
+    fireEvent.click(screen.getByRole('button', { name: /Thêm bước/i }))
+    expect(screen.getByTestId('ids')).toHaveTextContent('s4,s5,s6,s7,s8')
+  })
+
   it('hiển thị danh sách các bước và các nút thao tác', () => {
     const q = createInitialQuestion()
     render(<OrderingForm gameType="ORDERING" question={q} issues={[]} onUpdate={() => {}} />)

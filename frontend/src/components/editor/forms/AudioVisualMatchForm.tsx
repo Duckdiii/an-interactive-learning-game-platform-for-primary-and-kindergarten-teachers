@@ -1,11 +1,13 @@
 import { viText } from '../../../constants/viText'
 import type { AudioVisualMatchQuestion } from '../../../types/game-dsl.types'
 import { QUESTION_LIMITS } from '../../../utils/questionSpecs'
+import { seedListeningQuestion } from '../../../utils/seedToFruit'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import { addDistractor, canAddDistractor, canRemoveDistractor, DISTRACTOR_LIMITS, hasImage, removeDistractor, setCorrectPrompt, setDistractorPrompt } from './avmEditing'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
+import SeedToFruitTemplate from './SeedToFruitTemplate'
 import FormField from '../../ui/FormField'
 import { inputClass } from '../../ui/formStyles'
 import type { QuestionFormProps } from './formTypes'
@@ -60,6 +62,10 @@ export default function AudioVisualMatchForm({ gameType, question: raw, issues, 
 
   return (
     <div className="space-y-5">
+      <SeedToFruitTemplate onApply={() => {
+        distractorKeys.reset(seedListeningQuestion(question).distractors.length)
+        onUpdate((current) => seedListeningQuestion(current as AudioVisualMatchQuestion))
+      }} />
       <CheckedTextField
         id="avm-correct"
         label={text.avmCorrectLabel}

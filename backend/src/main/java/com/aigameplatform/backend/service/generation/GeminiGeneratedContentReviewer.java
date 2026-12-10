@@ -60,13 +60,14 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
             For ODD_ONE_OUT mode IMAGE, all asset IDs, labels and URLs have already been validated against a fixed,
             curated Noto catalog. Judge the question and unique category using those supplied catalog labels, not an
             imagined image; do not claim that you visually inspected an asset. A teacher must still inspect the images.
-            For AUDIO_VISUAL_MATCH only when catalogAudioVisual is true, the fixed Noto catalog validates the image
+            For AUDIO_VISUAL_MATCH only when catalogAudioVisual is true, the approved asset catalog validates the image
             labels and URLs. Judge the intended audioText and the choices using these catalog labels; speech synthesis
             is a delivery option, not proof that you heard an audio file. Do not claim to have seen or heard media.
             If no curriculum chunks are supplied, do not claim curriculum support: set supportedByCurriculum false and
             supportingChunkIds empty. Judge answer correctness, request matching, and uniqueness separately.
-            For VISUAL_CLOZE mode IMAGE, inspect the attached scene bytes. Verify every blank's target is visibly present
-            at the supplied coordinates. Then inspect each attached option image in the exact order of optionImageAssets
+            For VISUAL_CLOZE mode IMAGE, inspect the attached scene bytes. Verify the coordinates identify a visible
+            target or a clearly marked empty slot in a visual sequence. For a sequence gap, verify the visible
+            neighboring stages uniquely justify the missing option. Inspect each option image in optionImageAssets order
             in the JSON and verify that it depicts its stated option and matches the scene target/mapping. Verify every
             correct option mapping is unique and fits the requested skill. Scene and option images must be included as
             image content, never treated as verified merely because a URL or prompt appears in JSON. Curriculum support
@@ -220,14 +221,13 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
     private boolean isCatalogAudioVisual(GameDsl game) {
         if (!(game instanceof com.aigameplatform.backend.dto.dsl.AudioVisualMatchGameDsl avm)
                 || avm.questions() == null || avm.questions().isEmpty()) return false;
-        var catalog = notoCatalog;
         return avm.questions().stream().allMatch(question -> {
             if (question.correct() == null || question.distractors() == null) return false;
             var choices = new ArrayList<com.aigameplatform.backend.dto.dsl.ImageChoiceDsl>();
             choices.add(question.correct());
             choices.addAll(question.distractors());
-            return choices.stream().allMatch(choice -> choice != null && catalog.assets().stream()
-                    .anyMatch(asset -> asset.imageUrl().equals(choice.imageUrl()) && asset.label().equals(choice.visualPrompt())));
+            return choices.stream().allMatch(choice -> com.aigameplatform.backend.service.media.AudioVisualImageCatalog
+                    .conceptFor(choice, notoCatalog).isPresent());
         });
     }
 

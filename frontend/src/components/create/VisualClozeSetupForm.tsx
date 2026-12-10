@@ -3,6 +3,7 @@ import FormField from '../ui/FormField'
 import Icon from '../ui/Icon'
 import { inputClass } from '../ui/formStyles'
 import { validateVisualClozeImageInput } from '../../utils/generateRequest'
+import SeedToFruitTemplate from '../editor/forms/SeedToFruitTemplate'
 
 export interface VisualClozeImageOptionInput {
   imageUrl: string
@@ -73,6 +74,10 @@ export default function VisualClozeSetupForm({
 
       {mode === 'IMAGE' ? (
         <div className="space-y-5">
+          <SeedToFruitTemplate imagesOnly onImages={(media) => {
+            onSceneImageUrlChange(media.sceneImageUrl)
+            onOptionImagesChange(media.optionImages)
+          }} />
           <FormField id="visual-cloze-scene-url" label="URL ảnh cảnh" hint="Dán đường dẫn HTTPS tới ảnh nền; ảnh phải truy cập được từ trình duyệt và backend." error={sceneError}>
             <input
               id="visual-cloze-scene-url"

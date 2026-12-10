@@ -341,6 +341,16 @@
   .landscape-order-card.landscape-correct { background: #dceeb2; }
   .landscape-order-card.landscape-wrong { background: #ffdfc0; }
   .landscape-order-card img { margin: 0; max-height: 35%; }
+  .landscape-order-card .landscape-order-stage-image { max-height: 58%; }
+  .landscape-order-card:has(> .landscape-order-stage-image) > div:first-child {
+    position: absolute;
+    inset: 4px auto auto 4px;
+    width: auto;
+  }
+  .landscape-order-card:has(> .landscape-order-stage-image) > div:first-child > span {
+    width: 27px;
+    height: 27px;
+  }
   .landscape-order-card > span { line-height: 1.1; }
   .landscape-order-arrows { display: none; }
   .landscape-order-submit, .landscape-order-answer { margin: 0; padding: 2px; }

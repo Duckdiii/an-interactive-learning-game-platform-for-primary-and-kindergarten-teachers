@@ -222,7 +222,6 @@ public class GamePublicationService {
             var choices = new java.util.ArrayList<com.aigameplatform.backend.dto.dsl.ImageChoiceDsl>();
             var questionUrls = new java.util.HashSet<String>();
             var questionConcepts = new java.util.HashSet<String>();
-            var catalog = notoCatalog;
             choices.add(question.correct());
             choices.addAll(question.distractors());
             for (var choice : choices) {
@@ -230,22 +229,18 @@ public class GamePublicationService {
                     throw new ApiException(ErrorCode.VALIDATION_ERROR, "AUDIO_VISUAL_MATCH options require imageUrl");
                 if (!questionUrls.add(choice.imageUrl().trim()))
                     throw new ApiException(ErrorCode.VALIDATION_ERROR, "AUDIO_VISUAL_MATCH option image URLs must be distinct");
-                if (choice.imageUrl().startsWith("/assets/noto/")) {
-                    var asset = catalog.assets().stream().filter(item -> item.imageUrl().equals(choice.imageUrl())
-                            && item.label().equals(choice.visualPrompt())).findFirst()
-                            .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR,
-                                    "Noto option must match a catalog asset and label"));
-                    if (!questionConcepts.add(asset.conceptId()))
-                        throw new ApiException(ErrorCode.VALIDATION_ERROR, "Noto options cannot depict the same concept twice");
-                }
                 urls.add(choice.imageUrl());
+            }
+            for (var choice : choices) {
+                var concept = com.aigameplatform.backend.service.media.AudioVisualImageCatalog.conceptFor(choice, notoCatalog)
+                        .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR,
+                                "AUDIO_VISUAL_MATCH option must match an approved catalog asset and label"));
+                if (!questionConcepts.add(concept))
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, "AUDIO_VISUAL_MATCH options cannot depict the same concept twice");
             }
         }
         if (urls.size() > MAX_OPTION_IMAGES)
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Too many option images to publish");
-        if (urls.stream().anyMatch(url -> !url.startsWith("/assets/noto/")))
-            throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                    "AUDIO_VISUAL_MATCH publication currently requires Noto catalog images for content verification");
     }
 
     private void validateImage(com.aigameplatform.backend.dto.dsl.VisualClozeGameDsl dsl, String gameId, String teacherId) {
