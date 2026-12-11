@@ -183,10 +183,30 @@ app:
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3-flash-preview}
+      timeout-seconds: ${GEMINI_TIMEOUT_SECONDS:15}
       game-generation:
         enabled: ${GEMINI_GAME_GENERATION_ENABLED:false}
+      question-regeneration:
+        timeout-seconds: ${GEMINI_REGEN_TIMEOUT_SECONDS:5}
       lesson-preparation:
-        timeout-seconds: ${LESSON_INTENT_TIMEOUT_SECONDS:30}
+        timeout-seconds: ${LESSON_INTENT_TIMEOUT_SECONDS:20}
+    fallback:
+      # NFR-03: tự thử lại tuyến chính tối đa 2 lần (trong ngân sách thời gian tổng) rồi chuyển sang tuyến AI dự phòng.
+      enabled: ${AI_FALLBACK_ENABLED:true}
+      # auto (Gemini dự phòng -> OpenAI nếu cấu hình tường minh AI_FALLBACK_OPENAI_API_KEY), gemini, openai, none
+      provider: ${AI_FALLBACK_PROVIDER:auto}
+      primary-retries: ${AI_FALLBACK_PRIMARY_RETRIES:2}
+      retry-backoff-ms: ${AI_FALLBACK_RETRY_BACKOFF_MS:250}
+      gemini:
+        # Mặc định dùng lại GEMINI_API_KEY; có thể đặt key dự phòng riêng khi key chính hết hạn mức.
+        api-key: ${GEMINI_FALLBACK_API_KEY:${app.ai.gemini.api-key:}}
+        model: ${GEMINI_FALLBACK_MODEL:gemini-2.5-flash}
+      openai:
+        base-url: ${AI_FALLBACK_OPENAI_BASE_URL:${app.moderation.openai.base-url:https://api.openai.com}}
+        # Bắt buộc cấu hình tường minh để tránh dùng nhầm OPENAI_API_KEY vốn chỉ cấp quyền cho Layer 3 Moderation.
+        api-key: ${AI_FALLBACK_OPENAI_API_KEY:}
+        model: ${AI_FALLBACK_OPENAI_MODEL:gpt-4o-mini}
+        timeout-seconds: ${AI_FALLBACK_OPENAI_TIMEOUT_SECONDS:15}
   lesson:
     parser-timeout-ms: ${LESSON_PARSER_TIMEOUT_MS:5000}
     parser-workers: ${LESSON_PARSER_WORKERS:2}
@@ -194,9 +214,14 @@ app:
     # Rà chính tả bằng AI sau khi sinh game: thêm tới 2 lần gọi Gemini mỗi game (tốn hạn mức theo ngày của gói Gemini), nên tắt mặc định.
     wording-review:
       enabled: ${WORDING_REVIEW_ENABLED:false}
+    # Pedagogy Critic tầng 2 bằng LLM độc lập (SRS B.8.2): tắt mặc định để tiết kiệm hạn mức; tầng 1 xác định theo AgeProfile luôn sẵn sàng.
+    pedagogy-critic:
+      enabled: ${PEDAGOGY_CRITIC_ENABLED:false}
   curriculum-rag:
     constraints-approved-sha256: ${CURRICULUM_CONSTRAINTS_APPROVED_SHA256:}
     enabled: ${CURRICULUM_RAG_ENABLED:false}
+    # true: tự động nạp idempotent toàn bộ 16 tập YCCĐ còn thiếu vào bảng curriculum_embeddings lúc khởi động.
+    auto-ingest: ${CURRICULUM_RAG_AUTO_INGEST:false}
     embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
     # Candidate floor for the deterministic Math Grade 1 path only; never a semantic acceptance gate.
     min-score: ${CURRICULUM_RAG_MIN_SCORE:0.855}

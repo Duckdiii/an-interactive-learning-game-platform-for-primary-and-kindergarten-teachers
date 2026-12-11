@@ -58,6 +58,23 @@ describe('trường chung', () => {
     expect(validateQuestion('AUDIO_VISUAL_MATCH', audio, 0, 'save').some((issue) => issue.field === 'audioText' && issue.code === 'required')).toBe(true)
     expect(validateQuestion('QUIZ', quiz, 0, 'save')).toEqual([])
   })
+
+  it('giải thích / gợi ý sư phạm (FLD-13): tùy chọn, tự cắt khoảng trắng đầu cuối, tối đa 300 ký tự, xóa trắng thì bỏ hẳn trường', () => {
+    const base = questionOf('QUIZ')
+    const valid = setOptionalText(base, 'explanation', '  Đếm lần lượt từng con vật nhé.  ')
+
+    expect(valid.explanation).toBe('Đếm lần lượt từng con vật nhé.')
+    expect(validateQuestion('QUIZ', valid, 0, 'save')).toEqual([])
+    expect('explanation' in setOptionalText(valid, 'explanation', '   ')).toBe(false)
+
+    const atLimit = setOptionalText(base, 'explanation', 'a'.repeat(300))
+    const overLimit = setOptionalText(base, 'explanation', 'a'.repeat(301))
+
+    expect(validateQuestion('QUIZ', atLimit, 0, 'save')).toEqual([])
+    expect(validateQuestion('QUIZ', overLimit, 0, 'save')).toContainEqual(
+      expect.objectContaining({ field: 'explanation', code: 'tooLong' }),
+    )
+  })
 })
 
 describe('setMediaUrl', () => {

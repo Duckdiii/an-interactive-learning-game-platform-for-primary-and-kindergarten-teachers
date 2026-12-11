@@ -70,11 +70,12 @@ public class OddOneOutGameStrategy extends GameContentStrategy<OddOneOutQuestion
             }
             return new OddOneOutQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
                     entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), items,
-                    entity.getOddOneOutId(), entity.getQuestionText());
+                    entity.getOddOneOutId(), entity.getQuestionText(), entity.getExplanation());
         }
         return new OddOneOutQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
                 entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(),
-                ChoiceMapping.withPositionalIds(entity.getItems()), entity.getOddOneOutId());
+                ChoiceMapping.withPositionalIds(entity.getItems()), entity.getOddOneOutId(), null,
+                entity.getExplanation());
     }
 
     @Override

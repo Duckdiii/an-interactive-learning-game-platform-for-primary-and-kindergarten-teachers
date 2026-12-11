@@ -84,8 +84,8 @@ paths:
         cấp sẵn từ biến môi trường `ADMIN_EMAIL` và `ADMIN_PASSWORD`, không đăng ký qua API này.
 
         Tên trường tùy chọn được dùng để điền hồ sơ giảng dạy (UC-16). Tên trường không an toàn trả 422.
-        Phần mở rộng chưa cài ở Backend là `acceptedPolicy` (UC-01 4c).
-      x-status: extended-pending
+        Bắt buộc gửi `acceptedPolicy: true` (UC-01 4c, FLD-48); Backend lưu thời điểm giáo viên xác nhận đồng ý.
+      x-status: implemented
       security: []
       requestBody:
         required: true
@@ -789,6 +789,64 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /games/{gameId}/unpublish:
+    parameters:
+      - $ref: '#/components/parameters/GameId'
+    post:
+      tags: [Games]
+      operationId: unpublishGame
+      summary: Hủy xuất bản trò chơi (UC-17 5b, FR-17)
+      description: |
+        Chuyển trò chơi đang ở trạng thái `PUBLISHED` về `DRAFT` và xóa `shareCode` để mã chia sẻ cùng mã QR cũ
+        không còn truy cập được. Nếu xuất bản lại về sau, hệ thống cấp `shareCode` mới. Kết quả của các phiên
+        đã chơi trước đó vẫn được giữ nguyên.
+
+        Trả `409 CONFLICT` nếu trò chơi chưa ở trạng thái `PUBLISHED` hoặc đang có phiên chơi chưa kết thúc
+        (`WAITING`, `ACTIVE`, `PAUSED`, không tính phiên tự luyện đã hết hạn).
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          $ref: '#/components/responses/GameSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /games/{gameId}/duplicate:
+    parameters:
+      - $ref: '#/components/parameters/GameId'
+    post:
+      tags: [Games]
+      operationId: duplicateGame
+      summary: Nhân bản trò chơi (UC-17 5a, FR-17)
+      description: |
+        Tạo bản sao mới của trò chơi thuộc giáo viên đang đăng nhập ở trạng thái `DRAFT`, thêm hậu tố
+        `" (bản sao)"` vào tên (cắt gọn phần đầu nếu vượt giới hạn 100 ký tự). Sao chép đầy đủ nội dung câu hỏi
+        hoạt động (cả game DSL và game `CUSTOM`/CPF) và cấu hình trình bày; không sao chép `shareCode`, lịch sử
+        chỉnh sửa hay các phiên/kết quả chơi cũ.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          $ref: '#/components/responses/GameSuccess'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /games/{gameId}/regenerate:
     parameters:
       - $ref: '#/components/parameters/GameId'
@@ -1402,7 +1460,9 @@ paths:
       tags: [Sessions]
       operationId: closeSession
       summary: Kết thúc phiên (bất kỳ trạng thái sang CLOSED)
-      description: Participant chưa hoàn thành chuyển `ENDED`; kết quả hiện có được giữ lại.
+      description: |
+        Participant chưa hoàn thành chuyển `ENDED`; kết quả tổng hợp (điểm và tương tác từng câu) được giữ lại.
+        Tự động xóa biệt danh (`nickname` về `null`) và gỡ liên kết danh sách lớp của học sinh trong phiên khi đóng phòng (NFR-02).
       x-status: implemented
       security:
         - bearerAuth: []
@@ -2250,9 +2310,9 @@ paths:
       operationId: getSessionQuestions
       summary: Lấy câu hỏi dạng dành cho học sinh
       description: |
-        Cùng cấu trúc `GameResponse` nhưng bỏ `gameId, status, updatedAt`, bỏ mọi trường đáp án, và các
-        phần tử đã được xáo. Giữ `gameplaySettings.hitboxScale`. Kèm `answeredQuestionIds` để tiếp tục
-        đúng chỗ khi tải lại trang. Phiên `WAITING` trả 409.
+        Cùng cấu trúc `GameResponse` nhưng bỏ `gameId, status, updatedAt`, bỏ mọi trường đáp án và
+        `explanation` (FLD-13), đồng thời các phần tử đã được xáo. Giữ `gameplaySettings.hitboxScale`.
+        Kèm `answeredQuestionIds` để tiếp tục đúng chỗ khi tải lại trang. Phiên `WAITING` trả 409.
 
         | Loại game | Dạng học sinh |
         |---|---|
@@ -4859,7 +4919,8 @@ components:
                 - { leftPairId: l3, rightPairId: r1 }
         explanation:
           type: [string, 'null']
-          description: Lời giải thích/gợi ý sư phạm (FLD-13); `null` cho đến khi DSL bổ sung trường này.
+          maxLength: 300
+          description: Lời giải thích/gợi ý sư phạm (FLD-13) do giáo viên nhập; chỉ trả sau khi đã chấm (không trả khi TIMEOUT/SKIPPED hoặc chưa đủ ô).
 
     LeaderboardParticipant:
       type: object
@@ -4869,7 +4930,8 @@ components:
           type: integer
           minimum: 1
         nickname:
-          type: string
+          type: [string, 'null']
+          description: Biệt danh trong phiên đang mở; tự động xóa (`null`) khi đóng phòng (NFR-02).
         score:
           type: integer
         teamId:
@@ -4932,7 +4994,8 @@ components:
           type: string
           format: uuid
         nickname:
-          type: string
+          type: [string, 'null']
+          description: Biệt danh trong phiên đang mở; tự động xóa (`null`) khi đóng phòng (NFR-02).
         status:
           $ref: '#/components/schemas/ParticipantStatus'
         score:
@@ -5063,7 +5126,8 @@ components:
                 type: string
                 format: uuid
               nickname:
-                type: string
+                type: [string, 'null']
+                description: Biệt danh trong phiên đang mở; tự động xóa (`null`) khi đóng phòng (NFR-02).
               status:
                 $ref: '#/components/schemas/ParticipantStatus'
               answeredCount:
@@ -5097,7 +5161,8 @@ components:
                 type: string
                 format: uuid
               nickname:
-                type: string
+                type: [string, 'null']
+                description: Biệt danh trong phiên đang mở; tự động xóa (`null`) khi đóng phòng (NFR-02).
               status:
                 $ref: '#/components/schemas/ParticipantStatus'
               score:

@@ -248,4 +248,28 @@ class GameDslSchemaTest {
         assertThat(errors).hasSize(1);
         assertThat(errors.get(0).getMessage()).contains("questionText");
     }
+
+    @ParameterizedTest
+    @EnumSource(value = GameType.class, mode = EnumSource.Mode.EXCLUDE, names = "CUSTOM")
+    void acceptsOptionalExplanationAndRoundTripsIt(GameType type) throws IOException {
+        String hint = "Đếm từng đối tượng từ trái sang phải để chọn đúng đáp án.";
+        JsonNode json = mutated(type, g -> question(g, 0).put("explanation", hint));
+
+        assertThat(errorsOf(type, json)).isEmpty();
+        GameDsl game = MAPPER.treeToValue(json, GAME_CLASSES.get(type));
+        assertThat(game.questions().get(0).explanation()).isEqualTo(hint);
+        JsonNode roundTripped = MAPPER.valueToTree(game);
+        assertThat(roundTripped).isEqualTo(json);
+    }
+
+    @Test
+    void rejectsEmptyOrTooLongExplanation() throws IOException {
+        JsonNode empty = mutated(GameType.QUIZ, g -> question(g, 0).put("explanation", ""));
+        JsonNode tooLong = mutated(GameType.QUIZ, g -> question(g, 0).put("explanation", "a".repeat(301)));
+        JsonNode maxLen = mutated(GameType.QUIZ, g -> question(g, 0).put("explanation", "a".repeat(300)));
+
+        assertThat(errorsOf(GameType.QUIZ, empty)).isNotEmpty();
+        assertThat(errorsOf(GameType.QUIZ, tooLong)).isNotEmpty();
+        assertThat(errorsOf(GameType.QUIZ, maxLen)).isEmpty();
+    }
 }

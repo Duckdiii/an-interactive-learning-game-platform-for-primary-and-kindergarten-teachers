@@ -51,6 +51,15 @@ public class LeaderboardRegistry {
                 .toList();
     }
 
+    public List<ScoreEntry> drainSession(String sessionId) {
+        if (sessionId == null) return List.of();
+        Map<String, ScoreEntry> removed = board.remove(sessionId);
+        if (removed == null || removed.isEmpty()) return List.of();
+        return removed.values().stream()
+                .sorted(Comparator.comparingInt(ScoreEntry::getTotalScore).reversed())
+                .toList();
+    }
+
     public void clearSession(String sessionId) {
         if (sessionId != null) {
             board.remove(sessionId);

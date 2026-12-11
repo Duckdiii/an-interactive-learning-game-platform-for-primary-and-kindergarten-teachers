@@ -68,6 +68,7 @@ public class GameGenerationService {
     private final boolean curriculumRagEnabled;
     private final int maxRetries;
     private volatile GeneratedContentReviewer generatedContentReviewer;
+    private volatile com.aigameplatform.backend.service.pedagogy.PedagogyCritic pedagogyCritic;
     // null khi chưa cấu hình AI hoặc đã tắt bằng app.generation.wording-review.enabled=false.
     private final WordingReviewer wordingReviewer;
     private SceneImageLoader sceneImageLoader;
@@ -117,6 +118,11 @@ public class GameGenerationService {
     @Autowired(required = false)
     public void setGeneratedContentReviewer(GeneratedContentReviewer reviewer) {
         this.generatedContentReviewer = reviewer;
+    }
+
+    @Autowired(required = false)
+    public void setPedagogyCritic(com.aigameplatform.backend.service.pedagogy.PedagogyCritic pedagogyCritic) {
+        this.pedagogyCritic = pedagogyCritic;
     }
 
     /**
@@ -179,7 +185,7 @@ public class GameGenerationService {
                         request.gradeLevel(), schema, curriculumContext, attemptNumber, previousOutput, previousErrors,
                         imageInput, oddImageMode, avmCatalogMode, customInstruction));
             } catch (AiGenerationTimeoutException unavailable) {
-                if (attemptNumber > maxRetries) throw unavailable;
+                if (unavailable.isFallbackExhausted() || attemptNumber > maxRetries) throw unavailable;
                 continue;
             }
 
@@ -292,7 +298,7 @@ public class GameGenerationService {
                         request.gradeLevel(), schema, curriculumContext, attemptNumber, previousOutput, previousErrors,
                         revision, imageInput, oddImageMode, avmCatalogMode, instruction, false));
             } catch (AiGenerationTimeoutException unavailable) {
-                if (instruction == null || attemptNumber > maxRetries) throw unavailable;
+                if (unavailable.isFallbackExhausted() || instruction == null || attemptNumber > maxRetries) throw unavailable;
                 continue;
             }
 
@@ -314,11 +320,15 @@ public class GameGenerationService {
                 } else if (!curriculumRagEnabled && imageInput == null && !oddImageMode && !avmCatalogMode) {
                     GenerationResult passed = new GenerationResult(report.game(), curriculum.evidence(),
                             com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable());
-                    List<ValidationError> wording = attemptNumber > maxRetries ? List.of() : reviewWording(report.game(), request.topic());
-                    if (wording.isEmpty()) return passed;
+                    List<ValidationError> reviewErrors = new java.util.ArrayList<>();
+                    if (attemptNumber <= maxRetries) {
+                        reviewErrors.addAll(reviewWording(report.game(), request.topic()));
+                        reviewErrors.addAll(critiquePedagogy(report.game(), request.topic(), null));
+                    }
+                    if (reviewErrors.isEmpty()) return passed;
                     // Game này đã qua 3 lớp: giữ lại để trả về nếu các lần sinh lại đều hỏng (bước rà có thể báo nhầm).
                     lastPassed = passed;
-                    errors = wording;
+                    errors = reviewErrors;
                 } else {
                     if (type == GameType.QUIZ && request.subject() == Subject.MATH
                             && request.gradeLevel() == GradeLevel.GRADE_1) {
@@ -385,7 +395,7 @@ public class GameGenerationService {
                     previousErrors.stream().map(ValidationError::path).toList());
         }
         if (lastPassed != null) {
-            log.info("Các lần sinh lại sau bước rà chính tả đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
+            log.info("Các lần sinh lại sau bước rà chính tả / Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
             return lastPassed;
         }
         if (lastUnverifiedReason != null) throw new GeneratedContentUnverifiedException(lastUnverifiedReason);
@@ -407,6 +417,29 @@ public class GameGenerationService {
             return reviewer.review(game, topic);
         } catch (AiServiceUnavailableException e) {
             log.warn("Bỏ qua bước rà chính tả ({})", e.getCause() == null ? e.getClass().getSimpleName() : e.getCause().getClass().getSimpleName());
+            return List.of();
+        }
+    }
+
+    private List<ValidationError> critiquePedagogy(GameDsl game, String topic, String curriculumContext) {
+        var critic = pedagogyCritic;
+        if (critic == null) return List.of();
+        try {
+            var critique = critic.critiqueDsl(game, topic, curriculumContext);
+            if (critique == null) return List.of();
+            long warnCount = critique.issues().stream()
+                    .filter(i -> i.severity() == com.aigameplatform.backend.service.pedagogy.PedagogyCritique.Severity.WARN)
+                    .count();
+            if (warnCount > 0) {
+                var ruleCodes = critique.issues().stream()
+                        .map(com.aigameplatform.backend.service.pedagogy.PedagogyCritique.CritiqueIssue::ruleCode)
+                        .distinct().toList();
+                log.info("Pedagogy Critic ghi nhận {} cảnh báo sư phạm (reviewer={}, rules={})",
+                        warnCount, critique.reviewerModel(), ruleCodes);
+            }
+            return critique.blockingErrors();
+        } catch (RuntimeException e) {
+            log.warn("Bỏ qua bước Pedagogy Critic ({})", e.getClass().getSimpleName());
             return List.of();
         }
     }
@@ -539,7 +572,7 @@ public class GameGenerationService {
                     attempt.subject(), attempt.gradeLevel(), () -> generator.generate(attempt), g -> CurriculumMetrics.Outcome.SUCCESS);
         } catch (AiServiceUnavailableException e) {
             logAiFailure("Không gọi được dịch vụ AI", e);
-            throw new AiGenerationTimeoutException("Dịch vụ AI không phản hồi, vui lòng thử lại sau", e);
+            throw new AiGenerationTimeoutException("Dịch vụ AI không phản hồi, vui lòng thử lại sau", e, e.isFallbackExhausted());
         }
     }
 

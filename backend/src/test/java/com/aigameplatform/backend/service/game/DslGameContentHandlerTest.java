@@ -117,4 +117,27 @@ class DslGameContentHandlerTest {
                 .isEqualTo(quiz().path("questions").get(0).path("imageUrl").asString());
         assertThat(revised.has("gameId")).isFalse();
     }
+
+    @Test
+    void duplicateQuestionsCreatesFreshEntitiesWithIdenticalContent() throws Exception {
+        Game source = game(GameType.QUIZ);
+        handler.replaceContent(source, quiz());
+        var originals = source.getQuestions();
+
+        var cloned = handler.duplicateQuestions(source, source.getTitle() + " (bản sao)");
+
+        assertThat(cloned).hasSameSizeAs(originals);
+        for (int i = 0; i < originals.size(); i++) {
+            assertThat(cloned.get(i)).isNotSameAs(originals.get(i));
+            assertThat(cloned.get(i).getId()).isNull();
+        }
+        Game copy = game(GameType.QUIZ);
+        copy.setTitle(source.getTitle() + " (bản sao)");
+        copy.setTopic(source.getTopic());
+        copy.setSubject(source.getSubject());
+        copy.setGrade(source.getGrade());
+        copy.replaceQuestions(cloned);
+        assertThat(handler.toResponse(copy, MAPPER.createObjectNode()).path("questions"))
+                .isEqualTo(handler.toResponse(source, MAPPER.createObjectNode()).path("questions"));
+    }
 }

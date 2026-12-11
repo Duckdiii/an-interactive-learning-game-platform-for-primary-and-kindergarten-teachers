@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
 import GameShelf from '../components/myGames/GameShelf'
+import type { GameCardActions } from '../components/GameCard'
 import Dialog from '../components/ui/Dialog'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import Icon from '../components/ui/Icon'
@@ -18,7 +19,7 @@ import {
   subjectLabel,
 } from '../constants/labels'
 import { viText } from '../constants/viText'
-import { useDeleteGames, useGames } from '../hooks/useGames'
+import { useDeleteGames, useDuplicateGame, useGames, useUnpublishGame } from '../hooks/useGames'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ROUTES } from '../routes/paths'
 import { parseApiError } from '../utils/apiError'
@@ -69,6 +70,11 @@ function readFilters(params: URLSearchParams): PageFilters {
 export default function MyGamesPage() {
   usePageTitle(viText.myGames.title)
   const gamesQuery = useGames()
+  const duplicateMutation = useDuplicateGame()
+  const unpublishMutation = useUnpublishGame()
+  const [unpublishTarget, setUnpublishTarget] = useState<GameSummary | null>(null)
+  const [unpublishError, setUnpublishError] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState<{ tone: 'success' | 'error'; message: string } | null>(null)
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -139,6 +145,56 @@ export default function MyGamesPage() {
     setParams(next, { replace: true })
   }
 
+  const cardActions: GameCardActions = {
+    busy: duplicateMutation.isPending || unpublishMutation.isPending,
+    onDuplicate: (game) => {
+      setActionNotice(null)
+      duplicateMutation.mutate(game.gameId, {
+        onSuccess: () => {
+          setActionNotice({
+            tone: 'success',
+            message: viText.myGames.duplicatedResult.replace('{title}', game.title),
+          })
+        },
+        onError: (error) => {
+          setActionNotice({
+            tone: 'error',
+            message: parseApiError(error, viText.myGames.actionFailed).message,
+          })
+        },
+      })
+    },
+    onUnpublish: (game) => {
+      setUnpublishError(null)
+      setUnpublishTarget(game)
+    },
+  }
+
+  const closeUnpublishDialog = () => {
+    if (unpublishMutation.isPending) return
+    setUnpublishTarget(null)
+    setUnpublishError(null)
+  }
+
+  const confirmUnpublish = () => {
+    if (!unpublishTarget) return
+    const target = unpublishTarget
+    setUnpublishError(null)
+    unpublishMutation.mutate(target.gameId, {
+      onSuccess: () => {
+        setUnpublishTarget(null)
+        setActionNotice({
+          tone: 'success',
+          message: viText.myGames.unpublishedResult.replace('{title}', target.title),
+        })
+      },
+      onError: (error) => {
+        const parsed = parseApiError(error, viText.myGames.actionFailed)
+        setUnpublishError(parsed.code === 'CONFLICT' ? viText.myGames.unpublishConflict : parsed.message)
+      },
+    })
+  }
+
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
@@ -152,6 +208,16 @@ export default function MyGamesPage() {
         <p role="status" className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 text-base font-semibold text-ink">
           {viText.generator.createdMany.replace('{n}', String(createdCount))}
         </p>
+      ) : null}
+
+      {actionNotice ? (
+        actionNotice.tone === 'error' ? (
+          <ErrorNotice title={viText.home.errorTitle} message={actionNotice.message} />
+        ) : (
+          <p role="status" className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 text-base font-semibold text-ink">
+            {actionNotice.message}
+          </p>
+        )
       ) : null}
 
       {gamesQuery.isPending ? <ListSkeleton /> : null}
@@ -249,6 +315,7 @@ export default function MyGamesPage() {
               sort={sort}
               dateSort={SHELVES[view].sort}
               deletable={SHELVES[view].deletable}
+              actions={cardActions}
               backTo={withParams({ status: '', sort: '' })}
               onSort={(next) => update({ sort: next === defaultSort ? '' : next })}
               empty={
@@ -277,6 +344,7 @@ export default function MyGamesPage() {
                   title={shelf.title}
                   note={shelf.note}
                   games={shown}
+                  actions={cardActions}
                   empty={filtering ? viText.myGames.shelfNoMatch : shelf.empty}
                   action={showCreate || hasMore ? (
                     <>
@@ -297,6 +365,34 @@ export default function MyGamesPage() {
             })
           )}
         </>
+      ) : null}
+
+      {unpublishTarget ? (
+        <Dialog
+          title={viText.myGames.unpublishTitle}
+          describedById="unpublish-game-description"
+          onEscape={closeUnpublishDialog}
+        >
+          <p id="unpublish-game-description" className="text-base leading-7 text-ink-soft">
+            {viText.myGames.unpublishDescription.replace('{title}', unpublishTarget.title)}
+          </p>
+          {(unpublishTarget.playCount ?? 0) > 0 ? (
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{viText.myGames.unpublishPlayedNote}</p>
+          ) : null}
+          {unpublishError ? (
+            <p role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
+              {unpublishError}
+            </p>
+          ) : null}
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button variant="secondary" disabled={unpublishMutation.isPending} onClick={closeUnpublishDialog}>
+              {viText.myGames.unpublishCancel}
+            </Button>
+            <Button disabled={unpublishMutation.isPending} onClick={confirmUnpublish}>
+              {unpublishMutation.isPending ? viText.myGames.unpublishing : viText.myGames.unpublishConfirm}
+            </Button>
+          </div>
+        </Dialog>
       ) : null}
     </div>
   )
@@ -321,6 +417,7 @@ function ShelfView({
   sort,
   dateSort,
   deletable,
+  actions,
   backTo,
   onSort,
   empty,
@@ -332,6 +429,7 @@ function ShelfView({
   // Cách sắp theo thời gian của kệ này (lần sửa, hoặc lần lớp chơi); cách còn lại luôn là tên A–Z.
   dateSort: ShelfSort
   deletable: boolean
+  actions: GameCardActions
   backTo: string
   onSort: (sort: ShelfSort) => void
   empty: ReactNode
@@ -465,6 +563,7 @@ function ShelfView({
           title={group.title}
           games={group.games}
           selection={selecting ? { isSelected: (gameId) => selected.has(gameId), toggle } : undefined}
+          actions={actions}
         />
       ))}
 

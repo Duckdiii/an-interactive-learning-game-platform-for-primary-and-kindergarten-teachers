@@ -57,6 +57,9 @@ public class Teacher {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // Thời điểm giáo viên đồng ý chính sách bảo vệ dữ liệu cá nhân khi đăng ký (UC-01, FLD-48); null với tài khoản tạo trước đó hoặc do quản trị viên tạo.
+    private LocalDateTime policyAcceptedAt;
+
     // Giữ theo class diagram; mật khẩu thật phải lưu ở passwordHash (BCrypt).
     private String password;
 

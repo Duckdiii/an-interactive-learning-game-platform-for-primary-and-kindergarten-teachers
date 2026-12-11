@@ -37,6 +37,7 @@ async function submitRegister() {
   fillField('Email', 'giaovien@example.com')
   fillField('Mật khẩu', 'mat-khau-dai-du')
   fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
+  await user.click(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i))
   await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
 }
 
@@ -104,5 +105,53 @@ describe('Đăng ký: thông báo lỗi', () => {
     await submitRegister()
 
     expect(await screen.findByText('Trang đăng nhập')).toBeInTheDocument()
+  })
+
+  it('chưa tích đồng ý chính sách dữ liệu thì chặn gửi API và báo lỗi ngay dưới ô chọn (UC-01 4c)', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Routes>
+          <Route path="/register" element={<RegisterPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    fillField('Họ và tên', 'Nguyễn Văn An')
+    fillField('Email', 'giaovien@example.com')
+    fillField('Mật khẩu', 'mat-khau-dai-du')
+    fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
+
+    const checkbox = screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i)
+    expect(checkbox).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText(/Vui lòng đọc và đồng ý với chính sách bảo vệ dữ liệu cá nhân/i)).toBeInTheDocument()
+    expect(mockedRegister).not.toHaveBeenCalled()
+  })
+
+  it('bấm "Xem chính sách" mở hộp thoại nội dung và nút "Đồng ý và đóng" tích sẵn ô xác nhận', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <Routes>
+          <Route path="/register" element={<RegisterPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Xem chính sách' }))
+    const dialog = screen.getByRole('dialog', { name: 'Chính sách bảo vệ dữ liệu cá nhân' })
+    expect(dialog).toBeInTheDocument()
+    expect(dialog).toHaveTextContent(/không thu thập thông tin cá nhân của học sinh/i)
+
+    // Bấm "Đóng" không tự tích đồng ý.
+    await user.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i)).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Xem chính sách' }))
+    await user.click(screen.getByRole('button', { name: 'Đồng ý và đóng' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i)).toBeChecked()
   })
 })

@@ -73,7 +73,8 @@ public class OrderingGameStrategy extends GameContentStrategy<OrderingQuestionDs
                     step.getCorrectPosition()));
         }
         return new OrderingQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
-                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), display);
+                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), display,
+                entity.getExplanation());
     }
 
     @Override

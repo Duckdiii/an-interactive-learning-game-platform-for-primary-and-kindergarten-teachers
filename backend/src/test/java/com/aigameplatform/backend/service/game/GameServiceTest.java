@@ -534,4 +534,160 @@ class GameServiceTest {
         assertThatThrownBy(() -> withLimiter.revise(OWNER, "g1", new ReviseGameRequest("dễ hơn", null))).isInstanceOf(ApiException.class);
         assertThat(withLimiter.revise(OWNER, "g1", new ReviseGameRequest("dễ hơn", null)).path("gameId").asString()).isEqualTo("g1");
     }
+
+    // ---- duplicate & unpublish (FR-17, UC-17 5a/5b) ----
+
+    @Test
+    void duplicateCreatesDraftCopyWithoutShareCodeAndClonesQuestions() {
+        Game stored = game("g1", OWNER, GameType.QUIZ);
+        stored.setTitle("Đếm số đến 10");
+        stored.setTopic("Số tự nhiên");
+        stored.setSubject(Subject.MATH);
+        stored.setGrade(GradeLevel.GRADE_1);
+        stored.setStatus(GameStatus.PUBLISHED);
+        stored.setShareCode("A3F9K2");
+        stored.setPresentation(new com.aigameplatform.backend.entity.GamePresentation("farm", "fruit", "row"));
+        var clonedQuestion = new com.aigameplatform.backend.entity.question.QuizQuestion();
+        when(games.findById("g1")).thenReturn(Optional.of(stored));
+        when(dsl.duplicateQuestions(stored, "Đếm số đến 10 (bản sao)")).thenReturn(List.of(clonedQuestion));
+
+        ObjectNode result = service.duplicate(OWNER, "g1");
+
+        assertThat(result.path("gameId").asString()).isEqualTo("game-new");
+        assertThat(result.path("status").asString()).isEqualTo("DRAFT");
+        var captor = org.mockito.ArgumentCaptor.forClass(Game.class);
+        verify(games).saveAndFlush(captor.capture());
+        Game copy = captor.getValue();
+        assertThat(copy).isNotSameAs(stored);
+        assertThat(copy.getTitle()).isEqualTo("Đếm số đến 10 (bản sao)");
+        assertThat(copy.getStatus()).isEqualTo(GameStatus.DRAFT);
+        assertThat(copy.getShareCode()).isNull();
+        assertThat(copy.getTopic()).isEqualTo("Số tự nhiên");
+        assertThat(copy.getSubject()).isEqualTo(Subject.MATH);
+        assertThat(copy.getGrade()).isEqualTo(GradeLevel.GRADE_1);
+        assertThat(copy.getQuestionNum()).isEqualTo(1);
+        assertThat(copy.getPresentation()).isNotSameAs(stored.getPresentation());
+        assertThat(copy.getPresentation().getWorld()).isEqualTo("farm");
+        // Bản gốc không bị thay đổi.
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+        assertThat(stored.getShareCode()).isEqualTo("A3F9K2");
+    }
+
+    @Test
+    void duplicateTruncatesLongTitleToKeepSchemaMaxLength() {
+        String longTitle = "A".repeat(95);
+        String result = GameService.copyTitle(longTitle);
+        assertThat(result).endsWith(" (bản sao)");
+        assertThat(result.length()).isLessThanOrEqualTo(100);
+
+        // Emoji (2 UTF-16 code units) ngay biên 90 không bị cắt đôi thành surrogate lẻ.
+        String withEmojiAtBoundary = "A".repeat(89) + "🎯" + "BCD";
+        String emojiResult = GameService.copyTitle(withEmojiAtBoundary);
+        assertThat(emojiResult).endsWith(" (bản sao)");
+        assertThat(emojiResult.length()).isLessThanOrEqualTo(100);
+        assertThat(Character.isHighSurrogate(emojiResult.charAt(88))).isFalse();
+    }
+
+    @Test
+    void duplicateCustomGameUsesCpfHandler() {
+        Game stored = game("c1", OWNER, GameType.CUSTOM);
+        stored.setTitle("Hứng táo");
+        var clonedCpf = new com.aigameplatform.backend.entity.question.CpfQuestion();
+        when(games.findById("c1")).thenReturn(Optional.of(stored));
+        when(cpf.duplicateQuestions(stored, "Hứng táo (bản sao)")).thenReturn(List.of(clonedCpf));
+
+        ObjectNode result = service.duplicate(OWNER, "c1");
+
+        assertThat(result.path("kind").asString()).isEqualTo("CPF");
+        assertThat(result.path("status").asString()).isEqualTo("DRAFT");
+        verify(cpf).duplicateQuestions(stored, "Hứng táo (bản sao)");
+    }
+
+    @Test
+    void duplicateAndUnpublishReturn401WhenUnauthenticatedAnd404WhenMissing() {
+        assertThatThrownBy(() -> service.duplicate(null, "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
+        assertThatThrownBy(() -> service.unpublish("  ", "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED));
+        when(games.findById("missing")).thenReturn(Optional.empty());
+        when(games.findByIdForUpdate("missing")).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.duplicate(OWNER, "missing"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+        assertThatThrownBy(() -> service.unpublish(OWNER, "missing"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    @Test
+    void duplicateOfAnotherTeachersGameIsForbidden() {
+        when(games.findById("g1")).thenReturn(Optional.of(game("g1", "someone-else", GameType.QUIZ)));
+
+        assertThatThrownBy(() -> service.duplicate(OWNER, "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        verify(games, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unpublishMovesPublishedGameToDraftAndClearsShareCode() {
+        Game stored = game("g1", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        stored.setShareCode("A3F9K2");
+        when(games.findByIdForUpdate("g1")).thenReturn(Optional.of(stored));
+
+        ObjectNode result = service.unpublish(OWNER, "g1");
+
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.DRAFT);
+        assertThat(stored.getShareCode()).isNull();
+        assertThat(stored.getUpdatedAt()).isAfter(Instant.EPOCH);
+        assertThat(result.path("status").asString()).isEqualTo("DRAFT");
+        verify(games).saveAndFlush(stored);
+    }
+
+    @Test
+    void unpublishRejectsDraftGameWith409Conflict() {
+        Game stored = game("g1", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.DRAFT);
+        when(games.findByIdForUpdate("g1")).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.unpublish(OWNER, "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+        verify(games, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unpublishRejectsWhenUnfinishedSessionExists() {
+        Game stored = game("g1", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        stored.setShareCode("A3F9K2");
+        when(games.findByIdForUpdate("g1")).thenReturn(Optional.of(stored));
+        when(sessions.hasUnfinishedSession(eq("g1"), any(), any(), any())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.unpublish(OWNER, "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+        assertThat(stored.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+        assertThat(stored.getShareCode()).isEqualTo("A3F9K2");
+        verify(games, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void unpublishOfAnotherTeachersGameIsForbidden() {
+        Game stored = game("g1", "someone-else", GameType.QUIZ);
+        stored.setStatus(GameStatus.PUBLISHED);
+        when(games.findByIdForUpdate("g1")).thenReturn(Optional.of(stored));
+
+        assertThatThrownBy(() -> service.unpublish(OWNER, "g1"))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        verify(games, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void updateOfDraftGameWithPastSessionsRetainsReplacedQuestions() {
+        Game stored = game("g1", OWNER, GameType.QUIZ);
+        stored.setStatus(GameStatus.DRAFT);
+        when(games.findByIdForUpdate("g1")).thenReturn(Optional.of(stored));
+        when(sessions.existsByGame_Id("g1")).thenReturn(true);
+
+        service.update(OWNER, "g1", MAPPER.createObjectNode());
+
+        verify(dsl).replaceContent(eq(stored), any(), eq(true));
+    }
 }

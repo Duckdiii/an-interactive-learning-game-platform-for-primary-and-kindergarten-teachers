@@ -1,6 +1,7 @@
 package com.aigameplatform.backend.service.validation.cpf;
 
 import com.aigameplatform.backend.entity.enums.GradeLevel;
+import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
 import com.aigameplatform.backend.service.validation.AbstractGameValidator;
 import com.aigameplatform.backend.service.validation.GameValidationContext;
 import com.aigameplatform.backend.service.validation.ValidationError;
@@ -466,7 +467,7 @@ final class CpfRuleValidator extends AbstractGameValidator {
 
     private static void checkPlayability(JsonNode game, RuleFacts facts,
             List<ValidationError> errors) {
-        boolean kindergarten = GradeLevel.KINDERGARTEN.name().equals(game.path("metadata").path("gradeLevel").asString());
+        boolean allowFastMotion = allowFastMotionFor(game.path("metadata").path("gradeLevel").asString(""));
         int walkers = 0;
         Set<String> tasks = new HashSet<>();
         game.path("content").path("rounds").forEach(round -> tasks.add(round.path("task").asString()));
@@ -493,7 +494,7 @@ final class CpfRuleValidator extends AbstractGameValidator {
                 walkers++;
                 checkWalkerEntity(entity, path, errors);
             }
-            checkMotion(entity.path("motion"), path, kindergarten, errors);
+            checkMotion(entity.path("motion"), path, allowFastMotion, errors);
             if (entity.has("bindTo") && "SINGLE".equals(entity.path("placement").path("arrangement").asString())) {
                 errors.add(new ValidationError(path + ".placement.arrangement",
                         "Vật bindTo có nhiều bản, không dùng arrangement SINGLE"));
@@ -529,13 +530,25 @@ final class CpfRuleValidator extends AbstractGameValidator {
         }
     }
 
-    /** Giới hạn chuyển động không phụ thuộc luật: ORBIT/CROSS không xếp hàng chờ; mầm non không dùng tốc độ nhanh. */
-    private static void checkMotion(JsonNode motion, String path, boolean kindergarten, List<ValidationError> errors) {
+    private static boolean allowFastMotionFor(String gradeRaw) {
+        if (gradeRaw == null || gradeRaw.isBlank()) return true;
+        try {
+            return AgeProfileCatalog.defaultInstance()
+                    .forGrade(GradeLevel.valueOf(gradeRaw))
+                    .interaction()
+                    .allowFastMotion();
+        } catch (IllegalArgumentException ex) {
+            return true;
+        }
+    }
+
+    /** Giới hạn chuyển động không phụ thuộc luật: ORBIT/CROSS không xếp hàng chờ; mầm non không dùng tốc độ nhanh (AgeProfileCatalog). */
+    private static void checkMotion(JsonNode motion, String path, boolean allowFastMotion, List<ValidationError> errors) {
         if (Set.of("ORBIT", "CROSS").contains(motion.path("type").asString("")) && "STREAM".equals(motion.path("spawn").asString(""))) {
             errors.add(new ValidationError(path + ".motion.spawn", "motion ORBIT và CROSS chỉ dùng spawn ALL_AT_ONCE"));
         }
         // Đầu ra AI đã được CpfGenerationService.normalize hạ FAST xuống MEDIUM; luật này chặn game từ nguồn khác (PUT).
-        if (kindergarten && "FAST".equals(motion.path("speed").asString(""))) {
+        if (!allowFastMotion && "FAST".equals(motion.path("speed").asString(""))) {
             errors.add(new ValidationError(path + ".motion.speed", "Mầm non không dùng tốc độ FAST; dùng SLOW hoặc MEDIUM"));
         }
     }

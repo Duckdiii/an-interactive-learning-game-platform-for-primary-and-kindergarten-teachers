@@ -3,6 +3,7 @@ package com.aigameplatform.backend.service.generation.cpf;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.service.generation.PromptData;
+import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
 import com.aigameplatform.backend.service.validation.ValidationError;
 import com.aigameplatform.backend.service.validation.cpf.CpfAssetCatalog;
 import java.util.List;
@@ -132,6 +133,7 @@ public class CpfPromptBuilder {
                 .collect(Collectors.joining("\n"));
         return RULES
                 + "\nĐỐI TƯỢNG: " + GRADE_GUIDE.get(attempt.gradeLevel())
+                + "\n" + AgeProfileCatalog.defaultInstance().promptGuidance(attempt.gradeLevel())
                 + "\nMÔN: " + subjectName(attempt.subject()) + " (metadata.subject = " + attempt.subject() + ", metadata.gradeLevel = "
                 + attempt.gradeLevel() + ")"
                 + "\n\nDANH MỤC ASSET (chỉ dùng các id này; nền là bg.*, nhân vật dẫn đường là mascot.*, không dùng music):\n" + assetList;

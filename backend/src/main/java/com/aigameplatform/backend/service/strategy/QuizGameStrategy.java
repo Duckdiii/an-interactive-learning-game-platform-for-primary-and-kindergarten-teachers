@@ -69,7 +69,8 @@ public class QuizGameStrategy extends GameContentStrategy<QuizQuestionDsl, QuizQ
     protected QuizQuestionDsl toDsl(QuizQuestion entity, String questionId) {
         return new QuizQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
                 entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), entity.getText(),
-                ChoiceMapping.withPositionalIds(entity.getOptions()), Ids.positional(entity.getCorrectIndex()));
+                ChoiceMapping.withPositionalIds(entity.getOptions()), Ids.positional(entity.getCorrectIndex()),
+                entity.getExplanation());
     }
 
     @Override

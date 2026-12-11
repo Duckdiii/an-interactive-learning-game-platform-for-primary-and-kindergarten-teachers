@@ -7,7 +7,7 @@ import type { PlayerSession, StudentGame } from '../../types/game-student.types'
 import { RealPlayerApi } from '../api/realPlayerApi'
 import { resumeAudioContext } from '../audio/audioLock'
 import PlayController from '../play/PlayController'
-import { loadSession, saveSession, type StoredProgress, type StoredSession } from '../play/sessionStore'
+import { clearSession, loadSession, saveSession, type StoredProgress, type StoredSession } from '../play/sessionStore'
 import { PROFILES } from '../profile/profiles'
 import { resolveUiProfile } from '../profile/resolveUiProfile'
 import { UiProfileProvider } from '../profile/UiProfileContext'
@@ -49,13 +49,19 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   }, [refetch])
 
   const room = query.data
-  const participant = joined?.sessionId === room?.sessionId ? joined : null
+  const closed = room?.status === 'CLOSED'
+  const participant = joined && room && joined.sessionId === room.sessionId
+    ? (closed ? { ...joined, nickname: '' } : joined)
+    : null
   const tvName = participant && room?.sessionType === 'SOLO'
     ? <p className="py-2 text-center text-sm">Mã của em trên TV <strong>{roomDisplayName(participant.participantId)}</strong></p>
     : null
   const choosesTeam = room?.groupingStrategy === 'FREE_CHOICE'
   const paused = room?.status === 'PAUSED'
-  const closed = room?.status === 'CLOSED'
+  // NFR-02: xóa biệt danh đã lưu trong sessionStorage ngay khi phòng đóng (vẫn giữ participantId trong bộ nhớ để hiện điểm cuối).
+  useEffect(() => {
+    if (closed) clearSession(storageKey)
+  }, [closed, storageKey])
   const disconnected = connectionLost || query.isRefetchError
   const result = useQuery({
     queryKey: ['live-room-result', participant?.sessionId, participant?.participantId],

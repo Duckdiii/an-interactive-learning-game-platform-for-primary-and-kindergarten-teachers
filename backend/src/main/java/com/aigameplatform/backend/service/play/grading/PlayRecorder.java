@@ -147,7 +147,14 @@ public class PlayRecorder {
         result.put("totalScore", participant.getScore());
         // Đáp án đúng chỉ được lưu khi câu đã xong (Visual Cloze dạng ảnh chỉ lưu khi đủ ô, hết giờ hay bỏ qua thì để null).
         result.put("correctAnswer", correct);
-        result.put("explanation", null);
+        result.put("explanation", correct != null ? explanationOf(detail.getQuestion()) : null);
         return result;
+    }
+
+    /** Trả về lời giải thích/gợi ý sư phạm (FLD-13) đã cắt khoảng trắng, hoặc null khi không có. */
+    public static String explanationOf(QuestionGame question) {
+        if (question == null || question.getExplanation() == null) return null;
+        String text = question.getExplanation().trim();
+        return text.isEmpty() ? null : text;
     }
 }

@@ -25,18 +25,21 @@ export interface MatchingStudentItem extends PairSide {
   id: string
 }
 
+/** Câu hỏi dạng học sinh không bao giờ chứa lời giải thích sư phạm (FLD-13) trước khi trả lời. */
+export type StudentQuestionBase = Omit<QuestionBase, 'explanation'>
+
 /**
  * MATCHING dạng học sinh: tách hai cột, cả hai đã được Backend xáo (xác định theo HMAC nên tải lại vẫn ra cùng
  * thứ tự). Client giữ nguyên thứ tự này, không xáo lại.
  */
-export interface MatchingStudentQuestion extends QuestionBase {
+export interface MatchingStudentQuestion extends StudentQuestionBase {
   leftItems: MatchingStudentItem[]
   rightItems: MatchingStudentItem[]
 }
 
 // ---- Phần còn lại của dạng học sinh (API-CONTRACT.md mục 2.3): MỌI trường [ĐA] đã bỏ, phần tử đã xáo ----
 
-export interface StudentQuizQuestion extends QuestionBase {
+export interface StudentQuizQuestion extends StudentQuestionBase {
   questionText: string
   options: TextChoice[]
 }
@@ -48,7 +51,7 @@ export interface StudentImageOption {
   imageUrl?: string
 }
 
-export interface StudentAudioVisualMatchQuestion extends QuestionBase {
+export interface StudentAudioVisualMatchQuestion extends StudentQuestionBase {
   audioText: string
   options: StudentImageOption[]
 }
@@ -58,36 +61,36 @@ export interface StudentOddOneOutItem extends TextChoice {
   imageUrl?: string
 }
 
-export interface StudentOddOneOutQuestion extends QuestionBase {
+export interface StudentOddOneOutQuestion extends StudentQuestionBase {
   renderMode?: 'IMAGE'
   questionText?: string
   items: StudentOddOneOutItem[]
 }
 
-export interface StudentSpotTheTargetQuestion extends QuestionBase {
+export interface StudentSpotTheTargetQuestion extends StudentQuestionBase {
   visualPrompt: string
   targetDescription: string
 }
 
-export interface StudentWordScrambleQuestion extends QuestionBase {
+export interface StudentWordScrambleQuestion extends StudentQuestionBase {
   scrambledLetters: string[]
 }
 
-export interface StudentMemoryCardQuestion extends QuestionBase {
+export interface StudentMemoryCardQuestion extends StudentQuestionBase {
   pairs: MemoryPair[]
 }
 
-export interface StudentDragDropQuestion extends QuestionBase {
+export interface StudentDragDropQuestion extends StudentQuestionBase {
   dropZones: DropZone[]
   items: Omit<DraggableItem, 'targetZoneId'>[]
 }
 
 /** Thứ tự mảng `steps` là thứ tự hiển thị đã xáo. */
-export interface StudentOrderingQuestion extends QuestionBase {
+export interface StudentOrderingQuestion extends StudentQuestionBase {
   steps: Omit<OrderStep, 'correctPosition'>[]
 }
 
-export interface StudentVisualClozeQuestion extends QuestionBase {
+export interface StudentVisualClozeQuestion extends StudentQuestionBase {
   visualPrompt: string
   sentenceTemplate: string
   /** Đáp án đúng lẫn từ nhiễu, đã xáo. */
@@ -112,7 +115,7 @@ export interface StudentVisualClozeImageBlank {
   y: number
 }
 
-export interface StudentVisualClozeImageQuestion extends QuestionBase {
+export interface StudentVisualClozeImageQuestion extends StudentQuestionBase {
   questionText: string
   sceneImageUrl: string
   sceneWidth: number
@@ -188,7 +191,7 @@ export interface AnswerResult {
   retryable?: boolean
   /** Per-placement verdict for IMAGE mode; does not include the answer mapping. */
   placementCorrect?: boolean
-  /** Lời giải thích (FLD-13); `null` cho đến khi DSL có trường này. */
+  /** Lời giải thích hoặc gợi ý sư phạm do giáo viên nhập (FLD-13); chỉ trả sau khi đã chấm. */
   explanation?: string | null
 }
 

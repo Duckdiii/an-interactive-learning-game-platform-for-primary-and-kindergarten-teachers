@@ -429,6 +429,7 @@ export function validateQuestion(
 
   if (!owned.includes('audioText')) checkText(c, 'audioText', L.audioText, question.audioText, QUESTION_LIMITS.audioText, false)
   if (!owned.includes('visualPrompt')) checkText(c, 'visualPrompt', L.visualPrompt, question.visualPrompt, QUESTION_LIMITS.visualPrompt, false)
+  checkText(c, 'explanation', L.explanation, question.explanation, QUESTION_LIMITS.explanation, false)
   rule(question, c, mode)
 
   return c.issues

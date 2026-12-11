@@ -199,5 +199,30 @@ class StudentPlayQuizWordScrambleTest {
         var skipped = service.interact("session", "participant",
                 body("{\"questionId\":\"q1\",\"timeSpentMs\":1000,\"outcome\":\"SKIPPED\"}"));
         assertThat(skipped.get("status")).isEqualTo("SKIPPED");
+        assertThat(skipped.get("explanation")).isNull();
+    }
+
+    @Test
+    void quizExplanationIsHiddenBeforeAnsweringAndReturnedOnlyAfterGrading() {
+        var q = quiz();
+        q.setExplanation("1 cộng 1 bằng 2.");
+        play(GameType.QUIZ, q);
+
+        JsonNode studentQuestion = service.questions("session", "participant").get("questions").get(0);
+        assertThat(studentQuestion.has("explanation")).isFalse();
+        assertThat(studentQuestion.toString()).doesNotContain("1 cộng 1 bằng 2.");
+
+        var graded = service.interact("session", "participant",
+                body("{\"questionId\":\"q1\",\"timeSpentMs\":1000,\"selectedOptionId\":\"a\"}"));
+        assertThat(graded.get("status")).isEqualTo("INCORRECT");
+        assertThat(graded.get("explanation")).isEqualTo("1 cộng 1 bằng 2.");
+
+        var q2 = quiz();
+        q2.setExplanation("Gợi ý không lộ khi bỏ qua.");
+        play(GameType.QUIZ, q2);
+        var skipped = service.interact("session", "participant",
+                body("{\"questionId\":\"q1\",\"timeSpentMs\":1000,\"outcome\":\"SKIPPED\"}"));
+        assertThat(skipped.get("status")).isEqualTo("SKIPPED");
+        assertThat(skipped.get("explanation")).isNull();
     }
 }

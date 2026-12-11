@@ -140,6 +140,11 @@ public class DslGameContentHandler implements GameContentHandler {
 
     @Override
     public void replaceContent(Game game, JsonNode body) {
+        replaceContent(game, body, game.getStatus() == com.aigameplatform.backend.entity.enums.GameStatus.PUBLISHED);
+    }
+
+    @Override
+    public void replaceContent(Game game, JsonNode body, boolean retainReplaced) {
         ValidationReport report = validation.validate(body);
         GameReports.throwIfRejected(report.valid(), report.unsafe(), report.unavailable(), report.errors());
         GameDsl dsl = report.game();
@@ -178,7 +183,14 @@ public class DslGameContentHandler implements GameContentHandler {
             var matches = remaining.get(strategy.toQuestionDsl(replacement, "q1"));
             if (matches != null && !matches.isEmpty()) replacements.set(index, matches.removeFirst());
         }
-        game.replaceQuestions(replacements);
+        game.replaceQuestions(replacements, retainReplaced);
+    }
+
+    @Override
+    public List<QuestionGame> duplicateQuestions(Game source, String copyTitle) {
+        var strategy = strategies.get(source.getGameType());
+        GameDsl dsl = strategy.toGameDsl(source);
+        return strategy.parseToQuestions(dsl);
     }
 
     @Override

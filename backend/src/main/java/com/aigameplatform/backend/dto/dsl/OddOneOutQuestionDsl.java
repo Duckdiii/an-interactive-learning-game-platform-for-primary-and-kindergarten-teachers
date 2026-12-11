@@ -14,9 +14,16 @@ public record OddOneOutQuestionDsl(
         String imageUrl,
         List<TextChoiceDsl> items,
         String oddOneOutId,
-        String questionText) implements QuestionDsl {
+        String questionText,
+        String explanation) implements QuestionDsl {
+    public OddOneOutQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, List<TextChoiceDsl> items, String oddOneOutId, String questionText) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, items, oddOneOutId,
+                questionText, null);
+    }
+
     public OddOneOutQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
             String visualPrompt, String imageUrl, List<TextChoiceDsl> items, String oddOneOutId) {
-        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, items, oddOneOutId, null);
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, items, oddOneOutId, null, null);
     }
 }

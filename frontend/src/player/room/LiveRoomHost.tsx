@@ -50,9 +50,17 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
     mutationFn: (action: RoomAction) => controlLiveRoom(current!.sessionId, action),
     onSuccess: ({ status }) => {
       if (current) setRoom({ ...current, status })
-      if (detail.data) queryClient.setQueryData(detailKey, { ...detail.data, status })
+      if (detail.data) {
+        const nextParticipants = status === 'CLOSED'
+          ? detail.data.participants.map((student) => ({ ...student, nickname: null }))
+          : detail.data.participants
+        queryClient.setQueryData(detailKey, { ...detail.data, status, participants: nextParticipants })
+      }
       void queryClient.invalidateQueries({ queryKey: detailKey })
       void queryClient.invalidateQueries({ queryKey: ['live-team-leaderboard', current?.sessionId] })
+      if (status === 'CLOSED' && current?.accessCode) {
+        void queryClient.invalidateQueries({ queryKey: ['live-room-pin', current.accessCode] })
+      }
     },
   })
   const status = detail.data?.status ?? current?.status
@@ -139,21 +147,30 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
               <p role="alert">Chưa tải được cách chia đội. <button type="button" onClick={() => void teamSettings.refetch()}>Thử lại</button></p>
             ) : null}
             {detail.data ? (
-              <ol aria-label="Học sinh trong phòng" className="space-y-2">
-                {[...detail.data.participants].sort((a, b) => b.score - a.score).map((student) => (
-                  <li key={student.participantId} className="flex flex-wrap items-center gap-2">
-                    <span>{student.nickname} · {student.score} điểm · {student.answeredCount} câu</span>
-                    {status === 'WAITING' && currentStrategy === 'MANUAL_ASSIGN' ? (
-                      <select className={fieldClass} aria-label={`Xếp đội cho ${student.nickname}`}
-                        value={student.teamId ?? ''} disabled={assign.isPending || control.isPending}
-                        onChange={(event) => assign.mutate({ participantId: student.participantId, teamId: event.target.value })}>
-                        <option value="" disabled>Chưa xếp đội</option>
-                        {detail.data?.teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
-                      </select>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
+              status === 'CLOSED' ? (
+                <p className="rounded-xl border border-play-outline bg-play-surface p-3 text-sm text-play-ink-soft">
+                  Đã đóng phòng và tự động xóa biệt danh của {detail.data.participants.length} học sinh. Chọn «Xem kết quả» để xem thống kê tổng hợp theo từng câu.
+                </p>
+              ) : (
+                <ol aria-label="Học sinh trong phòng" className="space-y-2">
+                  {[...detail.data.participants].sort((a, b) => b.score - a.score).map((student) => {
+                    const label = student.nickname ?? 'Học sinh'
+                    return (
+                      <li key={student.participantId} className="flex flex-wrap items-center gap-2">
+                        <span>{label} · {student.score} điểm · {student.answeredCount} câu</span>
+                        {status === 'WAITING' && currentStrategy === 'MANUAL_ASSIGN' ? (
+                          <select className={fieldClass} aria-label={`Xếp đội cho ${label}`}
+                            value={student.teamId ?? ''} disabled={assign.isPending || control.isPending}
+                            onChange={(event) => assign.mutate({ participantId: student.participantId, teamId: event.target.value })}>
+                            <option value="" disabled>Chưa xếp đội</option>
+                            {detail.data?.teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
+                          </select>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ol>
+              )
             ) : null}
             {status === 'WAITING' && hasUnassigned && currentStrategy && currentStrategy !== 'RANDOM'
               ? <p>Chờ tất cả học sinh có đội trước khi bắt đầu.</p> : null}

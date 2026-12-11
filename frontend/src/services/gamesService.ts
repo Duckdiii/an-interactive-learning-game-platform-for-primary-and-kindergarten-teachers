@@ -1,4 +1,4 @@
-import { deleteGame, getGames, postGenerateGame } from '../api/gamesApi'
+import { deleteGame, getGames, postDuplicateGame, postGenerateGame, postUnpublishGame } from '../api/gamesApi'
 import { parseApiError } from '../utils/apiError'
 import type { AnyGameResponse } from '../types/game-response.types'
 import type { GameFilters, GameSummary } from '../types/game-summary.types'
@@ -8,6 +8,14 @@ import type { GenerateGameRequest } from '../utils/generateRequest'
 
 export function listGames(filters: GameFilters): Promise<GameSummary[]> {
   return getGames(filters)
+}
+
+export function duplicateGame(gameId: string): Promise<AnyGameResponse> {
+  return postDuplicateGame(gameId)
+}
+
+export function unpublishGame(gameId: string): Promise<AnyGameResponse> {
+  return postUnpublishGame(gameId)
 }
 
 export interface DeleteGamesOutcome {

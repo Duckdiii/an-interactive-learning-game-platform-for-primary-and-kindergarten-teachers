@@ -1,6 +1,7 @@
 package com.aigameplatform.backend.service.play;
 
 import com.aigameplatform.backend.dto.livearena.ParticipantDto;
+import com.aigameplatform.backend.dto.livearena.ParticipantsUpdatedPayload;
 import com.aigameplatform.backend.dto.session.*;
 import com.aigameplatform.backend.entity.ClassroomStudent;
 import com.aigameplatform.backend.entity.Game;
@@ -29,6 +30,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class SessionService {
@@ -295,7 +298,7 @@ public class SessionService {
 
     @Transactional
     public SessionControlSuccess closeSession(String sessionId, AuthenticatedTeacher teacher) {
-        GameSession session = getAuthorizedSession(sessionId, teacher);
+        GameSession session = getAuthorizedSessionForUpdate(sessionId, teacher);
 
         if (session.getStatus() == SessionStatus.CLOSED) {
             return new SessionControlSuccess(sessionId, SessionStatus.CLOSED);
@@ -307,15 +310,23 @@ public class SessionService {
                 p.setCompletedAt(now);
                 p.setNote(Participant.ENDED_BY_CLOSE_NOTE);
             }
+            // NFR-02: tự động xóa biệt danh và gỡ liên kết danh sách lớp khi đóng phòng, chỉ giữ số liệu tổng hợp.
+            p.setStudentNickname(null);
+            p.setClassroomStudent(null);
         }
 
         session.setStatus(SessionStatus.CLOSED);
-        sessions.save(session);
+        sessions.saveAndFlush(session);
 
         liveArenaService.endSessionAndPersistScores(sessionId);
 
-        messagingTemplate.convertAndSend("/topic/session/" + sessionId + "/state",
-                (Object) Map.of("status", "CLOSED", "phase", "ENDED"));
+        // Chỉ phát WebSocket sau khi DB đã commit xóa biệt danh để client refetch không đọc lại dữ liệu cũ.
+        afterCommit(() -> {
+            messagingTemplate.convertAndSend("/topic/session/" + sessionId + "/participants",
+                    new ParticipantsUpdatedPayload(List.of()));
+            messagingTemplate.convertAndSend("/topic/session/" + sessionId + "/state",
+                    (Object) Map.of("status", "CLOSED", "phase", "ENDED"));
+        });
 
         return new SessionControlSuccess(sessionId, SessionStatus.CLOSED);
     }
@@ -327,7 +338,7 @@ public class SessionService {
         List<ParticipantDetailDto> participantDtos = session.getParticipants().stream()
                 .map(p -> new ParticipantDetailDto(
                         p.getId(),
-                        p.getStudentNickname(),
+                        visibleNickname(session, p),
                         participantStatus(p),
                         p.getScore(),
                         p.getPlayInteractionDetails().size(),
@@ -375,7 +386,7 @@ public class SessionService {
                     .count();
             participantResults.add(new ParticipantResultDto(
                     p.getId(),
-                    p.getStudentNickname(),
+                    visibleNickname(session, p),
                     p.getScore(),
                     i + 1,
                     correct,
@@ -432,7 +443,7 @@ public class SessionService {
 
     @Transactional
     public TeamAssignResult assignParticipantTeam(String sessionId, String participantId, TeamAssignRequest req, AuthenticatedTeacher teacher) {
-        GameSession session = getAuthorizedSession(sessionId, teacher);
+        GameSession session = getAuthorizedSessionForUpdate(sessionId, teacher);
 
         if (session.getStatus() != SessionStatus.WAITING) {
             throw new ApiException(ErrorCode.CONFLICT, "Chỉ có thể xếp đội khi phiên còn ở trạng thái WAITING");
@@ -504,7 +515,7 @@ public class SessionService {
             }
         }
 
-        GameSession session = sessions.findById(sessionId)
+        GameSession session = sessions.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phòng chơi"));
 
         if (session.getStatus() == SessionStatus.CLOSED) {
@@ -516,7 +527,7 @@ public class SessionService {
         String nickname = student != null ? student.getDisplayName() : typedNickname;
 
         boolean duplicate = session.getParticipants().stream()
-                .anyMatch(p -> p.getStudentNickname().equalsIgnoreCase(nickname));
+                .anyMatch(p -> p.getStudentNickname() != null && p.getStudentNickname().equalsIgnoreCase(nickname));
         if (duplicate) {
             throw new ApiException(ErrorCode.CONFLICT, "Biệt danh '" + nickname + "' đã có bạn sử dụng trong phòng. Vui lòng chọn tên khác!");
         }
@@ -573,7 +584,7 @@ public class SessionService {
         if (participantId == null || participantId.isBlank()) {
             throw new ApiException(ErrorCode.UNAUTHORIZED, "Thiếu định danh học sinh (X-Participant-Id)");
         }
-        GameSession session = sessions.findById(sessionId)
+        GameSession session = sessions.findByIdForUpdate(sessionId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi"));
 
         if (session.getStatus() != SessionStatus.WAITING) {
@@ -612,7 +623,9 @@ public class SessionService {
         // participantId là credential của học sinh: chỉ giáo viên sở hữu phiên được thấy (không phải mọi tài khoản giáo viên).
         isTeacher = isTeacher && session instanceof TeacherSession owned && owned.getTeacher() != null
                 && owned.getTeacher().getId().equals(requesterId);
-        List<LeaderboardRegistry.ScoreEntry> liveEntries = leaderboardRegistry.getSortedLeaderboard(sessionId);
+        List<LeaderboardRegistry.ScoreEntry> liveEntries = session.getStatus() == SessionStatus.CLOSED
+                ? List.of()
+                : leaderboardRegistry.getSortedLeaderboard(sessionId);
 
         List<LeaderboardParticipantDto> participants = new ArrayList<>();
         if (!liveEntries.isEmpty()) {
@@ -628,7 +641,7 @@ public class SessionService {
                 Participant p = sorted.get(i);
                 String pid = isTeacher ? p.getId() : null;
                 String teamId = p.getTeam() != null ? p.getTeam().getId() : null;
-                participants.add(new LeaderboardParticipantDto(i + 1, p.getStudentNickname(), p.getScore(), teamId, pid));
+                participants.add(new LeaderboardParticipantDto(i + 1, visibleNickname(session, p), p.getScore(), teamId, pid));
             }
         }
 
@@ -694,7 +707,7 @@ public class SessionService {
 
         return new MyResultDto(
                 participant.getId(),
-                participant.getStudentNickname(),
+                visibleNickname(session, participant),
                 participantStatus(participant),
                 participant.getScore(),
                 correct,
@@ -703,6 +716,10 @@ public class SessionService {
                 answered,
                 rank,
                 teamInfo);
+    }
+
+    private static String visibleNickname(GameSession session, Participant participant) {
+        return session.getStatus() == SessionStatus.CLOSED ? null : participant.getStudentNickname();
     }
 
     private String participantStatus(Participant participant) {
@@ -716,7 +733,19 @@ public class SessionService {
         }
         GameSession session = sessions.findById(sessionId)
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi"));
+        return verifySessionOwnership(session, teacher);
+    }
 
+    private GameSession getAuthorizedSessionForUpdate(String sessionId, AuthenticatedTeacher teacher) {
+        if (teacher == null) {
+            throw new ApiException(ErrorCode.UNAUTHORIZED, "Yêu cầu đăng nhập tài khoản giáo viên");
+        }
+        GameSession session = sessions.findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi"));
+        return verifySessionOwnership(session, teacher);
+    }
+
+    private GameSession verifySessionOwnership(GameSession session, AuthenticatedTeacher teacher) {
         if (session instanceof TeacherSession ts) {
             if (!ts.getTeacher().getId().equals(teacher.teacherId())) {
                 throw new ApiException(ErrorCode.FORBIDDEN, "Bạn không có quyền quản trị phiên chơi này");
@@ -725,6 +754,19 @@ public class SessionService {
             throw new ApiException(ErrorCode.FORBIDDEN, "Phiên chơi không thuộc quyền quản trị của giáo viên");
         }
         return session;
+    }
+
+    private static void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
     private void verifyGameOwnership(String gameId, AuthenticatedTeacher teacher) {

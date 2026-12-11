@@ -7,7 +7,9 @@ import com.aigameplatform.backend.dto.request.ReviseGameRequest;
 import com.aigameplatform.backend.dto.response.GameSummaryResponse;
 import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
+import com.aigameplatform.backend.entity.GamePresentation;
 import com.aigameplatform.backend.entity.enums.GameStatus;
+import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
@@ -55,6 +57,8 @@ import tools.jackson.databind.node.ObjectNode;
 public class GameService {
 
     static final String RANDOM_TOPIC = "Chủ đề ngẫu nhiên phù hợp lứa tuổi và chương trình của khối lớp";
+    private static final String COPY_SUFFIX = " (bản sao)";
+    private static final int MAX_TITLE_LENGTH = 100;
 
     private static final List<SessionStatus> UNFINISHED = List.of(SessionStatus.WAITING, SessionStatus.ACTIVE, SessionStatus.PAUSED);
     /** Một lượt tự luyện mở quá lâu chưa kết thúc coi là bỏ dở, không khóa việc sửa game. */
@@ -208,7 +212,11 @@ public class GameService {
         requireNoUnfinishedSession(gameId);
 
         ObjectNode before = toResponse(game);
-        handlerFor(game.getGameType()).replaceContent(game, body);
+        if (game.getStatus() != GameStatus.PUBLISHED && sessions.existsByGame_Id(gameId)) {
+            handlerFor(game.getGameType()).replaceContent(game, body, true);
+        } else {
+            handlerFor(game.getGameType()).replaceContent(game, body);
+        }
         ObjectNode after = toResponse(game);
         before.remove(GameReports.MANAGEMENT_FIELDS);
         after.remove(GameReports.MANAGEMENT_FIELDS);
@@ -290,10 +298,79 @@ public class GameService {
     }
 
     private void requireNoUnfinishedSession(String gameId) {
+        requireNoUnfinishedSession(gameId, "Game đang có phiên chơi chưa kết thúc, chưa sửa được");
+    }
+
+    private void requireNoUnfinishedSession(String gameId, String conflictMessage) {
         LocalDateTime now = LocalDateTime.now();
         if (sessions.hasUnfinishedSession(gameId, UNFINISHED, now, now.minus(SELF_SESSION_LOCK))) {
-            throw new ApiException(ErrorCode.CONFLICT, "Game đang có phiên chơi chưa kết thúc, chưa sửa được");
+            throw new ApiException(ErrorCode.CONFLICT, conflictMessage);
         }
+    }
+
+    /**
+     * POST /games/{gameId}/duplicate: tạo bản sao mới ở trạng thái DRAFT với hậu tố " (bản sao)", không sao chép
+     * shareCode, lịch sử chỉnh sửa hay kết quả chơi (UC-17 5a, FR-17).
+     */
+    @Transactional
+    public ObjectNode duplicate(String teacherId, String gameId) {
+        Game source = owned(teacherId, gameId);
+        String copyTitle = copyTitle(source.getTitle());
+        Game copy = new Game();
+        copy.setAuthor(source.getAuthor());
+        copy.setGameType(source.getGameType());
+        copy.setTitle(copyTitle);
+        copy.setTopic(source.getTopic());
+        copy.setSubject(source.getSubject());
+        copy.setGrade(source.getGrade());
+        copy.setVersion(source.getVersion());
+        copy.setSchemaVersion(source.getSchemaVersion());
+        copy.setVisualClozeMode(source.getVisualClozeMode());
+        copy.setOddOneOutMode(source.getOddOneOutMode());
+        if (source.getPresentation() != null) {
+            copy.setPresentation(new GamePresentation(
+                    source.getPresentation().getWorld(),
+                    source.getPresentation().getCarrier(),
+                    source.getPresentation().getLayout()));
+        }
+        copy.setStatus(GameStatus.DRAFT);
+        copy.setShareCode(null);
+        List<QuestionGame> clonedQuestions = handlerFor(source.getGameType()).duplicateQuestions(source, copyTitle);
+        copy.replaceQuestions(clonedQuestions);
+        copy.setQuestionNum(clonedQuestions.size());
+        Game saved = games.saveAndFlush(copy);
+        return toResponse(saved);
+    }
+
+    /**
+     * POST /games/{gameId}/unpublish: chuyển game PUBLISHED về DRAFT và xóa shareCode để mã chia sẻ/QR cũ không còn
+     * truy cập được (UC-17 5b, FR-17). Từ chối 409 nếu game chưa xuất bản hoặc đang có phiên chơi chưa kết thúc.
+     */
+    @Transactional
+    public ObjectNode unpublish(String teacherId, String gameId) {
+        Game game = owned(teacherId, gameId, true);
+        if (game.getStatus() != GameStatus.PUBLISHED) {
+            throw new ApiException(ErrorCode.CONFLICT, "Trò chơi chưa xuất bản nên không thể hủy xuất bản");
+        }
+        requireNoUnfinishedSession(gameId, "Trò chơi đang có phiên chơi chưa kết thúc, chưa hủy xuất bản được");
+        game.setStatus(GameStatus.DRAFT);
+        game.setShareCode(null);
+        game.setUpdatedAt(Instant.now());
+        Game saved = games.saveAndFlush(game);
+        return toResponse(saved);
+    }
+
+    static String copyTitle(String original) {
+        String base = original == null || original.isBlank() ? "Trò chơi" : original.trim();
+        int maxBase = MAX_TITLE_LENGTH - COPY_SUFFIX.length();
+        if (base.length() > maxBase) {
+            int end = maxBase;
+            if (end > 0 && Character.isHighSurrogate(base.charAt(end - 1))) {
+                end--;
+            }
+            base = base.substring(0, end).stripTrailing();
+        }
+        return base + COPY_SUFFIX;
     }
 
     /** Đường dẫn JSON Pointer của những giá trị khác nhau giữa hai bản nội dung. */

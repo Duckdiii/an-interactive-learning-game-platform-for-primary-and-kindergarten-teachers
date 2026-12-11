@@ -171,4 +171,19 @@ class CpfGameContentHandlerTest {
         assertThat(revision.getValue().currentGame()).contains("Hứng táo số chẵn");
         assertThat(revision.getValue().instruction()).isEqualTo("thêm 1 màn");
     }
+
+    @Test
+    void duplicateQuestionsClonesCpfPayloadAndUpdatesMetadataTitle() throws Exception {
+        when(generation.generate("x", Subject.MATH, GradeLevel.GRADE_1)).thenReturn(example("catch-even-apples"));
+        Game source = storedGame();
+
+        var cloned = handler.duplicateQuestions(source, "Hứng táo số chẵn (bản sao)");
+
+        assertThat(cloned).singleElement().isInstanceOf(CpfQuestion.class);
+        assertThat(cloned.getFirst()).isNotSameAs(source.getQuestions().getFirst());
+        assertThat(MAPPER.readTree(((CpfQuestion) cloned.getFirst()).getPayload()).path("metadata").path("title").asString())
+                .isEqualTo("Hứng táo số chẵn (bản sao)");
+        assertThat(MAPPER.readTree(((CpfQuestion) source.getQuestions().getFirst()).getPayload()).path("metadata").path("title").asString())
+                .isEqualTo("Hứng táo số chẵn");
+    }
 }

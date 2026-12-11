@@ -304,20 +304,63 @@ class SessionServiceTest {
 
         Participant p = new Participant();
         p.setId("p1");
+        p.setStudentNickname("Bé An");
+        p.setClassroomStudent(classStudent("st-1", "Bé An"));
         p.setScore(1500);
         session.getParticipants().add(p);
 
         when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         SessionControlSuccess closeRes = service.closeSession("session-1", teacherAuth);
 
         assertThat(closeRes.status()).isEqualTo(SessionStatus.CLOSED);
         assertThat(p.getCompletedAt()).isNotNull();
         assertThat(p.getNote()).isEqualTo("ENDED");
+        assertThat(p.getStudentNickname()).isNull();
+        assertThat(p.getClassroomStudent()).isNull();
         MyResultDto result = service.getMyResult("session-1", "p1");
         assertThat(result.status()).isEqualTo("ENDED");
         assertThat(result.score()).isEqualTo(1500);
+        assertThat(result.nickname()).isNull();
+        verify(sessions).saveAndFlush(session);
         verify(liveArenaService).endSessionAndPersistScores("session-1");
+        verify(messagingTemplate).convertAndSend(eq("/topic/session/session-1/participants"),
+                eq(new com.aigameplatform.backend.dto.livearena.ParticipantsUpdatedPayload(List.of())));
+        verify(messagingTemplate).convertAndSend(eq("/topic/session/session-1/state"), any(Object.class));
+    }
+
+    @Test
+    void closedSessionNeverExposesNicknamesInDetailResultsOrLeaderboard() {
+        SoloSession session = new SoloSession();
+        session.setId("session-closed");
+        session.setGame(game);
+        session.setTeacher(author);
+        session.setStatus(SessionStatus.ACTIVE);
+
+        Participant p = new Participant();
+        p.setId("p1");
+        p.setStudentNickname("Bé Bông");
+        p.setClassroomStudent(classStudent("st-1", "Bé Bông"));
+        p.setScore(900);
+        session.getParticipants().add(p);
+
+        when(sessions.findById("session-closed")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-closed")).thenReturn(Optional.of(session));
+        when(leaderboardRegistry.getSortedLeaderboard("session-closed"))
+                .thenReturn(List.of(new LeaderboardRegistry.ScoreEntry("p1", "Bé Bông", 900)));
+
+        service.closeSession("session-closed", teacherAuth);
+
+        assertThat(service.getSession("session-closed", teacherAuth).participants())
+                .singleElement().extracting(ParticipantDetailDto::nickname).isNull();
+        assertThat(service.getSessionResults("session-closed", teacherAuth).participants())
+                .singleElement().extracting(ParticipantResultDto::nickname).isNull();
+        assertThat(service.getLeaderboard("session-closed", "teacher-1", true).participants())
+                .singleElement().extracting(LeaderboardParticipantDto::nickname).isNull();
+        assertThat(service.getLeaderboard("session-closed", "p1", false).participants())
+                .singleElement().extracting(LeaderboardParticipantDto::nickname).isNull();
+        assertThat(service.getMyResult("session-closed", "p1").nickname()).isNull();
     }
 
     @Test
@@ -327,7 +370,7 @@ class SessionServiceTest {
         session.setGame(game);
         session.setStatus(SessionStatus.WAITING);
 
-        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinRequest req = new JoinRequest("Bé Bông", null);
         doAnswer(invocation -> {
@@ -356,6 +399,7 @@ class SessionServiceTest {
         session.setGame(game);
         session.setStatus(SessionStatus.WAITING);
         when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         return session;
     }
@@ -400,7 +444,7 @@ class SessionServiceTest {
         existing.setStudentNickname("An");
         existing.setTeam(firstTeam);
         session.getParticipants().add(existing);
-        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinResult result = service.joinSession("session-1", new JoinRequest("Bình", null));
 
@@ -418,7 +462,7 @@ class SessionServiceTest {
         existing.setStudentNickname("Bé Bông");
         session.getParticipants().add(existing);
 
-        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinRequest req = new JoinRequest("bé bông", null);
         assertThatThrownBy(() -> service.joinSession("session-1", req))
@@ -453,7 +497,7 @@ class SessionServiceTest {
         existing.setStudentNickname("An");
         session.getParticipants().add(existing);
 
-        when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinRequest req = new JoinRequest("Bình", null);
         assertThatThrownBy(() -> service.joinSession("session-1", req))

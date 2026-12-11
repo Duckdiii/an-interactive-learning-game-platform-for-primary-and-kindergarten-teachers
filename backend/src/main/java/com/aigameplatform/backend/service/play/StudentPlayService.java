@@ -140,6 +140,7 @@ public class StudentPlayService {
         for (int i = 0; i < questionNodes.size(); i++) {
             ObjectNode questionNode = (ObjectNode) questionNodes.get(i);
             handler.redact(context, questionNode, game.getQuestions().get(i), i);
+            questionNode.remove("explanation");
             String existingAudioUrl = questionNode.path("audioUrl").asString("");
             boolean mockAudioUrl = GameNarrationService.isMockAudioUrl(existingAudioUrl);
             if (mockAudioUrl) questionNode.putNull("audioUrl");

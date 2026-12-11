@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { registerTeacher } from '../api/authApi'
 import Button from '../components/Button'
+import Dialog from '../components/ui/Dialog'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import FormField from '../components/ui/FormField'
 import PasswordInput from '../components/ui/PasswordInput'
@@ -20,9 +21,11 @@ interface RegisterForm {
   email: string
   password: string
   confirmPassword: string
+  acceptedPolicy: boolean
 }
 
 type FieldKey = keyof RegisterForm
+type TextFieldKey = Exclude<FieldKey, 'acceptedPolicy'>
 type FieldErrors = Partial<Record<FieldKey | 'form', string>>
 
 const FIELD_ORDER: ReadonlyArray<FieldKey> = [
@@ -31,6 +34,7 @@ const FIELD_ORDER: ReadonlyArray<FieldKey> = [
   'school',
   'password',
   'confirmPassword',
+  'acceptedPolicy',
 ]
 
 const initialForm: RegisterForm = {
@@ -39,6 +43,7 @@ const initialForm: RegisterForm = {
   school: '',
   password: '',
   confirmPassword: '',
+  acceptedPolicy: false,
 }
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -62,6 +67,10 @@ function validateForm(form: RegisterForm): FieldErrors {
     errors.confirmPassword = 'Mật khẩu xác nhận không khớp'
   }
 
+  if (!form.acceptedPolicy) {
+    errors.acceptedPolicy = viText.auth.policyRequired
+  }
+
   return errors
 }
 
@@ -79,11 +88,17 @@ export default function RegisterPage() {
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [policyOpen, setPolicyOpen] = useState(false)
   const navigate = useNavigate()
 
-  const updateField = (field: FieldKey, value: string) => {
+  const updateField = (field: TextFieldKey, value: string) => {
     setForm((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined, form: undefined }))
+  }
+
+  const updatePolicy = (accepted: boolean) => {
+    setForm((current) => ({ ...current, acceptedPolicy: accepted }))
+    setErrors((current) => ({ ...current, acceptedPolicy: undefined, form: undefined }))
   }
 
   const showErrors = (next: FieldErrors) => {
@@ -110,6 +125,7 @@ export default function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
         ...(form.school.trim() ? { school: form.school.trim() } : {}),
+        acceptedPolicy: form.acceptedPolicy,
       })
       navigate(ROUTES.login, {
         replace: true,
@@ -240,10 +256,76 @@ export default function RegisterPage() {
           </fieldset>
         ) : null}
 
+        <div>
+          <div className="flex items-start gap-3">
+            <input
+              id={fieldId('acceptedPolicy')}
+              name="acceptedPolicy"
+              type="checkbox"
+              checked={form.acceptedPolicy}
+              onChange={(event) => updatePolicy(event.target.checked)}
+              aria-required="true"
+              aria-invalid={errors.acceptedPolicy ? true : undefined}
+              aria-describedby={describedBy(fieldId('acceptedPolicy'), {
+                error: Boolean(errors.acceptedPolicy),
+              })}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-brand"
+            />
+            <div className="text-sm leading-6 text-ink">
+              <label htmlFor={fieldId('acceptedPolicy')} className="cursor-pointer font-semibold">
+                {viText.auth.policyConsentLabel}
+              </label>{' '}
+              <button
+                type="button"
+                onClick={() => setPolicyOpen(true)}
+                className="font-bold text-brand-strong underline underline-offset-4 hover:text-brand"
+              >
+                {viText.auth.policyViewButton}
+              </button>
+            </div>
+          </div>
+          {errors.acceptedPolicy ? (
+            <p id={`${fieldId('acceptedPolicy')}-error`} className="mt-1.5 text-sm font-semibold text-rose-800">
+              {errors.acceptedPolicy}
+            </p>
+          ) : null}
+        </div>
+
         <Button type="submit" size="lg" fullWidth disabled={isSubmitting}>
           {isSubmitting ? viText.auth.registerSubmitting : viText.auth.registerSubmit}
         </Button>
       </form>
+
+      {policyOpen ? (
+        <Dialog
+          title={viText.auth.policyDialogTitle}
+          describedById="privacy-policy-intro"
+          onEscape={() => setPolicyOpen(false)}
+        >
+          <p id="privacy-policy-intro" className="text-base leading-7 text-ink-soft">
+            {viText.auth.policyDialogIntro}
+          </p>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-ink">
+            {viText.auth.policyDialogPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <Button type="button" variant="secondary" onClick={() => setPolicyOpen(false)}>
+              {viText.auth.policyDialogClose}
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                updatePolicy(true)
+                setPolicyOpen(false)
+              }}
+            >
+              {viText.auth.policyDialogAccept}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
 
       <p className="mt-6 text-center text-sm font-bold text-ink-soft">
         {viText.auth.hasAccount}{' '}

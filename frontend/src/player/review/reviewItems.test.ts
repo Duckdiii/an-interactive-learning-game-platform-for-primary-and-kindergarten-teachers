@@ -45,8 +45,18 @@ describe('buildReviewItems', () => {
   it('correctAnswer null: không có phần đáp án đúng, không lỗi', () => {
     const [item] = buildReviewItems(game, [{ questionId: 'q1', answer: { selectedOptionId: 'b' }, result: result(false, null) }])
 
-    expect(item).toMatchObject({ status: 'wrong', chosen: 'Hai', correct: null })
+    expect(item).toMatchObject({ status: 'wrong', chosen: 'Hai', correct: null, explanation: null })
     expect(describeAnswerLine(item)).toBe('Bạn chọn: Hai')
+  })
+
+  it('giữ lời giải thích của giáo viên khi có và bỏ qua khi rỗng', () => {
+    const [withNote, blankNote] = buildReviewItems(game, [
+      { questionId: 'q1', answer: { selectedOptionId: 'a' }, result: { ...result(true), explanation: '  Vì 1 đến trước 2.  ' } },
+      { questionId: 'q2', answer: { selectedOptionId: 'b' }, result: { ...result(false), explanation: '   ' } },
+    ])
+
+    expect(withNote.explanation).toBe('Vì 1 đến trước 2.')
+    expect(blankNote.explanation).toBeNull()
   })
 
   it('loại chưa có describer: "Câu i", không dòng chi tiết', () => {

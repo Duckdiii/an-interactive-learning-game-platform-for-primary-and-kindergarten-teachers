@@ -14,6 +14,7 @@ export interface ReviewItem {
   prompt: string
   chosen: string | null
   correct: string | null
+  explanation: string | null
 }
 
 /** Dựng danh sách xem lại theo thứ tự câu của game. Hàm thuần: không đọc gì ngoài tham số. */
@@ -26,7 +27,7 @@ export function buildReviewItems(game: StudentGame, history: ReviewEntry[]): Rev
     const entry = history.find((h) => h.questionId === question.id)
     const prompt = describer?.prompt(question as never) ?? viText.player.review.questionFallback(no)
 
-    if (!entry) return { no, questionId: question.id, status: 'missing', prompt, chosen: null, correct: null }
+    if (!entry) return { no, questionId: question.id, status: 'missing', prompt, chosen: null, correct: null, explanation: null }
 
     const { answer, result } = entry
     const chosen = isNoAnswer(answer) ? noAnswerLabel(answer) : (describer?.chosen(question as never, answer as never, result.correctAnswer) ?? null)
@@ -38,6 +39,7 @@ export function buildReviewItems(game: StudentGame, history: ReviewEntry[]): Rev
       prompt,
       chosen,
       correct: describer?.correct(question as never, result.correctAnswer) ?? null,
+      explanation: result.explanation?.trim() || null,
     }
   })
 }

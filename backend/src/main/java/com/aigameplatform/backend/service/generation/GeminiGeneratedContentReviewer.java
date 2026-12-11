@@ -163,9 +163,14 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
                     "uniqueCorrectAnswer", Boolean.TRUE.equals(q.uniqueCorrectAnswer()),
                     "supportedByCurriculum", Boolean.TRUE.equals(q.supportedByCurriculum()),
                     "supportingChunkIds", q.supportingChunkIds() == null ? List.of() : q.supportingChunkIds())).toList();
+            String reviewedModel = response.metadata() != null
+                    && response.metadata().modelName() != null
+                    && !response.metadata().modelName().isBlank()
+                    ? response.metadata().modelName()
+                    : modelName;
             var evidenceReview = validation.isEmpty() && hasEvidence
                     ? new CurriculumEvidenceReview(CurriculumReviewStatus.PENDING, claims,
-                            List.of("AUTOMATED_REVIEW_ONLY_HUMAN_REVIEW_PENDING"), modelName)
+                            List.of("AUTOMATED_REVIEW_ONLY_HUMAN_REVIEW_PENDING"), reviewedModel)
                     : CurriculumEvidenceReview.unavailable();
             return new GeneratedContentReviewer.Result(validation, evidenceReview,
                     (imageMode || oddImageMode || catalogAudioVisual) && !hasEvidence);

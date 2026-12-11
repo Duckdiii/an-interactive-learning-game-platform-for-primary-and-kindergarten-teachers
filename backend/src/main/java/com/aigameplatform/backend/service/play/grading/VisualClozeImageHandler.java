@@ -162,7 +162,7 @@ public class VisualClozeImageHandler implements StudentGameHandler {
         result.put("pointsEarned", detail.getPointsEarned());
         result.put("totalScore", participant.getScore());
         result.put("correctAnswer", correctAnswer);
-        result.put("explanation", null);
+        result.put("explanation", !retryable && correctAnswer != null ? PlayRecorder.explanationOf(detail.getQuestion()) : null);
         return result;
     }
 
