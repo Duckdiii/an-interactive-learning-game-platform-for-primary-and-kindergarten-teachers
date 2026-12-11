@@ -9,6 +9,7 @@ import { STAGE_WIDTH } from '../common/mediaLayout'
 import { isInsideDialog, isPlainShortcut } from '../common/keyboard'
 import { measureWrappedTextHeight } from '../common/measureText'
 import OptionButton from '../common/OptionButton'
+import { schoolbagChoiceImage, schoolbagQuizScene } from '../../utils/schoolbag'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
@@ -68,7 +69,11 @@ export default function QuizRenderer(props: QuizRendererProps) {
   )
   const { showFeedback } = useFeedback()
   const { image: illustration, reserveSpace: hasIllustration } = useIllustration(question.imageUrl)
-  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
+  const schoolbag = question.imageUrl === schoolbagQuizScene
+  const options = schoolbag
+    ? question.options.map((option) => ({ ...option, imageUrl: schoolbagChoiceImage(option.text) }))
+    : question.options
+  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact || schoolbag ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
   const theme = useTheme()
   const time = useAnimationTime(mode !== 'review' && !compact)
   // Lúc bắt đầu phản hồi đúng/sai (theo đồng hồ hoạt ảnh) để vật nảy lên hoặc lắc nhẹ đúng một lần.
@@ -202,14 +207,14 @@ export default function QuizRenderer(props: QuizRendererProps) {
   // Ở mode play CHỈ tin đáp án đúng do máy chủ trả sau khi chấm, kể cả khi cha lỡ truyền cả correctOptionId vào question.
   const correctId = props.mode === 'play' ? revealedCorrectId : props.question.correctOptionId
 
-  if (compact) {
-    const illustrationUrl = hasIllustration ? illustration?.src : undefined
+  if (compact || (schoolbag && mode !== 'review')) {
+    const illustrationUrl = schoolbag ? question.imageUrl : hasIllustration ? illustration?.src : undefined
 
     return <CompactQuiz
       prompt={question.questionText}
       illustration={illustrationUrl}
       illustrationCount={illustrationCount(question.visualPrompt, question.imageUrl)}
-      options={question.options}
+      options={options}
       chosenId={chosenId}
       correctId={correctId}
       reveal={revealCorrect}
@@ -249,7 +254,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
           <QuestionAudioButton y={layout.audioButtonY} onPress={playAudio} />
         )}
 
-        {question.options.map((option, index) => (
+        {options.map((option, index) => (
           <OptionButton
             key={option.id}
             option={option}

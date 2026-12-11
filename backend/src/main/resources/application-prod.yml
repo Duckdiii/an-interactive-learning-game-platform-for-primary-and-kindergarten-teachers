@@ -35,6 +35,19 @@ app:
     # Luôn gửi thư thật: bản in liên kết ra log (LoggingPasswordResetMailer) không được chạy khi triển khai.
     enabled: true
     from: ${MAIL_FROM}
+  ai:
+    gemini:
+      # Triển khai thật luôn bật sinh game bằng Gemini: thiếu GEMINI_API_KEY thì dừng khởi động thay vì lặng lẽ chạy không có AI.
+      api-key: ${GEMINI_API_KEY}
+      game-generation:
+        enabled: true
+  curriculum-rag:
+    # Mặc định bật để game bám YCCĐ (thiếu căn cứ thì dừng sinh, không bịa). Chỉ đặt CURRICULUM_RAG_ENABLED=false khi
+    # cơ sở dữ liệu chưa nạp vector chương trình; khi đó phải chấp nhận game không có đối chiếu chương trình.
+    enabled: ${CURRICULUM_RAG_ENABLED:true}
+    # Bắt buộc khi bật RAG trên prod để Toán lớp 1 không báo 503 (giá trị constraintsSha256 trong manifest math-grade1).
+    # Nếu đặt CURRICULUM_RAG_ENABLED=false thì CurriculumRagConfiguration không kích hoạt nên không chặn khởi động.
+    constraints-approved-sha256: ${CURRICULUM_CONSTRAINTS_APPROVED_SHA256}
 spring:
   mail:
     host: ${MAIL_HOST}

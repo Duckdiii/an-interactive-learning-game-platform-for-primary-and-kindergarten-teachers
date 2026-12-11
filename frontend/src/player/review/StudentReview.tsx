@@ -18,7 +18,7 @@ const filterClass = (active: boolean) =>
     active ? 'border-play-primary bg-play-primary text-play-primary-ink' : 'border-play-outline bg-play-surface text-play-ink',
   ].join(' ')
 
-// Hs-Review: chỉ hiện đáp án đúng (DSL chưa có lời giải thích). Sai dùng viền/nhãn play-accent, không đỏ gắt.
+// Hs-Review: hiện đáp án đúng và lời giải thích của giáo viên (FLD-13) khi có. Sai dùng viền/nhãn play-accent, không đỏ gắt.
 export default function StudentReview({ items, onBack, onReplay }: StudentReviewProps) {
   const [filter, setFilter] = useState<ReviewFilter>('all')
   const wrongCount = filterReview(items, 'wrong').length
@@ -60,6 +60,12 @@ export default function StudentReview({ items, onBack, onReplay }: StudentReview
                   </p>
                   <p className="text-lg font-bold">{item.prompt}</p>
                   {line ? <p className="text-play-ink-soft">{line}</p> : null}
+                  {item.explanation ? (
+                    <p className="mt-1 rounded-xl bg-play-page px-3 py-2 text-sm text-play-ink">
+                      <span className="font-bold text-play-primary">{text.explanationLabel}: </span>
+                      <span>{item.explanation}</span>
+                    </p>
+                  ) : null}
                 </li>
               )
             })}

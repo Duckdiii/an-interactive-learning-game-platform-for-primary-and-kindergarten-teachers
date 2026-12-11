@@ -1,8 +1,10 @@
 package com.aigameplatform.backend.dto.request;
 
 import com.aigameplatform.backend.dto.request.validation.StrongPassword;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
@@ -19,9 +21,13 @@ public record RegisterRequest(
         String password,
 
         @Size(max = 255, message = "Tên trường tối đa 255 ký tự")
-        String school) {
+        String school,
 
-    public RegisterRequest(String fullName, String email, String password) {
-        this(fullName, email, password, null);
+        @NotNull(message = "Vui lòng đọc và đồng ý với chính sách bảo vệ dữ liệu cá nhân trước khi đăng ký")
+        @AssertTrue(message = "Vui lòng đọc và đồng ý với chính sách bảo vệ dữ liệu cá nhân trước khi đăng ký")
+        Boolean acceptedPolicy) {
+
+    public RegisterRequest(String fullName, String email, String password, Boolean acceptedPolicy) {
+        this(fullName, email, password, null, acceptedPolicy);
     }
 }

@@ -6,19 +6,25 @@ import Button from '../../Button'
 import Dialog from '../../ui/Dialog'
 import { usePendingEdits } from './PendingEditsContext'
 
-type Props = { onApply: () => void; onImages?: never }
-  | { onApply?: never; onImages: (media: SeedClozeMedia) => void; imagesOnly?: boolean }
+type Props = { title?: string } & (
+  { onApply: () => void; onImages?: never }
+  | { onApply?: never; onImages: (media: SeedClozeMedia) => void; imagesOnly?: boolean; sourceMedia?: SeedClozeMedia }
+)
 
 export default function SeedToFruitTemplate(props: Props) {
   const [open, setOpen] = useState(false)
   const operation = useCancellableOperation()
   const { pending } = usePendingEdits()
   const imagesOnly = 'imagesOnly' in props && props.imagesOnly
+  const title = props.title ?? 'Từ hạt đến quả'
 
   const close = () => { operation.cancel(); setOpen(false) }
   const apply = async () => {
     if (props.onImages) {
-      const images = await operation.run(({ signal }) => uploadSeedClozeMedia(signal), {
+      const { sourceMedia } = props
+      const images = await operation.run(({ signal }) => sourceMedia
+        ? uploadSeedClozeMedia(signal, sourceMedia)
+        : uploadSeedClozeMedia(signal), {
         describeError: () => 'Chưa tải được bộ tranh lên kho ảnh HTTPS. Bạn có thể thử lại.',
       })
       if (!images) return
@@ -31,9 +37,9 @@ export default function SeedToFruitTemplate(props: Props) {
 
   return (
     <>
-      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Dùng mẫu Từ hạt đến quả</Button>
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>Dùng mẫu {title}</Button>
       {open && (
-        <Dialog title="Từ hạt đến quả" onEscape={close}>
+        <Dialog title={title} onEscape={close}>
           <p className="text-sm text-ink-soft">{imagesOnly
             ? 'Dùng tranh cảnh và ba tranh lựa chọn của bộ mẫu thay cho các ảnh đang nhập.'
             : 'Thay nội dung của câu đang soạn bằng câu mẫu đã có lời đọc và tranh.'}</p>

@@ -89,8 +89,12 @@ public class Game {
     }
 
     public void replaceQuestions(List<? extends QuestionGame> replacement) {
-        // Kết quả phiên đã đóng vẫn trỏ tới phiên bản câu mà học sinh đã chơi.
-        if (status == GameStatus.PUBLISHED) {
+        replaceQuestions(replacement, status == GameStatus.PUBLISHED);
+    }
+
+    public void replaceQuestions(List<? extends QuestionGame> replacement, boolean retainReplaced) {
+        // Kết quả phiên đã đóng vẫn trỏ tới phiên bản câu mà học sinh đã chơi (kể cả sau khi hủy xuất bản về DRAFT).
+        if (retainReplaced) {
             questions.stream().filter(question -> !replacement.contains(question)).forEach(q -> q.setRetired(true));
         } else {
             questions.removeIf(question -> !replacement.contains(question));

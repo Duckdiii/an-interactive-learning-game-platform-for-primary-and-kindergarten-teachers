@@ -80,6 +80,7 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 | `id` | Backend gán, dạng `q1`, `q2`... |
 | `timeLimitSeconds`, `points` | Backend đặt mặc định theo khối lớp, giáo viên có thể sửa |
 | `audioText` | (tùy chọn) câu đọc bằng TTS |
+| `explanation` | (tùy chọn, FLD-13, tối đa 300 ký tự) giải thích hoặc gợi ý sư phạm do giáo viên nhập; bị loại khỏi bản học sinh trước khi trả lời và chỉ trả trong `InteractionResult.explanation` sau khi chấm |
 
 ## 4. Quy ước chung
 

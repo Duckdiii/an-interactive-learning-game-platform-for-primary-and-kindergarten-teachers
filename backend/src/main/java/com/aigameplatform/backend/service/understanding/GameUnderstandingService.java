@@ -9,10 +9,13 @@ import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
+import com.aigameplatform.backend.service.pedagogy.GamePlannerService;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -33,12 +36,31 @@ public class GameUnderstandingService {
     private final ObjectProvider<GameUnderstandingGenerator> generatorProvider;
     private final UnderstandingPromptBuilder prompts;
     private final JsonMapper jsonMapper;
+    private volatile GamePlannerService plannerService;
 
     public GameUnderstandingService(ObjectProvider<GameUnderstandingGenerator> generatorProvider,
             UnderstandingPromptBuilder prompts, JsonMapper jsonMapper) {
         this.generatorProvider = generatorProvider;
         this.prompts = prompts;
         this.jsonMapper = jsonMapper;
+    }
+
+    @Autowired(required = false)
+    public void setPlannerService(GamePlannerService plannerService) {
+        this.plannerService = plannerService;
+    }
+
+    /** Dựng và kiểm tra bản thiết kế GDD (nhóm A–D, Pattern Bank, Age Profile) từ kết quả hiểu yêu cầu. */
+    public GamePlannerService.PlannedDesign buildValidatedPlan(
+            UnderstandGameRequest request, GameUnderstanding understanding) {
+        if (plannerService == null) {
+            throw new IllegalStateException("GamePlannerService is not configured");
+        }
+        String teacherText = request.messages().stream()
+                .filter(turn -> turn.role() == ChatTurn.Role.TEACHER)
+                .map(ChatTurn::text)
+                .collect(Collectors.joining(" "));
+        return plannerService.plan(request.subject(), request.gradeLevel(), understanding, teacherText);
     }
 
     public GameUnderstandingResponse understand(UnderstandGameRequest request) {
@@ -57,7 +79,16 @@ public class GameUnderstandingService {
 
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             AiOutput output = parse(call(generator, system, user));
-            if (output != null) return normalize(output, questionsLeft > 0);
+            if (output != null) {
+                GameUnderstandingResponse response = normalize(output, questionsLeft > 0);
+                if (plannerService != null && request.subject() != null && request.gradeLevel() != null) {
+                    var planned = buildValidatedPlan(request, response.understanding());
+                    log.info("Planner GDD [group={}, pattern={}, gameType={}, ageTier={}, valid={}, warnings={}]",
+                            planned.plan().requestGroup(), planned.plan().patternId(), planned.plan().gameType(),
+                            planned.plan().ageTier(), planned.validation().valid(), planned.validation().warnings().size());
+                }
+                return response;
+            }
             log.info("Lần thử {} phân tích yêu cầu trả JSON không đọc được", attempt);
         }
         throw new AiGenerationTimeoutException("AI chưa phân tích được yêu cầu, vui lòng thử lại");

@@ -84,11 +84,33 @@ public class CurriculumRagConfiguration {
     @Lazy
     ChatModel curriculumSemanticVerifierChatModel(
             @Value("${app.ai.gemini.api-key:}") String apiKey,
-            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String modelName) {
+            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String modelName,
+            @Value("${app.ai.fallback.enabled:true}") boolean fallbackEnabled,
+            @Value("${app.ai.fallback.provider:auto}") String fallbackProvider,
+            @Value("${app.ai.fallback.primary-retries:2}") int primaryRetries,
+            @Value("${app.ai.fallback.retry-backoff-ms:250}") long retryBackoffMs,
+            @Value("${app.ai.fallback.gemini.api-key:}") String fallbackGeminiApiKey,
+            @Value("${app.ai.fallback.gemini.model:gemini-2.5-flash}") String fallbackGeminiModel,
+            @Value("${app.ai.fallback.openai.base-url:https://api.openai.com}") String openAiBaseUrl,
+            @Value("${app.ai.fallback.openai.api-key:}") String openAiApiKey,
+            @Value("${app.ai.fallback.openai.model:gpt-4o-mini}") String openAiModel,
+            @Value("${app.ai.fallback.openai.timeout-seconds:25}") long openAiTimeoutSeconds,
+            ObjectProvider<com.aigameplatform.backend.service.admin.AuditLogService> auditLogService,
+            ObjectProvider<MeterRegistry> meterRegistry,
+            ObjectProvider<tools.jackson.databind.json.JsonMapper> jsonMapper) {
         if (apiKey.isBlank()) throw new IllegalStateException("GEMINI_API_KEY is required for semantic curriculum verification");
-        return GoogleAiGeminiChatModel.builder().apiKey(apiKey).modelName(modelName)
+        Duration timeout = Duration.ofSeconds(30);
+        ChatModel primary = GoogleAiGeminiChatModel.builder().apiKey(apiKey).modelName(modelName)
                 .supportedCapabilities(java.util.Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA))
-                .maxRetries(0).timeout(Duration.ofSeconds(30)).logRequestsAndResponses(false).build();
+                .maxRetries(0).timeout(timeout).logRequestsAndResponses(false).build();
+        var settings = new com.aigameplatform.backend.service.generation.AiFallbackChainBuilder.Settings(
+                fallbackEnabled, fallbackProvider, primaryRetries, retryBackoffMs,
+                fallbackGeminiApiKey, fallbackGeminiModel,
+                openAiBaseUrl, openAiApiKey, openAiModel, openAiTimeoutSeconds);
+        return com.aigameplatform.backend.service.generation.AiFallbackChainBuilder.wrap(
+                "curriculum-semantic-verifier", apiKey, modelName, primary, timeout, Duration.ofSeconds(55), settings,
+                auditLogService.getIfAvailable(), meterRegistry.getIfAvailable(),
+                jsonMapper.getIfAvailable(tools.jackson.databind.json.JsonMapper::new));
     }
 
     @Bean
@@ -114,10 +136,51 @@ public class CurriculumRagConfiguration {
 
     @Bean
     @Lazy
-    CurriculumRAGService curriculumRagService(EmbeddingStore<TextSegment> store, EmbeddingModel queryModel,
-                                               @Qualifier("mathGradeOneCurriculumDataset") CurriculumDataset dataset,
-                                               @Value("${app.curriculum-rag.embedding-model:gemini-embedding-001}") String modelName,
-                                               @Value("${app.curriculum-rag.min-score:0.855}") double minScore) {
+    EmbeddingModel curriculumDocumentEmbeddingModel(
+            @Value("${app.ai.gemini.api-key:}") String apiKey,
+            @Value("${app.curriculum-rag.embedding-model:gemini-embedding-001}") String modelName) {
+        if (apiKey.isBlank()) {
+            throw new IllegalStateException("GEMINI_API_KEY is required when curriculum RAG document ingest is enabled");
+        }
+        if (!"gemini-embedding-001".equals(modelName)) {
+            throw new IllegalStateException("Curriculum embeddings require gemini-embedding-001 with 768 dimensions");
+        }
+        return GoogleAiEmbeddingModel.builder().apiKey(apiKey).modelName(modelName)
+                .taskType(GoogleAiEmbeddingModel.TaskType.RETRIEVAL_DOCUMENT)
+                .outputDimensionality(CurriculumEmbeddingContract.DIMENSION).maxRetries(2)
+                .timeout(Duration.ofSeconds(30)).logRequestsAndResponses(false).build();
+    }
+
+    @Bean
+    @Lazy
+    CurriculumEmbeddingIngestService curriculumEmbeddingIngestService(
+            DataSource dataSource,
+            EmbeddingStore<TextSegment> store,
+            @Qualifier("curriculumDocumentEmbeddingModel") EmbeddingModel documentEmbeddingModel,
+            @Value("${app.curriculum-rag.embedding-model:gemini-embedding-001}") String modelName) throws IOException {
+        return new CurriculumEmbeddingIngestService(
+                CurriculumDataset.loadPackaged(),
+                new CurriculumDatasetReadiness(dataSource),
+                store,
+                documentEmbeddingModel,
+                modelName);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.curriculum-rag.auto-ingest", havingValue = "true")
+    CurriculumAutoIngestRunner curriculumAutoIngestRunner(
+            ObjectProvider<CurriculumEmbeddingIngestService> ingestServiceProvider) {
+        return new CurriculumAutoIngestRunner(ingestServiceProvider);
+    }
+
+    @Bean
+    @Lazy
+    CurriculumRAGService curriculumRagService(
+            EmbeddingStore<TextSegment> store,
+            @Qualifier("curriculumQueryEmbeddingModel") EmbeddingModel queryModel,
+            @Qualifier("mathGradeOneCurriculumDataset") CurriculumDataset dataset,
+            @Value("${app.curriculum-rag.embedding-model:gemini-embedding-001}") String modelName,
+            @Value("${app.curriculum-rag.min-score:0.855}") double minScore) {
         return new CurriculumRAGService(store, queryModel, dataset.source(), modelName,
                 CurriculumEmbeddingContract.DEFAULT_PRIMARY_TOP_K, minScore);
     }

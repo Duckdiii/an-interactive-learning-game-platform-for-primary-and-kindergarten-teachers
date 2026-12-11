@@ -69,6 +69,8 @@ export interface QuestionBase {
   audioUrl?: string
   visualPrompt?: string
   imageUrl?: string
+  /** Giải thích hoặc gợi ý sư phạm do giáo viên nhập (FLD-13, tối đa 300 ký tự). */
+  explanation?: string
 }
 
 /** Lựa chọn dạng chữ. `id` theo vị trí: a, b, c... */

@@ -2,11 +2,13 @@ import { useRef } from 'react'
 import { viText } from '../../../constants/viText'
 import type { DragDropQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
+import { schoolbagDragQuestion } from '../../../utils/schoolbag'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
 import MarketAssetPicker from './MarketAssetPicker'
+import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import {
@@ -71,6 +73,14 @@ export default function DragDropForm({ gameType, question: raw, issues, onUpdate
 
   return (
     <div className="space-y-6">
+      <SeedToFruitTemplate title="Soạn cặp" onApply={() => {
+        const firstItem = nextItemNum.current
+        const firstZone = nextZoneNum.current
+        const template = schoolbagDragQuestion(question, firstItem, firstZone)
+        nextItemNum.current += template.items.length
+        nextZoneNum.current += template.dropZones.length
+        onUpdate((current) => schoolbagDragQuestion(current as DragDropQuestion, firstItem, firstZone))
+      }} />
       {/* Phân vùng 1: Danh sách các giỏ / DropZones */}
       <fieldset className="space-y-3 rounded-2xl border-2 border-ink/10 p-4 bg-paper/30">
         <legend className="text-base font-bold text-ink">{text.dropZonesLegend}</legend>

@@ -400,4 +400,16 @@ describe('PlayTestPanel: ODD_ONE_OUT', () => {
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('chưa đúng'))
     expectNoRequests()
   })
+
+  it('hiện lời giải thích sư phạm sau khi trả lời (FLD-13) và ẩn trước khi trả lời', () => {
+    const game = gameOf('QUIZ')
+    game.questions[0] = { ...game.questions[0], explanation: 'Đếm từng con mèo một từ trái sang phải nhé.' }
+
+    render(<PlayTestPanel game={game} onExit={vi.fn()} />)
+
+    expect(screen.queryByText(/Đếm từng con mèo một/)).not.toBeInTheDocument()
+    click('3')
+    expect(screen.getByRole('status')).toHaveTextContent('Đếm từng con mèo một từ trái sang phải nhé.')
+    expectNoRequests()
+  })
 })

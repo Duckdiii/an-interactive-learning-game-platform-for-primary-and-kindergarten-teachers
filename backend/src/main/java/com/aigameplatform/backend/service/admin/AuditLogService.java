@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -41,6 +42,22 @@ public class AuditLogService {
         logEntry.setDetails(details);
         logEntry.setTimestamp(LocalDateTime.now());
         return auditLogRepository.save(logEntry);
+    }
+
+    /**
+     * Ghi nhận sự cố hệ thống (ví dụ kích hoạt AI dự phòng theo NFR-03) trong transaction riêng để lỗi ghi nhật ký
+     * không làm rollback giao dịch nghiệp vụ của caller.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AuditLog logActionInNewTransaction(
+            String actorId,
+            String actorRole,
+            String ip,
+            String action,
+            AuditResult result,
+            String moderationResult,
+            String details) {
+        return logAction(actorId, actorRole, ip, action, result, moderationResult, details);
     }
 
     @Transactional(readOnly = true)

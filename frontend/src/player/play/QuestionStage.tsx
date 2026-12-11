@@ -86,8 +86,11 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     return true
   }, [result, clockHalted, onNext])
 
+  const explanationText = result?.explanation?.trim() || null
+
   useEffect(() => {
-    if (!autoAdvance || !result || result.retryable || clockHalted) return
+    // Có lời giải thích sư phạm (FLD-13) thì không tự chuyển sau 1.5s để học sinh đọc kịp rồi tự bấm Câu tiếp theo.
+    if (!autoAdvance || !result || result.retryable || clockHalted || explanationText) return
 
     const deadline = Date.now() + 4_000
     let timer = window.setTimeout(advanceAfterFeedback, 1_500)
@@ -102,7 +105,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     }
 
     return () => window.clearTimeout(timer)
-  }, [autoAdvance, result, clockHalted, advance])
+  }, [autoAdvance, result, clockHalted, advance, explanationText])
   // Thời gian đã dừng không tính vào thời gian làm bài gửi lên máy chủ (điểm theo tốc độ).
   const haltedTotal = useRef(0)
   const haltedSince = useRef<number | null>(null)
@@ -242,6 +245,15 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const feedback = result ? (
     <div className="flex flex-col items-center gap-3">
       <p>{rules.message(result, streak)}</p>
+      {explanationText ? (
+        <div
+          role="note"
+          className="w-full max-w-xl rounded-2xl border border-play-outline bg-play-surface px-4 py-3 text-left text-base font-medium text-play-ink"
+        >
+          <span className="font-bold text-play-primary">{viText.player.explanationLabel}: </span>
+          <span>{explanationText}</span>
+        </div>
+      ) : null}
       <PlayButton onClick={advance}>
         {isLast ? viText.player.seeResult : viText.player.nextQuestion}
         {/* aria-hidden để tên nút vẫn là "Câu tiếp theo"; chỉ thiết bị có chuột mới hiện. */}

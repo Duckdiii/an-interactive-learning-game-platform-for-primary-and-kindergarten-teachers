@@ -16,4 +16,6 @@ public sealed interface QuestionDsl permits QuizQuestionDsl, AudioVisualMatchQue
     String visualPrompt();
 
     String imageUrl();
+
+    String explanation();
 }

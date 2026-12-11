@@ -214,6 +214,11 @@
           "type": "string",
           "maxLength": 2048
         },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
         "pairs": {
           "type": "array",
           "minItems": 3,

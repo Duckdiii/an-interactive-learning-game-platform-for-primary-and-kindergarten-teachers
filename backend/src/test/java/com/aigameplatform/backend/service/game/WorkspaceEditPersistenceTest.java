@@ -12,6 +12,8 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.GameRepository;
 import com.aigameplatform.backend.repository.TeacherRepository;
+import com.aigameplatform.backend.security.AuthenticatedTeacher;
+import com.aigameplatform.backend.service.GamePublicationService;
 import com.aigameplatform.backend.service.play.StudentPlayService;
 import com.aigameplatform.backend.service.strategy.GameContentStrategyRegistry;
 import java.util.UUID;
@@ -33,6 +35,7 @@ class WorkspaceEditPersistenceTest extends AbstractPostgresTest {
     @Autowired TeacherRepository teachers;
     @Autowired GameContentStrategyRegistry strategies;
     @Autowired GameService editor;
+    @Autowired GamePublicationService publication;
     @Autowired StudentPlayService student;
     @Autowired JsonMapper mapper;
     @Autowired JdbcTemplate db;
@@ -93,6 +96,109 @@ class WorkspaceEditPersistenceTest extends AbstractPostgresTest {
 
         assertThat(db.queryForList("select id from question_games where game_id = ? and not retired",
                 String.class, game.getId())).containsExactly(previousSecondId);
+    }
+
+    @Test
+    void unpublishInvalidatesOldShareCodeAndLaterDraftEditsPreservePlayHistoryAndDuplicateCreatesIndependentDraft() {
+        Game game = publishedQuiz();
+        String teacherId = game.getAuthor().getId();
+        String oldShareCode = game.getShareCode();
+        String previousQuestionId = game.getQuestions().getFirst().getId();
+        var session = student.start(oldShareCode, "Ong");
+        var board = student.questions((String) session.get("sessionId"), (String) session.get("participantId"))
+                .path("questions").get(0);
+        var answer = mapper.createObjectNode().put("questionId", "q1").put("timeSpentMs", 1000)
+                .put("selectedOptionId", board.path("options").get(0).path("id").asString());
+        student.interact((String) session.get("sessionId"), (String) session.get("participantId"), answer);
+        db.update("update self_sessions set session_expires_at = current_timestamp - interval '1 hour' where id = ?",
+                session.get("sessionId"));
+
+        ObjectNode unpublished = editor.unpublish(teacherId, game.getId());
+        assertThat(unpublished.path("status").asString()).isEqualTo("DRAFT");
+        assertThatThrownBy(() -> student.sharedGame(oldShareCode))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+
+        var body = draft(game);
+        ((ObjectNode) body.path("questions").get(0)).put("questionText", "Sau khi hủy xuất bản, có mấy con mèo?");
+        editor.update(teacherId, game.getId(), body);
+        assertThat(db.queryForObject("select retired from question_games where id = ?", Boolean.class, previousQuestionId))
+                .isTrue();
+        assertThat(db.queryForObject("select count(*) from play_interaction_details where question_id = ?",
+                Long.class, previousQuestionId)).isEqualTo(1);
+
+        ObjectNode copied = editor.duplicate(teacherId, game.getId());
+        String copyId = copied.path("gameId").asString();
+        assertThat(copyId).isNotBlank().isNotEqualTo(game.getId());
+        assertThat(copied.path("status").asString()).isEqualTo("DRAFT");
+        assertThat(copied.path("metadata").path("title").asString()).endsWith(" (bản sao)");
+        assertThat(games.findById(copyId).orElseThrow().getShareCode()).isNull();
+        assertThat(db.queryForObject("select count(*) from game_sessions where game_id = ?", Long.class, copyId))
+                .isZero();
+    }
+
+    @Test
+    void republishingUnpublishedGameWithEditedQuestionsRetiresPlayedQuestionsAndAllocatesNewShareCode() {
+        Game game = publishedQuiz();
+        String teacherId = game.getAuthor().getId();
+        String oldShareCode = game.getShareCode();
+        String previousQuestionId = game.getQuestions().getFirst().getId();
+        var session = student.start(oldShareCode, "Ong");
+        var board = student.questions((String) session.get("sessionId"), (String) session.get("participantId"))
+                .path("questions").get(0);
+        var answer = mapper.createObjectNode().put("questionId", "q1").put("timeSpentMs", 1000)
+                .put("selectedOptionId", board.path("options").get(0).path("id").asString());
+        student.interact((String) session.get("sessionId"), (String) session.get("participantId"), answer);
+        db.update("update self_sessions set session_expires_at = current_timestamp - interval '1 hour' where id = ?",
+                session.get("sessionId"));
+
+        editor.unpublish(teacherId, game.getId());
+        var editedBody = draft(game);
+        editedBody.path("questions").forEach(q -> ((ObjectNode) q).remove("imageUrl"));
+        ((ObjectNode) editedBody.path("questions").get(0)).put("questionText", "Xuất bản lại trực tiếp với câu mới?");
+        var principal = new AuthenticatedTeacher(teacherId, game.getAuthor().getEmail(), "session");
+
+        var republished = publication.publish(game.getId(), editedBody, principal);
+
+        assertThat(republished.get("status")).isEqualTo("PUBLISHED");
+        assertThat(republished.get("shareCode")).isNotNull().isNotEqualTo(oldShareCode);
+        assertThat(db.queryForObject("select retired from question_games where id = ?", Boolean.class, previousQuestionId))
+                .isTrue();
+        assertThat(db.queryForObject("select count(*) from play_interaction_details where question_id = ?",
+                Long.class, previousQuestionId)).isEqualTo(1);
+    }
+
+    @Test
+    void unpublishWaitsForInFlightStartAndRejectsAfterTheSessionCommits() throws Exception {
+        Game game = publishedQuiz();
+        var roomCreated = new CountDownLatch(1);
+        var mayCommit = new CountDownLatch(1);
+        var unpublishStarted = new CountDownLatch(1);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var start = executor.submit(() -> transactions.executeWithoutResult(ignored -> {
+                student.start(game.getShareCode(), "Ong");
+                roomCreated.countDown();
+                await(mayCommit);
+            }));
+            try {
+                await(roomCreated);
+                var unpublish = executor.submit(() -> {
+                    unpublishStarted.countDown();
+                    assertThatThrownBy(() -> editor.unpublish(game.getAuthor().getId(), game.getId()))
+                            .isInstanceOfSatisfying(ApiException.class,
+                                    e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+                });
+                await(unpublishStarted);
+                assertThatThrownBy(() -> unpublish.get(250, TimeUnit.MILLISECONDS)).isInstanceOf(TimeoutException.class);
+                mayCommit.countDown();
+                unpublish.get(10, TimeUnit.SECONDS);
+                start.get(10, TimeUnit.SECONDS);
+            } finally {
+                mayCommit.countDown();
+            }
+        }
+        Game after = games.findById(game.getId()).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo(GameStatus.PUBLISHED);
+        assertThat(after.getShareCode()).isEqualTo(game.getShareCode());
     }
 
     @Test

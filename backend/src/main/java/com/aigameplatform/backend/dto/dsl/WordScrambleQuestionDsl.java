@@ -13,5 +13,12 @@ public record WordScrambleQuestionDsl(
         String visualPrompt,
         String imageUrl,
         String correctWord,
-        List<String> scrambledLetters) implements QuestionDsl {
+        List<String> scrambledLetters,
+        String explanation) implements QuestionDsl {
+
+    public WordScrambleQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, String correctWord, List<String> scrambledLetters) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, correctWord, scrambledLetters,
+                null);
+    }
 }

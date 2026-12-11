@@ -109,11 +109,13 @@ public class VisualClozeGameStrategy extends GameContentStrategy<VisualClozeQues
                     entity.getBlanks().stream().map(blank -> new VisualClozeBlankDsl(blank.getBlankId(), blank.getX(),
                             blank.getY(), blank.getCorrectOptionId())).toList(),
                     entity.getOptions().stream().map(option -> new VisualClozeImageOptionDsl(option.getOptionId(),
-                            option.getVisualPrompt(), option.getImageUrl())).toList());
+                            option.getVisualPrompt(), option.getImageUrl())).toList(),
+                    entity.getExplanation());
         }
         return new VisualClozeQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
                 entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), entity.getSentenceTemplate(),
-                entity.getCorrectAnswer(), List.copyOf(entity.getDistractors()));
+                entity.getCorrectAnswer(), List.copyOf(entity.getDistractors()),
+                null, null, null, null, null, null, entity.getExplanation());
     }
 
     @Override
@@ -156,7 +158,8 @@ public class VisualClozeGameStrategy extends GameContentStrategy<VisualClozeQues
     private static VisualClozeQuestionDsl withoutImageAudio(VisualClozeQuestionDsl q) {
         return new VisualClozeQuestionDsl(q.id(), q.timeLimitSeconds(), q.points(), q.audioText(), null,
                 q.visualPrompt(), q.imageUrl(), q.sentenceTemplate(), q.correctAnswer(), q.distractors(),
-                q.questionText(), q.sceneImageUrl(), q.sceneWidth(), q.sceneHeight(), q.blanks(), q.options());
+                q.questionText(), q.sceneImageUrl(), q.sceneWidth(), q.sceneHeight(), q.blanks(), q.options(),
+                q.explanation());
     }
 
     @Override

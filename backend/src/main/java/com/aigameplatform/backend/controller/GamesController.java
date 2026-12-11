@@ -19,6 +19,7 @@ import com.aigameplatform.backend.service.game.ReviewSeedService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -97,6 +98,19 @@ public class GamesController {
         Map<String, Object> published = publication.publish(gameId, body, teacher);
         kpi.record(KpiEventType.PUBLISH, teacherId(teacher), gameId);
         return ResponseEntity.ok(ApiResponse.ok(published));
+    }
+
+    @PostMapping("/{gameId}/unpublish")
+    public ResponseEntity<ApiResponse<JsonNode>> unpublish(@PathVariable String gameId,
+            @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        return ResponseEntity.ok(ApiResponse.ok(games.unpublish(teacherId(teacher), gameId)));
+    }
+
+    @PostMapping("/{gameId}/duplicate")
+    public ResponseEntity<ApiResponse<JsonNode>> duplicate(@PathVariable String gameId,
+            @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok(games.duplicate(teacherId(teacher), gameId)));
     }
 
     @PostMapping("/{gameId}/revise")

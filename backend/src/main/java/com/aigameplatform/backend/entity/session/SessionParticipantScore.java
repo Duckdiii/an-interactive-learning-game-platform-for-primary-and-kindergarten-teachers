@@ -23,7 +23,8 @@ public class SessionParticipantScore {
     @Column(name = "participant_id", nullable = false)
     private String participantId;
 
-    @Column(name = "participant_name", nullable = false)
+    // NFR-02: xóa biệt danh học sinh khi đóng phòng nên cột này luôn null ở bản ghi mới.
+    @Column(name = "participant_name")
     private String participantName;
 
     @Column(name = "final_score", nullable = false)

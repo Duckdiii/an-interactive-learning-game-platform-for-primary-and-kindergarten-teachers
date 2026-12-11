@@ -163,6 +163,11 @@
           "type": "string",
           "maxLength": 2048
         },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
         "sentenceTemplate": {
           "type": "string",
           "minLength": 3,

@@ -30,8 +30,11 @@ export const toPreviewStudentQuestion = (gameType: GameType, question: QuestionD
 export const previewCorrectAnswer = (gameType: GameType, question: QuestionDsl) => LOCAL_GRADERS[gameType].correct(question, previewSeed(question))
 
 export function gradePreviewAnswer(gameType: GameType, question: QuestionDsl, answer: AnswerPayload): AnswerResult {
-  if (gameType === 'VISUAL_CLOZE' && 'sceneImageUrl' in question)
-    return gradeImagePlacement(question, answer, []).result
+  const explanation = question.explanation?.trim() || null
+  if (gameType === 'VISUAL_CLOZE' && 'sceneImageUrl' in question) {
+    const result = gradeImagePlacement(question, answer, []).result
+    return { ...result, explanation: !result.retryable && result.correctAnswer ? explanation : null }
+  }
   const handler = LOCAL_GRADERS[gameType]
   const seed = previewSeed(question)
   const isCorrect = 'outcome' in answer ? false : handler.isCorrect(question, seed, answer)
@@ -42,6 +45,7 @@ export function gradePreviewAnswer(gameType: GameType, question: QuestionDsl, an
     pointsEarned: isCorrect ? question.points : 0,
     totalScore: isCorrect ? question.points : 0,
     correctAnswer: previewCorrectAnswer(gameType, question),
+    explanation: 'outcome' in answer ? null : explanation,
   }
 }
 
@@ -49,13 +53,17 @@ export function gradePreviewAnswer(gameType: GameType, question: QuestionDsl, an
 export function createPreviewGrader(gameType: GameType, question: QuestionDsl) {
   let accepted: StudentVisualClozeImagePlacement[] = []
   let terminal: AnswerResult | null = null
+  const explanation = question.explanation?.trim() || null
   return (answer: AnswerPayload): AnswerResult => {
     if (terminal) return terminal
     let result: AnswerResult
     if (gameType === 'VISUAL_CLOZE' && 'sceneImageUrl' in question) {
       const grade = gradeImagePlacement(question, answer, accepted)
       accepted = grade.acceptedPlacements
-      result = grade.result
+      result = {
+        ...grade.result,
+        explanation: !grade.result.retryable && grade.result.correctAnswer ? explanation : null,
+      }
     } else result = gradePreviewAnswer(gameType, question, answer)
     if (!result.retryable) terminal = result
     return result

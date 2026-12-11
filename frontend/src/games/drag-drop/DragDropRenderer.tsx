@@ -22,6 +22,7 @@ import {
   isInsideZone,
 } from './dragDropLayout'
 import { resolveAssetUrl } from '../../utils/assetResolver'
+import { schoolbagDragScene } from '../../utils/schoolbag'
 import { useCompactLandscape } from '../common/useCompactLandscape'
 import DragDropLandscape from './DragDropLandscape'
 import { canSubmit, createDragDropState, dragDropReducer } from './dragDropReducer'
@@ -36,6 +37,8 @@ function ItemIllustration({ url, x, y, size }: { url: string; x: number; y: numb
 export default function DragDropRenderer(props: DragDropRendererProps) {
   const { question, mode, disabled } = props
   const compact = useCompactLandscape()
+  const schoolbag = question.imageUrl === schoolbagDragScene && question.dropZones.length === 2
+  const tableId = schoolbag ? question.dropZones[1].id : undefined
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.dragDrop.prompt
@@ -121,7 +124,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
     }
   }, [mode, initialPlacements])
 
-  const playAudio = useQuestionAudio(question.audioUrl)
+  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: schoolbag ? question.audioText : undefined })
   const illustration = useIllustration(question.imageUrl)
 
   const handleDragEnd = useCallback(
@@ -177,17 +180,19 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
   )
 
   const handleSubmit = useCallback(async () => {
-    if (!canSubmit(state.placements, items.length) || state.locked || state.submitting || disabled) {
+    const ready = tableId ? Object.keys(state.placements).length > 0 : canSubmit(state.placements, items.length)
+    if (!ready || state.locked || state.submitting || disabled) {
       return
     }
 
-    const placementList = Object.entries(state.placements).map(([itemId, zoneId]) => ({
-      itemId,
-      zoneId,
-    }))
+    // Trong mẫu Soạn cặp, vật chưa di chuyển nằm trên bàn ngay từ đầu.
+    const placements = tableId
+      ? items.map(({ id }) => [id, state.placements[id] ?? tableId] as const)
+      : Object.entries(state.placements)
+    const placementList = placements.map(([itemId, zoneId]) => ({ itemId, zoneId }))
 
     if (mode === 'preview') {
-      const isCorrect = items.every((item) => state.placements[item.id] === item.targetZoneId)
+      const isCorrect = items.every((item) => (state.placements[item.id] ?? tableId) === item.targetZoneId)
       const correctPlacements = items
         .filter((item) => item.targetZoneId)
         .map((item) => ({ itemId: item.id, zoneId: item.targetZoneId! }))
@@ -206,7 +211,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
         dispatch({ type: 'SUBMIT_ERROR' })
       }
     }
-  }, [state.placements, state.locked, state.submitting, items, mode, props, showFeedback, disabled])
+  }, [state.placements, state.locked, state.submitting, items, mode, props, showFeedback, disabled, tableId])
 
   // Gom các item theo từng zone để tính vị trí hiển thị trong zone
   const itemsByZone = useMemo(() => {
@@ -258,10 +263,11 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
           : `${placements.length} / ${items.length} đã đặt`} />
   ) : null
 
-  if (compact && mode !== 'review') {
-    return <DragDropLandscape prompt={promptText} imageUrl={illustration.image?.src}
-      onReplay={question.audioUrl ? playAudio : undefined} items={items} zones={question.dropZones}
-      state={state} progress={gardenProgress} disabled={Boolean(disabled)} correctZoneByItem={correctZoneByItem}
+  if ((compact || schoolbag) && mode !== 'review') {
+    return <DragDropLandscape prompt={promptText} imageUrl={schoolbag ? question.imageUrl : illustration.image?.src}
+      onReplay={question.audioUrl || (schoolbag && question.audioText) ? playAudio : undefined}
+      items={items} zones={question.dropZones} tableId={tableId}
+      state={state} progress={schoolbag ? undefined : gardenProgress} disabled={Boolean(disabled)} correctZoneByItem={correctZoneByItem}
       onItem={handleItemTap} onZone={handleZoneTap} onSubmit={handleSubmit}
       onDrop={(itemId, zoneId) => {
         if (state.locked || state.submitting || disabled) return

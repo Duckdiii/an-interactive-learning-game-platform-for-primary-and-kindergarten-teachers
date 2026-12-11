@@ -9,9 +9,11 @@ import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "participants")
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor

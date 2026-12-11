@@ -3,6 +3,7 @@ import FormField from '../ui/FormField'
 import Icon from '../ui/Icon'
 import { inputClass } from '../ui/formStyles'
 import { validateVisualClozeImageInput } from '../../utils/generateRequest'
+import { handwashingClozeMedia } from '../../utils/handwashing'
 import SeedToFruitTemplate from '../editor/forms/SeedToFruitTemplate'
 
 export interface VisualClozeImageOptionInput {
@@ -75,6 +76,10 @@ export default function VisualClozeSetupForm({
       {mode === 'IMAGE' ? (
         <div className="space-y-5">
           <SeedToFruitTemplate imagesOnly onImages={(media) => {
+            onSceneImageUrlChange(media.sceneImageUrl)
+            onOptionImagesChange(media.optionImages)
+          }} />
+          <SeedToFruitTemplate title="Rửa tay" sourceMedia={handwashingClozeMedia} imagesOnly onImages={(media) => {
             onSceneImageUrlChange(media.sceneImageUrl)
             onOptionImagesChange(media.optionImages)
           }} />

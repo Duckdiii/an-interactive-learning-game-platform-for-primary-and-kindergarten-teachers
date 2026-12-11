@@ -1,0 +1,93 @@
+{
+  "version": "1.0.0",
+  "source": "Dinh_huong_de_tai.md (Phụ lục B.3) & SRS Mục 3.2.1",
+  "profiles": [
+    {
+      "tier": "PRESCHOOL",
+      "label": "Mầm non (3–6 tuổi)",
+      "gradeLevels": ["KINDERGARTEN"],
+      "reading": {
+        "maxWordsPerPrompt": 15,
+        "maxWordsPerOption": 4,
+        "autoReadRequired": true,
+        "promptRule": "Mầm non (3–6 tuổi): câu hỏi ngắn tối đa 15 từ, mỗi lựa chọn chỉ 1–3 từ hoặc 1 chữ cái/chữ số (tối đa 4 từ), luôn có audioText để tự đọc đề, ưu tiên hình ảnh lớn."
+      },
+      "interaction": {
+        "minTouchTargetPx": 64,
+        "hitboxScale": 1.5,
+        "allowFastMotion": false
+      },
+      "pacing": {
+        "allowCountdownTimer": false,
+        "allowLivesPenalty": false,
+        "timeMultiplier": 1.5,
+        "recommendedMinQuestions": 3,
+        "recommendedMaxQuestions": 6
+      },
+      "cognitive": {
+        "recommendedMaxChoices": 3,
+        "hardMaxChoices": 4,
+        "maxPairsPerQuestion": 4,
+        "maxVisibleEntities": 12
+      }
+    },
+    {
+      "tier": "EARLY_PRIMARY",
+      "label": "Tiểu học đầu cấp (Lớp 1–2)",
+      "gradeLevels": ["GRADE_1", "GRADE_2"],
+      "reading": {
+        "maxWordsPerPrompt": 25,
+        "maxWordsPerOption": 8,
+        "autoReadRequired": false,
+        "promptRule": "Lớp 1–2: câu ngắn rõ ý tối đa 25 từ, mỗi lựa chọn tối đa 8 từ, câu chữ gần gũi sách giáo khoa và có minh họa trực quan."
+      },
+      "interaction": {
+        "minTouchTargetPx": 56,
+        "hitboxScale": 1.25,
+        "allowFastMotion": true
+      },
+      "pacing": {
+        "allowCountdownTimer": true,
+        "allowLivesPenalty": false,
+        "timeMultiplier": 1.25,
+        "recommendedMinQuestions": 3,
+        "recommendedMaxQuestions": 8
+      },
+      "cognitive": {
+        "recommendedMaxChoices": 4,
+        "hardMaxChoices": 6,
+        "maxPairsPerQuestion": 6,
+        "maxVisibleEntities": 15
+      }
+    },
+    {
+      "tier": "UPPER_PRIMARY",
+      "label": "Tiểu học cuối cấp (Lớp 3–5)",
+      "gradeLevels": ["GRADE_3", "GRADE_4", "GRADE_5"],
+      "reading": {
+        "maxWordsPerPrompt": 40,
+        "maxWordsPerOption": 12,
+        "autoReadRequired": false,
+        "promptRule": "Lớp 3–5: câu mạch lạc tối đa 40 từ, mỗi lựa chọn tối đa 12 từ, đúng thuật ngữ chương trình GDPT 2018."
+      },
+      "interaction": {
+        "minTouchTargetPx": 56,
+        "hitboxScale": 1.0,
+        "allowFastMotion": true
+      },
+      "pacing": {
+        "allowCountdownTimer": true,
+        "allowLivesPenalty": true,
+        "timeMultiplier": 1.0,
+        "recommendedMinQuestions": 4,
+        "recommendedMaxQuestions": 10
+      },
+      "cognitive": {
+        "recommendedMaxChoices": 4,
+        "hardMaxChoices": 6,
+        "maxPairsPerQuestion": 6,
+        "maxVisibleEntities": 15
+      }
+    }
+  ]
+}

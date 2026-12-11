@@ -68,7 +68,8 @@ public class MatchingGameStrategy extends GameContentStrategy<MatchingQuestionDs
                         ChoiceMapping.toDsl(pair.getRight())))
                 .toList();
         return new MatchingQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
-                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), pairs);
+                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), pairs,
+                entity.getExplanation());
     }
 
     @Override

@@ -7,6 +7,7 @@ export interface RegisterPayload {
   email: string
   password: string
   school?: string
+  acceptedPolicy: boolean
 }
 
 export interface LoginPayload {

@@ -14,5 +14,13 @@ public record QuizQuestionDsl(
         String imageUrl,
         String questionText,
         List<TextChoiceDsl> options,
-        String correctOptionId) implements QuestionDsl {
+        String correctOptionId,
+        String explanation) implements QuestionDsl {
+
+    public QuizQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, String questionText, List<TextChoiceDsl> options,
+            String correctOptionId) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, questionText, options,
+                correctOptionId, null);
+    }
 }

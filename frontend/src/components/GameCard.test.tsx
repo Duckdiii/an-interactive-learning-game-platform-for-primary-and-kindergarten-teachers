@@ -216,6 +216,41 @@ describe('GameCard', () => {
     expect(screen.getByText('Archived')).toBeInTheDocument()
     expect(screen.getByText('Grade 9 · New Type')).toBeInTheDocument()
   })
+
+  it('menu "…" có "Nhân bản" cho mọi trạng thái và chỉ hiện "Hủy xuất bản" khi đã đăng', async () => {
+    const user = userEvent.setup()
+    const onDuplicate = vi.fn()
+    const onUnpublish = vi.fn()
+    const { unmount } = render(
+      <MemoryRouter>
+        <GameCard game={{ ...base, status: 'DRAFT' }} actions={{ onDuplicate, onUnpublish }} />
+      </MemoryRouter>,
+    )
+
+    await openMenu(user)
+    expect(screen.queryByRole('button', { name: 'Hủy xuất bản' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Nhân bản' }))
+    expect(onDuplicate).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'g/1' }))
+
+    unmount()
+    render(
+      <MemoryRouter>
+        <GameCard game={{ ...base, status: 'PUBLISHED', shareCode: 'A3F9K2' }} actions={{ onDuplicate, onUnpublish }} />
+      </MemoryRouter>,
+    )
+
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Hủy xuất bản' }))
+    expect(onUnpublish).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'g/1', status: 'PUBLISHED' }))
+  })
+
+  it('bản nháp từng có lượt lớp chơi (sau khi hủy xuất bản) vẫn giữ mục "Xem kết quả" trong menu "…"', async () => {
+    const user = userEvent.setup()
+    renderCard({ status: 'DRAFT', playCount: 2 })
+
+    await openMenu(user)
+    expect(screen.getByRole('link', { name: 'Xem kết quả' })).toHaveAttribute('href', '/results?gameId=g%2F1')
+  })
 })
 
 describe('GameCard: dấu "Mới"', () => {

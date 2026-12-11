@@ -49,6 +49,28 @@ export async function deleteGame(gameId: string) {
   await axiosInstance.delete(`/games/${encodeURIComponent(gameId)}`, { timeout: GAME_REQUEST_TIMEOUT_MS })
 }
 
+/** POST /games/{gameId}/duplicate: tạo bản sao mới ở trạng thái DRAFT với hậu tố " (bản sao)", không sao chép mã chia sẻ. */
+export async function postDuplicateGame(gameId: string) {
+  const response = await axiosInstance.post<ApiSuccessResponse<AnyGameResponse>>(
+    `/games/${encodeURIComponent(gameId)}/duplicate`,
+    undefined,
+    { timeout: GAME_REQUEST_TIMEOUT_MS },
+  )
+
+  return response.data.data
+}
+
+/** POST /games/{gameId}/unpublish: chuyển game PUBLISHED về DRAFT và vô hiệu hóa mã chia sẻ hiện tại (409 nếu có phiên đang chạy). */
+export async function postUnpublishGame(gameId: string) {
+  const response = await axiosInstance.post<ApiSuccessResponse<AnyGameResponse>>(
+    `/games/${encodeURIComponent(gameId)}/unpublish`,
+    undefined,
+    { timeout: GAME_REQUEST_TIMEOUT_MS },
+  )
+
+  return response.data.data
+}
+
 // Chỉ gửi tham số có giá trị (tránh `?sessionType=undefined`).
 function insightParams(sessionType?: InsightsSessionType, range?: InsightsRange) {
   const params = {

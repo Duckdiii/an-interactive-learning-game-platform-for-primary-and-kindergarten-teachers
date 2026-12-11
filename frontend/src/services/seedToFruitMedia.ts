@@ -1,7 +1,10 @@
 import { seedClozeChoices, seedClozeScene, type SeedClozeMedia } from '../utils/seedToFruit'
 import { uploadMedia } from './mediaService'
 
-export async function uploadSeedClozeMedia(signal: AbortSignal): Promise<SeedClozeMedia> {
+export async function uploadSeedClozeMedia(
+  signal: AbortSignal,
+  media: SeedClozeMedia = { sceneImageUrl: seedClozeScene, optionImages: seedClozeChoices },
+): Promise<SeedClozeMedia> {
   const upload = async (url: string) => {
     const response = await fetch(url, { signal })
     if (!response.ok) throw new Error('Không tải được ảnh mẫu')
@@ -13,9 +16,9 @@ export async function uploadSeedClozeMedia(signal: AbortSignal): Promise<SeedClo
     return mediaUrl
   }
 
-  const sceneImageUrl = await upload(seedClozeScene)
+  const sceneImageUrl = await upload(media.sceneImageUrl)
   const optionImages: SeedClozeMedia['optionImages'] = []
-  for (const { imageUrl, visualPrompt } of seedClozeChoices) {
+  for (const { imageUrl, visualPrompt } of media.optionImages) {
     optionImages.push({ visualPrompt, imageUrl: await upload(imageUrl) })
   }
   return { sceneImageUrl, optionImages }

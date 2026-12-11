@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import { useCompactLandscape } from '../../games/common/useCompactLandscape'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
+import { schoolbagAssets } from '../../utils/schoolbag'
+import { handwashingAssets } from '../../utils/handwashing'
 import { soundBus } from '../../services/pipeline/soundBus'
 import type { AnswerResult } from '../../types/game-student.types'
 import { resolveAssetUrl } from '../../utils/assetResolver'
@@ -102,13 +104,14 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
       </div>
 
       {/* Dãy các khối thẻ đồ chơi (thẻ w-40: hai nút mũi tên mỗi nút rộng khoảng 66px, cao 64px) */}
-      <div className="landscape-order-grid flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-4xl w-full my-auto py-2"
+      <div className={`landscape-order-grid flex flex-wrap items-center justify-center gap-3 sm:gap-4 w-full my-auto py-2 ${items.length === 5 ? 'max-w-5xl' : 'max-w-4xl'}`}
         style={{ '--landscape-order-cols': items.length } as CSSProperties}>
         {items.map((item, index) => {
           const isSelected = selectedIndex === index
           const isLocked = result !== null
           // Hình tự gán trùng nhau giữa các bước ("tay" cho cả 6 bước rửa tay) không giúp bé phân biệt: bỏ.
           const assetUrl = item.imageUrl || (autoImagesDistinct ? autoImages[index] : null)
+          const handwashing = item.imageUrl?.startsWith(handwashingAssets)
 
           let borderBgClasses =
             'border-4 border-play-outline bg-play-surface shadow-md hover:scale-[1.02] active:scale-95'
@@ -163,14 +166,14 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
                   src={assetUrl}
                   alt=""
                   aria-hidden="true"
-                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/')
+                  className={assetUrl.startsWith('/assets/custom/seed-to-fruit-v1/') || assetUrl.startsWith(schoolbagAssets) || handwashing
                     ? 'landscape-order-stage-image h-24 w-auto max-w-full rounded-lg object-contain drop-shadow-xs'
                     : 'my-2 h-12 w-12 object-contain drop-shadow-xs sm:h-16 sm:w-16'}
                 />
               ) : null}
 
               {/* Chữ mô tả */}
-              {item.text ? (
+              {item.text && !handwashing ? (
                 <span className="text-center font-extrabold text-sm sm:text-base text-play-ink line-clamp-2 leading-tight">
                   {item.text}
                 </span>

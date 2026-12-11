@@ -50,12 +50,14 @@ describe('Đăng ký: giao diện, độ mạnh mật khẩu và cờ khả năn
     fillField('Mật khẩu', 'mat-khau-dai-du')
     fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
     await user.click(screen.getByRole('radio', { name: 'Mầm non' }))
+    await user.click(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i))
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
 
     expect(mockedRegister).toHaveBeenCalledWith({
       fullName: 'Nguyễn Văn An',
       email: 'giaovien@example.com',
       password: 'mat-khau-dai-du',
+      acceptedPolicy: true,
     })
   })
 

@@ -79,6 +79,10 @@ public class AuthService {
 
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
+        if (!Boolean.TRUE.equals(request.acceptedPolicy())) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "Vui lòng đọc và đồng ý với chính sách bảo vệ dữ liệu cá nhân trước khi đăng ký");
+        }
         String email = normalizeEmail(request.email());
         if (teacherRepository.existsByEmail(email)) {
             throw emailAlreadyRegistered();
@@ -92,6 +96,7 @@ public class AuthService {
         teacher.setFullName(request.fullName().trim());
         teacher.setEmail(email);
         teacher.setPasswordHash(passwordEncoder.encode(request.password()));
+        teacher.setPolicyAcceptedAt(LocalDateTime.now(clock));
         try {
             teacher = teacherRepository.saveAndFlush(teacher);
         } catch (DataIntegrityViolationException e) {

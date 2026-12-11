@@ -41,6 +41,10 @@ public abstract class QuestionGame {
     @Column(length = 2048)
     protected String imageUrl;
 
+    /** Giải thích hoặc gợi ý sư phạm do giáo viên nhập (FLD-13, tối đa 300 ký tự). */
+    @Column(length = 300)
+    protected String explanation;
+
     // Association: QuestionGame 1 - 0..* EditLog. EditLog giữ khóa ngoại (mappedBy), không cascade.
     @OneToMany(mappedBy = "question", fetch = FetchType.LAZY)
     protected List<EditLog> editLogs = new ArrayList<>();

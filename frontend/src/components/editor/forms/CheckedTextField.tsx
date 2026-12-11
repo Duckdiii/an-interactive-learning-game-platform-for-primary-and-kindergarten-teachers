@@ -243,9 +243,9 @@ export default function CheckedTextField({ id, label, value, limits, error, inva
         }
       >
         {multiline ? (
-          <textarea {...common} rows={3} className={textareaClass(isInvalid)} />
+          <textarea {...common} rows={3} placeholder={placeholder} className={textareaClass(isInvalid)} />
         ) : (
-          <input {...common} type="text" className={inputClass(isInvalid)} />
+          <input {...common} type="text" placeholder={placeholder} className={inputClass(isInvalid)} />
         )}
       </FormField>
       <p role="status" className="sr-only">

@@ -157,6 +157,20 @@ class SafetyGameValidatorTest {
     }
 
     @Test
+    void blockedWordInExplanationIsRejected() throws IOException {
+        SafetyGameValidator validator = validator(true);
+        ObjectNode json = quiz();
+        ((ObjectNode) ((ArrayNode) json.get("questions")).get(0)).put("explanation", "Giải thích chứa fuck.");
+
+        List<ValidationError> errors = validator.validate(new GameValidationContext(json));
+
+        assertThat(errors).hasSize(1);
+        assertThat(errors.get(0).path()).isEqualTo("$.questions[0].explanation");
+        assertThat(errors.get(0).kind()).isEqualTo(ValidationError.Kind.UNSAFE);
+        verify(client, never()).moderate(anyList());
+    }
+
+    @Test
     void refusesToStartWhenModerationIsRequiredButNotConfigured() {
         when(client.isConfigured()).thenReturn(false);
 

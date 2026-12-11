@@ -57,7 +57,7 @@ public class SpotTheTargetGameStrategy extends GameContentStrategy<SpotTheTarget
                 : null;
         return new SpotTheTargetQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(),
                 entity.getAudioText(), entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(),
-                entity.getTargetDescription(), region);
+                entity.getTargetDescription(), region, entity.getExplanation());
     }
 
     @Override

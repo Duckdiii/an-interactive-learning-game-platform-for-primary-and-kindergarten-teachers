@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class AuthControllerTest {
 
     private static final String VALID_REGISTER =
-            "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\"}";
+            "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":true}";
 
     @Mock
     private AuthService authService;
@@ -146,12 +146,13 @@ class AuthControllerTest {
 
     @Test
     void registerWithWeakPasswordReturnsValidationError() throws Exception {
-        String body = "{\"fullName\":\"A\",\"email\":\"a@school.edu.vn\",\"password\":\"weak\"}";
+        String body = "{\"fullName\":\"A\",\"email\":\"a@school.edu.vn\",\"password\":\"weak\",\"acceptedPolicy\":true}";
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details.password").isNotEmpty())
                 .andExpect(jsonPath("$.data").doesNotExist());
     }
 
@@ -160,6 +161,28 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void registerRejectsWhenAcceptedPolicyIsFalse() throws Exception {
+        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":false}";
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details.acceptedPolicy").isNotEmpty());
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void registerRejectsWhenAcceptedPolicyIsMissing() throws Exception {
+        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\"}";
+
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.error.details.acceptedPolicy").isNotEmpty());
+        verifyNoInteractions(authService);
     }
 
     @Test

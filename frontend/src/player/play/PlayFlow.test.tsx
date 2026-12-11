@@ -1070,4 +1070,50 @@ describe('phím tắt (P2.6)', () => {
     expect(screen.queryByRole('button', { name: 'Câu tiếp theo' })).not.toBeInTheDocument()
     input.remove()
   })
+
+  it('hiện lời giải thích của giáo viên sau khi học sinh trả lời (FLD-13)', async () => {
+    vi.spyOn(MockPlayerApi.prototype, 'submitInteraction').mockResolvedValueOnce({
+      status: 'CORRECT',
+      isCorrect: true,
+      pointsEarned: 10,
+      totalScore: 10,
+      correctAnswer: { selectedOptionId: 'b' },
+      explanation: 'Có đúng 3 con mèo đang đứng cạnh nhau.',
+    })
+
+    openPlay('MOCK00')
+    await start()
+    expect(screen.queryByText(/Có đúng 3 con mèo/)).not.toBeInTheDocument()
+
+    fireEvent.click(await screen.findByRole('button', { name: '3' }))
+
+    expect(await screen.findByText('Có đúng 3 con mèo đang đứng cạnh nhau.')).toBeInTheDocument()
+  })
+
+  it('trên thiết bị cảm ứng: có lời giải thích (FLD-13) thì không tự chuyển câu sau 1.5s', async () => {
+    vi.spyOn(MockPlayerApi.prototype, 'submitInteraction').mockResolvedValueOnce({
+      status: 'CORRECT',
+      isCorrect: true,
+      pointsEarned: 10,
+      totalScore: 10,
+      correctAnswer: { selectedOptionId: 'b' },
+      explanation: 'Hãy đếm chậm từng con vật để không sót nhé.',
+    })
+    const rotate = stubPortraitPhone(false)
+
+    openPlay('MOCK00')
+    await start()
+    const option = await screen.findByRole('button', { name: '3' })
+    vi.useFakeTimers()
+    fireEvent.click(option)
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+
+    expect(screen.getByText('Hãy đếm chậm từng con vật để không sót nhé.')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
+    rotate(false)
+  })
 })

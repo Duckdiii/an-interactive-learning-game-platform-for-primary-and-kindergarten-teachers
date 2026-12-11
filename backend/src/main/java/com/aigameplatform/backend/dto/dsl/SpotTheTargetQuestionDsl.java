@@ -12,5 +12,12 @@ public record SpotTheTargetQuestionDsl(
         String visualPrompt,
         String imageUrl,
         String targetDescription,
-        HitRegionDsl hitRegion) implements QuestionDsl {
+        HitRegionDsl hitRegion,
+        String explanation) implements QuestionDsl {
+
+    public SpotTheTargetQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, String targetDescription, HitRegionDsl hitRegion) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, targetDescription, hitRegion,
+                null);
+    }
 }

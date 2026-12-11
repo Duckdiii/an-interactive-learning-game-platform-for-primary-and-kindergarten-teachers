@@ -124,7 +124,7 @@ describe('LiveRoomJoin', () => {
     expect(await screen.findByText('Phòng đang tạm dừng. Hãy đợi giáo viên tiếp tục.')).toBeInTheDocument()
   })
 
-  it('phòng đã đóng: báo kết thúc và hiện điểm của em', async () => {
+  it('phòng đã đóng: báo kết thúc, hiện điểm của em và tự xóa biệt danh trong sessionStorage (NFR-02)', async () => {
     sessionStorage.setItem('player:session:ROOM:482913', JSON.stringify({ sessionId: 's1', participantId: 'p1', nickname: 'Ong Vàng' }))
     api.findLiveRoom.mockResolvedValue({ ...ROOM, status: 'CLOSED' })
     api.getLiveResult.mockResolvedValue({ score: 120, correctCount: 2, answeredCount: 3, totalQuestions: 5 })
@@ -132,5 +132,6 @@ describe('LiveRoomJoin', () => {
 
     expect(await screen.findByText('Phòng chơi đã kết thúc.')).toBeInTheDocument()
     expect(await screen.findByText('120 điểm · 3/5 câu đã trả lời')).toBeInTheDocument()
+    await waitFor(() => expect(sessionStorage.getItem('player:session:ROOM:482913')).toBeNull())
   })
 })

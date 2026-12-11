@@ -458,6 +458,42 @@ class GamePublicationServiceTest {
                 List.of(), com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true));
     }
 
+    @Test
+    void republishingDraftWithPlayHistoryRetiresPreviousQuestionsInsteadOfDeleting() {
+        var sessionRepo = org.mockito.Mockito.mock(com.aigameplatform.backend.repository.GameSessionRepository.class);
+        when(sessionRepo.existsByGame_Id("game-1")).thenReturn(true);
+        var serviceWithSessions = new GamePublicationService(games, validation, strategies, images, reviews,
+                reviewerProvider, mapper, false, "http://localhost:5173", "https://play.example/room/",
+                new com.aigameplatform.backend.service.media.NotoEmojiCatalog(), imageSafety, imageMirror,
+                org.mockito.Mockito.mock(com.aigameplatform.backend.repository.EditLogRepository.class), sessionRepo);
+        var oldQuestion = new com.aigameplatform.backend.entity.question.QuizQuestion();
+        oldQuestion.setId("q-old");
+        game.setGameType(GameType.QUIZ);
+        game.setQuestions(List.of(oldQuestion));
+        var newQuestion = new com.aigameplatform.backend.entity.question.QuizQuestion();
+        var savedDsl = new com.aigameplatform.backend.dto.dsl.QuizGameDsl("1.0.0", GameType.QUIZ,
+                new GameMetadata("Cũ", Subject.MATH, GradeLevel.GRADE_1, "Toán"), new GameplaySettings(1.0),
+                List.of(new com.aigameplatform.backend.dto.dsl.QuizQuestionDsl("q1", 30, 10, null, null, null, null,
+                        "1 + 1 = ?", List.of(new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("a", "2", null, null),
+                                new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("b", "3", null, null)), "a")));
+        var editedDsl = new com.aigameplatform.backend.dto.dsl.QuizGameDsl("1.0.0", GameType.QUIZ,
+                new GameMetadata("Mới", Subject.MATH, GradeLevel.GRADE_1, "Toán"), new GameplaySettings(1.0),
+                List.of(new com.aigameplatform.backend.dto.dsl.QuizQuestionDsl("q1", 30, 10, null, null, null, null,
+                        "2 + 2 = ?", List.of(new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("a", "4", null, null),
+                                new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("b", "5", null, null)), "a")));
+        when(strategies.get(GameType.QUIZ)).thenReturn(strategy);
+        when(strategy.toGameDsl(game)).thenReturn(savedDsl);
+        when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), editedDsl));
+        when(strategy.parseToQuestions(editedDsl)).thenReturn(List.of(newQuestion));
+        when(reviews.saveEditedGame(any(), any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var result = serviceWithSessions.publish("game-1", mapper.valueToTree(editedDsl), teacher);
+
+        assertThat(result.get("status")).isEqualTo("PUBLISHED");
+        assertThat(oldQuestion.isRetired()).isTrue();
+        assertThat(game.getQuestions()).containsExactly(newQuestion);
+    }
+
     private static com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl oddExternalImageDsl() {
         var q = new com.aigameplatform.backend.dto.dsl.OddOneOutQuestionDsl("q1", 30, 10, null, null, null, null,
                 List.of(new com.aigameplatform.backend.dto.dsl.TextChoiceDsl("a", "Táo", "apple", "https://scene.example/apple.png"),
