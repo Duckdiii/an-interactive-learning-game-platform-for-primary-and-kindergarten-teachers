@@ -3,11 +3,18 @@ import { buildMockGameContents } from '../../../test/mock/gameFixtures'
 import type { GameType, QuestionDsl } from '../../../types/game-dsl.types'
 import { GAME_TYPES } from '../../../types/game-dsl.types'
 import { REQUIRED_COMMON_FIELDS, validateQuestion } from '../../../utils/gameValidation'
+import { handwashingListeningAudio } from '../../../utils/handwashing'
 import { setMediaUrl, setOptionalText, setPoints, setTimeLimit } from './commonEditing'
 
 const questionOf = (type: GameType): QuestionDsl => structuredClone(buildMockGameContents().find((game) => game.gameType === type)!.questions[0])
 
 describe('trường chung', () => {
+  it('bỏ bản đọc mẫu Rửa tay khi giáo viên đổi lời dẫn', () => {
+    const question = { ...questionOf('AUDIO_VISUAL_MATCH'), audioText: 'Bé chọn tranh bạn nhỏ đang chà kẽ ngón tay.', audioUrl: handwashingListeningAudio }
+    expect(setOptionalText(question, 'audioText', question.audioText).audioUrl).toBe(handwashingListeningAudio)
+    expect(setOptionalText(question, 'audioText', 'Bé chọn tranh bạn nhỏ đang xả sạch bọt.').audioUrl).toBeUndefined()
+  })
+
   it('đổi thời gian và điểm, không đổi bản cũ', () => {
     const before = questionOf('QUIZ')
     const after = setPoints(setTimeLimit(before, 45), 20)
@@ -50,6 +57,23 @@ describe('trường chung', () => {
 
     expect(validateQuestion('AUDIO_VISUAL_MATCH', audio, 0, 'save').some((issue) => issue.field === 'audioText' && issue.code === 'required')).toBe(true)
     expect(validateQuestion('QUIZ', quiz, 0, 'save')).toEqual([])
+  })
+
+  it('giải thích / gợi ý sư phạm (FLD-13): tùy chọn, tự cắt khoảng trắng đầu cuối, tối đa 300 ký tự, xóa trắng thì bỏ hẳn trường', () => {
+    const base = questionOf('QUIZ')
+    const valid = setOptionalText(base, 'explanation', '  Đếm lần lượt từng con vật nhé.  ')
+
+    expect(valid.explanation).toBe('Đếm lần lượt từng con vật nhé.')
+    expect(validateQuestion('QUIZ', valid, 0, 'save')).toEqual([])
+    expect('explanation' in setOptionalText(valid, 'explanation', '   ')).toBe(false)
+
+    const atLimit = setOptionalText(base, 'explanation', 'a'.repeat(300))
+    const overLimit = setOptionalText(base, 'explanation', 'a'.repeat(301))
+
+    expect(validateQuestion('QUIZ', atLimit, 0, 'save')).toEqual([])
+    expect(validateQuestion('QUIZ', overLimit, 0, 'save')).toContainEqual(
+      expect.objectContaining({ field: 'explanation', code: 'tooLong' }),
+    )
   })
 })
 

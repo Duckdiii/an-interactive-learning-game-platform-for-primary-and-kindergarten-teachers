@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent, type ReactNode } from 'react'
+import { useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { viText } from '../../constants/viText'
 import type { DropZone } from '../../types/game-dsl.types'
@@ -12,6 +12,7 @@ interface DragDropLandscapeProps {
   onReplay?: () => void
   items: DragDropDisplayItem[]
   zones: DropZone[]
+  tableId?: string
   state: DragDropState
   progress?: ReactNode
   disabled: boolean
@@ -31,11 +32,21 @@ interface DragGesture {
 
 const itemName = (item: DragDropDisplayItem) => item.text || item.visualPrompt || 'Hình minh họa'
 
+function bagButtonAction(action: () => void) {
+  return {
+    onPointerUp: (event: PointerEvent<HTMLButtonElement>) => { if (event.button === 0) action() },
+    onClick: (event: MouseEvent<HTMLButtonElement>) => { if (event.detail === 0) action() },
+  }
+}
+
 export default function DragDropLandscape({
-  prompt, imageUrl, onReplay, items, zones, state, progress, disabled, correctZoneByItem,
+  prompt, imageUrl, onReplay, items, zones, tableId, state, progress, disabled, correctZoneByItem,
   onItem, onZone, onDrop, onSubmit,
 }: DragDropLandscapeProps) {
   const locked = state.locked || state.submitting || disabled
+  const bagId = tableId && zones[0].id
+  const inBag = tableId ? items.filter((item) => state.placements[item.id] === bagId) : []
+  const tray = tableId ? items.filter((item) => state.placements[item.id] !== bagId) : items
   const surface = useRef<HTMLDivElement>(null)
   const gestures = useRef(new Map<number, DragGesture>())
   const draggedItem = useRef<string | null>(null)
@@ -95,34 +106,34 @@ export default function DragDropLandscape({
   }
 
   return (
-    <div ref={surface} data-landscape-game="drag-drop" className="grid w-full min-w-0 grid-cols-[minmax(105px,19%)_minmax(0,1fr)] items-center gap-3 px-2 py-1">
+    <div ref={surface} data-landscape-game="drag-drop" className={`grid w-full min-w-0 grid-cols-[minmax(105px,19%)_minmax(0,1fr)] items-center gap-3 px-2 py-1 ${tableId ? 'schoolbag-drag' : ''}`}>
       <div className="landscape-paper flex min-w-0 flex-col items-stretch gap-1.5 rounded-xl p-2 text-center">
-        {imageUrl && <img className="mx-auto h-9 max-w-full object-contain" src={imageUrl} alt="" />}
+        {imageUrl && !tableId && <img className="mx-auto h-9 max-w-full object-contain" src={imageUrl} alt="" />}
         <p className="text-sm font-black leading-tight">{prompt}</p>
         {progress ?? <p role="status" className="text-xs font-bold leading-tight">{state.result
           ? state.result.isCorrect ? viText.player.dragDrop.allCorrect : viText.player.dragDrop.tryAgain
           : state.submitFailed ? viText.player.dragDrop.submitFailed
-            : `${Object.keys(state.placements).length} / ${items.length} đã đặt`}</p>}
+            : tableId ? `${inBag.length} vật trong cặp` : `${Object.keys(state.placements).length} / ${items.length} đã đặt`}</p>}
         {onReplay && <button type="button" className="landscape-tile min-h-11 rounded-lg px-1 text-xs font-bold"
           onClick={onReplay}>{viText.player.questionAudioReplay}</button>}
         {!state.locked && <button type="button" className="landscape-tile min-h-11 rounded-lg px-1 text-sm font-black disabled:opacity-60"
-          disabled={locked || !canSubmit(state.placements, items.length)} onClick={onSubmit}>
+          disabled={locked || (tableId ? inBag.length === 0 && Object.keys(state.placements).length === 0 : !canSubmit(state.placements, items.length))} onClick={onSubmit}>
           {state.submitting ? 'Đang chấm…' : 'Xong rồi!'}
         </button>}
       </div>
-      <div className="grid min-w-0 grid-cols-2 items-stretch gap-3">
+      <div className={`grid min-w-0 grid-cols-2 gap-3 ${tableId ? 'items-center' : 'items-stretch'}`}>
         <div role="group" aria-label="Khay đồ vật"
           className={`grid min-w-0 auto-rows-fr gap-1.5 ${items.length > 6 ? 'grid-cols-4' : 'grid-cols-3'}`}>
-          {items.map((item) => {
-            const zone = zones.find((o) => o.id === state.placements[item.id])
+          {tray.map((item) => {
+            const zone = zones.find((o) => o.id === (state.placements[item.id] ?? tableId))
             const correctZone = state.result ? zones.find((o) => o.id === correctZoneByItem.get(item.id)) : undefined
             const misplaced = Boolean(correctZone && correctZone.id !== zone?.id)
             const selected = item.id === state.selectedItemId
             return (
               <button key={item.id} type="button" data-drag-item={item.id} aria-pressed={selected}
-                aria-label={zone ? `${itemName(item)}, đã đặt vào ${zone.label}` : itemName(item)}
+                aria-label={zone && !tableId ? `${itemName(item)}, đã đặt vào ${zone.label}` : itemName(item)}
                 disabled={locked}
-                className={`landscape-tile relative flex min-h-16 min-w-0 touch-none flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center text-xs font-bold leading-tight break-words ${selected ? 'ring-2 ring-amber-300' : ''} ${misplaced ? 'landscape-wrong landscape-shake' : zone ? 'landscape-correct landscape-pop' : ''}`}
+                className={`landscape-tile relative flex min-h-16 min-w-0 touch-none flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center text-xs font-bold leading-tight break-words ${selected ? 'ring-2 ring-amber-300' : ''} ${misplaced ? 'landscape-wrong landscape-shake' : zone && !tableId ? 'landscape-correct landscape-pop' : ''}`}
                 onPointerDown={(event) => press(event, item)} onPointerMove={move} onPointerUp={finish}
                 onPointerCancel={(event) => finish(event, true)} onLostPointerCapture={(event) => finish(event, true)}
                 onClick={(event) => {
@@ -132,16 +143,34 @@ export default function DragDropLandscape({
                   }
                   onItem(item.id)
                 }}>
-                {item.imageUrl && <img className="h-7 w-8 object-contain" src={item.imageUrl} alt="" draggable={false}
+                {item.imageUrl && <img className={tableId ? 'schoolbag-supply object-contain' : 'h-7 w-8 object-contain'} src={item.imageUrl} alt="" draggable={false}
                   onError={(event) => { event.currentTarget.hidden = true }} />}
                 <span>{itemName(item)}</span>
                 {misplaced && correctZone ? <small>{viText.player.dragDrop.correctZoneLabel(correctZone.label)}</small> :
-                  zone ? <small className="font-normal">{zone.label}</small> : null}
+                  zone && !tableId ? <small className="font-normal">{zone.label}</small> : null}
               </button>
             )
           })}
         </div>
-        <div role="group" aria-label="Các vùng thả" className={`grid min-w-0 gap-1.5 ${zones.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {tableId ? (
+          <div className="schoolbag-scene relative mx-auto w-full overflow-hidden rounded-xl">
+            <img className="block w-full" src={imageUrl} alt="" draggable={false} />
+            <button type="button" data-drag-zone={bagId} aria-label={zones[0].label}
+              data-drop-ready={state.selectedItemId && !locked ? 'true' : undefined}
+              className="absolute inset-y-[14%] right-[6%] left-[48%] touch-manipulation rounded-xl focus-visible:ring-4 focus-visible:ring-amber-300"
+              disabled={locked} {...bagButtonAction(() => onZone(zones[0].id))} />
+            <div className="pointer-events-none absolute right-[8%] bottom-[22%] left-[46%] flex flex-wrap justify-center gap-1">
+              {inBag.map((item) => (
+                <button key={item.id} type="button" disabled={locked} data-drag-zone={bagId}
+                  aria-label={state.selectedItemId ? zones[0].label : `Lấy ${itemName(item)} ra khỏi cặp`}
+                  className={`landscape-drop-landed pointer-events-auto grid min-h-11 min-w-11 touch-manipulation place-items-center rounded-lg bg-white/85 text-xs ${state.result && correctZoneByItem.get(item.id) !== bagId ? 'landscape-wrong' : ''}`}
+                  {...bagButtonAction(() => state.selectedItemId ? onZone(zones[0].id) : onDrop(item.id))}>
+                  {item.imageUrl ? <img className="schoolbag-supply object-contain" src={item.imageUrl} alt="" /> : itemName(item)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : <div role="group" aria-label="Các vùng thả" className={`grid min-w-0 gap-1.5 ${zones.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {zones.map((zone) => {
             const placed = items.filter((item) => state.placements[item.id] === zone.id)
             return (
@@ -159,7 +188,7 @@ export default function DragDropLandscape({
               </button>
             )
           })}
-        </div>
+        </div>}
       </div>
       {createPortal(<div ref={ghost} hidden aria-hidden="true"
         className="landscape-drag-ghost pointer-events-none fixed top-0 left-0 z-50 rounded-lg px-3 py-2 text-sm font-bold">

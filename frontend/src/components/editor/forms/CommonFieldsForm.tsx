@@ -30,8 +30,10 @@ export default function CommonFieldsForm({ question, issues, onUpdate, gameType,
   // Câu theo đúng mặc định của game thì thu gọn thành một dòng; "Đặt riêng" mở hai ô để ghi đè cho riêng câu này.
   const followsDefault = question.timeLimitSeconds === defaults.timeLimitSeconds && question.points === defaults.points
   const [own, setOwn] = useState(false)
+  const [explanationOpen, setExplanationOpen] = useState(Boolean(question.explanation))
   // Ô có lỗi thì luôn mở để lỗi hiện ngay dưới ô.
   const timingError = Boolean(fieldMessage(issues, 'timeLimitSeconds') || fieldMessage(issues, 'points'))
+  const explanationError = fieldMessage(issues, 'explanation')
 
   return (
     <div className="space-y-4">
@@ -97,6 +99,41 @@ export default function CommonFieldsForm({ question, issues, onUpdate, gameType,
             url={question.imageUrl}
             market={gameType === 'SPOT_THE_TARGET' ? 'scene' : gameType === 'QUIZ' ? 'illustration' : undefined}
             onUpdate={onUpdate}
+          />
+        </div>
+      </details>
+
+      <details
+        className="group rounded-2xl border-2 border-brand/15 bg-surface shadow-xs transition hover:border-brand/30"
+        open={explanationOpen || Boolean(explanationError)}
+      >
+        <summary
+          className="flex cursor-pointer select-none items-center justify-between p-4 font-bold text-ink"
+          onClick={(event) => {
+            event.preventDefault()
+            setExplanationOpen((open) => !open)
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand/10 text-sm">
+              💡
+            </span>
+            <span className="text-base font-extrabold">{text.explanationSection}</span>
+          </div>
+          <span aria-hidden="true" className="text-xs text-ink-soft transition group-open:rotate-180">▼</span>
+        </summary>
+        <div className="space-y-4 border-t border-ink/5 p-4 pt-3">
+          <CheckedTextField
+            id={`${idPrefix}-explanation`}
+            label={labels.explanation}
+            required={false}
+            multiline
+            value={question.explanation ?? ''}
+            limits={QUESTION_LIMITS.explanation}
+            error={explanationError}
+            hint={text.explanationHint}
+            placeholder={text.explanationPlaceholder}
+            onCommit={(value) => onUpdate((current) => setOptionalText(current, 'explanation', value))}
           />
         </div>
       </details>

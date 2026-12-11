@@ -20,7 +20,16 @@ export interface LocalGrader {
 }
 
 // Điểm xóa kiểu duy nhất: bảng bên dưới đã ràng buộc từng bộ xử lý đúng với loại game của nó.
-const define = <T extends GameType>(handler: Handler<T>) => handler as unknown as LocalGrader
+// Luôn bỏ `explanation` (FLD-13) khỏi dạng câu hỏi học sinh để không lộ gợi ý/đáp án trước khi trả lời.
+const define = <T extends GameType>(handler: Handler<T>): LocalGrader => ({
+  toStudent(q, seed) {
+    const { explanation: _drop, ...clean } = handler.toStudent(q as QuestionOfType<T>, seed) as unknown as Record<string, unknown>
+
+    return clean as unknown as StudentQuestionByType[GameType]
+  },
+  correct: (q, seed) => handler.correct(q as QuestionOfType<T>, seed),
+  isCorrect: (q, seed, answer) => handler.isCorrect(q as QuestionOfType<T>, seed, answer as AnswerByType[T]),
+})
 
 const normalize = (text: string) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase()
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && new Set(a).size === a.length && b.every((x) => a.includes(x))

@@ -37,7 +37,11 @@ export function TeacherControlPanel({ sessionId: propSessionId }: TeacherControl
     },
     onStateChange: (payload) => {
       setPhase(payload.phase)
-      if (payload.phase === 'QUESTION') {
+      if (payload.phase === 'ENDED') {
+        // NFR-02: xóa danh sách biệt danh trên bảng điều khiển ngay khi phòng đóng.
+        setParticipants([])
+        setAnsweredIds(new Set())
+      } else if (payload.phase === 'QUESTION') {
         setAnsweredIds(new Set()) // reset khi sang câu mới
       }
     },
@@ -82,7 +86,9 @@ export function TeacherControlPanel({ sessionId: propSessionId }: TeacherControl
 
       <div className="space-y-2">
         {participants.length === 0 ? (
-          <p className="text-gray-400 italic text-center py-6">Chưa có học sinh nào tham gia...</p>
+          <p className="text-gray-400 italic text-center py-6">
+            {phase === 'ENDED' ? 'Phòng đã đóng và biệt danh học sinh đã được xóa.' : 'Chưa có học sinh nào tham gia...'}
+          </p>
         ) : (
           participants.map((p) => (
             <div

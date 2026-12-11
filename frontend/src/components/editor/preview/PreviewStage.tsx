@@ -44,17 +44,25 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
       remainingSeconds={profile.interaction.timer ? question.timeLimitSeconds : null}
       feedback={
         result ? (
-          <div className="flex flex-wrap items-center justify-center gap-4 pb-2">
-            <span>{feedbackRules(profile.feedback).message(result, 0)}</span>
-            <PlayButton
-              type="button"
-              onClick={() => {
-                setResult(null)
-                setAttempt((value) => value + 1)
-              }}
-            >
-              {viText.editor.preview.replay}
-            </PlayButton>
+          <div className="flex flex-col items-center gap-2 pb-2">
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <span>{feedbackRules(profile.feedback).message(result, 0)}</span>
+              <PlayButton
+                type="button"
+                onClick={() => {
+                  setResult(null)
+                  setAttempt((value) => value + 1)
+                }}
+              >
+                {viText.editor.preview.replay}
+              </PlayButton>
+            </div>
+            {result.explanation?.trim() ? (
+              <p className="w-full max-w-xl rounded-xl border border-play-outline bg-play-surface px-3 py-2 text-left text-sm text-play-ink">
+                <span className="font-bold text-play-primary">{viText.player.explanationLabel}: </span>
+                <span>{result.explanation.trim()}</span>
+              </p>
+            ) : null}
           </div>
         ) : undefined
       }

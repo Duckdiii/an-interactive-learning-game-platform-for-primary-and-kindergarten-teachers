@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
-import { deleteGames, listGames } from '../services/gamesService'
+import { deleteGames, duplicateGame, listGames, unpublishGame } from '../services/gamesService'
 import type { GameSummary } from '../types/game-summary.types'
+import { markNewGames } from '../utils/newGames'
 import { useTeacherIdentity } from './useTeacherIdentity'
 
 // Mặc định react-query thử lại 3 lần (hơn 7 giây mới báo lỗi). Lệnh đọc danh sách chỉ thử lại 1 lần, và không thử
@@ -42,6 +43,32 @@ export function useDeleteGames() {
   return useMutation({
     mutationFn: (gameIds: ReadonlyArray<string>) => deleteGames(gameIds),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['games'] }),
+  })
+}
+
+// Nhân bản game thành bản nháp mới, gắn nhãn "Mới" và làm mới danh sách.
+export function useDuplicateGame() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (gameId: string) => duplicateGame(gameId),
+    onSuccess: (copy) => {
+      markNewGames([copy.gameId])
+      void queryClient.invalidateQueries({ queryKey: ['games'] })
+    },
+  })
+}
+
+// Hủy xuất bản game về Bản nháp, làm mới cả danh sách và bộ nhớ đệm chi tiết game.
+export function useUnpublishGame() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (gameId: string) => unpublishGame(gameId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['games'] })
+      void queryClient.invalidateQueries({ queryKey: ['game'] })
+    },
   })
 }
 

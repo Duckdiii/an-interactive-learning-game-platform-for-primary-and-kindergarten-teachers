@@ -12,5 +12,11 @@ public record MemoryCardQuestionDsl(
         String audioUrl,
         String visualPrompt,
         String imageUrl,
-        List<MemoryPairDsl> pairs) implements QuestionDsl {
+        List<MemoryPairDsl> pairs,
+        String explanation) implements QuestionDsl {
+
+    public MemoryCardQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, List<MemoryPairDsl> pairs) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, pairs, null);
+    }
 }

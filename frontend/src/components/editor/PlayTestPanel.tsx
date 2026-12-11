@@ -174,6 +174,12 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
             <Icon name={lastResult ? 'check' : 'info'} className="mt-1 h-5 w-5 shrink-0" />
             <span>{lastResult ? text.correct : text.wrong}</span>
           </p>
+          {question?.explanation?.trim() ? (
+            <p className="rounded-xl border border-ink/10 bg-white/80 px-3 py-2 text-base text-ink">
+              <span className="font-bold">{text.explanationLabel}: </span>
+              <span>{question.explanation.trim()}</span>
+            </p>
+          ) : null}
           {lastResult !== null ? (
             <div className="flex flex-wrap gap-3">
               <Button type="button" variant="secondary" disabled={!narrationAudio.feedbackAvailable}

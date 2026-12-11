@@ -38,6 +38,17 @@ public interface GameContentHandler {
     void replaceContent(Game game, JsonNode body);
 
     /**
+     * Như {@link #replaceContent(Game, JsonNode)} nhưng cho phép ép giữ lại câu hỏi cũ dưới dạng {@code retired = true}
+     * (ví dụ game đã từng có phiên chơi rồi bị hủy xuất bản về nháp).
+     */
+    default void replaceContent(Game game, JsonNode body, boolean retainReplaced) {
+        replaceContent(game, body);
+    }
+
+    /** Sao chép sâu danh sách câu hỏi đang hoạt động của {@code source} để gắn vào bản sao mới (chưa lưu). */
+    List<QuestionGame> duplicateQuestions(Game source, String copyTitle);
+
+    /**
      * Sửa game theo yêu cầu chat bằng AI (POST /games/{gameId}/revise): nhận {@code GameResponse} hiện tại, trả nội dung đã
      * sửa cùng dạng (chưa có ba trường quản lý), đã qua đủ 3 lớp kiểm duyệt. Không đổi loại game, không lưu.
      */

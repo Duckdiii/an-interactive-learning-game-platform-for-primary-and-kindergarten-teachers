@@ -190,6 +190,11 @@
           "type": "string",
           "maxLength": 2048
         },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
         "targetDescription": {
           "type": "string",
           "minLength": 1,

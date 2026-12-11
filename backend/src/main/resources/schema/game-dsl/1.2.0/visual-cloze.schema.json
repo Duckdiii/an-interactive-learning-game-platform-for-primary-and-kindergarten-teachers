@@ -52,7 +52,8 @@
         "id": { "type": "string", "pattern": "^q[0-9]+$" },
         "timeLimitSeconds": { "type": "integer", "minimum": 5, "maximum": 600 },
         "points": { "type": "integer", "minimum": 1, "maximum": 100 },
-        "audioText": { "type": "string", "minLength": 1, "maxLength": 200 }
+        "audioText": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "explanation": { "type": "string", "minLength": 1, "maxLength": 300 }
       }
     },
     "blank": {
@@ -85,7 +86,7 @@
           "required": ["questionText", "sceneImageUrl", "sceneWidth", "sceneHeight", "blanks", "options"],
           "properties": {
             "audioUrl": { "type": "string", "maxLength": 2048 },
-            "id": {}, "timeLimitSeconds": {}, "points": {}, "audioText": {},
+            "id": {}, "timeLimitSeconds": {}, "points": {}, "audioText": {}, "explanation": {},
             "questionText": { "type": "string", "minLength": 1, "maxLength": 255 },
             "sceneImageUrl": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 2048 },
             "sceneWidth": { "type": "integer", "minimum": 1 },

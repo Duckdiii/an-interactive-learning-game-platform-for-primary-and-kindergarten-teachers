@@ -1,4 +1,5 @@
 import type { TextChoice } from '../../types/game-dsl.types'
+import { schoolbagQuizScene } from '../../utils/schoolbag'
 import CompactOptionImage from '../audio-visual-match/CompactOptionImage'
 import { colorWordOf, quantityPicture, singlePicture } from '../common/optionVisual'
 import { COLOR_WORD_FILLS } from '../common/palette'
@@ -23,9 +24,11 @@ export default function CompactQuiz({
 }: Props) {
   const appleBasket = illustrationCount > 1 && /(?:^|\/)apple\.svg(?:[?#].*)?$/i.test(illustration ?? '') && /(?<!\p{L})giỏ(?!\p{L})/iu.test(prompt)
   const denseText = prompt.length > 100 || options.some((option) => option.text.length > 48)
+  const schoolbag = illustration === schoolbagQuizScene
 
   return (
     <section data-game-landscape="quiz" className={`mx-auto grid h-full min-h-0 w-full max-w-5xl items-stretch gap-3 px-1 py-1
+      ${schoolbag ? 'schoolbag-quiz' : ''}
       ${!illustration ? 'grid-cols-1' : denseText ? 'grid-cols-[minmax(0,0.44fr)_minmax(0,1.56fr)]' : 'grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]'}
       ${denseText ? 'grid-rows-[auto_minmax(0,1fr)] gap-1.5' : ''}`}>
       {illustration && (

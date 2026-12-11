@@ -73,7 +73,8 @@ public class DragDropGameStrategy extends GameContentStrategy<DragDropQuestionDs
                         item.getImageUrl(), item.getTargetZoneId()))
                 .toList();
         return new DragDropQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
-                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), zones, items);
+                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), zones, items,
+                entity.getExplanation());
     }
 
     @Override

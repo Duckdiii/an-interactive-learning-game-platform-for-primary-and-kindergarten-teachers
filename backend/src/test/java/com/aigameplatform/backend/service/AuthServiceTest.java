@@ -109,7 +109,7 @@ class AuthServiceTest {
         });
 
         RegisterResponse response = service.register(
-                new RegisterRequest("  Nguyễn Văn A ", "  A@School.edu.VN ", "Abcdef1!", "  Trường Hoa Mai  "));
+                new RegisterRequest("  Nguyễn Văn A ", "  A@School.edu.VN ", "Abcdef1!", "  Trường Hoa Mai  ", true));
 
         ArgumentCaptor<Teacher> captor = ArgumentCaptor.forClass(Teacher.class);
         verify(teacherRepository).saveAndFlush(captor.capture());
@@ -117,6 +117,7 @@ class AuthServiceTest {
         assertThat(saved.getEmail()).isEqualTo("a@school.edu.vn");
         assertThat(saved.getFullName()).isEqualTo("Nguyễn Văn A");
         assertThat(saved.getSchool()).isEqualTo("Trường Hoa Mai");
+        assertThat(saved.getPolicyAcceptedAt()).isEqualTo(nowUtc());
         assertThat(saved.getPassword()).isNull();
         assertThat(saved.getPasswordHash()).isNotEqualTo("Abcdef1!");
         assertThat(passwordEncoder.matches("Abcdef1!", saved.getPasswordHash())).isTrue();
@@ -128,7 +129,7 @@ class AuthServiceTest {
     void registerRejectsExistingEmail() {
         when(teacherRepository.existsByEmail(anyString())).thenReturn(true);
 
-        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!")))
+        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!", true)))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
         verify(teacherRepository, never()).saveAndFlush(any());
@@ -139,9 +140,21 @@ class AuthServiceTest {
         when(teacherRepository.existsByEmail(anyString())).thenReturn(false);
         when(teacherRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
 
-        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!")))
+        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!", true)))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+    }
+
+    @Test
+    void registerRejectsWhenPolicyIsNotAccepted() {
+        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!", null, false)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        assertThatThrownBy(() -> service.register(new RegisterRequest("A", "a@school.edu.vn", "Abcdef1!", null, null)))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        verify(teacherRepository, never()).existsByEmail(anyString());
+        verify(teacherRepository, never()).saveAndFlush(any());
     }
 
     // ---- login ----

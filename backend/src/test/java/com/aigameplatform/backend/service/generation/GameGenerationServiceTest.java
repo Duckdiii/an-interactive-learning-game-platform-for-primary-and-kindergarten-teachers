@@ -583,6 +583,21 @@ class GameGenerationServiceTest {
     }
 
     @Test
+    void regenerateQuestionStopsImmediatelyWhenFallbackChainAlreadyExhausted() throws Exception {
+        var game = (com.aigameplatform.backend.dto.dsl.QuizGameDsl) MAPPER.readValue(
+                new ClassPathResource("dsl-examples/quiz.json").getInputStream(), GameDsl.class);
+        var target = game.questions().getFirst();
+        var exhausted = AiServiceUnavailableException.fallbackExhausted("Primary and fallback AI providers failed",
+                new dev.langchain4j.exception.HttpException(503, "AI provider HTTP 503"));
+        var generator = new ScriptedGenerator(exhausted, exhausted, exhausted);
+        var service = service(generator, 2);
+
+        assertThatThrownBy(() -> service.regenerateQuestion(GameType.QUIZ, REQUEST, target, null, target.id(), game))
+                .isInstanceOf(AiGenerationTimeoutException.class).hasCause(exhausted);
+        assertThat(generator.attempts).hasSize(1);
+    }
+
+    @Test
     void regenerateQuestionThrowsUnsafeWhenContentUnsafe() {
         String unsafeContent = """
                 {"questions":[{"text":"Câu hỏi bạo lực súng đạn?","options":["a","b"],"correctIndex":0}]}

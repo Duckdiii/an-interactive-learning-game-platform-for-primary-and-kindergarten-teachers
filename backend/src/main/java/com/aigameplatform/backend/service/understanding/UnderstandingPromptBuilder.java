@@ -3,7 +3,10 @@ package com.aigameplatform.backend.service.understanding;
 import com.aigameplatform.backend.dto.request.UnderstandGameRequest;
 import com.aigameplatform.backend.dto.understanding.ChatTurn;
 import com.aigameplatform.backend.service.generation.PromptData;
+import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
+import com.aigameplatform.backend.service.pedagogy.PatternBank;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -68,9 +71,18 @@ public class UnderstandingPromptBuilder {
             """;
 
     private final JsonMapper jsonMapper;
+    private final PatternBank patternBank;
+    private final AgeProfileCatalog ageCatalog;
 
     public UnderstandingPromptBuilder(JsonMapper jsonMapper) {
+        this(jsonMapper, PatternBank.defaultInstance(), AgeProfileCatalog.defaultInstance());
+    }
+
+    @Autowired
+    public UnderstandingPromptBuilder(JsonMapper jsonMapper, PatternBank patternBank, AgeProfileCatalog ageCatalog) {
         this.jsonMapper = jsonMapper;
+        this.patternBank = patternBank != null ? patternBank : PatternBank.defaultInstance();
+        this.ageCatalog = ageCatalog != null ? ageCatalog : AgeProfileCatalog.defaultInstance();
     }
 
     public String systemPrompt() {
@@ -79,6 +91,10 @@ public class UnderstandingPromptBuilder {
 
     /** @param questionsLeft số câu hỏi lại còn được phép trong cuộc chat (0 thì không được hỏi nữa) */
     public String userPrompt(UnderstandGameRequest request, int questionsLeft) {
+        String teacherText = request.messages().stream()
+                .filter(turn -> turn.role() == ChatTurn.Role.TEACHER)
+                .map(ChatTurn::text)
+                .collect(Collectors.joining(" "));
         String transcript = request.messages().stream()
                 // Gộp xuống dòng trong một tin để tin của giáo viên không giả được một lượt "Trợ lý: ..." mới.
                 .map(turn -> (turn.role() == ChatTurn.Role.TEACHER ? "Giáo viên: " : "Trợ lý: ")
@@ -86,7 +102,13 @@ public class UnderstandingPromptBuilder {
                 .collect(Collectors.joining("\n"));
         String card = request.understanding() == null ? "(chưa có)"
                 : "<<<\n" + PromptData.asData(jsonMapper.writeValueAsString(request.understanding())) + "\n>>>";
+        String ageGuidance = request.gradeLevel() == null ? "" : "\n" + ageCatalog.promptGuidance(request.gradeLevel());
+        String patternCandidates = patternBank.formatCandidatesForPrompt(
+                request.subject(), request.gradeLevel(), teacherText, 5);
+        String patternSection = patternCandidates.isBlank() ? "" : "\n\n" + patternCandidates;
         return "MÔN: " + request.subject() + "\nLỚP/ĐỘ TUỔI: " + request.gradeLevel()
+                + ageGuidance
+                + patternSection
                 + "\n\nCUỘC TRÒ CHUYỆN (dữ liệu):\n<<<\n" + transcript + "\n>>>"
                 + "\n\nTHẺ HIỆN TẠI (dữ liệu):\n" + card
                 + "\n\n" + (questionsLeft > 0

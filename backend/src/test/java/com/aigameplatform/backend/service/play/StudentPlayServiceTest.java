@@ -234,7 +234,48 @@ class StudentPlayServiceTest {
 
         assertThat(result.get("status")).isEqualTo("SKIPPED");
         assertThat(result.get("correctAnswer")).isNull();
+        assertThat(result.get("explanation")).isNull();
         assertThat(result.toString()).doesNotContain("cat").doesNotContain("blank1");
+    }
+
+    @Test
+    void imageQuestionHidesExplanationUntilAllBlanksCompleteAndReplaysIdempotently() throws Exception {
+        question.setExplanation("Con mèo đứng bên trái, con chó đứng bên phải.");
+        question.setBlanks(List.of(new VisualClozeBlank("blank1", 200, 200, "cat"),
+                new VisualClozeBlank("blank2", 500, 300, "dog")));
+        String blank1 = opaque("blank:blank1");
+        String blank2 = opaque("blank:blank2");
+        String cat = opaque("option:cat");
+        String dog = opaque("option:dog");
+
+        var studentPayload = service.questions("session", "participant");
+        assertThat(studentPayload.get("questions").get(0).has("explanation")).isFalse();
+        assertThat(studentPayload.toString()).doesNotContain("Con mèo đứng bên trái");
+
+        var wrong = service.interact("session", "participant", mapper.readTree("""
+                {"questionId":"q1","timeSpentMs":1500,"placements":[{"blankId":"%s","optionId":"%s"}]}
+                """.formatted(blank1, dog)));
+        assertThat(wrong.get("status")).isEqualTo("INCORRECT");
+        assertThat(wrong.get("retryable")).isEqualTo(true);
+        assertThat(wrong.get("explanation")).isNull();
+
+        var partial = service.interact("session", "participant", mapper.readTree("""
+                {"questionId":"q1","timeSpentMs":2500,"placements":[{"blankId":"%s","optionId":"%s"}]}
+                """.formatted(blank1, cat)));
+        assertThat(partial.get("status")).isEqualTo("IN_PROGRESS");
+        assertThat(partial.get("retryable")).isEqualTo(true);
+        assertThat(partial.get("explanation")).isNull();
+
+        var complete = service.interact("session", "participant", mapper.readTree("""
+                {"questionId":"q1","timeSpentMs":4000,"placements":[{"blankId":"%s","optionId":"%s"}]}
+                """.formatted(blank2, dog)));
+        assertThat(complete.get("status")).isEqualTo("CORRECT");
+        assertThat(complete.get("explanation")).isEqualTo("Con mèo đứng bên trái, con chó đứng bên phải.");
+
+        var replay = service.interact("session", "participant", mapper.readTree("""
+                {"questionId":"q1","timeSpentMs":4500,"placements":[{"blankId":"%s","optionId":"%s"}]}
+                """.formatted(blank2, dog)));
+        assertThat(replay.get("explanation")).isEqualTo("Con mèo đứng bên trái, con chó đứng bên phải.");
     }
 
     private String opaque(String value) throws Exception {

@@ -74,6 +74,7 @@ export const validationText = {
     points: 'Điểm',
     audioText: 'Lời đọc',
     visualPrompt: 'Mô tả hình ảnh',
+    explanation: 'Giải thích / gợi ý sư phạm',
     questionText: 'Nội dung câu hỏi',
     options: 'Số đáp án',
     optionText: 'Nội dung đáp án',

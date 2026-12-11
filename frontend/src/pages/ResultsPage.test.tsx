@@ -182,7 +182,7 @@ describe('Trang Kết quả', () => {
       const review = within(screen.getByRole('region', { name: 'Cần ôn lại' }))
       expect(review.getByText('Câu 4: “CHỊ”')).toBeInTheDocument()
       expect(review.getByText('Chỉ 41% bạn đúng. Lỗi hay gặp: ghép thành “CHI”.')).toBeInTheDocument()
-      expect(screen.getByText(/Chỉ thống kê theo biệt danh/)).toBeInTheDocument()
+      expect(screen.getByText(/biệt danh học sinh tự động xóa khi đóng phòng/)).toBeInTheDocument()
     })
 
     it('nút làm game ôn chỉ mang tên game, khối lớp và môn, không có câu trả lời của học sinh', async () => {

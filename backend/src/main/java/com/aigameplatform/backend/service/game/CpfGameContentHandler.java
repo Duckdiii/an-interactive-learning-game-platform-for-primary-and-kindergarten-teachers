@@ -5,10 +5,12 @@ import com.aigameplatform.backend.dto.request.RegenerateGameRequest;
 import com.aigameplatform.backend.dto.understanding.ChatTurn;
 import com.aigameplatform.backend.entity.enums.VisualClozeMode;
 import com.aigameplatform.backend.entity.Game;
+import com.aigameplatform.backend.entity.enums.GameStatus;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.question.CpfQuestion;
+import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.service.generation.Revision;
@@ -63,6 +65,11 @@ public class CpfGameContentHandler implements GameContentHandler {
 
     @Override
     public void replaceContent(Game game, JsonNode body) {
+        replaceContent(game, body, game.getStatus() == GameStatus.PUBLISHED);
+    }
+
+    @Override
+    public void replaceContent(Game game, JsonNode body, boolean retainReplaced) {
         CpfValidationReport report = validation.validate(body);
         GameReports.throwIfRejected(report.valid(), report.unsafe(), report.unavailable(), report.errors());
         JsonNode cpf = report.game();
@@ -73,8 +80,20 @@ public class CpfGameContentHandler implements GameContentHandler {
         var existing = game.getQuestions();
         if (existing.size() != 1 || !(existing.getFirst() instanceof CpfQuestion current)
                 || !jsonMapper.readTree(current.getPayload()).equals(cpf)) {
-            game.replaceQuestions(List.of(question(cpf)));
+            game.replaceQuestions(List.of(question(cpf)), retainReplaced);
         }
+    }
+
+    @Override
+    public List<QuestionGame> duplicateQuestions(Game source, String copyTitle) {
+        if (source.getQuestions().size() != 1 || !(source.getQuestions().getFirst() instanceof CpfQuestion stored)) {
+            throw new ApiException(ErrorCode.INTERNAL_ERROR, "Game CUSTOM phải có đúng một nội dung CPF");
+        }
+        JsonNode copied = jsonMapper.readTree(stored.getPayload());
+        if (copied instanceof ObjectNode root && root.get("metadata") instanceof ObjectNode metadata) {
+            metadata.put("title", copyTitle);
+        }
+        return List.of(question(copied));
     }
 
     @Override

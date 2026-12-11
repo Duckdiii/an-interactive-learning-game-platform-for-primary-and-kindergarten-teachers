@@ -15,17 +15,26 @@ import Card from './ui/Card'
 import SubjectChip from './ui/SubjectChip'
 import { subjectTheme } from './ui/subjectTheme'
 
+export interface GameCardActions {
+  onDuplicate?: (game: GameSummary) => void
+  onUnpublish?: (game: GameSummary) => void
+  busy?: boolean
+}
+
 interface GameCardProps {
   game: GameSummary
   // Chế độ chọn nhiều để xóa: ô đánh dấu ở góc ảnh bìa.
   selection?: { selected: boolean; onToggle: () => void }
+  actions?: GameCardActions
 }
 
 const TILE_CLASS = 'grid h-16 w-16 place-items-center rounded-2xl border-2 bg-surface font-display text-4xl font-bold'
 
-export default function GameCard({ game, selection }: GameCardProps) {
+export default function GameCard({ game, selection, actions }: GameCardProps) {
   const isPublished = game.status === 'PUBLISHED'
   const isPlayed = shelfOf(game) === 'PLAYED'
+  const hasPlayHistory = (game.playCount ?? 0) > 0
+  const isBusy = Boolean(actions?.busy)
   // Game vừa tạo bằng AI trong phiên này: chỉ nằm trong bộ nhớ của tab, hết khi giáo viên mở game.
   const isNew = useNewGameIds().has(game.gameId)
   const theme = subjectTheme(game.subject)
@@ -201,7 +210,7 @@ export default function GameCard({ game, selection }: GameCardProps) {
                 >
                   {viText.gameCard.edit}
                 </Link>
-                {isPlayed ? presentLink : isPublished ? (
+                {isPlayed ? presentLink : isPublished || hasPlayHistory ? (
                   <Link
                     to={resultsLink(game.gameId)}
                     onClick={() => setMenuOpen(false)}
@@ -221,6 +230,34 @@ export default function GameCard({ game, selection }: GameCardProps) {
                     className={menuItemClass}
                   >
                     {viText.gameCard.copyLink}
+                  </button>
+                ) : null}
+                {actions?.onDuplicate ? (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setMenuOpen(false)
+                      moreRef.current?.focus()
+                      actions.onDuplicate?.(game)
+                    }}
+                    className={`${menuItemClass} disabled:opacity-50`}
+                  >
+                    {viText.gameCard.duplicate}
+                  </button>
+                ) : null}
+                {isPublished && actions?.onUnpublish ? (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => {
+                      setMenuOpen(false)
+                      moreRef.current?.focus()
+                      actions.onUnpublish?.(game)
+                    }}
+                    className={`${menuItemClass} text-warn-ink disabled:opacity-50`}
+                  >
+                    {viText.gameCard.unpublish}
                   </button>
                 ) : null}
               </div>

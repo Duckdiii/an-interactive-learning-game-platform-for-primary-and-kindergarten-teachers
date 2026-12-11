@@ -27,6 +27,7 @@ export const QUESTION_LIMITS = {
   points: { min: 1, max: 100, default: 10 },
   audioText: { min: 1, max: 200 },
   visualPrompt: { min: 1, max: 100 },
+  explanation: { min: 1, max: 300 },
 } as const
 
 // Giới hạn riêng từng loại game (số phần tử của danh sách và độ dài chữ).

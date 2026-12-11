@@ -21,7 +21,9 @@ public class LiveArenaService {
 
     // Kết quả của StudentPlayService chưa có thời hạn từng câu nên dùng mức chung.
     private static final long DEFAULT_TIME_LIMIT_MS = 30_000L;
+    private static final int LOCK_STRIPES = 64;
 
+    private final Object[] sessionLocks = initLocks();
     private final SimpMessagingTemplate messagingTemplate;
     private final SessionParticipantRegistry sessionParticipantRegistry;
     private final LeaderboardRegistry leaderboardRegistry;
@@ -62,11 +64,17 @@ public class LiveArenaService {
      * thì không cộng điểm. participantId phải đã được StudentPlayService xác thực.
      */
     public void recordAnswer(String sessionId, String participantId, String questionId, boolean isCorrect) {
-        questionClock.lap(sessionId, participantId, questionId).ifPresent(elapsedMs -> {
-            int points = scoringService.calculateScore(isCorrect, elapsedMs, DEFAULT_TIME_LIMIT_MS);
-            leaderboardRegistry.addScore(sessionId, participantId, getParticipantName(sessionId, participantId), points);
-            broadcastLeaderboard(sessionId);
-        });
+        boolean updated = false;
+        synchronized (lockFor(sessionId)) {
+            if (!sessionParticipantRegistry.hasParticipant(sessionId, participantId)) return;
+            var elapsed = questionClock.lap(sessionId, participantId, questionId);
+            if (elapsed.isPresent()) {
+                int points = scoringService.calculateScore(isCorrect, elapsed.get(), DEFAULT_TIME_LIMIT_MS);
+                leaderboardRegistry.addScore(sessionId, participantId, getParticipantName(sessionId, participantId), points);
+                updated = true;
+            }
+        }
+        if (updated) broadcastLeaderboard(sessionId);
     }
 
     /**
@@ -74,8 +82,10 @@ public class LiveArenaService {
      * Chỉ áp dụng cho học sinh đã vào phòng live; chơi tự do (SELF) không có bảng xếp hạng.
      */
     public void syncScore(String sessionId, String participantId, int totalScore) {
-        if (!sessionParticipantRegistry.hasParticipant(sessionId, participantId)) return;
-        leaderboardRegistry.setScore(sessionId, participantId, getParticipantName(sessionId, participantId), totalScore);
+        synchronized (lockFor(sessionId)) {
+            if (!sessionParticipantRegistry.hasParticipant(sessionId, participantId)) return;
+            leaderboardRegistry.setScore(sessionId, participantId, getParticipantName(sessionId, participantId), totalScore);
+        }
         broadcastLeaderboard(sessionId);
     }
 
@@ -125,15 +135,22 @@ public class LiveArenaService {
     }
 
     @Transactional
-    public void endSessionAndPersistScores(String sessionId) {
-        List<LeaderboardRegistry.ScoreEntry> finalScores = leaderboardRegistry.getSortedLeaderboard(sessionId);
+    void endSessionAndPersistScores(String sessionId) {
+        List<LeaderboardRegistry.ScoreEntry> finalScores;
+        synchronized (lockFor(sessionId)) {
+            // Dọn danh sách tham gia trước để syncScore/recordAnswer đang chạy song song không thể ghi lại biệt danh vào bộ nhớ.
+            sessionParticipantRegistry.clear(sessionId);
+            questionClock.clearSession(sessionId);
+            finalScores = leaderboardRegistry.drainSession(sessionId);
+        }
 
         if (!finalScores.isEmpty()) {
             List<SessionParticipantScore> entities = finalScores.stream()
                     .map(entry -> SessionParticipantScore.builder()
                             .sessionId(sessionId)
                             .participantId(entry.getParticipantId())
-                            .participantName(entry.getParticipantName())
+                            // NFR-02: không lưu biệt danh học sinh khi đóng phòng, chỉ lưu điểm ẩn danh.
+                            .participantName(null)
                             .finalScore(entry.getTotalScore())
                             .createdAt(LocalDateTime.now())
                             .build())
@@ -141,9 +158,17 @@ public class LiveArenaService {
 
             sessionParticipantScoreRepository.saveAll(entities);
         }
-        leaderboardRegistry.clearSession(sessionId); // dọn bộ nhớ sau khi đã lưu xong
-        questionClock.clearSession(sessionId);
-        sessionParticipantRegistry.clear(sessionId); // hết rò bộ nhớ: bỏ cả danh sách học sinh và host
+    }
+
+    private Object lockFor(String sessionId) {
+        int index = sessionId == null ? 0 : Math.floorMod(sessionId.hashCode(), LOCK_STRIPES);
+        return sessionLocks[index];
+    }
+
+    private static Object[] initLocks() {
+        Object[] locks = new Object[LOCK_STRIPES];
+        for (int i = 0; i < LOCK_STRIPES; i++) locks[i] = new Object();
+        return locks;
     }
 
     public void kickParticipant(String sessionId, String requesterId, String participantId) {

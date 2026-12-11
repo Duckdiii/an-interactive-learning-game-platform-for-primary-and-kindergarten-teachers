@@ -6,6 +6,8 @@ import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import com.aigameplatform.backend.exception.UnsafeContentException;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
 import com.aigameplatform.backend.service.generation.Revision;
+import com.aigameplatform.backend.service.pedagogy.PedagogyCritic;
+import com.aigameplatform.backend.service.pedagogy.PedagogyCritique;
 import com.aigameplatform.backend.service.validation.ValidationError;
 import com.aigameplatform.backend.service.validation.cpf.CpfValidationReport;
 import com.aigameplatform.backend.service.validation.cpf.CpfValidationService;
@@ -15,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
@@ -37,6 +40,7 @@ public class CpfGenerationService {
     private final CpfValidationService validation;
     private final JsonMapper jsonMapper;
     private final int maxRetries;
+    private volatile PedagogyCritic pedagogyCritic;
 
     // ObjectProvider để ứng dụng vẫn khởi động khi chưa bật Gemini; thiếu thì báo lúc gọi.
     public CpfGenerationService(ObjectProvider<CpfContentGenerator> generatorProvider, CpfValidationService validation,
@@ -46,6 +50,11 @@ public class CpfGenerationService {
         this.validation = validation;
         this.jsonMapper = jsonMapper;
         this.maxRetries = maxRetries;
+    }
+
+    @Autowired(required = false)
+    public void setPedagogyCritic(PedagogyCritic pedagogyCritic) {
+        this.pedagogyCritic = pedagogyCritic;
     }
 
     /** @return game CPF dạng hoàn chỉnh đã qua cả 3 lớp kiểm duyệt */
@@ -67,12 +76,23 @@ public class CpfGenerationService {
         if (generator == null) throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
 
         JsonNode previousGame = previousGameForMascotSwap(revision);
+        JsonNode lastPassed = null;
         String previousOutput = null;
         List<ValidationError> previousErrors = List.of();
         for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
             String raw = callAi(generator, new CpfGenerationAttempt(idea, subject, gradeLevel, attempt, previousOutput, previousErrors, revision, classroomContext));
             CpfValidationReport report = validate(raw, subject, gradeLevel, revision == null, previousGame);
-            if (report.valid()) return report.game();
+            if (report.valid()) {
+                List<ValidationError> critiqueErrors = attempt <= maxRetries
+                        ? critiqueCpf(report.game(), subject, gradeLevel, idea)
+                        : List.of();
+                if (critiqueErrors.isEmpty()) return report.game();
+                lastPassed = report.game();
+                previousOutput = raw;
+                previousErrors = critiqueErrors.stream().limit(MAX_FEEDBACK_ERRORS).toList();
+                log.info("Lần thử {} sinh game CPF bị Pedagogy Critic yêu cầu chỉnh sửa ({} lỗi)", attempt, critiqueErrors.size());
+                continue;
+            }
             if (report.unsafe()) {
                 log.warn("Game CPF bị Lớp 3 từ chối (lần thử {})", attempt);
                 throw new UnsafeContentException("Nội dung không phù hợp với trẻ em");
@@ -86,7 +106,29 @@ public class CpfGenerationService {
             log.info("Lần thử {} sinh game CPF chưa hợp lệ: {} lỗi, tại {}", attempt, report.errors().size(),
                     previousErrors.stream().map(ValidationError::path).toList());
         }
+        if (lastPassed != null) {
+            log.info("Các lần sinh lại CPF sau Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
+            return lastPassed;
+        }
         throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử");
+    }
+
+    private List<ValidationError> critiqueCpf(JsonNode game, Subject subject, GradeLevel gradeLevel, String idea) {
+        PedagogyCritic critic = pedagogyCritic;
+        if (critic == null) return List.of();
+        try {
+            PedagogyCritique critique = critic.critiqueCpf(game, subject, gradeLevel, idea);
+            if (critique == null) return List.of();
+            long warnCount = critique.issues().stream()
+                    .filter(i -> i.severity() == PedagogyCritique.Severity.WARN).count();
+            if (warnCount > 0) {
+                log.info("Pedagogy Critic (CPF) ghi nhận {} cảnh báo sư phạm (reviewer={})", warnCount, critique.reviewerModel());
+            }
+            return critique.blockingErrors();
+        } catch (RuntimeException e) {
+            log.warn("Bỏ qua bước Pedagogy Critic cho CPF ({})", e.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     private static String callAi(CpfContentGenerator generator, CpfGenerationAttempt attempt) {
@@ -129,8 +171,9 @@ public class CpfGenerationService {
         if (previousGame != null && game.path("world") instanceof ObjectNode world) {
             replaceStaleMascot(world, previousGame.path("world"));
         }
-        // Trẻ mầm non chưa theo kịp vật chạy nhanh: hạ FAST xuống MEDIUM thay vì bắt AI thử lại (Lớp 2 vẫn chặn nếu lọt).
-        if (gradeLevel == GradeLevel.KINDERGARTEN) {
+        // Trẻ mầm non chưa theo kịp vật chạy nhanh: hạ FAST xuống MEDIUM theo AgeProfileCatalog thay vì bắt AI thử lại.
+        if (!com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog.defaultInstance()
+                .forGrade(gradeLevel).interaction().allowFastMotion()) {
             for (JsonNode entity : game.path("entities")) {
                 if (entity.path("motion") instanceof ObjectNode motion && "FAST".equals(motion.path("speed").asString(""))) {
                     motion.put("speed", "MEDIUM");

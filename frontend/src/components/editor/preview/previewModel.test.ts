@@ -57,6 +57,7 @@ describe('gradePreviewAnswer', () => {
       pointsEarned: 15,
       totalScore: 15,
       correctAnswer: { selectedOptionId: 'b' },
+      explanation: null,
     })
   })
 

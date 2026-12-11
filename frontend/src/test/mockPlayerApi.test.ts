@@ -280,3 +280,16 @@ describe('MockPlayerApi: mã mở lại với giáo viên ghi đè khung', () =>
     expect(await api.getPublishInfo('MOCK00')).toMatchObject({ uiOverride: 'AUTO' })
   })
 })
+
+describe('LOCAL_GRADERS: không lộ explanation trước khi trả lời (FLD-13)', () => {
+  it.each(GAME_TYPES)('%s: toStudent loại bỏ trường explanation', async (type) => {
+    const { LOCAL_GRADERS } = await import('../player/api/localGrading')
+    const { buildMockGameContents } = await import('./mock/gameFixtures')
+    const fixture = buildMockGameContents().find((g) => g.gameType === type)!
+    const withExplanation = { ...fixture.questions[0], explanation: 'Gợi ý bí mật không được lộ trước khi trả lời.' }
+    const studentQuestion = LOCAL_GRADERS[type].toStudent(withExplanation, 'seed-1')
+
+    expect('explanation' in studentQuestion).toBe(false)
+    expect(JSON.stringify(studentQuestion)).not.toContain('Gợi ý bí mật')
+  })
+})

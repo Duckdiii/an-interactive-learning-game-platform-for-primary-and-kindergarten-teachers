@@ -56,7 +56,8 @@ public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuesti
                 .map(pair -> new MemoryPairDsl(pair.getPairId(), ChoiceMapping.toDsl(pair.getContent())))
                 .toList();
         return new MemoryCardQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
-                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), pairs);
+                entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), pairs,
+                entity.getExplanation());
     }
 
     @Override

@@ -1,10 +1,12 @@
 import { viText } from '../../../constants/viText'
 import type { QuizQuestion } from '../../../types/game-dsl.types'
 import { TYPE_LIMITS } from '../../../utils/questionSpecs'
+import { schoolbagQuizQuestion } from '../../../utils/schoolbag'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
 import CommonFieldsForm from './CommonFieldsForm'
+import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
 import { useStableKeys } from './useStableKeys'
@@ -61,6 +63,10 @@ export default function QuizForm({ gameType, question: raw, issues, onUpdate }: 
 
   return (
     <div className="space-y-5">
+      <SeedToFruitTemplate title="Soạn cặp" onApply={() => {
+        optionKeys.reset(schoolbagQuizQuestion(question).options.length)
+        onUpdate((current) => schoolbagQuizQuestion(current as QuizQuestion))
+      }} />
       <CheckedTextField
         id="quiz-question-text"
         label={text.questionTextLabel}

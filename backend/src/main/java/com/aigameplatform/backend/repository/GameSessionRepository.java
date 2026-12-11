@@ -2,15 +2,23 @@ package com.aigameplatform.backend.repository;
 
 import com.aigameplatform.backend.entity.enums.SessionStatus;
 import com.aigameplatform.backend.entity.session.GameSession;
+import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface GameSessionRepository extends JpaRepository<GameSession, String> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from GameSession s where s.id = :id")
+    Optional<GameSession> findByIdForUpdate(@Param("id") String id);
+
+    boolean existsByGame_Id(String gameId);
 
     boolean existsByGame_IdAndAccessCodeIsNotNullAndStatusIn(String gameId, Collection<SessionStatus> statuses);
 

@@ -12,5 +12,11 @@ public record MatchingQuestionDsl(
         String audioUrl,
         String visualPrompt,
         String imageUrl,
-        List<MatchingPairDsl> pairs) implements QuestionDsl {
+        List<MatchingPairDsl> pairs,
+        String explanation) implements QuestionDsl {
+
+    public MatchingQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, List<MatchingPairDsl> pairs) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, pairs, null);
+    }
 }

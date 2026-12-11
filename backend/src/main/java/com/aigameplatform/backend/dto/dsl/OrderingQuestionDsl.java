@@ -12,5 +12,11 @@ public record OrderingQuestionDsl(
         String audioUrl,
         String visualPrompt,
         String imageUrl,
-        List<OrderStepDsl> steps) implements QuestionDsl {
+        List<OrderStepDsl> steps,
+        String explanation) implements QuestionDsl {
+
+    public OrderingQuestionDsl(String id, int timeLimitSeconds, int points, String audioText, String audioUrl,
+            String visualPrompt, String imageUrl, List<OrderStepDsl> steps) {
+        this(id, timeLimitSeconds, points, audioText, audioUrl, visualPrompt, imageUrl, steps, null);
+    }
 }

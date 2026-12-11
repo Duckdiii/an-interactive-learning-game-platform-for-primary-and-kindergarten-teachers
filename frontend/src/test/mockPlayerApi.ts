@@ -132,7 +132,12 @@ export class MockPlayerApi implements PlayerApi {
         const ratio = Math.min(1, Math.max(0, timeSpentMs / Math.max(1000, question.timeLimitSeconds * 1000)))
         const pointsEarned = grade.result.isCorrect ? Math.round(question.points * (1 - SCORE_TIME_FACTOR * ratio)) : 0
         session.score += pointsEarned
-        const result = { ...grade.result, pointsEarned, totalScore: session.score }
+        const result: AnswerResult = {
+          ...grade.result,
+          pointsEarned,
+          totalScore: session.score,
+          explanation: grade.result.correctAnswer ? (question.explanation?.trim() || null) : null,
+        }
         session.results.set(questionId, result)
         return result
       }
@@ -152,6 +157,7 @@ export class MockPlayerApi implements PlayerApi {
         pointsEarned,
         totalScore: session.score,
         correctAnswer: handler.correct(question, seed),
+        explanation: outcome === null ? (question.explanation?.trim() || null) : null,
       }
 
       session.results.set(questionId, result)

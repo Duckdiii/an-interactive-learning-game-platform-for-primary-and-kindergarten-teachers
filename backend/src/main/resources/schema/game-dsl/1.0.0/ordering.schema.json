@@ -205,6 +205,11 @@
           "type": "string",
           "maxLength": 2048
         },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
         "steps": {
           "type": "array",
           "minItems": 2,

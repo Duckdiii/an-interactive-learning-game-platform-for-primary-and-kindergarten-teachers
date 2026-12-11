@@ -105,4 +105,23 @@ describe('TeacherControlPanel', () => {
     expect(mockPublish).toHaveBeenCalledTimes(1)
     expect(mockPublish).toHaveBeenCalledWith('/app/session/sess-777/kick/bad-actor', {})
   })
+
+  it('xóa toàn bộ biệt danh học sinh ngay khi nhận trạng thái ENDED (NFR-02)', () => {
+    render(<TeacherControlPanel sessionId="session-close" />)
+
+    act(() => {
+      capturedHandlers.onParticipantsUpdate?.({
+        participants: [{ id: 'p1', name: 'Bé Lan', connected: true }],
+      })
+    })
+    expect(screen.getByText('Bé Lan')).toBeInTheDocument()
+
+    act(() => {
+      capturedHandlers.onStateChange?.({ phase: 'ENDED' })
+    })
+
+    expect(screen.queryByText('Bé Lan')).not.toBeInTheDocument()
+    expect(screen.getByText('Học sinh tham gia (0)')).toBeInTheDocument()
+    expect(screen.getByText(/Phòng đã đóng và biệt danh học sinh đã được xóa/)).toBeInTheDocument()
+  })
 })

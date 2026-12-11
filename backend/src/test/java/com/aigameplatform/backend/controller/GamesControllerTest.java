@@ -206,6 +206,42 @@ class GamesControllerTest {
     }
 
     @Test
+    void duplicateReturns201WithDraftCopy() throws Exception {
+        when(games.duplicate("teacher-1", "g1")).thenReturn(
+                MAPPER.createObjectNode().put("gameId", "g-copy").put("status", "DRAFT"));
+
+        mvc.perform(post("/api/games/g1/duplicate"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.gameId").value("g-copy"))
+                .andExpect(jsonPath("$.data.status").value("DRAFT"));
+        verify(games).duplicate("teacher-1", "g1");
+    }
+
+    @Test
+    void unpublishReturns200WithDraftGame() throws Exception {
+        when(games.unpublish("teacher-1", "g1")).thenReturn(
+                MAPPER.createObjectNode().put("gameId", "g1").put("status", "DRAFT"));
+
+        mvc.perform(post("/api/games/g1/unpublish"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.gameId").value("g1"))
+                .andExpect(jsonPath("$.data.status").value("DRAFT"));
+        verify(games).unpublish("teacher-1", "g1");
+    }
+
+    @Test
+    void unpublishConflictReturns409() throws Exception {
+        when(games.unpublish("teacher-1", "g1"))
+                .thenThrow(new ApiException(ErrorCode.CONFLICT, "Trò chơi chưa xuất bản nên không thể hủy xuất bản"));
+
+        mvc.perform(post("/api/games/g1/unpublish"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("CONFLICT"));
+    }
+
+    @Test
     void reviseWithoutInstructionIs400() throws Exception {
         mvc.perform(post("/api/games/g1/revise").contentType(MediaType.APPLICATION_JSON).content("{\"instruction\":\"  \"}"))
                 .andExpect(status().isBadRequest())

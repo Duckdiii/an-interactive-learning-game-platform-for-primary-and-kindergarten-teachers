@@ -9,6 +9,7 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.EditLogRepository;
 import com.aigameplatform.backend.repository.GameRepository;
+import com.aigameplatform.backend.repository.GameSessionRepository;
 import com.aigameplatform.backend.service.game.GameService;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.service.media.LoadedSceneImage;
@@ -30,6 +31,7 @@ import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import java.net.URI;
 import java.security.SecureRandom;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
@@ -59,7 +61,22 @@ public class GamePublicationService {
     private final PublishedImageSafety imageSafety;
     private final PublishedImageMirror imageMirror;
     private final EditLogRepository editLogs;
+    private final GameSessionRepository sessions;
 
+    public GamePublicationService(GameRepository games, GameValidationService validation,
+            GameContentStrategyRegistry strategies, SceneImageLoader imageLoader,
+            GameCurriculumReviewService curriculumReviews, ObjectProvider<GeneratedContentReviewer> reviewerProvider,
+            JsonMapper mapper, @Value("${app.curriculum-rag.enabled:false}") boolean curriculumRagEnabled,
+            @Value("${app.player.browser-origin}") String browserOrigin,
+            @Value("${app.player.share-base-url}") String shareBaseUrl,
+            com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog, PublishedImageSafety imageSafety,
+            PublishedImageMirror imageMirror, EditLogRepository editLogs) {
+        this(games, validation, strategies, imageLoader, curriculumReviews, reviewerProvider, mapper,
+                curriculumRagEnabled, browserOrigin, shareBaseUrl, notoCatalog, imageSafety, imageMirror, editLogs,
+                null);
+    }
+
+    @Autowired
     public GamePublicationService(GameRepository games, GameValidationService validation,
             GameContentStrategyRegistry strategies, SceneImageLoader imageLoader,
             GameCurriculumReviewService curriculumReviews, ObjectProvider<GeneratedContentReviewer> reviewerProvider,
@@ -69,8 +86,9 @@ public class GamePublicationService {
             @Value("${app.player.browser-origin}") String browserOrigin,
             @Value("${app.player.share-base-url}") String shareBaseUrl,
             com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog, PublishedImageSafety imageSafety,
-            PublishedImageMirror imageMirror, EditLogRepository editLogs) {
+            PublishedImageMirror imageMirror, EditLogRepository editLogs, GameSessionRepository sessions) {
         this.editLogs = editLogs;
+        this.sessions = sessions;
         this.notoCatalog = notoCatalog;
         this.imageSafety = imageSafety;
         this.imageMirror = imageMirror;
@@ -143,9 +161,10 @@ public class GamePublicationService {
         game.setQuestionNum(dsl.questions().size());
         // Keep persisted question IDs and their narration assets when publishing the saved questions.
         if (!candidate.path("questions").equals(savedContent.path("questions"))) {
-            // Đã chép ảnh: câu cũ trỏ tới ảnh ngoài phải bị đánh dấu retired chứ không xóa, vì kết quả phiên đã đóng còn trỏ tới chúng.
-            if (mirrored) game.setStatus(GameStatus.PUBLISHED);
-            game.replaceQuestions(strategies.get(dsl.gameType()).parseToQuestions(dsl));
+            // Đã chép ảnh hoặc game đã từng có phiên chơi (sau khi hủy xuất bản về DRAFT): câu cũ phải bị đánh dấu retired
+            // chứ không xóa cứng, vì kết quả phiên đã đóng còn trỏ tới chúng.
+            boolean retainReplaced = mirrored || (sessions != null && sessions.existsByGame_Id(gameId));
+            game.replaceQuestions(strategies.get(dsl.gameType()).parseToQuestions(dsl), retainReplaced);
         }
         game.setStatus(GameStatus.PUBLISHED);
         // Xuất bản lại sau khi về nháp thì giữ mã chia sẻ cũ để link đã phát cho lớp vẫn dùng được.

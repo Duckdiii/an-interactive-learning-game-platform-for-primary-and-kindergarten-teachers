@@ -161,6 +161,7 @@ class LiveArenaServiceTest {
         assertThat(saved).hasSize(1);
         assertThat(saved.get(0).getSessionId()).isEqualTo("session-end");
         assertThat(saved.get(0).getParticipantId()).isEqualTo("p1");
+        assertThat(saved.get(0).getParticipantName()).isNull();
         assertThat(saved.get(0).getFinalScore()).isEqualTo(950);
 
         // Đã dọn sạch khỏi registry (không leak memory)
@@ -180,7 +181,7 @@ class LiveArenaServiceTest {
     }
 
     @Test
-    @DisplayName("endSessionAndPersistScores lưu đủ mọi học sinh, giữ tên và điểm của từng người")
+    @DisplayName("endSessionAndPersistScores lưu điểm mọi học sinh nhưng xóa biệt danh (NFR-02)")
     void testEndSessionPersistsEveryParticipant() {
         String sessionId = "session-multi";
         leaderboardRegistry.addScore(sessionId, "p1", "Bé Lan", 600);
@@ -198,8 +199,8 @@ class LiveArenaServiceTest {
                         SessionParticipantScore::getParticipantName,
                         SessionParticipantScore::getFinalScore)
                 .containsExactlyInAnyOrder(
-                        org.assertj.core.groups.Tuple.tuple("p1", "Bé Lan", 1000),
-                        org.assertj.core.groups.Tuple.tuple("p2", "Bé Hùng", 700));
+                        org.assertj.core.groups.Tuple.tuple("p1", null, 1000),
+                        org.assertj.core.groups.Tuple.tuple("p2", null, 700));
         assertThat(captor.getValue()).allSatisfy(s -> assertThat(s.getCreatedAt()).isNotNull());
         // Phiên khác không bị đụng tới
         assertThat(leaderboardRegistry.getSortedLeaderboard("session-other")).hasSize(1);
@@ -211,6 +212,24 @@ class LiveArenaServiceTest {
         liveArenaService.endSessionAndPersistScores("session-empty");
 
         verify(scoreRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("sau khi đóng phòng, gọi lại endSession không lưu trùng và syncScore/recordAnswer không ghi lại biệt danh")
+    void testPostCloseCallsDoNotDuplicateScoresOrResurrectNicknames() {
+        String sessionId = "session-once";
+        sessionParticipantRegistry.addOrUpdate(sessionId, new ParticipantDto("p1", "Bé Lan", true));
+        liveArenaService.startQuestionClock(sessionId, "p1");
+        liveArenaService.syncScore(sessionId, "p1", 500);
+
+        liveArenaService.endSessionAndPersistScores(sessionId);
+        liveArenaService.endSessionAndPersistScores(sessionId);
+        liveArenaService.syncScore(sessionId, "p1", 600);
+        liveArenaService.recordAnswer(sessionId, "p1", "q2", true);
+
+        verify(scoreRepository, org.mockito.Mockito.times(1)).saveAll(any());
+        assertThat(leaderboardRegistry.getSortedLeaderboard(sessionId)).isEmpty();
+        assertThat(sessionParticipantRegistry.getAll(sessionId)).isEmpty();
     }
 
     @Test

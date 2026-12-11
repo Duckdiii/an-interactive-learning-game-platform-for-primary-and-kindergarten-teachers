@@ -1,0 +1,310 @@
+{
+  "version": "1.0.0",
+  "source": "Dinh_huong_de_tai.md (Mục 5.1, Phụ lục B.2) & CPF Game v2.0.0",
+  "patterns": [
+    {
+      "id": "quiz-single-choice",
+      "name": "Trắc nghiệm chạm chọn đáp án",
+      "gameType": "QUIZ",
+      "generationLevel": 1,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["counting", "arithmetic", "recognition", "comprehension", "vocabulary", "đếm", "cộng", "trừ", "nhân", "chia", "trắc nghiệm", "chọn đáp án"],
+      "contentForm": "question-with-options",
+      "intrinsicIntegration": {
+        "playerAction": "Đọc hoặc nghe câu hỏi rồi chạm vào phương án duy nhất đúng",
+        "learningAction": "Nhận diện khái niệm, thực hiện phép tính hoặc kiểm tra hiểu biết"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 2, "maxChoices": 4 },
+      "avoidWhen": "Tránh khi mục tiêu đòi hỏi thao tác phân loại nhiều nhóm hoặc sắp xếp thứ tự.",
+      "exampleSummary": "Đếm con vật hoặc tính nhẩm cộng trừ trong phạm vi 10."
+    },
+    {
+      "id": "matching-pairs",
+      "name": "Nối cặp tương ứng",
+      "gameType": "MATCHING",
+      "generationLevel": 1,
+      "bloomLevel": "UNDERSTAND",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["matching", "vocabulary", "equivalence", "nối", "ghép cặp", "từ vựng", "phép tính và kết quả", "hình và từ"],
+      "contentForm": "left-right-pairs",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo hoặc chạm nối từng phần tử cột trái với phần tử tương ứng cột phải",
+        "learningAction": "Liên kết tương đương giữa khái niệm, từ vựng, phép tính và giá trị/hình ảnh"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Tránh tạo quá 4 cặp cho Mầm non hoặc cặp có nhiều cách nối mơ hồ.",
+      "exampleSummary": "Nối từ tiếng Anh với hình minh họa hoặc nối phép tính với kết quả."
+    },
+    {
+      "id": "drag-drop-classify",
+      "name": "Kéo thả phân loại vào nhóm",
+      "gameType": "DRAG_DROP",
+      "generationLevel": 1,
+      "bloomLevel": "UNDERSTAND",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["classification", "grouping", "sorting", "phân loại", "kéo thả", "chia nhóm", "từ loại", "chẵn lẻ"],
+      "contentForm": "items-and-drop-zones",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo từng đồ vật/thẻ chữ thả vào đúng vùng nhóm mục tiêu",
+        "learningAction": "Phân biệt thuộc tính và phân loại đối tượng theo tiêu chí bài học"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 2, "maxChoices": 8 },
+      "avoidWhen": "Tránh quá 2 nhóm với Mầm non hoặc vật có thể thuộc đồng thời hai nhóm.",
+      "exampleSummary": "Phân loại danh từ và động từ, hoặc phân loại số chẵn và số lẻ."
+    },
+    {
+      "id": "memory-card-pairs",
+      "name": "Lật thẻ ghi nhớ cặp",
+      "gameType": "MEMORY_CARD",
+      "generationLevel": 1,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["memory", "recognition", "vocabulary", "lật thẻ", "ghi nhớ", "tìm cặp giống nhau"],
+      "contentForm": "card-pairs",
+      "intrinsicIntegration": {
+        "playerAction": "Lật hai thẻ liên tiếp để tìm đúng cặp tương ứng và ghi nhớ vị trí",
+        "learningAction": "Củng cố ghi nhớ từ vựng, chữ cái hoặc cặp phép tính–kết quả"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 10, "minChoices": 2, "maxChoices": 6 },
+      "avoidWhen": "Tránh quá 4 cặp thẻ ở Mầm non và tránh thẻ có nhãn dài khó đọc nhanh.",
+      "exampleSummary": "Lật thẻ tìm cặp chữ cái in hoa – in thường hoặc cặp từ – hình."
+    },
+    {
+      "id": "ordering-sequence",
+      "name": "Sắp xếp theo thứ tự",
+      "gameType": "ORDERING",
+      "generationLevel": 1,
+      "bloomLevel": "APPLY",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["ordering", "sequencing", "comparison", "sắp xếp", "thứ tự", "tăng dần", "giảm dần", "quy trình", "ghép câu"],
+      "contentForm": "ordered-steps",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo hoặc chọn các bước/thẻ để xếp theo đúng trình tự từ đầu đến cuối",
+        "learningAction": "So sánh độ lớn, sắp thứ tự thời gian/quy trình hoặc cấu trúc câu"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Tránh các bước có thứ tự hoán đổi được đều đúng.",
+      "exampleSummary": "Xếp dãy số từ bé đến lớn hoặc xếp các bước rửa tay đúng thứ tự."
+    },
+    {
+      "id": "odd-one-out-category",
+      "name": "Tìm vật khác loại",
+      "gameType": "ODD_ONE_OUT",
+      "generationLevel": 1,
+      "bloomLevel": "UNDERSTAND",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["categorization", "reasoning", "khác loại", "tìm điểm khác biệt", "ngoại lệ", "nhóm"],
+      "contentForm": "group-with-one-outlier",
+      "intrinsicIntegration": {
+        "playerAction": "Quan sát nhóm đối tượng và chạm vào đối tượng duy nhất không thuộc nhóm chung",
+        "learningAction": "Khái quát đặc điểm chung của nhóm và phát hiện phần tử ngoại lệ"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 3, "maxChoices": 5 },
+      "avoidWhen": "Tránh nhóm có từ hai tiêu chí phân loại cạnh tranh khiến nhiều đáp án đều hợp lý.",
+      "exampleSummary": "Tìm con vật không sống dưới nước hoặc từ không cùng nhóm từ loại."
+    },
+    {
+      "id": "word-scramble-spelling",
+      "name": "Xếp chữ cái/tiếng thành từ",
+      "gameType": "WORD_SCRAMBLE",
+      "generationLevel": 1,
+      "bloomLevel": "APPLY",
+      "subjects": ["VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["spelling", "phonics", "vocabulary", "ghép vần", "xếp chữ", "chính tả", "đánh vần"],
+      "contentForm": "scrambled-letters-to-word",
+      "intrinsicIntegration": {
+        "playerAction": "Chạm hoặc kéo các mảnh chữ cái bị xáo trộn để ghép thành từ hoàn chỉnh",
+        "learningAction": "Ghi nhớ cấu tạo âm–vần, chính tả tiếng Việt hoặc cách viết từ tiếng Anh"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 2, "maxChoices": 10 },
+      "avoidWhen": "Tránh dùng cho trẻ Mầm non chưa biết đọc ghép chữ phức tạp.",
+      "exampleSummary": "Xếp các chữ cái thành từ tiếng Anh về màu sắc hoặc động vật."
+    },
+    {
+      "id": "visual-cloze-context",
+      "name": "Điền khuyết theo ngữ cảnh / hình ảnh",
+      "gameType": "VISUAL_CLOZE",
+      "generationLevel": 2,
+      "bloomLevel": "APPLY",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["cloze", "grammar", "context", "điền khuyết", "điền từ", "điền số", "điền hình"],
+      "contentForm": "sentence-or-scene-with-blank",
+      "intrinsicIntegration": {
+        "playerAction": "Chọn từ/số/hình phù hợp điền vào chỗ trống trong câu hoặc bức tranh",
+        "learningAction": "Vận dụng ngữ cảnh câu, quy luật dãy số hoặc quan sát trực quan để hoàn thiện kiến thức"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 2, "maxChoices": 4 },
+      "avoidWhen": "Tránh để lộ từ cần điền ngay trong câu mẫu hoặc dùng câu quá dài với lớp nhỏ.",
+      "exampleSummary": "Điền vần/từ còn thiếu vào câu Tiếng Việt hoặc điền hình còn thiếu trong chuỗi."
+    },
+    {
+      "id": "audio-visual-match-listen",
+      "name": "Nghe âm thanh chọn hình đúng",
+      "gameType": "AUDIO_VISUAL_MATCH",
+      "generationLevel": 1,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["VIETNAMESE", "ENGLISH", "MATH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["listening", "phonics", "pronunciation", "nghe", "nghe chọn hình", "phát âm", "âm vần"],
+      "contentForm": "audio-prompt-with-image-options",
+      "intrinsicIntegration": {
+        "playerAction": "Nghe giọng đọc phát âm từ/câu rồi chạm vào hình minh họa tương ứng",
+        "learningAction": "Nhận diện âm thanh, phát âm tiếng Anh hoặc nghe hiểu cho trẻ Mầm non chưa đọc thạo"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 20, "minChoices": 2, "maxChoices": 4 },
+      "avoidWhen": "Tránh khi nội dung trừu tượng khó minh họa rõ bằng hình ảnh.",
+      "exampleSummary": "Nghe phát âm từ vựng tiếng Anh rồi chọn đúng hình con vật."
+    },
+    {
+      "id": "spot-the-target-scene",
+      "name": "Tìm mục tiêu trong tranh",
+      "gameType": "SPOT_THE_TARGET",
+      "generationLevel": 2,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["observation", "visual-recognition", "tìm trong tranh", "chạm mục tiêu", "quan sát"],
+      "contentForm": "scene-with-target-hotspot",
+      "intrinsicIntegration": {
+        "playerAction": "Quan sát khung cảnh và chạm chính xác vào đối tượng mục tiêu",
+        "learningAction": "Nhận biết hình dạng, đồ vật, con vật hoặc chi tiết theo mô tả bài học"
+      },
+      "cpfPrimitives": [],
+      "parameterBounds": { "minQuestions": 1, "maxQuestions": 15, "minChoices": 1, "maxChoices": 4 },
+      "avoidWhen": "Tránh khi không có hình cảnh rõ ràng có đúng một đối tượng duy nhất.",
+      "exampleSummary": "Tìm hình tròn hoặc con vật được nêu trong bức tranh nông trại."
+    },
+    {
+      "id": "cpf-tap-floating",
+      "name": "Chạm vật di chuyển / bóng bay (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["reaction", "recognition", "chạm bóng bay", "bong bóng", "bay lên", "vận động", "tìm đáp án đúng"],
+      "contentForm": "cpf-moving-choices",
+      "intrinsicIntegration": {
+        "playerAction": "Chạm vào bóng bay/bong bóng/con vật đang di chuyển mang nhãn đáp án đúng",
+        "learningAction": "Nhận diện nhanh con số, phép tính đúng hoặc từ vựng mục tiêu trong bối cảnh sinh động"
+      },
+      "cpfPrimitives": ["motion:SWAY_UP|FLOAT_UP|ORBIT|CROSS|PATROL_X", "on:TAP", "task:PICK_ONE|PICK_ALL"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 6, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Không dùng tốc độ FAST cho Mầm non và không hỏi đếm số lượng vật.",
+      "exampleSummary": "Chạm bóng bay mang kết quả đúng của phép cộng trong phạm vi 20."
+    },
+    {
+      "id": "cpf-fall-and-catch",
+      "name": "Kéo giỏ hứng vật rơi (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "APPLY",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["catching", "arithmetic", "vocabulary", "hứng", "rơi xuống", "kéo giỏ", "hái táo", "hứng cà rốt"],
+      "contentForm": "cpf-falling-choices-with-catcher",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo giỏ sang trái/phải để hứng đúng vật rơi mang đáp án và né vật sai",
+        "learningAction": "Lọc và chọn đúng giá trị/từ vựng thỏa mãn điều kiện bài học trong thời gian thực"
+      },
+      "cpfPrimitives": ["motion:FALL", "control:DRAG_X", "on:COLLIDE", "task:PICK_ONE|PICK_ALL"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 6, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Không dùng tốc độ FAST cho Mầm non; giỏ DRAG_X phải ở BOTTOM khi vật FALL.",
+      "exampleSummary": "Kéo giỏ hứng các quả táo có phép cộng bằng 10."
+    },
+    {
+      "id": "cpf-aim-shoot-target",
+      "name": "Kéo ná / cung bắn bia đáp án (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "APPLY",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["aiming", "arithmetic", "vocabulary", "bắn bóng", "bắn bia", "kéo ná", "nhắm bắn"],
+      "contentForm": "cpf-shooter-and-targets",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo căn đường ngắm và bắn bóng nước vào bia mang đáp án đúng",
+        "learningAction": "Giải đúng câu hỏi trước khi nhắm chọn mục tiêu tương ứng"
+      },
+      "cpfPrimitives": ["control:AIM_SHOOT", "motion:STATIC|BOB|PATROL_X|ORBIT", "on:COLLIDE", "task:PICK_ONE|PICK_ALL"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 6, "minChoices": 3, "maxChoices": 5 },
+      "avoidWhen": "Tránh nội dung bạo lực (đổi sang bắn bóng nước/bắn sao); không dùng tốc độ FAST.",
+      "exampleSummary": "Kéo ná bắn bóng nước vào hành tinh mang phép nhân đúng."
+    },
+    {
+      "id": "cpf-drag-sort-zones",
+      "name": "Kéo thả phân loại trong khung cảnh (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "UNDERSTAND",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["sorting", "classification", "bỏ vào giỏ", "xếp vào hộp", "phân loại khung cảnh"],
+      "contentForm": "cpf-draggable-items-and-zones",
+      "intrinsicIntegration": {
+        "playerAction": "Kéo các đồ vật trong bối cảnh thả vào đúng giỏ/hộp phân loại",
+        "learningAction": "Phân nhóm đối tượng theo tiêu chí bài học trong không gian trực quan"
+      },
+      "cpfPrimitives": ["control:DRAG_FREE", "bindTo:zones", "on:DROP", "task:SORT"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 5, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Giữ tổng số vật hiển thị cùng lúc <= 12 (Mầm non) hoặc <= 15 (Tiểu học).",
+      "exampleSummary": "Kéo các loại quả và rau vào đúng hai giỏ trên nền nông trại."
+    },
+    {
+      "id": "cpf-walker-collect",
+      "name": "Nhân vật di chuyển nhặt đáp án (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "APPLY",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["collecting", "exploration", "nhân vật chạy", "đi nhặt", "thu thập", "phiêu lưu"],
+      "contentForm": "cpf-walker-and-collectibles",
+      "intrinsicIntegration": {
+        "playerAction": "Chạm vào vật đúng để nhân vật chạy tới nhặt và mang về",
+        "learningAction": "Xác định đáp án đúng để dẫn nhân vật thu thập đúng đối tượng bài học"
+      },
+      "cpfPrimitives": ["control:TAP_MOVE", "on:COLLIDE", "do:REMOVE", "task:PICK_ONE|PICK_ALL"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 6, "minChoices": 3, "maxChoices": 6 },
+      "avoidWhen": "Chỉ có duy nhất 1 nhân vật TAP_MOVE và không kết hợp thêm luật TAP riêng.",
+      "exampleSummary": "Chạm vào cà rốt có số lớn hơn để thỏ chạy tới nhặt."
+    },
+    {
+      "id": "cpf-progress-race",
+      "name": "Đua xe / Tên lửa tiến về đích (CPF)",
+      "gameType": "CUSTOM",
+      "generationLevel": 3,
+      "bloomLevel": "REMEMBER",
+      "subjects": ["MATH", "VIETNAMESE", "ENGLISH"],
+      "gradeLevels": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"],
+      "skills": ["race", "progress", "đua xe", "tên lửa", "về đích", "cây lớn dần", "vượt chướng ngại vật"],
+      "contentForm": "cpf-progress-with-pick-one",
+      "intrinsicIntegration": {
+        "playerAction": "Chọn đúng đáp án ở mỗi chặng để xe/tên lửa tiến thêm một nấc về đích",
+        "learningAction": "Hoàn thành chuỗi câu hỏi bài học liên tiếp để đạt mục tiêu màn chơi"
+      },
+      "cpfPrimitives": ["role:PROGRESS", "do:ADVANCE", "task:PICK_ONE"],
+      "parameterBounds": { "minQuestions": 3, "maxQuestions": 6, "minChoices": 3, "maxChoices": 5 },
+      "avoidWhen": "Mọi màn chơi phải là PICK_ONE và onCorrect bắt buộc có ADVANCE cho vật PROGRESS.",
+      "exampleSummary": "Trả lời đúng phép tính để tên lửa bay từng nấc lên hành tinh."
+    }
+  ]
+}

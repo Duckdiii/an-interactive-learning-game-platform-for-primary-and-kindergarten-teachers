@@ -46,7 +46,7 @@ public class WordScrambleGameStrategy extends GameContentStrategy<WordScrambleQu
     protected WordScrambleQuestionDsl toDsl(WordScrambleQuestion entity, String questionId) {
         return new WordScrambleQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(),
                 entity.getAudioText(), entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(),
-                entity.getCorrectWord(), List.copyOf(entity.getScrambledLetters()));
+                entity.getCorrectWord(), List.copyOf(entity.getScrambledLetters()), entity.getExplanation());
     }
 
     @Override

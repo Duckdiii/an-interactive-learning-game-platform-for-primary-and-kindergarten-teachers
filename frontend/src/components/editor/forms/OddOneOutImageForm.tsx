@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { getNotoCatalog } from '../../../api/notoCatalogApi'
 import type { NotoCatalogAsset } from '../../../api/notoCatalogApi'
+import { validationText } from '../../../constants/validationText'
+import { viText } from '../../../constants/viText'
 import type { OddOneOutQuestion } from '../../../types/game-dsl.types'
+import { QUESTION_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import CheckedTextField from './CheckedTextField'
+import { setOptionalText } from './commonEditing'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
 
@@ -74,5 +78,17 @@ export default function OddOneOutImageForm({ question: raw, issues, onUpdate }: 
     </fieldset>
     {fieldMessage(issues, 'oddOneOutId') ? <p role="alert">{fieldMessage(issues, 'oddOneOutId')}</p> : null}
     {fieldMessage(issues, 'items') ? <p role="alert">{fieldMessage(issues, 'items')}</p> : null}
+    <CheckedTextField
+      id="odd-image-explanation"
+      label={validationText.labels.explanation}
+      required={false}
+      multiline
+      value={question.explanation ?? ''}
+      limits={QUESTION_LIMITS.explanation}
+      error={fieldMessage(issues, 'explanation')}
+      hint={viText.editor.form.explanationHint}
+      placeholder={viText.editor.form.explanationPlaceholder}
+      onCommit={(value) => onUpdate((current) => setOptionalText(current, 'explanation', value))}
+    />
   </div>
 }

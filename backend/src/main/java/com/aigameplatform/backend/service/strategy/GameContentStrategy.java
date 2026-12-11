@@ -12,6 +12,7 @@ import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.service.factory.GameDefaults;
 import com.aigameplatform.backend.service.factory.Ids;
+import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import java.util.ArrayList;
 import java.util.List;
@@ -100,9 +101,11 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         if (promptTemplate == null) {
             throw new IllegalStateException("promptTemplate chưa được cấu hình cho " + getSupportedType());
         }
+        String ageGuidance = grade == null ? "" : "\n" + AgeProfileCatalog.defaultInstance().promptGuidance(grade);
         String scope = "Phạm vi yêu cầu:\nMôn: " + (subject == null ? "không cung cấp" : subject.name())
                 + "\nLớp/độ tuổi: " + grade + "\nChủ đề giáo viên: " + topic
                 + "\nGiữ đúng môn, lớp/độ tuổi, kỹ năng và phạm vi được yêu cầu; không tự đổi sang môn hoặc lớp khác."
+                + ageGuidance
                 + "\n\n" + COMMON_CONTENT_RULES
                 + (grade == GradeLevel.KINDERGARTEN && hasShortChoiceLabels() ? "\n" + KINDERGARTEN_LABEL_RULE : "");
         String prompt = promptTemplate + "\n\n" + scope + "\n\n" + buildTypeSpecificInstruction(topic, grade);
@@ -186,6 +189,7 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
             entity.setAudioUrl(dsl.audioUrl());
             entity.setVisualPrompt(dsl.visualPrompt());
             entity.setImageUrl(imageUrl(dsl));
+            entity.setExplanation(dsl.explanation());
             result.add(entity);
         }
         return result;

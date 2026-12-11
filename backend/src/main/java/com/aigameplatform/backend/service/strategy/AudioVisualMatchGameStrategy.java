@@ -51,7 +51,8 @@ public class AudioVisualMatchGameStrategy
         return new AudioVisualMatchQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(),
                 entity.getAudioText(), entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(),
                 ChoiceMapping.toDsl(entity.getCorrect()),
-                entity.getDistractors().stream().map(ChoiceMapping::toDsl).toList());
+                entity.getDistractors().stream().map(ChoiceMapping::toDsl).toList(),
+                entity.getExplanation());
     }
 
     @Override

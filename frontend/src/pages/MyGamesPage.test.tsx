@@ -4,14 +4,21 @@ import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError } from 'axios'
 import type { AxiosResponse } from 'axios'
-import { deleteGame, getGames } from '../api/gamesApi'
+import { deleteGame, getGames, postDuplicateGame, postUnpublishGame } from '../api/gamesApi'
 import { loginAsTeacher, makeGame, mockClipboard, renderWithProviders } from '../test/renderWithApp'
 import MyGamesPage from './MyGamesPage'
 
-vi.mock('../api/gamesApi', () => ({ getGames: vi.fn(), deleteGame: vi.fn() }))
+vi.mock('../api/gamesApi', () => ({
+  getGames: vi.fn(),
+  deleteGame: vi.fn(),
+  postDuplicateGame: vi.fn(),
+  postUnpublishGame: vi.fn(),
+}))
 
 const mockedGetGames = vi.mocked(getGames)
 const mockedDeleteGame = vi.mocked(deleteGame)
+const mockedDuplicateGame = vi.mocked(postDuplicateGame)
+const mockedUnpublishGame = vi.mocked(postUnpublishGame)
 
 const httpError = (status: number, code: string) =>
   new AxiosError('HTTP ' + status, 'ERR_BAD_RESPONSE', undefined, undefined, {
@@ -382,5 +389,83 @@ describe('Trò chơi của tôi', () => {
     await screen.findByText('4 trò chơi')
 
     expect(screen.getByRole('link', { name: '+ Tạo trò chơi' })).toHaveAttribute('href', '/games/new')
+  })
+
+  it('nhân bản trò chơi: gọi POST /duplicate, báo kết quả và tải lại danh sách', async () => {
+    const user = userEvent.setup()
+    mockedDuplicateGame.mockResolvedValue({
+      gameId: 'g-copy',
+      status: 'DRAFT',
+      updatedAt: new Date().toISOString(),
+      schemaVersion: '1.0.0',
+      gameType: 'QUIZ',
+      metadata: { title: 'Đếm số đến 10 (bản sao)', subject: 'MATH', gradeLevel: 'GRADE_1', topic: 'Số tự nhiên' },
+      gameplaySettings: { hitboxScale: 1 },
+      questions: [],
+    })
+    renderPage()
+    await screen.findByText('4 trò chơi')
+
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Đếm số đến 10' }))
+    await user.click(screen.getByRole('button', { name: 'Nhân bản' }))
+
+    expect(mockedDuplicateGame).toHaveBeenCalledWith('g1')
+    expect(await screen.findByText('Đã nhân bản "Đếm số đến 10" thành bản nháp mới.')).toBeInTheDocument()
+    expect(mockedGetGames).toHaveBeenCalledTimes(2)
+  })
+
+  it('hủy xuất bản: yêu cầu xác nhận nêu rõ mã chia sẻ/QR sẽ vô hiệu; đồng ý mới gọi API', async () => {
+    const user = userEvent.setup()
+    mockedUnpublishGame.mockResolvedValue({
+      gameId: 'g2',
+      status: 'DRAFT',
+      updatedAt: new Date().toISOString(),
+      schemaVersion: '1.0.0',
+      gameType: 'QUIZ',
+      metadata: { title: 'Nhận biết chữ cái A Ă Â', subject: 'VIETNAMESE', gradeLevel: 'KINDERGARTEN', topic: 'Chữ cái' },
+      gameplaySettings: { hitboxScale: 1 },
+      questions: [],
+    })
+    renderPage()
+    await screen.findByText('4 trò chơi')
+
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Nhận biết chữ cái A Ă Â' }))
+    await user.click(screen.getByRole('button', { name: 'Hủy xuất bản' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Hủy xuất bản trò chơi?' })
+    expect(within(dialog).getByText(/Mã chia sẻ và mã QR hiện tại sẽ không còn truy cập được/)).toBeInTheDocument()
+
+    // Bấm Giữ nguyên thì không gọi API.
+    await user.click(within(dialog).getByRole('button', { name: 'Giữ nguyên' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mockedUnpublishGame).not.toHaveBeenCalled()
+
+    // Mở lại và xác nhận.
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Nhận biết chữ cái A Ă Â' }))
+    await user.click(screen.getByRole('button', { name: 'Hủy xuất bản' }))
+    const confirmDialog = screen.getByRole('dialog', { name: 'Hủy xuất bản trò chơi?' })
+    await user.click(within(confirmDialog).getByRole('button', { name: 'Hủy xuất bản' }))
+
+    expect(mockedUnpublishGame).toHaveBeenCalledWith('g2')
+    expect(await screen.findByText('Đã hủy xuất bản "Nhận biết chữ cái A Ă Â" và chuyển về Bản nháp.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mockedGetGames).toHaveBeenCalledTimes(2)
+  })
+
+  it('hủy xuất bản bị 409 (đang có phiên chơi): giữ hộp thoại mở và báo lỗi rõ ràng', async () => {
+    const user = userEvent.setup()
+    mockedUnpublishGame.mockRejectedValue(conflict())
+    renderPage()
+    await screen.findByText('4 trò chơi')
+
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Nhận biết chữ cái A Ă Â' }))
+    await user.click(screen.getByRole('button', { name: 'Hủy xuất bản' }))
+    const dialog = screen.getByRole('dialog', { name: 'Hủy xuất bản trò chơi?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Hủy xuất bản' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Trò chơi đang có phiên chơi chưa kết thúc hoặc đã ở trạng thái Bản nháp, chưa hủy xuất bản được.',
+    )
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })
