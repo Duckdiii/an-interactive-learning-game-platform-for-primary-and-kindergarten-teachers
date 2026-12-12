@@ -14,6 +14,8 @@ export interface AuthSession {
 }
 
 export interface AuthContextValue extends AuthSession {
+  // Đang khôi phục phiên từ cookie HttpOnly sau khi tải lại trang.
+  isRestoring: boolean
   login: (user: AuthUser, token: string) => void
   // Gọi API thu hồi refresh token rồi mới xóa phiên ở máy; API lỗi vẫn xóa để người dùng không bị kẹt.
   logout: () => Promise<void>
