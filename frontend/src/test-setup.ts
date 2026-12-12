@@ -1,6 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { configure } from '@testing-library/react'
-import { vi } from 'vitest'
+import { cleanup, configure } from '@testing-library/react'
+import { afterEach, vi } from 'vitest'
+import { clearStoredSession } from './utils/authStorage'
+
+// Bảo đảm unmount React trước khi xóa phiên trong RAM để không phát cảnh báo act(...) và tránh rò rỉ giữa các test.
+afterEach(() => {
+  cleanup()
+  clearStoredSession()
+})
 
 // findBy*/waitFor mặc định chỉ chờ 1 giây: khi chạy cả bộ, máy bận làm vài test chập chờn. Chờ lâu hơn không làm chậm test đạt (trả về ngay khi thấy).
 configure({ asyncUtilTimeout: 5_000 })
