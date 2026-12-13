@@ -11,10 +11,11 @@ export interface WaitingRoomViewProps {
  * Hiển thị mã QR và mã PIN kích thước cực lớn để cả lớp đọc được từ xa trên máy chiếu/tivi.
  */
 export function WaitingRoomView({ shareCode, joinUrl, participantCount }: WaitingRoomViewProps) {
+  const requiresInvitation = joinUrl.includes('#roster=')
   return (
     <div className="flex flex-col items-center gap-6 w-full max-w-5xl">
       <h1 className="text-3xl font-extrabold text-white text-center">
-        Quét mã QR hoặc nhập mã để tham gia
+        {requiresInvitation ? 'Quét mã QR để tham gia' : 'Quét mã QR hoặc nhập mã để tham gia'}
       </h1>
 
       <div className="flex max-w-full flex-col items-center gap-6 rounded-3xl border border-slate-700 bg-slate-800/80 p-4 shadow-2xl md:flex-row md:gap-12 md:p-8">
@@ -32,7 +33,11 @@ export function WaitingRoomView({ shareCode, joinUrl, participantCount }: Waitin
           >
             {shareCode || '------'}
           </p>
-          <p className="break-all text-sm text-slate-400">hoặc mở: {joinUrl.replace(/^https?:\/\//, '')}</p>
+          <p className="break-all text-sm text-slate-400">
+            {requiresInvitation
+              ? 'Quét mã QR để chọn tên trong lớp.'
+              : <>hoặc mở: {joinUrl.replace(/^https?:\/\//, '')}</>}
+          </p>
         </div>
       </div>
 

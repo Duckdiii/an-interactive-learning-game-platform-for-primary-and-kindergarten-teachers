@@ -13,8 +13,8 @@ vi.mock('./liveRoomApi', async (original) => ({ ...(await original<typeof import
 const ROOM = { sessionId: 's1', gameTitle: 'Đếm số', sessionType: 'SOLO', status: 'WAITING', groupingStrategy: null, teams: [] }
 const JOINED = { sessionId: 's1', participantId: 'p1', nickname: 'Ong Vàng', team: null }
 
-const open = () => renderWithProviders(
-  <Routes><Route path="/join/:pin" element={<LiveRoomJoin pin="482913" />} /></Routes>,
+const open = (rosterAccess?: string) => renderWithProviders(
+  <Routes><Route path="/join/:pin" element={<LiveRoomJoin pin="482913" rosterAccess={rosterAccess} />} /></Routes>,
   '/join/482913',
 )
 
@@ -86,20 +86,33 @@ describe('LiveRoomJoin', () => {
     expect(api.joinLiveRoom).toHaveBeenCalledTimes(1)
   })
 
-  it('phòng có danh sách lớp: chọn tên trong danh sách, tên đã vào bị khóa', async () => {
+  it('PIN của phòng có danh sách chỉ hướng dẫn mở lời mời, không cho nhập tên', async () => {
+    api.findLiveRoom.mockResolvedValue({ ...ROOM, rosterRequired: true, students: [] })
+    open()
+
+    expect(await screen.findByText(/Hãy quét mã QR hoặc mở đường dẫn do giáo viên/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Chọn tên của em')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Biệt danh')).not.toBeInTheDocument()
+    expect(api.joinLiveRoom).not.toHaveBeenCalled()
+  })
+
+  it('phòng có danh sách lớp: gửi khóa mời khi tra và khi chọn tên', async () => {
     api.findLiveRoom.mockResolvedValue({ ...ROOM, students: [
       { studentId: 'a', displayName: 'An', taken: false },
       { studentId: 'b', displayName: 'Bình', taken: true },
     ] })
     api.joinLiveRoom.mockResolvedValue(JOINED)
     const user = userEvent.setup()
-    open()
+    const access = 'a'.repeat(64)
+    open(access)
+    expect(await screen.findByLabelText('Chọn tên của em')).toBeInTheDocument()
+    expect(api.findLiveRoom).toHaveBeenCalledWith('482913', access)
 
     await user.selectOptions(await screen.findByLabelText('Chọn tên của em'), 'a')
     expect(screen.getByRole('option', { name: 'Bình (đã vào)' })).toBeDisabled()
     await user.click(screen.getByRole('button', { name: 'Vào phòng' }))
 
-    await waitFor(() => expect(api.joinLiveRoom).toHaveBeenCalledWith('s1', { studentId: 'a' }, undefined))
+    await waitFor(() => expect(api.joinLiveRoom).toHaveBeenCalledWith('s1', { studentId: 'a' }, undefined, access))
   })
 
   it('phòng đội tự chọn: phải chọn đội mới vào được, rồi gửi kèm mã đội', async () => {

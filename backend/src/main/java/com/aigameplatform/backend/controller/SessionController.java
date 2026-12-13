@@ -7,6 +7,7 @@ import com.aigameplatform.backend.entity.enums.SessionType;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.service.classroom.SessionRoster;
 import com.aigameplatform.backend.service.play.PinLookupRateLimiter;
 import com.aigameplatform.backend.service.play.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -119,11 +120,13 @@ public class SessionController {
 
     // 11. Tra phiên bằng mã PIN (học sinh, public)
     @GetMapping("/api/sessions/by-code/{accessCode}")
-    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode, HttpServletRequest request) {
+    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode,
+            @RequestHeader(name = SessionRoster.ACCESS_HEADER, required = false) String rosterKey,
+            HttpServletRequest request) {
         String caller = request.getRemoteAddr();
         pinLookupLimiter.check(caller);
         try {
-            return ApiResponse.ok(sessionService.getSessionByCode(accessCode));
+            return ApiResponse.ok(sessionService.getSessionByCode(accessCode, rosterKey));
         } catch (ApiException e) {
             if (e.getErrorCode() == ErrorCode.NOT_FOUND) pinLookupLimiter.recordMiss(caller);
             throw e;
@@ -135,8 +138,9 @@ public class SessionController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<JoinResult> joinSession(
             @PathVariable String sessionId,
-            @Valid @RequestBody JoinRequest req) {
-        return ApiResponse.ok(sessionService.joinSession(sessionId, req));
+            @Valid @RequestBody JoinRequest req,
+            @RequestHeader(name = SessionRoster.ACCESS_HEADER, required = false) String rosterKey) {
+        return ApiResponse.ok(sessionService.joinSession(sessionId, req, rosterKey));
     }
 
     // 13. Học sinh tự đổi đội (FREE_CHOICE)

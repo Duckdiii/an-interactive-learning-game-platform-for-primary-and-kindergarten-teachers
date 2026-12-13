@@ -115,4 +115,24 @@ class SessionRosterTest {
 
         assertRejected(session, "st-1", ErrorCode.CONFLICT);
     }
+    @Test
+    void roomInvitationIsSeparatedFromTheSaltAndInvalidWhenClosed() {
+        SoloSession room = classSession(student("st-1", "An"));
+        room.setStatus(SessionStatus.WAITING);
+        room.setStudentOptionSalt("test-room-answer-salt");
+        SoloSession other = new SoloSession();
+        other.setStatus(SessionStatus.WAITING);
+        other.setStudentOptionSalt("another-test-room-answer-salt");
+
+        String accessKey = roster.accessKey(room);
+        assertThat(accessKey).matches("[0-9a-f]{64}").isNotEqualTo(room.getStudentOptionSalt());
+        assertThat(roster.requiresAccess(room)).isTrue();
+        assertThat(roster.permitsAccess(room, accessKey)).isTrue();
+        assertThat(roster.permitsAccess(other, accessKey)).isFalse();
+        assertThat(roster.permitsAccess(room, null)).isFalse();
+
+        room.setStatus(SessionStatus.CLOSED);
+        assertThat(roster.requiresAccess(room)).isFalse();
+        assertThat(roster.permitsAccess(room, accessKey)).isFalse();
+    }
 }

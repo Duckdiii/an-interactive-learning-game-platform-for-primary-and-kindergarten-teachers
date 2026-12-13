@@ -14,6 +14,7 @@ public record SessionDetail(
         String accessCode,
         String createdAt,
         List<ParticipantDetailDto> participants,
-        List<TeamInfo> teams
+        List<TeamInfo> teams,
+        String joinUrl
 ) {
 }
