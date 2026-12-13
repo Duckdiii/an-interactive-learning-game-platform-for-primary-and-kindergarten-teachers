@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 // E2e luồng giáo viên (C1 nấc 2): backend thật trên Postgres Testcontainers + AI giả (E2eBackendApplication, cổng 18080)
-// và frontend Vite (cổng 15173). Cổng riêng để không đụng backend/frontend đang chạy dev trên máy. Cần Docker.
+// và bản build frontend Vite (cổng 15173). Cổng riêng để không đụng backend/frontend đang chạy dev trên máy. Cần Docker.
 const BACKEND_PORT = 18080
 const FRONTEND_PORT = 15173
 // Đường dẫn tương đối tường minh: cmd của Windows không tìm thấy `mvnw.cmd` trần khi Playwright đặt cwd.
@@ -36,10 +36,11 @@ export default defineConfig({
       stderr: 'pipe',
     },
     {
-      command: `npm run dev -- --port ${FRONTEND_PORT} --strictPort`,
+      // Dùng bundle đã build để việc điều hướng không phụ thuộc vào biên dịch theo yêu cầu của Vite dev.
+      command: `npm run build && npm run preview -- --port ${FRONTEND_PORT} --strictPort`,
       url: `http://localhost:${FRONTEND_PORT}`,
-      timeout: 120_000,
-      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
+      reuseExistingServer: false,
       // Biến môi trường có sẵn được Vite ưu tiên hơn .env.local của máy dev.
       env: {
         VITE_API_BASE_URL: `http://localhost:${BACKEND_PORT}/api`,
