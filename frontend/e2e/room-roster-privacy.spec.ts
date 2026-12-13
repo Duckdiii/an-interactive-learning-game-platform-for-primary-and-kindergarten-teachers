@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { API, createGame, getPageAccessToken } from './gameplay-helpers'
 
-test('PIN does not disclose class roster; teacher invite allows choosing a name', async ({ page, browser }) => {
+test('PIN does not disclose class roster; teacher invite allows choosing a name', async ({ page, browser, request }) => {
   test.setTimeout(240_000)
-  const game = await createGame(page, 'QUIZ', 'Bé kiểm tra nhận biết số')
+  const game = await createGame(page, request, 'QUIZ', 'Bé kiểm tra nhận biết số')
   const headers = { Authorization: 'Bearer ' + getPageAccessToken(page) }
   const classroom = await page.request.post(API + '/classrooms', {
     headers, data: { className: 'Lớp kiểm thử quyền riêng tư' },

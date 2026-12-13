@@ -116,9 +116,9 @@ async function answer(page: Page, game: GameDsl, index: number, student: boolean
 }
 
 for (const type of TYPES) {
-  test(`preview ${type}: feedback, all questions, completion and restart (local grading, real persistence)`, async ({ page }) => {
+  test(`preview ${type}: feedback, all questions, completion and restart (local grading, real persistence)`, async ({ page, request }) => {
     await page.setViewportSize({ width: 1280, height: 1000 })
-    const game = await createGame(page, type)
+    const game = await createGame(page, request, type)
     if (game.gameType === 'CUSTOM') throw new Error('Expected DSL fixture')
     await page.getByRole('button', { name: 'Chơi thử', exact: true }).click()
     const panel = page.getByRole('region', { name: 'Màn chơi thử' })
@@ -133,10 +133,10 @@ for (const type of TYPES) {
   })
 }
 
-test('audio request failure: can replay twice and still answer', async ({ page }) => {
+test('audio request failure: can replay twice and still answer', async ({ page, request }) => {
   let failures = 0
   await page.route('**/media/uploads/e2e-missing.mp3', route => { failures++; return route.abort() })
-  const game = await createGame(page, 'AUDIO_VISUAL_MATCH')
+  const game = await createGame(page, request, 'AUDIO_VISUAL_MATCH')
   if (game.gameType !== 'AUDIO_VISUAL_MATCH') throw new Error('Expected audio fixture')
   const { gameId, status: _status, updatedAt: _updatedAt, ...body } = game
   body.questions[0].audioUrl = '/media/uploads/e2e-missing.mp3'

@@ -1,16 +1,17 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import type { CpfGame } from '../src/types/cpf-game.types'
 import { center, layoutGroup, CPF_HUD_HEIGHT, CPF_STAGE_HEIGHT } from '../src/games/cpf/cpfLayout'
+import { buildInstances, speedOf } from '../src/games/cpf/cpfScene'
 import { clickCanvas, createGame, dragCanvas } from './gameplay-helpers'
 
 const source = (name: string): CpfGame => JSON.parse(readFileSync(`../backend/src/test/resources/cpf-examples/${name}.json`, 'utf8'))
 test.use({ actionTimeout: 10000 })
 
-async function openCpf(page: Page, name: string, motion?: string) {
+async function openCpf(page: Page, fixtureApi: APIRequestContext, name: string, motion?: string) {
   const fixture = source(name)
   await page.clock.install()
-  const response = await createGame(page, 'CUSTOM', `E2E CPF: ${name}${motion ? '/' + motion : ''}`, fixture.metadata.subject, fixture.metadata.gradeLevel)
+  const response = await createGame(page, fixtureApi, 'CUSTOM', `E2E CPF: ${name}${motion ? '/' + motion : ''}`, fixture.metadata.subject, fixture.metadata.gradeLevel)
   if (response.gameType !== 'CUSTOM') throw new Error('Expected CPF fixture')
   await expect(page.locator('canvas').first()).toBeVisible()
   await page.clock.pauseAt(new Date(Date.now() + 1000))
@@ -32,8 +33,8 @@ function correctChoices(game: CpfGame, round: number) {
 }
 
 for (const motion of ['STATIC', 'FALL', 'FLOAT_UP', 'PATROL_X', 'BOB', 'SWAY_UP', 'ORBIT', 'CROSS']) {
-  test(`CPF TAP ${motion}: motion, answer each round and restart (preview)`, async ({ page }) => {
-    const game = await openCpf(page, 'fishing-compound-words', motion)
+  test(`CPF TAP ${motion}: motion, answer each round and restart (preview)`, async ({ page, request }) => {
+    const game = await openCpf(page, request, 'fishing-compound-words', motion)
     expect(game.entities[0].motion?.type).toBe(motion)
     const canvas = page.locator('canvas').first()
     await page.waitForLoadState('networkidle')
@@ -62,8 +63,8 @@ for (const motion of ['STATIC', 'FALL', 'FLOAT_UP', 'PATROL_X', 'BOB', 'SWAY_UP'
   })
 }
 
-test('CPF DRAG_FREE SORT/DROP: every item, completion and reset', async ({ page }) => {
-  const game = await openCpf(page, 'sort-land-water-animals')
+test('CPF DRAG_FREE SORT/DROP: every item, completion and reset', async ({ page, request }) => {
+  const game = await openCpf(page, request, 'sort-land-water-animals')
   const canvas = page.locator('canvas').first()
   const key = game.answerKey.rounds[0]
   if (!('placements' in key)) throw new Error('Expected placement answer key')
@@ -80,8 +81,8 @@ test('CPF DRAG_FREE SORT/DROP: every item, completion and reset', async ({ page 
 })
 
 for (const name of ['archery-addition', 'rabbit-pick-carrots']) {
-  test(`CPF ${name}: pointer control, collision and completion`, async ({ page }) => {
-    const game = await openCpf(page, name)
+  test(`CPF ${name}: pointer control, collision and completion`, async ({ page, request }) => {
+    const game = await openCpf(page, request, name)
     const canvas = page.locator('canvas').first()
     for (let r = 0; r < game.content.rounds.length; r++) {
       await expect(page.getByText(game.content.rounds[r].prompt, { exact: true })).toBeAttached()
@@ -102,26 +103,32 @@ for (const name of ['archery-addition', 'rabbit-pick-carrots']) {
   })
 }
 
-test('CPF DRAG_X FALL/STREAM PICK_ALL: catch the correct choices', async ({ page }) => {
-  const game = await openCpf(page, 'catch-even-apples')
+test('CPF DRAG_X FALL/STREAM PICK_ALL: catch the correct choices', async ({ page, request }) => {
+  const game = await openCpf(page, request, 'catch-even-apples')
   const canvas = page.locator('canvas').first()
   const actor = game.entities.find(e => e.control === 'DRAG_X')!
-  let from = center(layoutGroup(actor.placement.region, actor.placement.arrangement, 1)[0])
+  const apples = game.entities.find(e => e.bindTo === 'choices' && e.motion?.type === 'FALL')!
   for (let r = 0; r < game.content.rounds.length; r++) {
     await expect(page.getByText(game.content.rounds[r].prompt, { exact: true })).toBeAttached()
+    const instances = buildInstances(game, r)
+    const basket = instances.find(item => item.entityId === actor.id)!
+    let from = center(basket)
+    let elapsed = 0
     for (const id of correctChoices(game, r)) {
-      const target = boxes(game, r, 'choices')[game.content.rounds[r].choices.findIndex(c => c.id === id)]
+      const target = instances.find(item => item.entityId === apples.id && item.choiceId === id)!
       const to = { x: center(target).x, y: from.y }
       await dragCanvas(page, canvas, from, to, 1280)
       from = to
-      await page.clock.runFor(25000)
+      // Advance through the first contact for this fruit, plus two animation frames for the overlap.
+      const contact = Math.ceil(1000 * (basket.y - target.y - target.h) / speedOf(apples) / 16) * 16 + 32
+      await page.clock.runFor(contact - elapsed)
+      elapsed = contact
     }
-    from = center(layoutGroup(actor.placement.region, actor.placement.arrangement, 1, r + 1)[0])
   }
   await expect(page.getByRole('button', { name: 'Chơi lại', exact: true })).toBeVisible()
 })
 
-test('CPF asset failure: broken images retain playable labelled fallback', async ({ page }, testInfo) => {
+test('CPF asset failure: broken images retain playable labelled fallback', async ({ page, request }, testInfo) => {
   let failed = 0
   // Observe the browser painting API, not Konva/game state: invisible hit boxes cannot satisfy the label assertion.
   await page.addInitScript(() => {
@@ -134,7 +141,7 @@ test('CPF asset failure: broken images retain playable labelled fallback', async
     }
   })
   await page.route('**/assets/**', route => { failed++; return route.abort() })
-  const game = await openCpf(page, 'fishing-compound-words', 'STATIC')
+  const game = await openCpf(page, request, 'fishing-compound-words', 'STATIC')
   const canvas = page.locator('canvas').first()
   await expect.poll(() => page.evaluate(labels => {
     const painted = [...(window as unknown as { __cpfText: Set<string> }).__cpfText]
@@ -151,9 +158,9 @@ test('CPF asset failure: broken images retain playable labelled fallback', async
 })
 
 for (const width of [360, 768]) {
-  test(`CPF TAP responsive ${width}px: completion after scaled pointer input`, async ({ page }) => {
+  test(`CPF TAP responsive ${width}px: completion after scaled pointer input`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 1000 })
-    const game = await openCpf(page, 'fishing-compound-words', 'STATIC')
+    const game = await openCpf(page, request, 'fishing-compound-words', 'STATIC')
     for (let r = 0; r < game.content.rounds.length; r++) {
       await expect(page.getByText(game.content.rounds[r].prompt, { exact: true })).toBeAttached()
       const target = boxes(game, r, 'choices')[game.content.rounds[r].choices.findIndex(c => c.id === correctChoices(game, r)[0])]
