@@ -140,7 +140,14 @@ test('CPF asset failure: broken images retain playable labelled fallback', async
       return paint.apply(this, args)
     }
   })
-  await page.route('**/assets/**', route => { failed++; return route.abort() })
+  // In the production build, /assets/ also serves the application's JS and CSS bundles.
+  await page.route('**/assets/**', route => {
+    if (route.request().resourceType() === 'image') {
+      failed++
+      return route.abort()
+    }
+    return route.continue()
+  })
   const game = await openCpf(page, request, 'fishing-compound-words', 'STATIC')
   const canvas = page.locator('canvas').first()
   await expect.poll(() => page.evaluate(labels => {
