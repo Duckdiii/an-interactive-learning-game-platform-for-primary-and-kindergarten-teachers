@@ -3,6 +3,15 @@ import type { ApiGameType, AnyGameResponse } from '../src/types/game-response.ty
 
 export const API = 'http://localhost:18080/api'
 
+// Access token chỉ giữ trong RAM của ứng dụng (không lưu localStorage), nên E2E bắt từ phản hồi /auth/login.
+const pageTokens = new WeakMap<Page, string>()
+
+export function getPageAccessToken(page: Page): string {
+  const token = pageTokens.get(page)
+  if (!token) throw new Error('Expected captured access token after login')
+  return token
+}
+
 export async function createGame(page: Page, gameType: ApiGameType, idea = 'Browser fixture', subject = 'MATH', gradeLevel = 'GRADE_1') {
   const id = `${Date.now()}-${crypto.randomUUID()}`
   const email = `browser-${id}@example.test`
@@ -11,9 +20,18 @@ export async function createGame(page: Page, gameType: ApiGameType, idea = 'Brow
   await page.goto('/login')
   await page.getByPlaceholder('giaovien@example.com').fill(email)
   await page.getByPlaceholder('Nhập mật khẩu').fill(password)
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
+  ])
+  expect(loginResponse.status(), await loginResponse.text()).toBe(200)
+  const token = ((await loginResponse.json()).data?.accessToken ?? '') as string
+  expect(token).not.toBe('')
   await expect(page).toHaveURL(/\/dashboard$/)
-  const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+  expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull()
+  pageTokens.set(page, token)
   const headers = { Authorization: `Bearer ${token}` }
   const response = await page.request.post(`${API}/games/generate`, { headers, data: { gameType, subject, gradeLevel, idea } })
   expect(response.status(), await response.text()).toBe(200)

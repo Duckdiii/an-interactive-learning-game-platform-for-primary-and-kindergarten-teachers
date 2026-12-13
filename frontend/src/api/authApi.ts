@@ -1,4 +1,7 @@
-import axiosInstance from './axiosInstance'
+import axiosInstance, {
+  isRefreshCredentialFailure,
+  refreshAuthSession,
+} from './axiosInstance'
 import type { ApiSuccessResponse } from '../types/api'
 import type { AuthUser } from '../types/auth'
 
@@ -49,6 +52,13 @@ export const LOGOUT_TIMEOUT_MS = 5_000
 export async function logoutTeacher() {
   await axiosInstance.post('/auth/logout', undefined, { timeout: LOGOUT_TIMEOUT_MS })
 }
+
+// Khôi phục access token trong RAM từ cookie HttpOnly refresh_token khi tải lại trang.
+export function refreshTeacherSession() {
+  return refreshAuthSession()
+}
+
+export { isRefreshCredentialFailure }
 
 // Phản hồi luôn giống nhau dù email có tồn tại hay không (Backend chống dò tài khoản).
 export async function requestPasswordReset(email: string) {

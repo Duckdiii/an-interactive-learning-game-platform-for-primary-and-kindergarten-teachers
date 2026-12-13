@@ -32,7 +32,16 @@ export const ROUTES = {
 
 export const presentPath = (gameId: string) => `/present/${encodeURIComponent(gameId)}`
 export const roomHostPath = (gameId: string) => `/rooms/host/${encodeURIComponent(gameId)}`
-export const roomJoinPath = (pin: string) => `/join/${encodeURIComponent(pin)}`
+export const rosterAccessFromLocation = (location: string) => {
+  const key = new URLSearchParams(location.split('#')[1]).get('roster')
+  return key && /^[0-9a-f]{64}$/.test(key) ? key : undefined
+}
+
+export const roomJoinPath = (pin: string, invitation?: string | null) => {
+  const path = `/join/${encodeURIComponent(pin)}`
+  const access = invitation ? rosterAccessFromLocation(invitation) : undefined
+  return access ? `${path}#roster=${access}` : path
+}
 export const liveArenaPresentationPath = (sessionId: string) =>
   `/presentation/${encodeURIComponent(sessionId)}`
 export const liveArenaTeacherControlPath = (sessionId: string) =>

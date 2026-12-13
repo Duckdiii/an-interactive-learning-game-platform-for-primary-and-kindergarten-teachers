@@ -2171,6 +2171,8 @@ paths:
         Phiên đã `CLOSED` vẫn trả 200 với `status: CLOSED` để báo "phiên đã kết thúc". Mã không tồn tại
         trả 404 (UC-09 2c). Chỉ đếm lượt tra **mã sai**, tối đa 10 lần mỗi phút mỗi IP (chống dò mã
         PIN); bộ đếm chỉ giữ trong bộ nhớ, không lưu IP (NFR-02).
+        Muốn đọc danh sách lớp cần khóa mời hợp lệ của chính phòng này. Chỉ có PIN,
+        khóa sai hoặc phòng đã đóng thì `students` rỗng.
       x-status: implemented
       security: []
       parameters:
@@ -2181,6 +2183,12 @@ paths:
             type: string
             pattern: '^[0-9]{6}$'
             examples: ['482913']
+        - name: X-Roster-Access
+          in: header
+          required: false
+          description: Khóa mời của phòng trong fragment đường dẫn hoặc QR do giáo viên cung cấp.
+          schema:
+            type: string
       responses:
         '200':
           description: Thông tin phiên để vào phòng.
@@ -2213,8 +2221,8 @@ paths:
         sách từ cấm của Layer 3, không gọi OpenAI cho mỗi lượt vào). Giao diện nhắc dùng biệt danh,
         không dùng tên thật.
 
-        Phiên gắn với lớp đã nhập danh sách học sinh (`SessionByCode.students` có dữ liệu): gửi `studentId` thay cho
-        `nickname`, tên đã chọn bị khóa (`409`) và kết quả các buổi khác của cùng học sinh nối được qua `studentId`.
+        Phiên gắn với lớp đã nhập danh sách học sinh: gửi `studentId` thay cho `nickname`, kèm `X-Roster-Access`
+        hợp lệ của phòng. Thiếu hoặc sai khóa bị từ chối với `403`. Tên đã chọn bị khóa (`409`).
         Phiên không gắn lớp hoặc lớp chưa có danh sách vẫn dùng `nickname` như trên.
 
         Không giới hạn số lượt `join` theo IP (cả lớp thường dùng chung một IP của trường); `join` bị
@@ -2223,6 +2231,13 @@ paths:
         kết nối (UC-09 4b).
       x-status: implemented
       security: []
+      parameters:
+        - name: X-Roster-Access
+          in: header
+          required: false
+          description: Khóa mời của phòng trong fragment đường dẫn hoặc QR do giáo viên cung cấp.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -2243,6 +2258,8 @@ paths:
                     $ref: '#/components/schemas/JoinResult'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -4435,11 +4452,14 @@ components:
           description: '`groupingStrategy` và `teams` chỉ có ở `TEAM`.'
           items:
             $ref: '#/components/schemas/TeamInfo'
+        rosterRequired:
+          type: boolean
+          description: Phòng có danh sách lớp và cần khóa mời của giáo viên để xem tên và vào phòng.
         students:
           type: array
           description: |
-            Rỗng khi phiên không gắn lớp, lớp chưa nhập danh sách, hoặc phiên đã `CLOSED`. Có dữ liệu thì học sinh phải chọn tên trong danh sách
-            để vào phòng. Endpoint này public nên chỉ trả `studentId`, tên gọi ở lớp và trạng thái đã chọn, không trả gì khác.
+            Chỉ trả tên gọi, mã học sinh và trạng thái đã chọn sau khi xác minh khóa mời của phòng.
+            Mảng rỗng nếu thiếu khóa, khóa sai, phòng không có danh sách hoặc đã đóng.
           items:
             type: object
             required: [studentId, displayName, taken]

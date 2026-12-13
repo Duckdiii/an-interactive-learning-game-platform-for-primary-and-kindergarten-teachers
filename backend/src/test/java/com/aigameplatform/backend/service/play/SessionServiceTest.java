@@ -377,7 +377,7 @@ class SessionServiceTest {
             session.getParticipants().getFirst().setId("p1");
             return null;
         }).when(sessions).flush();
-        JoinResult result = service.joinSession("session-1", req);
+        JoinResult result = service.joinSession("session-1", req, null);
 
         assertThat(result.nickname()).isEqualTo("Bé Bông");
         assertThat(result.participantId()).isNotNull();
@@ -408,9 +408,10 @@ class SessionServiceTest {
     void classRosterJoinUsesTheStudentNameAndLinksTheStudent() {
         var an = classStudent("st-1", "Bé An");
         SoloSession session = classSession();
+        when(roster.permitsAccess(session, "valid-invitation")).thenReturn(true);
         when(roster.pick(session, "st-1")).thenReturn(an);
 
-        JoinResult result = service.joinSession("session-1", new JoinRequest(null, null, "st-1"));
+        JoinResult result = service.joinSession("session-1", new JoinRequest(null, null, "st-1"), "valid-invitation");
 
         assertThat(result.nickname()).isEqualTo("Bé An");
         assertThat(session.getParticipants()).singleElement().satisfies(p -> {
@@ -422,9 +423,10 @@ class SessionServiceTest {
     @Test
     void aRosterRejectionStopsTheJoinWithoutAddingAParticipant() {
         SoloSession session = classSession();
+        when(roster.permitsAccess(session, "valid-invitation")).thenReturn(true);
         when(roster.pick(session, "st-1")).thenThrow(new ApiException(ErrorCode.CONFLICT, "Tên đã có bạn vào phòng"));
 
-        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-1")))
+        assertThatThrownBy(() -> service.joinSession("session-1", new JoinRequest(null, null, "st-1"), "valid-invitation"))
                 .isInstanceOf(ApiException.class)
                 .satisfies(e -> assertThat(((ApiException) e).getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
         assertThat(session.getParticipants()).isEmpty();
@@ -446,7 +448,7 @@ class SessionServiceTest {
         session.getParticipants().add(existing);
         when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
-        JoinResult result = service.joinSession("session-1", new JoinRequest("Bình", null));
+        JoinResult result = service.joinSession("session-1", new JoinRequest("Bình", null), null);
 
         assertThat(result.team().teamId()).isEqualTo("team-2");
     }
@@ -465,7 +467,7 @@ class SessionServiceTest {
         when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinRequest req = new JoinRequest("bé bông", null);
-        assertThatThrownBy(() -> service.joinSession("session-1", req))
+        assertThatThrownBy(() -> service.joinSession("session-1", req, null))
                 .isInstanceOf(ApiException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.CONFLICT);
@@ -480,7 +482,7 @@ class SessionServiceTest {
         when(blockedWordList.findIn("từ_cấm")).thenReturn(Optional.of("từ_cấm"));
 
         JoinRequest req = new JoinRequest("từ_cấm", null);
-        assertThatThrownBy(() -> service.joinSession("session-1", req))
+        assertThatThrownBy(() -> service.joinSession("session-1", req, null))
                 .isInstanceOf(ApiException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.UNSAFE_CONTENT);
@@ -500,7 +502,7 @@ class SessionServiceTest {
         when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         JoinRequest req = new JoinRequest("Bình", null);
-        assertThatThrownBy(() -> service.joinSession("session-1", req))
+        assertThatThrownBy(() -> service.joinSession("session-1", req, null))
                 .isInstanceOf(ApiException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.FORBIDDEN);
@@ -516,11 +518,44 @@ class SessionServiceTest {
 
         when(sessions.findByAccessCode("123456")).thenReturn(Optional.of(session));
 
-        SessionByCode result = service.getSessionByCode("123456");
+        SessionByCode result = service.getSessionByCode("123456", null);
 
         assertThat(result.sessionId()).isEqualTo("session-1");
         assertThat(result.gameTitle()).isEqualTo("Toán lớp 1");
         assertThat(result.status()).isEqualTo(SessionStatus.WAITING);
+    }
+
+    @Test
+    void pinAloneAndInvalidInvitationDoNotRevealRoster() {
+        SoloSession session = classSession();
+        session.setGame(game);
+        when(sessions.findByAccessCode("123456")).thenReturn(Optional.of(session));
+        when(roster.requiresAccess(session)).thenReturn(true);
+        when(roster.permitsAccess(session, "valid-invitation")).thenReturn(true);
+        when(roster.choicesOf(session)).thenReturn(List.of(new StudentChoice("st-1", "An", false)));
+
+        for (String key : new String[] {null, "wrong-invitation"}) {
+            SessionByCode result = service.getSessionByCode("123456", key);
+            assertThat(result.rosterRequired()).isTrue();
+            assertThat(result.students()).isEmpty();
+        }
+        verify(roster, never()).choicesOf(session);
+        assertThat(service.getSessionByCode("123456", "valid-invitation").students())
+                .containsExactly(new StudentChoice("st-1", "An", false));
+    }
+
+    @Test
+    void joiningRosterRoomRequiresInvitationBeforePickingStudent() {
+        SoloSession session = classSession();
+        when(roster.requiresAccess(session)).thenReturn(true);
+
+        for (JoinRequest request : List.of(new JoinRequest(null, null, "st-1"), new JoinRequest("Biệt danh", null))) {
+            assertThatThrownBy(() -> service.joinSession("session-1", request, null))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            error -> assertThat(error.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        }
+        assertThat(session.getParticipants()).isEmpty();
+        verify(roster, never()).pick(eq(session), any());
     }
 
     @Test

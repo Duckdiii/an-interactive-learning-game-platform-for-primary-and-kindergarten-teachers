@@ -26,8 +26,9 @@ interface LiveRoom {
   status: RoomStatus
   groupingStrategy: GroupingStrategy | null
   teams: LiveTeam[]
-  // Danh sách lớp để học sinh chọn tên; rỗng khi phòng không gắn lớp hoặc lớp chưa nhập danh sách.
+  // Danh sách chỉ được trả cho lời mời có quyền xem roster của phòng.
   students?: StudentChoice[]
+  rosterRequired?: boolean
 }
 
 export interface OpenLiveRoom {
@@ -35,6 +36,7 @@ export interface OpenLiveRoom {
   accessCode: string
   status: RoomStatus
   sessionType: LiveRoomType
+  joinUrl?: string | null
 }
 
 interface LiveRoomDetail extends OpenLiveRoom {
@@ -49,9 +51,13 @@ const config = { timeout: PLAYER_REQUEST_TIMEOUT_MS }
 const gamePath = (gameId: string) => `/games/${encodeURIComponent(gameId)}/sessions`
 const sessionPath = (sessionId: string) => `/sessions/${encodeURIComponent(sessionId)}`
 
-export async function findLiveRoom(pin: string): Promise<LiveRoom | null> {
+const rosterConfig = (access?: string) => access
+  ? { ...config, headers: { 'X-Roster-Access': access } }
+  : config
+
+export async function findLiveRoom(pin: string, rosterAccess?: string): Promise<LiveRoom | null> {
   try {
-    const response = await axiosInstance.get<ApiSuccessResponse<LiveRoom>>(`/sessions/by-code/${encodeURIComponent(pin)}`, config)
+    const response = await axiosInstance.get<ApiSuccessResponse<LiveRoom>>(`/sessions/by-code/${encodeURIComponent(pin)}`, rosterConfig(rosterAccess))
     return response.data.data
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 404) return null
@@ -88,9 +94,9 @@ export async function controlLiveRoom(sessionId: string, action: RoomAction) {
   return response.data.data
 }
 
-export async function joinLiveRoom(sessionId: string, who: { nickname: string } | { studentId: string }, teamId?: string) {
+export async function joinLiveRoom(sessionId: string, who: { nickname: string } | { studentId: string }, teamId?: string, rosterAccess?: string) {
   const response = await axiosInstance.post<ApiSuccessResponse<{ participantId: string; nickname: string; team: LiveTeam | null }>>(
-    `${sessionPath(sessionId)}/join`, { ...who, teamId }, config,
+    `${sessionPath(sessionId)}/join`, { ...who, teamId }, rosterConfig(rosterAccess),
   )
   return { sessionId, ...response.data.data }
 }

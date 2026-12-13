@@ -114,7 +114,7 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
             <p role="status" className="text-2xl">{team.isError || team.fetchStatus === 'paused' ? 'Chưa có dữ liệu xếp hạng đội.' : 'Đang tải bảng xếp hạng đội…'}</p>
           ) : <LeaderboardDisplayView entries={entries} team={teamRoom} />
         ) : room.status === 'WAITING' ? (
-          <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode)}`} participantCount={room.participants.length} />
+          <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} />
         ) : (
           <section className="w-full space-y-6" aria-labelledby="live-progress-title">
             <h2 id="live-progress-title" className="text-3xl font-extrabold sm:text-4xl">Tiến độ cả lớp</h2>

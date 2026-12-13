@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { generatePath, useNavigate } from 'react-router-dom'
+import { generatePath, useLocation, useNavigate } from 'react-router-dom'
 import { viText } from '../../constants/viText'
 import { ROUTES, roomJoinPath } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
@@ -26,6 +26,11 @@ export default function JoinPage() {
   usePageTitle(text.join.pageTitle)
 
   const navigate = useNavigate()
+  const { search, hash } = useLocation()
+  const invitedPin = new URLSearchParams(search).get('pin')
+  useEffect(() => {
+    if (invitedPin && isRoomPin(invitedPin)) navigate(roomJoinPath(invitedPin, hash), { replace: true })
+  }, [hash, invitedPin, navigate])
   const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
   const [raw, setRaw] = useState('')

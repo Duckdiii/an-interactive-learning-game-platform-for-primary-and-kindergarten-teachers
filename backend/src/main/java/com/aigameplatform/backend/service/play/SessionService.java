@@ -176,8 +176,13 @@ public class SessionService {
             }
         }
 
-        String joinUrl = joinBaseUrl + "?pin=" + accessCode;
-        return new CreateSessionResult(saved.getId(), type, accessCode, joinUrl, SessionStatus.WAITING, teamInfos);
+        return new CreateSessionResult(saved.getId(), type, accessCode, joinUrl(saved), SessionStatus.WAITING, teamInfos);
+    }
+
+    private String joinUrl(GameSession session) {
+        String url = joinBaseUrl + "?pin=" + session.getAccessCode();
+        String rosterKey = roster.requiresAccess(session) ? roster.accessKey(session) : null;
+        return rosterKey == null ? url : url + "#roster=" + rosterKey;
     }
 
     @Transactional(readOnly = true)
@@ -365,7 +370,8 @@ public class SessionService {
                 session.getAccessCode(),
                 session.getCreatedAt() != null ? session.getCreatedAt().toString() : null,
                 participantDtos,
-                teamInfos);
+                teamInfos,
+                session.getStatus() == SessionStatus.CLOSED ? null : joinUrl(session));
     }
 
     @Transactional(readOnly = true)
@@ -470,7 +476,7 @@ public class SessionService {
     }
 
     @Transactional(readOnly = true)
-    public SessionByCode getSessionByCode(String accessCode) {
+    public SessionByCode getSessionByCode(String accessCode, String rosterKey) {
         if (accessCode == null || !accessCode.matches("^[0-9]{6}$")) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Mã PIN không hợp lệ hoặc không tồn tại");
         }
@@ -490,6 +496,8 @@ public class SessionService {
             }
         }
 
+        boolean rosterRequired = roster.requiresAccess(session);
+        boolean canReadRoster = rosterRequired && roster.permitsAccess(session, rosterKey);
         return new SessionByCode(
                 session.getId(),
                 session.getGame().getTitle(),
@@ -497,11 +505,12 @@ public class SessionService {
                 session.getStatus(),
                 strategy,
                 teamInfos,
-                roster.choicesOf(session));
+                canReadRoster ? roster.choicesOf(session) : List.of(),
+                rosterRequired);
     }
 
     @Transactional
-    public JoinResult joinSession(String sessionId, JoinRequest req) {
+    public JoinResult joinSession(String sessionId, JoinRequest req, String rosterKey) {
         boolean choosesStudent = req != null && req.studentId() != null && !req.studentId().isBlank();
         // Chọn tên trong danh sách lớp thì không cần biệt danh gõ tay; ngược lại giữ nguyên các kiểm tra biệt danh.
         String typedNickname = null;
@@ -520,6 +529,10 @@ public class SessionService {
 
         if (session.getStatus() == SessionStatus.CLOSED) {
             throw new ApiException(ErrorCode.CONFLICT, "Phiên chơi đã kết thúc, không thể tham gia");
+        }
+
+        if ((choosesStudent || roster.requiresAccess(session)) && !roster.permitsAccess(session, rosterKey)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Hãy quét mã QR hoặc mở đường dẫn do giáo viên cung cấp để vào lớp");
         }
 
         // Phiên có danh sách lớp: bắt buộc chọn tên trong danh sách, tên đã có người vào bị khóa.

@@ -4,8 +4,16 @@ import { useAuth } from '../hooks/useAuth'
 import { ROUTES } from '../routes/paths'
 
 export default function AdminProtectedRoute({ children }: { children: ReactNode }) {
-  const { user, token } = useAuth()
+  const { user, token, isRestoring } = useAuth()
   const location = useLocation()
+
+  if (isRestoring) {
+    return (
+      <div role="status" aria-live="polite" className="p-8 text-center text-sm text-ink-soft">
+        Đang khôi phục phiên đăng nhập…
+      </div>
+    )
+  }
 
   if (!user || !token) {
     return (

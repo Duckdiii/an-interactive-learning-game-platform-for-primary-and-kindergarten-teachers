@@ -76,7 +76,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.asList(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Participant-Id"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Participant-Id", "X-Roster-Access"));
         config.setAllowCredentials(true);
 
         CorsConfiguration publicMedia = new CorsConfiguration();

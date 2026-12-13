@@ -9,6 +9,10 @@ import com.aigameplatform.backend.entity.session.TeacherSession;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.ClassroomStudentRepository;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -18,10 +22,37 @@ import org.springframework.stereotype.Component;
 @Component
 public class SessionRoster {
 
+    public static final String ACCESS_HEADER = "X-Roster-Access";
+    private static final String ACCESS_DOMAIN = "live-arena-roster:";
+
     private final ClassroomStudentRepository students;
 
     public SessionRoster(ClassroomStudentRepository students) {
         this.students = students;
+    }
+
+    public boolean requiresAccess(GameSession session) {
+        return session.getStatus() != SessionStatus.CLOSED && !studentsOf(session).isEmpty();
+    }
+
+    /** Invitation for the room, derived separately from the server-only answer salt. */
+    public String accessKey(GameSession session) {
+        String salt = session.getStudentOptionSalt();
+        if (salt == null || salt.isBlank() || session.getStatus() == SessionStatus.CLOSED) return null;
+        try {
+            byte[] derived = MessageDigest.getInstance("SHA-256")
+                    .digest((ACCESS_DOMAIN + salt).getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(derived);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
+    }
+
+    public boolean permitsAccess(GameSession session, String submittedKey) {
+        if (submittedKey == null || submittedKey.length() != 64) return false;
+        String expected = accessKey(session);
+        return expected != null && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                submittedKey.getBytes(StandardCharsets.UTF_8));
     }
 
     public List<ClassroomStudent> studentsOf(GameSession session) {

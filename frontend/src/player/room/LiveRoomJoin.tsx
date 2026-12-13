@@ -20,7 +20,7 @@ import { roomDisplayName } from './roomDisplayName'
 
 const button = 'min-h-12 rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink disabled:opacity-50'
 
-export default function LiveRoomJoin({ pin }: { pin: string }) {
+export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; rosterAccess?: string }) {
   const storageKey = `room:${pin}`
   const [nickname, setNickname] = useState('')
   const [studentId, setStudentId] = useState('')
@@ -29,8 +29,8 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const [opened, setOpened] = useState<{ game: StudentGame; session: PlayerSession; progress: StoredProgress }>()
   const [connectionLost, setConnectionLost] = useState(() => !navigator.onLine)
   const query = useQuery({
-    queryKey: ['live-room-pin', pin],
-    queryFn: () => findLiveRoom(pin),
+    queryKey: ['live-room-pin', pin, rosterAccess],
+    queryFn: () => rosterAccess ? findLiveRoom(pin, rosterAccess) : findLiveRoom(pin),
     refetchInterval: (entry) => joined && entry.state.data?.status !== 'CLOSED' ? 3000 : false,
     retry: false,
   })
@@ -71,7 +71,9 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const profile = opened ? resolveUiProfile({ gradeLevel: opened.game.metadata.gradeLevel }) : PROFILES.hocSinh
   usePlayerRootStyle(profile)
   const join = useMutation({
-    mutationFn: (who: { nickname: string } | { studentId: string }) => joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined),
+    mutationFn: (who: { nickname: string } | { studentId: string }) => rosterAccess
+      ? joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined, rosterAccess)
+      : joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined),
     onSuccess: (session) => {
       saveSession(storageKey, session)
       setJoined(session)
@@ -101,6 +103,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const connectionMessage = 'Kết nối bị gián đoạn. Đang kết nối lại…'
   const pauseMessage = 'Phòng đang tạm dừng. Hãy đợi giáo viên tiếp tục.'
   const roster = room?.students ?? []
+  const needsInvitation = room?.rosterRequired && !roster.length
   const identified = roster.length ? studentId !== '' : nickname.trim() !== ''
   const joinError = liveRoomError(join.error, 'Chưa vào được phòng. Hãy thử lại.')
 
@@ -150,7 +153,10 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
         {closed && result.isError ? (
           <p role="alert">Chưa tải được kết quả. <button type="button" className="underline" onClick={() => void result.refetch()}>Thử lại</button></p>
         ) : null}
-        {room && !closed && !participant ? (
+        {room && !closed && !participant && needsInvitation ? (
+          <p role="status">Hãy quét mã QR hoặc mở đường dẫn do giáo viên cung cấp để chọn tên và vào lớp.</p>
+        ) : null}
+        {room && !closed && !participant && !needsInvitation ? (
           <form className="grid gap-3 rounded-2xl border border-play-outline bg-play-surface p-5 shadow-sm" onSubmit={(event) => {
             event.preventDefault()
             if (identified && (!choosesTeam || teamId) && !join.isPending && !disconnected) join.mutate(roster.length ? { studentId } : { nickname: nickname.trim() })

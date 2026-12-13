@@ -11,8 +11,35 @@ function newTeacher() {
   return { name: 'Giao vien E2E', email: `e2e-${id}@example.test`, password: `E2e-${id}-Aa1!` }
 }
 
+// Access token chỉ giữ trong RAM của ứng dụng (không lưu localStorage), nên E2E bắt từ phản hồi /auth/login.
+const pageTokens = new WeakMap<Page, string>()
+
+function getToken(page: Page): string {
+  const token = pageTokens.get(page)
+  if (!token) throw new Error('Expected captured access token after login')
+  return token
+}
+
+async function loginAndCaptureToken(page: Page, email: string, password: string) {
+  await page.getByPlaceholder('giaovien@example.com').fill(email)
+  await page.getByPlaceholder('Nhập mật khẩu').fill(password)
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
+  ])
+  expect(loginResponse.status(), await loginResponse.text()).toBe(200)
+  const token = ((await loginResponse.json()).data?.accessToken ?? '') as string
+  expect(token).not.toBe('')
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('auth_user'))).toBeNull()
+  pageTokens.set(page, token)
+}
+
 async function api(page: Page, path: string) {
-  const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+  const token = getToken(page)
   const response = await page.request.get(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } })
   return { status: response.status(), body: await response.json() }
 }
@@ -32,10 +59,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByText('Đăng ký thành công, mời đăng nhập')).toBeVisible()
 
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
-    await page.getByPlaceholder('Nhập mật khẩu').fill(teacher.password)
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await loginAndCaptureToken(page, teacher.email, teacher.password)
   })
 
   let gameId = ''
@@ -120,7 +144,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await expect.poll(() => uploaded.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
   })
   await test.step('SOLO giữ câu và điểm qua tạm dừng, mất mạng và đóng phòng', async () => {
-    const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+    const token = getToken(page)
     const headers = { Authorization: `Bearer ${token}` }
     const publish = await page.request.post(`${API}/games/${gameId}/publish`, { headers })
     expect(publish.ok(), await publish.text()).toBe(true)
@@ -297,10 +321,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await page.getByLabel(/Chính sách bảo vệ dữ liệu cá nhân/i).check()
     await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
-    await page.getByPlaceholder('Nhập mật khẩu').fill(teacher.password)
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await loginAndCaptureToken(page, teacher.email, teacher.password)
   })
 
   await test.step('lưu hồ sơ, sửa thông tin lớp và ghi nhớ chủ đề', async () => {

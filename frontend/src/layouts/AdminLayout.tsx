@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import Icon from '../components/ui/Icon'
@@ -5,11 +7,20 @@ import { ROUTES } from '../routes/paths'
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const isLoggingOut = useRef(false)
 
-  const handleLogout = () => {
-    logout()
-    navigate(ROUTES.login, { replace: true })
+  const handleLogout = async () => {
+    if (isLoggingOut.current) return
+    isLoggingOut.current = true
+    try {
+      await logout()
+      queryClient.clear()
+      navigate(ROUTES.login, { replace: true })
+    } finally {
+      isLoggingOut.current = false
+    }
   }
 
   const navItems = [

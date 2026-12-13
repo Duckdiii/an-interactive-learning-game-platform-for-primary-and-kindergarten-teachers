@@ -39,4 +39,18 @@ describe('WaitingRoomView', () => {
     expect(screen.getByText('Đang chờ các bạn vào phòng...')).toBeInTheDocument()
     expect(screen.getByTestId('pin-display')).toHaveTextContent('999888')
   })
+
+  it('hướng dẫn quét QR và không hiển thị khóa mời trong nội dung màn chiếu', () => {
+    const invitation = 'a'.repeat(64)
+    render(
+      <WaitingRoomView
+        shareCode="123456"
+        joinUrl={`http://localhost:5173/join/123456#roster=${invitation}`}
+        participantCount={0}
+      />
+    )
+
+    expect(screen.getByRole('heading', { name: 'Quét mã QR để tham gia' })).toBeInTheDocument()
+    expect(screen.queryByText(new RegExp(invitation))).not.toBeInTheDocument()
+  })
 })

@@ -4,7 +4,7 @@ import { seededDerangement, seededShuffle } from '../src/games/common/seededDera
 import { computeDragDropLayout } from '../src/games/drag-drop/dragDropLayout'
 import { computeWordScrambleLayout } from '../src/games/word-scramble/wordScrambleLayout'
 import { getOddOneOutLayout } from '../src/games/odd-one-out/oddOneOutLayout'
-import { API, clickCanvas, createGame, dragCanvas } from './gameplay-helpers'
+import { API, clickCanvas, createGame, dragCanvas, getPageAccessToken } from './gameplay-helpers'
 
 const TYPES: GameType[] = ['QUIZ', 'MATCHING', 'DRAG_DROP', 'AUDIO_VISUAL_MATCH', 'ORDERING', 'MEMORY_CARD', 'SPOT_THE_TARGET', 'WORD_SCRAMBLE', 'ODD_ONE_OUT', 'VISUAL_CLOZE']
 
@@ -140,7 +140,7 @@ test('audio request failure: can replay twice and still answer', async ({ page }
   if (game.gameType !== 'AUDIO_VISUAL_MATCH') throw new Error('Expected audio fixture')
   const { gameId, status: _status, updatedAt: _updatedAt, ...body } = game
   body.questions[0].audioUrl = '/media/uploads/e2e-missing.mp3'
-  const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+  const token = getPageAccessToken(page)
   const saved = await page.request.put(API + '/games/' + gameId, {
     headers: { Authorization: 'Bearer ' + token }, data: body,
   })

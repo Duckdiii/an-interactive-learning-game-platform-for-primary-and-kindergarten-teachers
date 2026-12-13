@@ -11,12 +11,21 @@ async function login(page: Page) {
   await page.goto('/login')
   await page.getByPlaceholder('giaovien@example.com').fill(email)
   await page.getByPlaceholder('Nhập mật khẩu').fill(password)
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
+  ])
+  expect(loginResponse.status(), await loginResponse.text()).toBe(200)
+  const token = ((await loginResponse.json()).data?.accessToken ?? '') as string
+  expect(token).not.toBe('')
   await expect(page).toHaveURL(/\/dashboard$/)
-  return page.evaluate(() => localStorage.getItem('accessToken'))
+  expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull()
+  return token
 }
 
-async function generate(page: Page, token: string | null, custom = false) {
+async function generate(page: Page, token: string, custom = false) {
   const headers = { Authorization: `Bearer ${token}` }
   const response = await page.request.post(`${API}/games/generate`, { headers, data: {
     gameType: custom ? 'CUSTOM' : 'QUIZ', subject: custom ? 'VIETNAMESE' : 'MATH',
