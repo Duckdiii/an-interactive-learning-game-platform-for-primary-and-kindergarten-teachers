@@ -132,6 +132,16 @@ class SecurityConfigTest {
                 .andExpect(jsonPath("$.data.school").value("Hoa Mai"));
     }
 
+    @Test
+    void teacherProfileRejectsAnUnknownGender() throws Exception {
+        mockMvc.perform(post("/api/teacher/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + validAccessToken())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"gender\":\"INVALID\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
     private static String validAccessToken() {
         return new JwtService(SECRET, 15, Clock.systemUTC())
                 .generateAccessToken("teacher-1", "a@school.edu.vn", "session-1");

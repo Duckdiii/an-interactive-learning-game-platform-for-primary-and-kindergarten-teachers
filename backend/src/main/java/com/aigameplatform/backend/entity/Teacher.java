@@ -3,6 +3,7 @@ package com.aigameplatform.backend.entity;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
+import com.aigameplatform.backend.entity.enums.TeacherGender;
 import com.aigameplatform.backend.entity.enums.TeacherStatus;
 import com.aigameplatform.backend.entity.enums.UserRole;
 import jakarta.persistence.*;
@@ -38,6 +39,10 @@ public class Teacher {
     private String school;
     private String profileSchool;
     private String textbook;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private TeacherGender gender;
 
     @Enumerated(EnumType.STRING)
     private SpeechVoice preferredVoice;

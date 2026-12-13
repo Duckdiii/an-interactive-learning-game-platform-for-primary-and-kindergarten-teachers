@@ -1584,7 +1584,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TeacherProfile'
+              $ref: '#/components/schemas/TeacherProfileUpdate'
       responses:
         '200':
           description: Thao tác thành công.
@@ -4378,7 +4378,7 @@ components:
         characteristics: { type: [string, 'null'], maxLength: 250 }
         favoriteTopics: { type: [string, 'null'], maxLength: 250 }
 
-    TeacherProfile:
+    TeacherProfileTeachingFields:
       type: object
       properties:
         school: { type: [string, 'null'], maxLength: 255 }
@@ -4392,6 +4392,28 @@ components:
           oneOf:
             - $ref: '#/components/schemas/GradeLevel'
             - type: 'null'
+
+    TeacherProfile:
+      allOf:
+        - $ref: '#/components/schemas/TeacherProfileTeachingFields'
+        - type: object
+          properties:
+            gender:
+              type: [string, 'null']
+              enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, null]
+              description: Giới tính tùy chọn của giáo viên. Chưa khai báo thì null hoặc bỏ trường.
+
+    TeacherProfileUpdate:
+      allOf:
+        - $ref: '#/components/schemas/TeacherProfileTeachingFields'
+        - type: object
+          properties:
+            gender:
+              type: [string, 'null']
+              enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, UNSPECIFIED, null]
+              description: |
+                Bỏ qua trường hoặc gửi null để giữ nguyên giới tính đang lưu.
+                Gửi UNSPECIFIED để xóa lựa chọn.
 
     RememberSuggestion:
       type: object

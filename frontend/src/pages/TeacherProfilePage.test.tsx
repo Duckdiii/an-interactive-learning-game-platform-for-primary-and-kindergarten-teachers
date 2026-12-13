@@ -44,6 +44,31 @@ describe('Hồ sơ của tôi', () => {
     expect(saveTeacherProfile).toHaveBeenLastCalledWith(saved)
   })
 
+  it('hiển thị giới tính đã lưu và cho đổi hoặc bỏ chọn độc lập với giọng đọc', async () => {
+    const user = userEvent.setup()
+    const profile = { ...registered, voice: 'MALE', gender: 'FEMALE' } as const
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(profile)
+    vi.mocked(saveTeacherProfile)
+      .mockResolvedValueOnce({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
+      .mockResolvedValueOnce({ ...profile, gender: null })
+    renderWithProviders(<TeacherProfilePage />)
+
+    const select = await screen.findByRole('combobox', { name: 'Giới tính (không bắt buộc)' })
+    expect(select).toHaveValue('FEMALE')
+    await user.selectOptions(select, 'PREFER_NOT_TO_SAY')
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    await waitFor(() => expect(select).not.toBeDisabled())
+    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
+    expect(select).toHaveValue('PREFER_NOT_TO_SAY')
+
+    await user.selectOptions(select, 'UNSPECIFIED')
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    await waitFor(() => expect(select).not.toBeDisabled())
+    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'UNSPECIFIED' })
+    expect(select).toHaveValue('UNSPECIFIED')
+    expect(screen.getByLabelText('Giọng đọc mặc định')).toHaveValue('MALE')
+  })
+
   it('ghi nhớ, xóa một gợi ý hoặc tất cả, rồi xác nhận xóa hồ sơ', async () => {
     const user = userEvent.setup()
     const first = { id: 's1', topic: 'Phép cộng' }

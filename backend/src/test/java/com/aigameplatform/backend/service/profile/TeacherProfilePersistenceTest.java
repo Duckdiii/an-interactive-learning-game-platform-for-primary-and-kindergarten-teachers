@@ -65,6 +65,28 @@ class TeacherProfilePersistenceTest extends AbstractPostgresTest {
         assertThat(classrooms.list(owner)).hasSize(1);
     }
 
+    @Test
+    void genderIsOptionalPrivateAndIndependentFromVoiceAndOldClientsCanStillSave() {
+        String owner = teacher();
+        String other = teacher();
+        assertThat(profiles.get(owner).gender()).isNull();
+        var oldClient = new TeacherProfileInput("Hoa Mai", null, SpeechVoice.MALE, null, null);
+        profiles.save(owner, new TeacherProfileInput("Hoa Mai", null, SpeechVoice.MALE, null, null, "FEMALE"));
+        assertThat(profiles.get(owner).gender()).isEqualTo("FEMALE");
+        assertThat(profiles.get(other).gender()).isNull();
+        profiles.save(owner, oldClient);
+        assertThat(profiles.get(owner).gender()).isEqualTo("FEMALE");
+        assertThat(profiles.get(owner).voice()).isEqualTo(SpeechVoice.MALE);
+        profiles.save(owner, new TeacherProfileInput("Hoa Mai", null, SpeechVoice.MALE, null, null, "UNSPECIFIED"));
+        assertThat(profiles.get(owner).gender()).isNull();
+        assertThat(profiles.get(owner).voice()).isEqualTo(SpeechVoice.MALE);
+
+        profiles.save(owner, new TeacherProfileInput("Hoa Mai", null, null, null, null, "PREFER_NOT_TO_SAY"));
+        assertThat(profiles.get(owner).gender()).isEqualTo("PREFER_NOT_TO_SAY");
+        profiles.delete(owner);
+        assertThat(profiles.get(owner).gender()).isNull();
+    }
+
     private String teacher() {
         Teacher teacher = new Teacher();
         teacher.setEmail(UUID.randomUUID() + "@example.test");

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchSavedSuggestions, fetchTeacherProfile, forgetSuggestion, rememberSuggestion, resetTeacherProfile, saveTeacherProfile,
 } from '../api/teacherProfileApi'
-import type { TeacherProfile } from '../api/teacherProfileApi'
+import type { TeacherProfileUpdate } from '../api/teacherProfileApi'
 import { useTeacherIdentity } from './useTeacherIdentity'
 
 const profileKey = (owner: string | null) => ['teacherProfile', owner] as const
@@ -27,7 +27,7 @@ export function useTeacherProfileActions() {
 
   return {
     save: useMutation({
-      mutationFn: (input: TeacherProfile) => saveTeacherProfile(input),
+      mutationFn: (input: TeacherProfileUpdate) => saveTeacherProfile(input),
       onSuccess: (profile) => { client.setQueryData(profileKey(cacheOwner), profile) },
     }),
     reset: useMutation({

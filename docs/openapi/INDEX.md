@@ -9,7 +9,7 @@
 - `servers`: dòng 27–30
 - `tags`: dòng 31–75
 - `paths`: dòng 76–3164
-- `components`: dòng 3165–5626
+- `components`: dòng 3165–5648
 
 ## Operation
 
@@ -180,48 +180,50 @@
 | schemas | `ClassroomStudent` | 4332–4344 |
 | schemas | `ClassroomStudentsInput` | 4346–4363 |
 | schemas | `ClassroomLearningProfile` | 4365–4379 |
-| schemas | `TeacherProfile` | 4381–4394 |
-| schemas | `RememberSuggestion` | 4396–4400 |
-| schemas | `SavedSuggestion` | 4402–4407 |
-| schemas | `CreateSessionResult` | 4409–4433 |
-| schemas | `SessionByCode` | 4435–4471 |
-| schemas | `JoinRequest` | 4473–4493 |
-| schemas | `JoinResult` | 4495–4513 |
-| schemas | `TeamAssignRequest` | 4515–4521 |
-| schemas | `StudentGameResponse` | 4523–4586 |
-| schemas | `StudentOddOneOutImageQuestion` | 4588–4609 |
-| schemas | `MatchingStudentItem` | 4611–4636 |
-| schemas | `MatchingStudentQuestion` | 4638–4694 |
-| schemas | `StudentVisualClozeImageQuestion` | 4696–4741 |
-| schemas | `InteractionBase` | 4743–4754 |
-| schemas | `InteractionRequest` | 4756–4904 |
-| schemas | `InteractionResult` | 4906–4943 |
-| schemas | `LeaderboardParticipant` | 4945–4963 |
-| schemas | `LeaderboardTeam` | 4965–4985 |
-| schemas | `Leaderboard` | 4987–4999 |
-| schemas | `MyResult` | 5001–5047 |
-| schemas | `SharedGameInfo` | 5049–5059 |
-| schemas | `PlayRequest` | 5061–5069 |
-| schemas | `PlayResult` | 5071–5090 |
-| schemas | `SessionListItem` | 5092–5110 |
-| schemas | `SessionDetail` | 5112–5158 |
-| schemas | `SessionResults` | 5160–5218 |
-| schemas | `QuestionInsightDetail` | 5220–5259 |
-| schemas | `ReviewNeeded` | 5261–5284 |
-| schemas | `GameInsights` | 5286–5316 |
-| schemas | `QuestionInsight` | 5318–5350 |
-| schemas | `ParticipantInteraction` | 5352–5375 |
-| schemas | `PageInfo` | 5377–5392 |
-| schemas | `TeacherAccountStatus` | 5394–5396 |
-| schemas | `AdminBudgetConfig` | 5398–5407 |
-| schemas | `AdminTeacher` | 5408–5426 |
-| schemas | `AdminCreateTeacherRequest` | 5428–5443 |
-| schemas | `AuditResult` | 5445–5447 |
-| schemas | `AuditLogEntry` | 5449–5472 |
-| schemas | `ServiceName` | 5474–5476 |
-| schemas | `ServiceUsage` | 5478–5509 |
-| schemas | `UsageReport` | 5511–5541 |
-| schemas | `SystemStatus` | 5543–5566 |
-| schemas | `AiConfigInput` | 5568–5589 |
-| schemas | `AiConfigVersion` | 5591–5616 |
-| schemas | `BlockedWords` | 5618–5625 |
+| schemas | `TeacherProfileTeachingFields` | 4381–4394 |
+| schemas | `TeacherProfile` | 4396–4404 |
+| schemas | `TeacherProfileUpdate` | 4406–4416 |
+| schemas | `RememberSuggestion` | 4418–4422 |
+| schemas | `SavedSuggestion` | 4424–4429 |
+| schemas | `CreateSessionResult` | 4431–4455 |
+| schemas | `SessionByCode` | 4457–4493 |
+| schemas | `JoinRequest` | 4495–4515 |
+| schemas | `JoinResult` | 4517–4535 |
+| schemas | `TeamAssignRequest` | 4537–4543 |
+| schemas | `StudentGameResponse` | 4545–4608 |
+| schemas | `StudentOddOneOutImageQuestion` | 4610–4631 |
+| schemas | `MatchingStudentItem` | 4633–4658 |
+| schemas | `MatchingStudentQuestion` | 4660–4716 |
+| schemas | `StudentVisualClozeImageQuestion` | 4718–4763 |
+| schemas | `InteractionBase` | 4765–4776 |
+| schemas | `InteractionRequest` | 4778–4926 |
+| schemas | `InteractionResult` | 4928–4965 |
+| schemas | `LeaderboardParticipant` | 4967–4985 |
+| schemas | `LeaderboardTeam` | 4987–5007 |
+| schemas | `Leaderboard` | 5009–5021 |
+| schemas | `MyResult` | 5023–5069 |
+| schemas | `SharedGameInfo` | 5071–5081 |
+| schemas | `PlayRequest` | 5083–5091 |
+| schemas | `PlayResult` | 5093–5112 |
+| schemas | `SessionListItem` | 5114–5132 |
+| schemas | `SessionDetail` | 5134–5180 |
+| schemas | `SessionResults` | 5182–5240 |
+| schemas | `QuestionInsightDetail` | 5242–5281 |
+| schemas | `ReviewNeeded` | 5283–5306 |
+| schemas | `GameInsights` | 5308–5338 |
+| schemas | `QuestionInsight` | 5340–5372 |
+| schemas | `ParticipantInteraction` | 5374–5397 |
+| schemas | `PageInfo` | 5399–5414 |
+| schemas | `TeacherAccountStatus` | 5416–5418 |
+| schemas | `AdminBudgetConfig` | 5420–5429 |
+| schemas | `AdminTeacher` | 5430–5448 |
+| schemas | `AdminCreateTeacherRequest` | 5450–5465 |
+| schemas | `AuditResult` | 5467–5469 |
+| schemas | `AuditLogEntry` | 5471–5494 |
+| schemas | `ServiceName` | 5496–5498 |
+| schemas | `ServiceUsage` | 5500–5531 |
+| schemas | `UsageReport` | 5533–5563 |
+| schemas | `SystemStatus` | 5565–5588 |
+| schemas | `AiConfigInput` | 5590–5611 |
+| schemas | `AiConfigVersion` | 5613–5638 |
+| schemas | `BlockedWords` | 5640–5647 |
