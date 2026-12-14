@@ -20,5 +20,7 @@
   {"key":"adminDashboard","path":"/admin/dashboard","state":"unverified","checks":[],"limit":"Route registered in dev. Behaviour has not been verified by this harness."},
   {"key":"adminTeachers","path":"/admin/teachers","state":"unverified","checks":[],"limit":"Route registered in dev. Behaviour has not been verified by this harness."},
   {"key":"adminAuditLogs","path":"/admin/audit-logs","state":"unverified","checks":[],"limit":"Route registered in dev. Behaviour has not been verified by this harness."},
-  {"key":"adminAiConfig","path":"/admin/ai-config","state":"unverified","checks":[],"limit":"Route registered in dev. Behaviour has not been verified by this harness."}
+  {"key":"adminAiConfig","path":"/admin/ai-config","state":"unverified","checks":[],"limit":"Route registered in dev. Behaviour has not been verified by this harness."},
+  {"key": "feedback", "path": "/feedback", "state": "real", "checks": ["frontend/src/pages/SendFeedbackPage.test.tsx"]},
+  {"key": "adminFeedback", "path": "/admin/feedback", "state": "real", "checks": ["frontend/src/pages/admin/AdminFeedbackPage.test.tsx"]}
 ]

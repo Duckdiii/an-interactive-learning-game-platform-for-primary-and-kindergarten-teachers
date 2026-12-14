@@ -27,21 +27,47 @@ beforeEach(() => {
 describe('Hồ sơ của tôi', () => {
   it('điền sẵn trường đăng ký, giữ bản nhập khi lỗi và cho lưu lại', async () => {
     const user = userEvent.setup()
+    vi.mocked(fetchTeacherProfile).mockResolvedValue({ ...registered, textbook: saved.textbook })
     vi.mocked(saveTeacherProfile).mockRejectedValueOnce(new Error('Lỗi lưu')).mockResolvedValueOnce(saved)
     renderWithProviders(<TeacherProfilePage />)
 
     const region = await screen.findByRole('region', { name: 'Thông tin giảng dạy' })
     expect(within(region).getByLabelText('Trường')).toHaveValue(registered.school)
-    await user.type(within(region).getByLabelText('Bộ sách giáo khoa'), 'Cánh diều')
+    expect(within(region).queryByLabelText('Bộ sách giáo khoa')).not.toBeInTheDocument()
     await user.selectOptions(within(region).getByLabelText('Môn đang dạy'), 'MATH')
-    await user.click(within(region).getByRole('button', { name: 'Lưu hồ sơ' }))
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
 
-    expect(await within(region).findByRole('alert')).toHaveTextContent('chưa lưu được hồ sơ')
-    expect(within(region).getByLabelText('Bộ sách giáo khoa')).toHaveValue('Cánh diều')
-    await user.click(within(region).getByRole('button', { name: 'Lưu hồ sơ' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('chưa lưu được hồ sơ')
+    expect(within(region).getByLabelText('Môn đang dạy')).toHaveValue('MATH')
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
 
     expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
     expect(saveTeacherProfile).toHaveBeenLastCalledWith(saved)
+  })
+
+  it('hiển thị giới tính đã lưu và cho đổi hoặc bỏ chọn độc lập với giọng đọc', async () => {
+    const user = userEvent.setup()
+    const profile = { ...registered, voice: 'MALE', gender: 'FEMALE' } as const
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(profile)
+    vi.mocked(saveTeacherProfile)
+      .mockResolvedValueOnce({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
+      .mockResolvedValueOnce({ ...profile, gender: null })
+    renderWithProviders(<TeacherProfilePage />)
+
+    const select = await screen.findByRole('combobox', { name: 'Giới tính (không bắt buộc)' })
+    expect(select).toHaveValue('FEMALE')
+    await user.selectOptions(select, 'PREFER_NOT_TO_SAY')
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    await waitFor(() => expect(select).not.toBeDisabled())
+    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
+    expect(select).toHaveValue('PREFER_NOT_TO_SAY')
+
+    await user.selectOptions(select, 'UNSPECIFIED')
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    await waitFor(() => expect(select).not.toBeDisabled())
+    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'UNSPECIFIED' })
+    expect(select).toHaveValue('UNSPECIFIED')
+    expect(screen.getByLabelText('Giọng đọc mặc định')).toHaveValue('MALE')
   })
 
   it('ghi nhớ, xóa một gợi ý hoặc tất cả, rồi xác nhận xóa hồ sơ', async () => {
@@ -58,7 +84,7 @@ describe('Hồ sơ của tôi', () => {
     vi.mocked(resetTeacherProfile).mockResolvedValue(undefined)
     renderWithProviders(<TeacherProfilePage />)
 
-    const region = await screen.findByRole('region', { name: 'Gợi ý đã ghi nhớ' })
+    const region = await screen.findByRole('region', { name: 'Chủ đề đã lưu' })
     await user.type(within(region).getByLabelText('Chủ đề muốn ghi nhớ'), second.topic)
     await user.click(within(region).getByRole('button', { name: 'Ghi nhớ chủ đề' }))
     expect(await within(region).findByText(second.topic)).toBeInTheDocument()
@@ -70,9 +96,14 @@ describe('Hồ sơ của tôi', () => {
     expect(await within(region).findByText('Chưa có chủ đề nào được ghi nhớ.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Xóa hồ sơ$/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Xóa thông tin hồ sơ?' })
+    expect(within(dialog).getByRole('button', { name: 'Giữ hồ sơ' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(dialog).not.toBeInTheDocument()
     expect(resetTeacherProfile).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /^Xóa hồ sơ$/ }))
     await user.click(screen.getByRole('button', { name: 'Xác nhận xóa hồ sơ' }))
     expect(await screen.findByText('Đã xóa hồ sơ giảng dạy.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Bộ sách giáo khoa')).toHaveValue('')
+    expect(within(screen.getByRole('region', { name: 'Thông tin giảng dạy' })).getByLabelText('Trường')).toHaveValue(registered.school)
   })
 })

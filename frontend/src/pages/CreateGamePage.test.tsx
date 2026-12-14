@@ -110,7 +110,7 @@ describe('Tạo game mới: bước mô tả (UC-02)', () => {
     expect(screen.getByText(/Tùy chọn · tối đa 10 MB/)).toBeInTheDocument()
     expect(screen.queryByText('*')).toBeNull()
 
-    await user.click(screen.getByText('Tùy chọn nâng cao'))
+    await user.click(screen.getByText('Tùy chọn giọng đọc'))
     expect(screen.getByLabelText('Giọng đọc vùng miền')).toHaveValue('NORTH')
     expect(screen.getByLabelText('Giọng đọc')).toHaveValue('FEMALE')
     expect(screen.queryByLabelText('Loại trò chơi')).toBeNull()
@@ -399,10 +399,10 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(screen.getAllByText(/Cách chơi:/)).toHaveLength(1)
     expect(cards()).toHaveLength(1)
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
-    expect(screen.queryByRole('button', { name: /Chơi thử/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('thẻ theo thứ tự độ phù hợp giảm dần; "Đề xuất kiểu khác" lật sang các đề xuất còn lại (không gọi lại AI), không loại nào bị ẩn', async () => {
+  it('thẻ theo thứ tự độ phù hợp giảm dần; "Xem kiểu khác" lật sang các đề xuất còn lại (không gọi lại AI), không loại nào bị ẩn', async () => {
     mockedSuggest.mockResolvedValue(rankGameTypes({ idea: 'Chữ cái tiếng Việt cho bé', gradeLevel: 'KINDERGARTEN', subject: 'VIETNAMESE' }))
     const user = userEvent.setup()
     renderPage()
@@ -414,14 +414,14 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     const firstPage = options().map(label)
 
     expect(firstPage).toEqual(expected.slice(0, 3))
-    await user.click(screen.getByRole('button', { name: 'Đề xuất kiểu khác' }))
+    await user.click(screen.getByRole('button', { name: 'Xem kiểu khác' }))
     expect(options().map(label)).toEqual(expected.slice(3, 6))
     // Kiểu đầu trang sau được chọn sẵn nhưng không phải "Phù hợp nhất".
     expect(options()[0]).toBeChecked()
     expect(screen.queryByText('Phù hợp nhất')).toBeNull()
     expect(mockedSuggest).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('button', { name: 'Đề xuất kiểu khác' }))
+    await user.click(screen.getByRole('button', { name: 'Xem kiểu khác' }))
     expect(options().map(label)).toEqual(firstPage)
   })
 
@@ -441,7 +441,7 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(cards()[0]).toHaveAccessibleName(`Dùng kiểu này: ${secondLabel}`)
     expect(screen.getByRole('heading', { level: 2, name: secondLabel })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Đề xuất kiểu khác' }))
+    await user.click(screen.getByRole('button', { name: 'Xem kiểu khác' }))
     expect(options()[0]).toBeChecked()
   })
 
@@ -455,7 +455,7 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     const reason = 'Bé nối nhóm 3 con vật với số 3, rèn quan hệ giữa số lượng và chữ số.'
     const page = all.findIndex((item) => item.reason === reason)
 
-    for (let index = 0; index < Math.floor(page / 3); index += 1) await user.click(screen.getByRole('button', { name: 'Đề xuất kiểu khác' }))
+    for (let index = 0; index < Math.floor(page / 3); index += 1) await user.click(screen.getByRole('button', { name: 'Xem kiểu khác' }))
     // Lý do chỉ hiện ở khung của kiểu đang chọn: chọn đúng kiểu cần xem.
     await user.click(options().find((option) => option.value === all[page].type) as HTMLInputElement)
     expect(screen.getByText(reason)).toBeInTheDocument()

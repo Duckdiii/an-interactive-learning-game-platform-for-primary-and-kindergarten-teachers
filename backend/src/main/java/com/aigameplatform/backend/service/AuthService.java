@@ -12,6 +12,7 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.exception.LoginTemporarilyLockedException;
 import com.aigameplatform.backend.exception.UnsafeContentException;
+import com.aigameplatform.backend.service.profile.TeacherOnboardingService;
 import com.aigameplatform.backend.service.validation.safety.BlockedWordList;
 import com.aigameplatform.backend.repository.RefreshTokenRepository;
 import com.aigameplatform.backend.repository.TeacherRepository;
@@ -44,6 +45,7 @@ public class AuthService {
     static final Duration LOGIN_LOCK_DURATION = Duration.ofMinutes(15);
 
     private final TeacherRepository teacherRepository;
+    private final TeacherOnboardingService onboarding;
     private final BlockedWordList blockedWords;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
@@ -57,6 +59,7 @@ public class AuthService {
 
     public AuthService(
             TeacherRepository teacherRepository,
+            TeacherOnboardingService onboarding,
             RefreshTokenRepository refreshTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
@@ -66,6 +69,7 @@ public class AuthService {
             @Value("${app.jwt.refresh-token-ttl-hours}") long refreshTtlHours,
             @Value("${app.jwt.remember-me-refresh-token-ttl-days}") long rememberMeTtlDays) {
         this.teacherRepository = teacherRepository;
+        this.onboarding = onboarding;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
@@ -103,6 +107,7 @@ public class AuthService {
             // Hai request đăng ký cùng email chạy đồng thời: ràng buộc unique chặn request sau.
             throw emailAlreadyRegistered();
         }
+        onboarding.offerOnRegistration(teacher.getId());
         return new RegisterResponse(teacher.getId(), teacher.getEmail());
     }
 

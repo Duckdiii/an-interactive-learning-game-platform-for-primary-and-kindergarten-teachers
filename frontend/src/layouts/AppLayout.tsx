@@ -5,6 +5,7 @@ import Icon from '../components/ui/Icon'
 import type { IconName } from '../components/ui/Icon'
 import { viText } from '../constants/viText'
 import { useAuth } from '../hooks/useAuth'
+import { useTeacherAddress } from '../hooks/useTeacherProfile'
 import { ROUTES } from '../routes/paths'
 import { initialOf } from '../utils/initials'
 
@@ -21,6 +22,7 @@ const navigationItems: ReadonlyArray<{
   { label: viText.nav.results, to: ROUTES.results, end: true, icon: 'chart' },
   { label: viText.nav.classrooms, to: ROUTES.classrooms, end: true, icon: 'user' },
   { label: viText.nav.teacherProfile, to: ROUTES.teacherProfile, end: true, icon: 'user' },
+  { label: 'Gửi góp ý', to: ROUTES.feedback, end: true, icon: 'pencil' },
   { label: viText.nav.createGame, to: ROUTES.createGame, end: true, icon: 'sparkles' },
 ]
 
@@ -39,10 +41,9 @@ export default function AppLayout() {
     await logout()
     queryClient.clear()
   }
-  // Người Việt gọi bằng tên (từ cuối): "Nguyễn Thị Lan" -> "Cô Lan". Chưa có họ tên thì dùng email, không thêm "Cô".
-  const firstName = user?.fullName?.trim().split(/\s+/).pop()
-  const displayName = firstName
-    ? `${viText.layout.teacherPrefix} ${firstName}`
+  const addressee = useTeacherAddress()
+  const displayName = addressee
+    ? addressee.charAt(0).toLocaleUpperCase('vi-VN') + addressee.slice(1)
     : user?.email || viText.layout.fallbackUser
 
   // Sang trang mới (trong ứng dụng) thì đưa tiêu điểm về nội dung chính và cuộn lên đầu: người dùng bàn phím và trình
@@ -130,7 +131,7 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink/10 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+      <header data-onboarding-header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink/10 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <Brand />
         <div className="flex items-center gap-2">
           <Avatar name={displayName} />
@@ -152,7 +153,7 @@ export default function AppLayout() {
         className={[
           'mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12',
           // Trang chủ là phòng học: tường, dây cờ; overflow-clip cắt phần sàn rộng quá khung.
-          isDashboard ? 'classroom-wall relative isolate overflow-clip max-sm:pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pt-12' : '',
+          isDashboard ? 'classroom-wall relative isolate overflow-clip max-sm:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:pt-12' : '',
         ].join(' ')}
       >
         <div
@@ -176,7 +177,7 @@ export default function AppLayout() {
         className={[
           // Trình soạn có màn chơi thử: thanh 2 hàng cố định sẽ che khay đáp án và nút nộp, nên để nằm cuối trang.
           location.pathname.startsWith('/workspace/editor') ? 'relative' : 'fixed inset-x-0 bottom-0 z-20',
-          'grid grid-cols-3 border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] sm:grid-cols-6 lg:hidden',
+          'grid grid-cols-4 border-t border-ink/10 bg-white pb-[env(safe-area-inset-bottom)] sm:grid-cols-7 lg:hidden',
         ].join(' ')}
       >
         {navigationItems.map((item) => (
@@ -186,7 +187,7 @@ export default function AppLayout() {
             end={item.end}
             className={({ isActive }) =>
               [
-                'relative flex flex-col items-center justify-center gap-1 px-2 text-sm font-semibold transition',
+                'relative flex flex-col items-center justify-center gap-1 px-2 text-center text-xs font-semibold transition sm:text-sm',
                 isDashboard ? 'min-h-13 sm:min-h-16' : 'min-h-16',
                 isActive ? 'text-brand-strong' : 'text-ink-soft',
               ].join(' ')

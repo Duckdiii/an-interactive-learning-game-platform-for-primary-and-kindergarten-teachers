@@ -2,6 +2,7 @@ package com.aigameplatform.backend.service.profile;
 
 import com.aigameplatform.backend.dto.profile.TeacherProfileInput;
 import com.aigameplatform.backend.entity.Teacher;
+import com.aigameplatform.backend.entity.enums.TeacherGender;
 import com.aigameplatform.backend.entity.enums.UserRole;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
@@ -42,6 +43,10 @@ public class TeacherProfileService {
         teacher.setPreferredVoice(input.voice());
         teacher.setPreferredSubject(input.subject());
         teacher.setPreferredGradeLevel(input.gradeLevel());
+        if (input.gender() != null) {
+            teacher.setGender(TeacherProfileInput.CLEAR_GENDER.equals(input.gender())
+                    ? null : TeacherGender.valueOf(input.gender()));
+        }
         return profileOf(teacher);
     }
 
@@ -53,6 +58,7 @@ public class TeacherProfileService {
         teacher.setPreferredVoice(null);
         teacher.setPreferredSubject(null);
         teacher.setPreferredGradeLevel(null);
+        teacher.setGender(null);
         teacher.getSuggestions().clear();
     }
 
@@ -109,7 +115,8 @@ public class TeacherProfileService {
     private static TeacherProfileInput profileOf(Teacher teacher) {
         String school = teacher.getProfileSchool() == null ? teacher.getSchool() : teacher.getProfileSchool();
         return new TeacherProfileInput(blankToNull(school), teacher.getTextbook(), teacher.getPreferredVoice(),
-                teacher.getPreferredSubject(), teacher.getPreferredGradeLevel());
+                teacher.getPreferredSubject(), teacher.getPreferredGradeLevel(),
+                teacher.getGender() == null ? null : teacher.getGender().name());
     }
 
     private static String blankToNull(String value) {

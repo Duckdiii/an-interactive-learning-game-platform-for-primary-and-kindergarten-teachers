@@ -8,7 +8,7 @@ const guestNavigation = { waitUntil: 'domcontentloaded', timeout: 20_000 } as co
 // Mật khẩu sinh mỗi lần chạy, theo quy tắc đăng ký (8–72 ký tự, hoa, thường, số, ký tự đặc biệt); không lưu ở đâu.
 function newTeacher() {
   const id = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
-  return { name: 'Giao vien E2E', email: `e2e-${id}@example.test`, password: `E2e-${id}-Aa1!` }
+  return { name: 'Giao vien E2E', email: `e2e-${id}@gmail.com`, password: `E2e-${id}-Aa1!` }
 }
 
 // Access token chỉ giữ trong RAM của ứng dụng (không lưu localStorage), nên E2E bắt từ phản hồi /auth/login.
@@ -51,7 +51,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   await test.step('đăng ký rồi đăng nhập', async () => {
     await page.goto('/register')
     await page.getByPlaceholder('Nguyễn Văn An').fill(teacher.name)
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
+    await page.getByPlaceholder('giaovien@gmail.com').fill(teacher.email)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(teacher.password)
     await page.getByPlaceholder('Nhập lại mật khẩu').fill(teacher.password)
     await page.getByLabel(/Chính sách bảo vệ dữ liệu cá nhân/i).check()
@@ -328,11 +328,11 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
     const profile = page.getByRole('region', { name: 'Thông tin giảng dạy' })
     await expect(profile.getByLabel('Trường')).toHaveValue(school)
-    await profile.getByLabel('Bộ sách giáo khoa').fill('Cánh diều')
+    await expect(profile.getByLabel('Bộ sách giáo khoa')).toHaveCount(0)
     await profile.getByLabel('Môn đang dạy').selectOption('MATH')
     await profile.getByLabel('Khối đang dạy').selectOption('KINDERGARTEN')
     await profile.getByLabel('Giọng đọc mặc định').selectOption('MALE')
-    await profile.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click()
     await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toBeVisible()
 
     const add = page.getByRole('region', { name: 'Thêm lớp mới' })
@@ -364,7 +364,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await expect(page.getByRole('button', { name: 'Mầm non', pressed: true })).toBeVisible()
     await page.getByLabel('Lớp học', { exact: true }).selectOption(classroom.classroomId)
     await expect(page.getByRole('button', { name: 'Lớp 1', pressed: true })).toBeVisible()
-    await page.getByLabel('Dùng gợi ý đã ghi nhớ').selectOption({ label: topic })
+    await page.getByLabel('Dùng chủ đề đã lưu').selectOption({ label: topic })
     await expect(page.getByLabel('Ý tưởng bài học')).toHaveValue(topic)
     await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
     const generated = page.waitForResponse((response) =>

@@ -22,7 +22,7 @@ interface GameTypeSuggestionStepProps {
 }
 
 const text = viText.generator
-// Mỗi lần hiện 3 thẻ như wireframe; còn đề xuất thì "Đề xuất kiểu khác" lật sang 3 thẻ tiếp theo (không gọi lại AI).
+// Mỗi lần hiện 3 thẻ như wireframe; còn đề xuất thì "Xem kiểu khác" lật sang 3 thẻ tiếp theo (không gọi lại AI).
 const PAGE_SIZE = 3
 
 // Màn F5: AI đề xuất kiểu chơi kèm lý do, thẻ đầu (điểm đủ cao) là "Phù hợp nhất". Tiêu đề bước nằm ở trang (h1).
@@ -71,6 +71,20 @@ export default function GameTypeSuggestionStep({
         </div>
       ) : null}
 
+      <div className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-paper p-2 text-base font-bold text-ink-soft lg:top-0">
+        {pageCount > 1 ? (
+          <Button type="button" variant="secondary" onClick={() => {
+              setPage((page + 1) % pageCount)
+              setPicked(null)
+            }}>
+            {text.suggestMore}
+          </Button>
+        ) : null}
+        <Button type="button" variant="secondary" onClick={onBack}>
+          {text.suggestBack}
+        </Button>
+      </div>
+
       {shown.length > 0 ? (
         <div className="page-in grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <fieldset className="min-w-0 space-y-3 lg:sticky lg:top-4">
@@ -107,30 +121,17 @@ export default function GameTypeSuggestionStep({
             })}
           </fieldset>
 
-          {selected ? <SuggestionDetail suggestion={selected} subject={subject} onUse={onUse} best={selected === suggestions[0] && selected.fitScore >= TOP_FIT_SCORE} /> : null}
+          {selected ? <SuggestionDetail key={selected.type} suggestion={selected} subject={subject} onUse={onUse} best={selected === suggestions[0] && selected.fitScore >= TOP_FIT_SCORE} /> : null}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 text-base font-bold text-ink-soft">
-        {status === 'success' && suggestions.length > 0 ? <span>{text.suggestNotHappy}</span> : null}
-        {pageCount > 1 ? (
-          <Button type="button" variant="secondary" onClick={() => {
-              setPage((page + 1) % pageCount)
-              setPicked(null)
-            }}>
-            {text.suggestMore}
-          </Button>
-        ) : null}
-        <Button type="button" variant="secondary" onClick={onBack}>
-          {text.suggestBack}
-        </Button>
-      </div>
     </section>
   )
 }
 
 // Khung bên phải: kiểu đang chọn kèm lý do, cách chơi và câu mẫu chơi thử ngay (kiểu chưa có câu mẫu thì hiện hình minh họa).
 function SuggestionDetail({ suggestion, subject, best, onUse }: { suggestion: GameTypeSuggestion; subject: string; best: boolean; onUse: (type: string) => void }) {
+  const [previewOpen, setPreviewOpen] = useState(false)
   const label = suggestion.title || gameTypeLabel(suggestion.type)
 
   return (
@@ -147,7 +148,14 @@ function SuggestionDetail({ suggestion, subject, best, onUse }: { suggestion: Ga
       <Button type="button" variant={best ? 'primary' : 'secondary'} fullWidth aria-label={`${text.suggestUse}: ${label}`} onClick={() => onUse(suggestion.type)}>
         {text.suggestUse}
       </Button>
-      <GameTypePreview gameType={suggestion.type} label={label} subject={subject} />
+      <Button type="button" variant="secondary" className="lg:hidden" aria-expanded={previewOpen}
+        aria-controls="suggestion-type-preview" onClick={() => setPreviewOpen((open) => !open)}>
+        {previewOpen ? 'Thu gọn phần chơi thử' : 'Chơi thử mẫu'}
+      </Button>
+      <div id="suggestion-type-preview" role="region" aria-label="Chơi thử kiểu đang chọn" tabIndex={0}
+        className={`max-h-[45dvh] overflow-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-brand ${previewOpen ? 'block' : 'hidden lg:block'}`}>
+        <GameTypePreview gameType={suggestion.type} label={label} subject={subject} />
+      </div>
       <p className="text-base font-semibold leading-7 text-ink">{suggestion.reason}</p>
       <p className="self-start rounded-xl bg-paper px-3 py-1.5 text-sm font-bold text-ink-soft">
         {text.suggestHowToPlay}: {suggestion.description}

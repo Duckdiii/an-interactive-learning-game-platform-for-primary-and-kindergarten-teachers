@@ -149,7 +149,7 @@ export function ClassroomsSection({ embedded = false }: { embedded?: boolean }) 
                   className={inputClass(Boolean(classNameError))} onChange={(event) => setField('className', event.target.value)} />
               </FormField>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className={editId ? 'grid grid-cols-2 gap-2 sm:max-w-xs' : 'flex flex-wrap gap-2'}>
               <Button type="submit">{action.isPending ? 'Đang lưu...' : editId ? 'Lưu lớp' : text.add}</Button>
               {editId ? <Button type="button" variant="secondary" onClick={resetForm}>Hủy sửa</Button> : null}
             </div>
@@ -167,7 +167,7 @@ export function ClassroomsSection({ embedded = false }: { embedded?: boolean }) 
                     const error = fieldError(key)
 
                     return (
-                      <FormField key={key} id={id} label={label} hint={hint} error={error}>
+                      <FormField key={key} id={id} label={label} hint={hint} hintAfterInput error={error}>
                         <input id={id} value={form[key]} maxLength={maxLength}
                           aria-invalid={Boolean(error) || undefined} aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(error) })}
                           className={inputClass(Boolean(error))} onChange={(event) => setField(key, event.target.value)} />

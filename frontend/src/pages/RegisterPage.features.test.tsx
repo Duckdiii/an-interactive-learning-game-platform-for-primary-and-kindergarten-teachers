@@ -41,12 +41,12 @@ describe('Đăng ký: giao diện, độ mạnh mật khẩu và cờ khả năn
   })
 
   it('gửi API đúng payload cũ, kể cả khi bật cờ cấp dạy (chưa gửi trường đó)', async () => {
-    mockedRegister.mockResolvedValue({ id: 't1', email: 'giaovien@example.com' })
+    mockedRegister.mockResolvedValue({ id: 't1', email: 'giaovien@gmail.com' })
     features.teachingLevel = true
     const user = userEvent.setup({ delay: null })
     renderPage()
     fillField('Họ và tên', ' Nguyễn Văn An ')
-    fillField('Email', 'giaovien@example.com')
+    fillField('Email', 'giaovien@gmail.com')
     fillField('Mật khẩu', 'mat-khau-dai-du')
     fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
     await user.click(screen.getByRole('radio', { name: 'Mầm non' }))
@@ -55,10 +55,24 @@ describe('Đăng ký: giao diện, độ mạnh mật khẩu và cờ khả năn
 
     expect(mockedRegister).toHaveBeenCalledWith({
       fullName: 'Nguyễn Văn An',
-      email: 'giaovien@example.com',
+      email: 'giaovien@gmail.com',
       password: 'mat-khau-dai-du',
       acceptedPolicy: true,
     })
+  })
+
+  it('từ chối tên miền khác Gmail trước khi gọi API đăng ký', async () => {
+    const user = userEvent.setup({ delay: null })
+    renderPage()
+    fillField('Họ và tên', 'Nguyễn Văn An')
+    fillField('Email', 'giaovien@gmail.co')
+    fillField('Mật khẩu', 'TestAbcd1!')
+    fillField('Nhập lại mật khẩu', 'TestAbcd1!')
+    await user.click(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i))
+    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))
+
+    expect(screen.getByText('Chỉ chấp nhận địa chỉ email @gmail.com')).toBeInTheDocument()
+    expect(mockedRegister).not.toHaveBeenCalled()
   })
 
   it('ô trống: có gợi ý luật mật khẩu, chưa có thanh độ mạnh; gõ thì nêu nhóm còn thiếu theo đúng luật Backend', () => {
@@ -73,14 +87,14 @@ describe('Đăng ký: giao diện, độ mạnh mật khẩu và cờ khả năn
     expect(screen.getByText('Đạt yêu cầu')).toBeInTheDocument()
   })
 
-  it('cờ tắt: không hỏi "Cô dạy cấp nào?"; cờ bật: hiện Mầm non / Tiểu học', () => {
+  it('cờ tắt: không hỏi "Thầy cô dạy cấp nào?"; cờ bật: hiện Mầm non / Tiểu học', () => {
     const { unmount } = renderPage()
-    expect(screen.queryByText(/Cô dạy cấp nào/)).toBeNull()
+    expect(screen.queryByText(/Thầy cô dạy cấp nào/)).toBeNull()
     unmount()
 
     features.teachingLevel = true
     renderPage()
-    expect(screen.getByText(/Cô dạy cấp nào/)).toBeInTheDocument()
+    expect(screen.getByText(/Thầy cô dạy cấp nào/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Mầm non' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Tiểu học' })).toBeInTheDocument()
   })

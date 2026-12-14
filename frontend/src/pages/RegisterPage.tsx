@@ -12,6 +12,7 @@ import { describedBy, inputClass } from '../components/ui/formStyles'
 import { AUTH_FEATURES } from '../config/authFeatures'
 import { viText } from '../constants/viText'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { gmailEmailError } from '../utils/gmailEmail'
 import { ROUTES } from '../routes/paths'
 import { parseApiError } from '../utils/apiError'
 
@@ -46,7 +47,6 @@ const initialForm: RegisterForm = {
   acceptedPolicy: false,
 }
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function validateForm(form: RegisterForm): FieldErrors {
   const errors: FieldErrors = {}
@@ -55,9 +55,8 @@ function validateForm(form: RegisterForm): FieldErrors {
     errors.fullName = 'Vui lòng nhập họ và tên'
   }
 
-  if (!emailPattern.test(form.email.trim())) {
-    errors.email = 'Email không đúng định dạng'
-  }
+  const emailError = gmailEmailError(form.email)
+  if (emailError) errors.email = emailError
 
   if (form.password.length < 8) {
     errors.password = 'Mật khẩu phải có ít nhất 8 ký tự'
@@ -192,7 +191,7 @@ export default function RegisterPage() {
 
       <form className="space-y-5" onSubmit={handleSubmit} noValidate>
         {textField('fullName', 'Họ và tên', 'name', 'Nguyễn Văn An', 'text')}
-        {textField('email', 'Email', 'email', viText.auth.emailPlaceholder, 'email')}
+        {textField('email', 'Email', 'email', viText.auth.gmailPlaceholder, 'email')}
         {textField('school', 'Trường (không bắt buộc)', 'organization', 'Ví dụ Trường Tiểu học Hoa Mai', 'text')}
 
         <FormField

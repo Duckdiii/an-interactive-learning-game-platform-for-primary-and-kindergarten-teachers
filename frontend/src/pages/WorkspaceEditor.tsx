@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -22,6 +22,8 @@ import { gameDefault } from '../utils/gameDefaults'
 import type { VoiceGender } from '../services/mediaService'
 import QuestionList from '../components/editor/QuestionList'
 import EditorTopBar from '../components/editor/EditorTopBar'
+import OnboardingSpotlight from '../components/onboarding/OnboardingSpotlight'
+import { useOnboarding } from '../components/onboarding/onboardingContext'
 import NarrationPreviewControl from '../components/editor/NarrationPreviewControl'
 import type { PlayTestQuestionNarration } from '../components/editor/usePlayTestNarrationAudio'
 import { hasSourceAudio } from '../utils/audioUrl'
@@ -98,8 +100,26 @@ const reviseText = viText.reviseChat
 function EditorWorkspace({ game }: { game: GameResponse }) {
   // Số ô chữ còn chữ vừa gõ chưa vào bản đang soạn (xem `PendingEditsContext`). Khai báo trước hook để hoãn tự lưu trong lúc đó.
   const [pendingEdits, setPendingEdits] = useState(0)
-  const editor = useGameEditor(game, { paused: pendingEdits > 0 })
+  const guide = useOnboarding()
+  const guideStep = guide?.active && guide.progress?.gameId === game.gameId ? guide.progress.step : null
+  const [failedGuideAction, setFailedGuideAction] = useState<'PLAYED' | 'SAVED' | null>(null)
+  const recordGuideProgress = async (action: 'PLAYED' | 'SAVED') => {
+    const progress = await guide?.change(action, game.gameId)
+    setFailedGuideAction(progress ? null : action)
+  }
+  const retryGuideProgress = failedGuideAction && !guide?.pending
+    ? () => { void recordGuideProgress(failedGuideAction) }
+    : undefined
+  const editor = useGameEditor(game, {
+    paused: pendingEdits > 0,
+    onManualSaveSuccess: guideStep === 'SAVE' ? () => { void recordGuideProgress('SAVED') } : undefined,
+  })
   const { draft } = editor
+  useEffect(() => {
+    if (guideStep === 'COMPLETE' && !editor.publishResult) {
+      document.getElementById('onboarding-completed')?.focus()
+    }
+  }, [guideStep, editor.publishResult])
 
   // Đã mở game vừa tạo thì hết dấu "Mới" trên thẻ game.
   useEffect(() => unmarkNewGame(game.gameId), [game.gameId])
@@ -465,6 +485,20 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     <VoiceContext.Provider value={voiceApi}>
     <GameDefaultsContext.Provider value={gameDefaults}>
     <div className="space-y-4 sm:space-y-6">
+      {guideStep === 'COMPLETE' && !editor.publishResult ? (
+        <section aria-label="Hoàn tất hướng dẫn" role="status" className="rounded-card border border-line bg-surface p-4 shadow-card">
+          <h2 id="onboarding-completed" tabIndex={-1} className="text-lg font-extrabold">Trò chơi đầu tiên đã được lưu</h2>
+          <p className="mt-1 text-sm text-ink-soft">Khi đã kiểm tra nội dung, chọn Xuất bản để lấy link hoặc mã QR cho học sinh.</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            <Link className="inline-flex min-h-11 items-center font-bold underline" to={ROUTES.dashboard}>Về Dashboard</Link>
+            <Button type="button" variant="secondary" onClick={() => {
+              const publishButton = document.getElementById('publish-button')
+              publishButton?.scrollIntoView({ block: 'center' })
+              publishButton?.focus()
+            }}>Xem cách chia sẻ</Button>
+          </div>
+        </section>
+      ) : null}
       <EditorTopBar
         title={title}
         titleValue={draft.metadata.title}
@@ -492,6 +526,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         playing={playing}
         canRetry={!conflict}
         manualSaveRequired={editor.manualSaveRequired}
+        showSaveDraft={guideStep === 'SAVE'}
         onSaveDraft={handleSave}
         onViewIssues={handleSave}
         onRetry={handleSave}
@@ -535,7 +570,8 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
             }
           >
             <PlayTestPanel game={editor.draft} seed={game.gameId} gameId={game.gameId} questionNarrations={playableNarrations}
-              savedQuestionIds={editor.autosave === 'saved' ? editor.savedQuestionIds : undefined} onExit={exitPlay} />
+              savedQuestionIds={editor.autosave === 'saved' ? editor.savedQuestionIds : undefined} onExit={exitPlay}
+              onAnswer={guideStep === 'PLAY' && !guide?.pending ? () => { void recordGuideProgress('PLAYED') } : undefined} />
           </Suspense>
         </PlayTestBoundary>
       ) : (
@@ -650,6 +686,15 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           />
         </>
       )}
+      {guide && !playing && !editor.pendingRestore && !editor.publishResult && !publishIssueQuestion &&
+        (guideStep === 'PLAY' || guideStep === 'SAVE') && !playIssues.length && !editor.saveError && !editor.issues.length ? (
+        <OnboardingSpotlight key={guideStep} targetId={guideStep === 'PLAY' ? 'play-test-button' : 'save-draft-button'}
+          title={guideStep === 'PLAY' ? 'Bước 2/3 · Chơi thử' : 'Bước 3/3 · Lưu trò chơi'}
+          description={guideStep === 'PLAY'
+            ? 'Bấm Chơi thử và trả lời ít nhất một câu. Sau đó thoát màn chơi thử để quay lại bản nháp.'
+            : 'Bấm Lưu bản nháp để giữ lại trò chơi. Thầy cô có thể xuất bản và chia sẻ sau khi đã kiểm tra nội dung.'}
+          onLeave={guide.leave} retry={retryGuideProgress} />
+      ) : null}
       {editor.publishResult ? <PublishDialog result={editor.publishResult} gameTitle={draft.metadata.title} gameType={draft.gameType} gradeLevel={draft.metadata.gradeLevel} hasUnsavedAfter={editor.dirty} onClose={closeSharePanel} /> : null}
     </div>
     </GameDefaultsContext.Provider>

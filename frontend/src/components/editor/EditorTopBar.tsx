@@ -45,6 +45,7 @@ interface EditorTopBarProps {
   // Lưu lỗi nhưng thử lại vô ích (ví dụ phòng chơi chưa kết thúc): chỉ báo, không mời thử lại.
   canRetry: boolean
   manualSaveRequired?: boolean
+  showSaveDraft?: boolean
   onSaveDraft?: () => void
   onViewIssues: () => void
   onRetry: () => void
@@ -79,6 +80,7 @@ export default function EditorTopBar({
   playing,
   canRetry,
   manualSaveRequired,
+  showSaveDraft,
   onSaveDraft,
   onViewIssues,
   onRetry,
@@ -210,8 +212,8 @@ export default function EditorTopBar({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2 sm:ml-auto sm:gap-3">
-        {manualSaveRequired ? (
-          <Button type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
+        {manualSaveRequired || showSaveDraft ? (
+          <Button id="save-draft-button" type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
         ) : null}
         <Button id="play-test-button" type="button" variant="secondary" disabled={applying} onClick={onPlayTest}>
           <Icon name="play" className="mr-2 h-4 w-4" />

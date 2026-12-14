@@ -6,6 +6,7 @@ interface FormFieldProps {
   id: string
   label: string
   hint?: string
+  hintAfterInput?: boolean
   error?: string
   required?: boolean
   // Phần phụ bên phải nhãn (ví dụ bộ đếm ký tự), được gắn vào mô tả của ô.
@@ -19,11 +20,14 @@ export default function FormField({
   id,
   label,
   hint,
+  hintAfterInput = false,
   error,
   required,
   aside,
   children,
 }: FormFieldProps) {
+  const hintText = hint ? <p id={`${id}-hint`} className="mt-1 text-sm text-ink-soft">{hint}</p> : null
+
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -38,12 +42,9 @@ export default function FormField({
         </label>
         {aside}
       </div>
-      {hint ? (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-ink-soft">
-          {hint}
-        </p>
-      ) : null}
+      {!hintAfterInput ? hintText : null}
       <div className="mt-2">{children}</div>
+      {hintAfterInput ? hintText : null}
       {error ? (
         <p
           id={`${id}-error`}

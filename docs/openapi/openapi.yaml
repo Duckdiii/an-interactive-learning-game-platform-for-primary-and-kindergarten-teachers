@@ -218,7 +218,7 @@ paths:
       operationId: forgotPassword
       summary: Yêu cầu liên kết đặt lại mật khẩu
       description: |
-        Response **luôn giống nhau** dù email có tồn tại hay không (tránh dò tài khoản).
+        Với địa chỉ @gmail.com hợp lệ, response **luôn giống nhau** dù email có tồn tại hay không (tránh dò tài khoản).
         Nếu email tồn tại, Backend gửi thư chứa liên kết `https://<frontend>/reset-password?token=...`;
         token dùng một lần, hết hạn sau 30 phút, lưu dạng băm. Giới hạn 3 yêu cầu mỗi giờ mỗi email.
         Giới hạn đếm theo email đã nhập, kể cả email không tồn tại, nên 429 cũng không để lộ tài khoản.
@@ -240,7 +240,9 @@ paths:
                   type: string
                   format: email
                   maxLength: 255
-                  examples: [a@school.edu.vn]
+                  pattern: '^[^\s@]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]$'
+                  description: Chỉ chấp nhận địa chỉ @gmail.com.
+                  examples: [giaovien@gmail.com]
       responses:
         '200':
           description: Đã tiếp nhận yêu cầu.
@@ -1546,6 +1548,55 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /teacher/onboarding:
+    get:
+      tags: [TeacherProfile]
+      operationId: getTeacherOnboarding
+      summary: Xem tiến độ hướng dẫn tạo trò chơi đầu tiên
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tiến độ của giáo viên đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOnboardingEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [TeacherProfile]
+      operationId: updateTeacherOnboarding
+      summary: Cập nhật tiến độ hướng dẫn của giáo viên đang đăng nhập
+      description: Chỉ liên kết trò chơi của giáo viên hiện tại. Yêu cầu đến sai thứ tự không làm lùi tiến độ.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherOnboardingUpdate'
+      responses:
+        '200':
+          description: Tiến độ mới nhất sau khi xử lý thao tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOnboardingEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /teacher/profile:
     get:
       tags: [TeacherProfile]
@@ -1584,7 +1635,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TeacherProfile'
+              $ref: '#/components/schemas/TeacherProfileUpdate'
       responses:
         '200':
           description: Thao tác thành công.
@@ -2578,6 +2629,118 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
+
+  /feedback:
+    post:
+      tags: [TeacherProfile]
+      operationId: submitFeedback
+      summary: Gửi góp ý với tài khoản giáo viên
+      description: Cùng requestId và nội dung trả lại biên nhận cũ. Giới hạn 5 góp ý mới mỗi 10 phút cho mỗi giáo viên.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackInput'
+      responses:
+        '200':
+          description: Góp ý đã được nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    $ref: '#/components/schemas/FeedbackReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /admin/feedback:
+    get:
+      tags: [Admin]
+      operationId: adminListFeedback
+      summary: Xem và lọc danh sách góp ý
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeedbackCategory'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeedbackStatus'
+        - name: page
+          in: query
+          schema: { type: integer, default: 0, minimum: 0, maximum: 107374182 }
+      responses:
+        '200':
+          description: Danh sách mới nhất trước, tối đa 20 mục mỗi trang.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    $ref: '#/components/schemas/FeedbackPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/feedback/{feedbackId}/status:
+    put:
+      tags: [Admin]
+      operationId: adminUpdateFeedbackStatus
+      summary: Cập nhật trạng thái xử lý góp ý
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: feedbackId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: '#/components/schemas/FeedbackStatus'
+      responses:
+        '204':
+          description: Đã cập nhật trạng thái.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   /admin/teachers:
     get:
@@ -3602,7 +3765,9 @@ components:
           type: string
           format: email
           maxLength: 255
-          examples: [a@school.edu.vn]
+          pattern: '^[^\s@]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]$'
+          description: Chỉ chấp nhận địa chỉ @gmail.com.
+          examples: [giaovien@gmail.com]
         password:
           $ref: '#/components/schemas/Password'
         school:
@@ -4378,7 +4543,62 @@ components:
         characteristics: { type: [string, 'null'], maxLength: 250 }
         favoriteTopics: { type: [string, 'null'], maxLength: 250 }
 
-    TeacherProfile:
+    FeedbackCategory:
+      type: string
+      enum: [BUG, SUGGESTION, GENERAL]
+
+    FeedbackStatus:
+      type: string
+      enum: [NEW, IN_REVIEW, RESOLVED]
+
+    FeedbackInput:
+      type: object
+      required: [requestId, category, message]
+      properties:
+        requestId: { type: string, format: uuid }
+        category:
+          $ref: '#/components/schemas/FeedbackCategory'
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Nội dung phải có ký tự khác khoảng trắng và không được chứa ký tự NUL.
+        rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+
+    FeedbackReceipt:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+
+    FeedbackItem:
+      allOf:
+        - $ref: '#/components/schemas/FeedbackReceipt'
+        - type: object
+          required: [category, message, status]
+          properties:
+            category:
+              $ref: '#/components/schemas/FeedbackCategory'
+            message: { type: string, minLength: 1, maxLength: 2000 }
+            rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+            status:
+              $ref: '#/components/schemas/FeedbackStatus'
+
+    FeedbackPage:
+      type: object
+      required: [page, size, totalItems, totalPages, items]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer }
+        totalPages: { type: integer }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedbackItem'
+
+    TeacherProfileTeachingFields:
       type: object
       properties:
         school: { type: [string, 'null'], maxLength: 255 }
@@ -4392,6 +4612,66 @@ components:
           oneOf:
             - $ref: '#/components/schemas/GradeLevel'
             - type: 'null'
+
+    TeacherOnboardingEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          required: [step, gameId, showInvitation, dismissed]
+          properties:
+            step:
+              type: string
+              enum: [CREATE, PLAY, SAVE, COMPLETE]
+            gameId:
+              type: [string, 'null']
+            showInvitation:
+              type: boolean
+            dismissed:
+              type: boolean
+
+    TeacherOnboardingUpdate:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [START, RESTART, DEFER, CREATED, PLAYED, SAVED]
+        gameId:
+          type: [string, 'null']
+          maxLength: 255
+      if:
+        properties:
+          action:
+            enum: [CREATED, PLAYED, SAVED]
+      then:
+        required: [gameId]
+        properties:
+          gameId: { type: string, pattern: '\S' }
+
+    TeacherProfile:
+      allOf:
+        - $ref: '#/components/schemas/TeacherProfileTeachingFields'
+        - type: object
+          properties:
+            gender:
+              type: [string, 'null']
+              enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, null]
+              description: Giới tính tùy chọn của giáo viên. Chưa khai báo thì null hoặc bỏ trường.
+
+    TeacherProfileUpdate:
+      allOf:
+        - $ref: '#/components/schemas/TeacherProfileTeachingFields'
+        - type: object
+          properties:
+            gender:
+              type: [string, 'null']
+              enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, UNSPECIFIED, null]
+              description: |
+                Bỏ qua trường hoặc gửi null để giữ nguyên giới tính đang lưu.
+                Gửi UNSPECIFIED để xóa lựa chọn.
 
     RememberSuggestion:
       type: object

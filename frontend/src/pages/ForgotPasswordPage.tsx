@@ -8,10 +8,10 @@ import FormField from '../components/ui/FormField'
 import { describedBy, inputClass } from '../components/ui/formStyles'
 import { viText } from '../constants/viText'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { gmailEmailError } from '../utils/gmailEmail'
 import { ROUTES } from '../routes/paths'
 import { parseApiError } from '../utils/apiError'
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const EMAIL_ID = 'forgot-email'
 
 export default function ForgotPasswordPage() {
@@ -27,8 +27,9 @@ export default function ForgotPasswordPage() {
     event.preventDefault()
     setFormError('')
 
-    if (!emailPattern.test(email.trim())) {
-      setEmailError('Email không đúng định dạng')
+    const validationError = gmailEmailError(email)
+    if (validationError) {
+      setEmailError(validationError)
       document.getElementById(EMAIL_ID)?.focus()
       return
     }
@@ -76,7 +77,7 @@ export default function ForgotPasswordPage() {
                   setEmailError('')
                 }}
                 autoComplete="email"
-                placeholder={viText.auth.emailPlaceholder}
+                placeholder={viText.auth.gmailPlaceholder}
                 aria-invalid={emailError ? true : undefined}
                 aria-describedby={describedBy(EMAIL_ID, { error: Boolean(emailError) })}
                 className={inputClass(Boolean(emailError))}
