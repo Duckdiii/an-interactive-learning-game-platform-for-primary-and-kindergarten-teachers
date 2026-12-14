@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { TeacherProfile } from '../api/teacherProfileApi'
+import type { TeacherProfile, TeacherProfileUpdate } from '../api/teacherProfileApi'
 import Button from '../components/Button'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Card from '../components/ui/Card'
@@ -15,6 +15,14 @@ import { parseApiError } from '../utils/apiError'
 import { ClassroomsSection } from './ClassroomsPage'
 
 const saveFailure = 'Hệ thống chưa lưu được hồ sơ. Bạn hãy thử lại một lần nữa.'
+const genderChoices = [
+  ['UNSPECIFIED', 'Chưa chọn'],
+  ['MALE', 'Nam'],
+  ['FEMALE', 'Nữ'],
+  ['OTHER', 'Khác'],
+  ['PREFER_NOT_TO_SAY', 'Không muốn trả lời'],
+] as const
+
 const choices = [
   { field: 'subject', label: 'Môn đang dạy', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
   { field: 'gradeLevel', label: 'Khối đang dạy', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
@@ -48,8 +56,10 @@ export default function TeacherProfilePage() {
 }
 
 function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessage: (message: string) => void }) {
-  const [draft, setDraft] = useState<TeacherProfile | null>(null)
-  const form = draft ?? profile
+  const [draft, setDraft] = useState<Omit<TeacherProfile, 'gender'> | null>(null)
+  const { gender: savedGender, ...savedTeachingProfile } = profile
+  const form = draft ?? savedTeachingProfile
+  const [gender, setGender] = useState<TeacherProfileUpdate['gender']>()
   const [confirmReset, setConfirmReset] = useState(false)
   const { save, reset } = useTeacherProfileActions()
   const error = save.isError ? parseApiError(save.error, saveFailure) : undefined
@@ -57,8 +67,9 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
   const submit = (event: FormEvent) => {
     event.preventDefault()
     onMessage('')
-    save.mutate(form, { onSuccess: () => {
+    save.mutate(gender === undefined ? form : { ...form, gender }, { onSuccess: () => {
       setDraft(null)
+      setGender(undefined)
       onMessage('Đã lưu hồ sơ.')
     } })
   }
@@ -68,6 +79,21 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
       <h2 id="teacher-profile-title" className="font-display text-2xl font-extrabold">Thông tin giảng dạy</h2>
       <form onSubmit={submit} className="mt-4">
         <fieldset disabled={save.isPending || reset.isPending} className="space-y-4">
+          <div role="group" aria-labelledby="teacher-personal-title">
+            <h3 id="teacher-personal-title" className="mb-2 font-semibold">Thông tin cá nhân</h3>
+            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)" error={error?.fieldErrors.gender}>
+              <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
+                value={gender ?? savedGender ?? 'UNSPECIFIED'}
+                aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
+                aria-describedby={describedBy('teacher-profile-gender', { error: Boolean(error?.fieldErrors.gender) })}
+                onChange={(event) => {
+                  const selected = genderChoices.find(([value]) => value === event.target.value)
+                  if (selected) setGender(selected[0])
+                }}>
+                {genderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </FormField>
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {([['school', 'Trường'], ['textbook', 'Bộ sách giáo khoa']] as const).map(([field, label]) => {
               const id = 'teacher-profile-' + field
@@ -103,12 +129,13 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
           </div>
           {confirmReset ? (
             <div className="space-y-2">
-              <p>Thông tin giảng dạy và gợi ý đã ghi nhớ sẽ bị xóa. Tài khoản, các lớp và trò chơi vẫn được giữ lại.</p>
+              <p>Thông tin giảng dạy, lựa chọn giới tính và gợi ý đã ghi nhớ sẽ bị xóa. Tài khoản, các lớp và trò chơi vẫn được giữ lại.</p>
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="secondary" onClick={() => {
                   onMessage('')
                   reset.mutate(undefined, { onSuccess: () => {
                     setDraft(null)
+                    setGender(undefined)
                     setConfirmReset(false)
                     onMessage('Đã xóa hồ sơ giảng dạy.')
                   } })

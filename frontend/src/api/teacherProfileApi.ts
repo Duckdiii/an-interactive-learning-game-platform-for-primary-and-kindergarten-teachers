@@ -1,12 +1,19 @@
 import type { ApiSuccessResponse } from '../types/api'
 import axiosInstance from './axiosInstance'
 
+export type TeacherGender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY'
+
 export interface TeacherProfile {
+  gender?: TeacherGender | null
   school: string | null
   textbook: string | null
   voice: string | null
   subject: string | null
   gradeLevel: string | null
+}
+
+export type TeacherProfileUpdate = Omit<TeacherProfile, 'gender'> & {
+  gender?: TeacherGender | 'UNSPECIFIED' | null
 }
 
 export interface SavedSuggestion {
@@ -19,7 +26,7 @@ export async function fetchTeacherProfile() {
   return response.data.data
 }
 
-export async function saveTeacherProfile(input: TeacherProfile) {
+export async function saveTeacherProfile(input: TeacherProfileUpdate) {
   const response = await axiosInstance.post<ApiSuccessResponse<TeacherProfile>>('/teacher/profile', input)
   return response.data.data
 }
