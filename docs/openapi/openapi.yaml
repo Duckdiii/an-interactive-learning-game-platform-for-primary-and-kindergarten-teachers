@@ -2579,6 +2579,118 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /feedback:
+    post:
+      tags: [TeacherProfile]
+      operationId: submitFeedback
+      summary: Gửi góp ý với tài khoản giáo viên
+      description: Cùng requestId và nội dung trả lại biên nhận cũ. Giới hạn 5 góp ý mới mỗi 10 phút cho mỗi giáo viên.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackInput'
+      responses:
+        '200':
+          description: Góp ý đã được nhận.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    $ref: '#/components/schemas/FeedbackReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /admin/feedback:
+    get:
+      tags: [Admin]
+      operationId: adminListFeedback
+      summary: Xem và lọc danh sách góp ý
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeedbackCategory'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeedbackStatus'
+        - name: page
+          in: query
+          schema: { type: integer, default: 0, minimum: 0, maximum: 107374182 }
+      responses:
+        '200':
+          description: Danh sách mới nhất trước, tối đa 20 mục mỗi trang.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    $ref: '#/components/schemas/FeedbackPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/feedback/{feedbackId}/status:
+    put:
+      tags: [Admin]
+      operationId: adminUpdateFeedbackStatus
+      summary: Cập nhật trạng thái xử lý góp ý
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: feedbackId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  $ref: '#/components/schemas/FeedbackStatus'
+      responses:
+        '204':
+          description: Đã cập nhật trạng thái.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/teachers:
     get:
       tags: [Admin]
@@ -4377,6 +4489,61 @@ components:
         knowledgeScope: { type: [string, 'null'], maxLength: 250 }
         characteristics: { type: [string, 'null'], maxLength: 250 }
         favoriteTopics: { type: [string, 'null'], maxLength: 250 }
+
+    FeedbackCategory:
+      type: string
+      enum: [BUG, SUGGESTION, GENERAL]
+
+    FeedbackStatus:
+      type: string
+      enum: [NEW, IN_REVIEW, RESOLVED]
+
+    FeedbackInput:
+      type: object
+      required: [requestId, category, message]
+      properties:
+        requestId: { type: string, format: uuid }
+        category:
+          $ref: '#/components/schemas/FeedbackCategory'
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: Nội dung phải có ký tự khác khoảng trắng và không được chứa ký tự NUL.
+        rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+
+    FeedbackReceipt:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+
+    FeedbackItem:
+      allOf:
+        - $ref: '#/components/schemas/FeedbackReceipt'
+        - type: object
+          required: [category, message, status]
+          properties:
+            category:
+              $ref: '#/components/schemas/FeedbackCategory'
+            message: { type: string, minLength: 1, maxLength: 2000 }
+            rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+            status:
+              $ref: '#/components/schemas/FeedbackStatus'
+
+    FeedbackPage:
+      type: object
+      required: [page, size, totalItems, totalPages, items]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer }
+        totalPages: { type: integer }
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedbackItem'
 
     TeacherProfileTeachingFields:
       type: object

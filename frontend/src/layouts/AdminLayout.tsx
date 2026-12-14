@@ -40,6 +40,11 @@ export default function AdminLayout() {
       iconName: 'sparkles' as const,
     },
     {
+      to: ROUTES.adminFeedback,
+      label: 'Góp ý người dùng',
+      iconName: 'file' as const,
+    },
+    {
       to: ROUTES.adminAuditLogs,
       label: 'Nhật ký Audit Log',
       iconName: 'clock' as const,

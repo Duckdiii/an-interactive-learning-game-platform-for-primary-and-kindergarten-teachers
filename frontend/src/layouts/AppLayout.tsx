@@ -21,6 +21,7 @@ const navigationItems: ReadonlyArray<{
   { label: viText.nav.results, to: ROUTES.results, end: true, icon: 'chart' },
   { label: viText.nav.classrooms, to: ROUTES.classrooms, end: true, icon: 'user' },
   { label: viText.nav.teacherProfile, to: ROUTES.teacherProfile, end: true, icon: 'user' },
+  { label: 'Gửi góp ý', to: ROUTES.feedback, end: true, icon: 'pencil' },
   { label: viText.nav.createGame, to: ROUTES.createGame, end: true, icon: 'sparkles' },
 ]
 

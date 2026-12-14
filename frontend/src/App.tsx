@@ -13,6 +13,8 @@ const MyGamesPage = lazy(() => import('./pages/MyGamesPage'))
 const ResultsPage = lazy(() => import('./pages/ResultsPage'))
 const ClassroomsPage = lazy(() => import('./pages/ClassroomsPage'))
 const TeacherProfilePage = lazy(() => import('./pages/TeacherProfilePage'))
+const SendFeedbackPage = lazy(() => import('./pages/SendFeedbackPage'))
+const AdminFeedbackPage = lazy(() => import('./pages/admin/AdminFeedbackPage'))
 const WorkspaceEditor = lazy(() => import('./pages/WorkspaceEditor'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
@@ -120,6 +122,7 @@ function App() {
           <Route path={ROUTES.results} element={<ResultsPage />} />
           <Route path={ROUTES.classrooms} element={<ClassroomsPage />} />
           <Route path={ROUTES.teacherProfile} element={<TeacherProfilePage />} />
+          <Route path={ROUTES.feedback} element={<SendFeedbackPage />} />
         </Route>
 
         {/* Phân hệ Quản trị viên (Admin Portal - FR-12, FR-13, FR-14) */}
@@ -134,6 +137,7 @@ function App() {
           <Route index element={<Navigate to={ROUTES.adminTeachers} replace />} />
           <Route path={ROUTES.adminTeachers} element={<TeacherManagementPage />} />
           <Route path={ROUTES.adminAuditLogs} element={<AuditLogPage />} />
+          <Route path={ROUTES.adminFeedback} element={<AdminFeedbackPage />} />
           <Route path={ROUTES.adminDashboard} element={<AdminDashboardPage />} />
           <Route path={ROUTES.adminAiConfig} element={<AIConfigPage />} />
         </Route>
