@@ -262,10 +262,10 @@ class SecurityConfigTest {
 
     @Test
     void forgotPasswordIsPublic() throws Exception {
-        when(passwordResetService.forgotPassword("a@school.edu.vn")).thenReturn("ok");
+        when(passwordResetService.forgotPassword("a@gmail.com")).thenReturn("ok");
 
         mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"a@school.edu.vn\"}"))
+                        .content("{\"email\":\"a@gmail.com\"}"))
                 .andExpect(status().isOk());
     }
 

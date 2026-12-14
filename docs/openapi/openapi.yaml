@@ -218,7 +218,7 @@ paths:
       operationId: forgotPassword
       summary: Yêu cầu liên kết đặt lại mật khẩu
       description: |
-        Response **luôn giống nhau** dù email có tồn tại hay không (tránh dò tài khoản).
+        Với địa chỉ @gmail.com hợp lệ, response **luôn giống nhau** dù email có tồn tại hay không (tránh dò tài khoản).
         Nếu email tồn tại, Backend gửi thư chứa liên kết `https://<frontend>/reset-password?token=...`;
         token dùng một lần, hết hạn sau 30 phút, lưu dạng băm. Giới hạn 3 yêu cầu mỗi giờ mỗi email.
         Giới hạn đếm theo email đã nhập, kể cả email không tồn tại, nên 429 cũng không để lộ tài khoản.
@@ -240,7 +240,9 @@ paths:
                   type: string
                   format: email
                   maxLength: 255
-                  examples: [a@school.edu.vn]
+                  pattern: '^[^\s@]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]$'
+                  description: Chỉ chấp nhận địa chỉ @gmail.com.
+                  examples: [giaovien@gmail.com]
       responses:
         '200':
           description: Đã tiếp nhận yêu cầu.
@@ -3714,7 +3716,9 @@ components:
           type: string
           format: email
           maxLength: 255
-          examples: [a@school.edu.vn]
+          pattern: '^[^\s@]+@[gG][mM][aA][iI][lL]\.[cC][oO][mM]$'
+          description: Chỉ chấp nhận địa chỉ @gmail.com.
+          examples: [giaovien@gmail.com]
         password:
           $ref: '#/components/schemas/Password'
         school:

@@ -37,9 +37,9 @@ describe('Quên mật khẩu', () => {
   it('gửi email đã bỏ khoảng trắng, rồi hiện nguyên văn thông điệp chung của Backend và ẩn biểu mẫu', async () => {
     mockedRequest.mockResolvedValue('Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.')
 
-    await submitEmail('  lan@truong.edu.vn ')
+    await submitEmail('  lan@gmail.com ')
 
-    expect(mockedRequest).toHaveBeenCalledWith('lan@truong.edu.vn')
+    expect(mockedRequest).toHaveBeenCalledWith('lan@gmail.com')
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.',
     )
@@ -53,12 +53,18 @@ describe('Quên mật khẩu', () => {
     expect(mockedRequest).not.toHaveBeenCalled()
   })
 
+  it.each(['lan@gmail.co', 'lan@gmail.com.example.test', 'lan@outlook.com'])('từ chối %s trước khi gọi API', async (email) => {
+    await submitEmail(email)
+    expect(screen.getByText('Chỉ chấp nhận địa chỉ email @gmail.com')).toBeInTheDocument()
+    expect(mockedRequest).not.toHaveBeenCalled()
+  })
+
   it('vượt giới hạn 3 lần/giờ (429): báo lỗi thân thiện và vẫn cho thử lại sau', async () => {
     mockedRequest.mockRejectedValue(
       httpError(429, { success: false, error: { code: 'RATE_LIMITED', message: 'quá nhiều' } }),
     )
 
-    await submitEmail('lan@truong.edu.vn')
+    await submitEmail('lan@gmail.com')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Hãy chờ một lúc rồi thử lại')
     expect(screen.getByRole('button', { name: 'Gửi liên kết' })).toBeInTheDocument()
