@@ -4,6 +4,15 @@ import { createGame } from './gameplay-helpers'
 
 // shortcut: coordinates target the fixed ROW fixture, not arbitrary moving layouts; update with the layout contract.
 async function quizOption(canvas: Locator, index: number, count: number) {
+  expect(index).toBeGreaterThanOrEqual(0)
+  await expect(canvas).toBeVisible()
+  // Retry remounts ResponsiveStage at its design width before ResizeObserver scales it.
+  // Measure only after the canvas fits its container.
+  await expect.poll(() => canvas.evaluate((element) => {
+    const container = element.closest('.konvajs-content')?.parentElement
+    if (!container) return false
+    return Math.abs(element.getBoundingClientRect().width - Math.min(800, container.clientWidth)) < 1
+  })).toBe(true)
   const box = await canvas.boundingBox()
   expect(box).not.toBeNull()
   const scale = box!.width / 800
@@ -14,6 +23,7 @@ async function quizOption(canvas: Locator, index: number, count: number) {
 
 for (const width of [360, 768, 1280]) {
   test(`QUIZ feedback, retry, completion and restart at ${width}px`, async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width, height: 1000 })
     const game = await createGame(page, request, 'QUIZ', 'Đếm con vật từ 1 đến 5')
     if (game.gameType !== 'QUIZ') throw new Error('Expected Quiz fixture')

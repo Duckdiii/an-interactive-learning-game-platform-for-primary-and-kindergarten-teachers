@@ -4,6 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import LoadingSpinner from './components/LoadingSpinner'
 import AuthLayout from './layouts/AuthLayout'
 import AppLayout from './layouts/AppLayout'
+import OnboardingProvider from './components/onboarding/OnboardingProvider'
 import { ROUTES } from './routes/paths'
 
 // Mỗi trang tải riêng khi cần: giáo viên mở trang đăng nhập không phải tải cả trình soạn thảo và Canvas (konva nặng).
@@ -111,7 +112,7 @@ function App() {
         <Route
           element={
             <ProtectedRoute>
-              <AppLayout />
+              <OnboardingProvider><AppLayout /></OnboardingProvider>
             </ProtectedRoute>
           }
         >

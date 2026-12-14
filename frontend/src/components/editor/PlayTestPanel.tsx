@@ -27,10 +27,11 @@ interface PlayTestPanelProps {
   questionNarrations?: Readonly<Record<string, PlayTestQuestionNarration>>
   savedQuestionIds?: ReadonlySet<string>
   onExit: () => void
+  onAnswer?: () => void
 }
 
 // PlayTest uses real renderers in `preview` mode. It may fetch narration URLs only; it never creates or stores sessions, answers, scores, or results.
-export default function PlayTestPanel({ game, seed, gameId, questionNarrations, savedQuestionIds, onExit }: PlayTestPanelProps) {
+export default function PlayTestPanel({ game, seed, gameId, questionNarrations, savedQuestionIds, onExit, onAnswer }: PlayTestPanelProps) {
   const text = viText.editor.play
   const Player = PLAY_TEST_RENDERERS[game.gameType]
   const total = game.questions.length
@@ -128,7 +129,10 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
                 <Player
                 question={question}
                 subject={game.metadata.subject}
-                onResult={(isCorrect) => dispatch({ type: 'answered', isCorrect })}
+                onResult={(isCorrect) => {
+                  dispatch({ type: 'answered', isCorrect })
+                  onAnswer?.()
+                }}
                   playQuestionAudio={playQuestionAudio}
                   playPairFeedback={narrationAudio.feedbackAvailable ? narrationAudio.playPairFeedback : undefined}
                 />

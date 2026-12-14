@@ -17,9 +17,14 @@ import com.aigameplatform.backend.controller.AdminFeedbackController;
 import com.aigameplatform.backend.controller.UserFeedbackController;
 import com.aigameplatform.backend.service.feedback.UserFeedbackService;
 import com.aigameplatform.backend.controller.MediaController;
+import com.aigameplatform.backend.controller.TeacherOnboardingController;
 import com.aigameplatform.backend.controller.TeacherProfileController;
+import com.aigameplatform.backend.dto.profile.OnboardingState;
+import com.aigameplatform.backend.dto.profile.OnboardingUpdate;
 import com.aigameplatform.backend.dto.profile.TeacherProfileInput;
+import com.aigameplatform.backend.service.profile.TeacherOnboardingService;
 import com.aigameplatform.backend.service.profile.TeacherProfileService;
+import com.aigameplatform.backend.entity.TeacherOnboarding.Step;
 import com.aigameplatform.backend.dto.response.AuthResponse;
 import com.aigameplatform.backend.dto.response.TeacherInfo;
 import com.aigameplatform.backend.entity.enums.UserRole;
@@ -50,7 +55,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({AuthController.class, MediaController.class, TeacherProfileController.class,
+@WebMvcTest({AuthController.class, MediaController.class, TeacherProfileController.class, TeacherOnboardingController.class,
         UserFeedbackController.class, AdminFeedbackController.class})
 @Import({SecurityConfig.class, ClockConfig.class, JwtService.class, RefreshCookieFactory.class,
         RestSecurityErrorHandler.class, GlobalExceptionHandler.class, TeacherAccessAuthenticator.class})
@@ -90,6 +95,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private TeacherProfileService profiles;
+
+    @MockitoBean
+    private TeacherOnboardingService onboarding;
 
     @BeforeEach
     void activeAccounts() {
@@ -134,6 +142,34 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/teacher/profile").header(HttpHeaders.AUTHORIZATION, "Bearer " + validAccessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.school").value("Hoa Mai"));
+    }
+
+    @Test
+    void teacherOnboardingRequiresTeacherRoleAndUsesTokenIdentity() throws Exception {
+        String endpoint = "/api/teacher/onboarding";
+        String admin = new JwtService(SECRET, 15, Clock.systemUTC())
+                .generateAccessToken("admin-1", "admin@school.edu.vn", "session-admin", "ROLE_ADMIN");
+        String teacher = "Bearer " + validAccessToken();
+        when(onboarding.get("teacher-1")).thenReturn(new OnboardingState(Step.CREATE, null, true, false));
+        when(onboarding.update("teacher-1", new OnboardingUpdate(OnboardingUpdate.Action.START, null)))
+                .thenReturn(new OnboardingState(Step.CREATE, null, false, false));
+
+        mockMvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"START\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(endpoint).header(HttpHeaders.AUTHORIZATION, teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.step").value("CREATE"))
+                .andExpect(jsonPath("$.data.gameId").hasJsonPath())
+                .andExpect(jsonPath("$.data.showInvitation").value(true));
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, teacher)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"START\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.showInvitation").value(false));
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, teacher)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

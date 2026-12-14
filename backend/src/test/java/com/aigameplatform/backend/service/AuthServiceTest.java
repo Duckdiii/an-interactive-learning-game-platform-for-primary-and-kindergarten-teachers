@@ -24,6 +24,7 @@ import com.aigameplatform.backend.repository.TeacherRepository;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.security.JwtService;
 import com.aigameplatform.backend.security.RefreshTokenCodec;
+import com.aigameplatform.backend.service.profile.TeacherOnboardingService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -51,6 +52,9 @@ class AuthServiceTest {
     private TeacherRepository teacherRepository;
 
     @Mock
+    private TeacherOnboardingService onboarding;
+
+    @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(4);
@@ -67,7 +71,7 @@ class AuthServiceTest {
     private AuthService serviceAt(Instant instant) {
         Clock clock = Clock.fixed(instant, ZoneOffset.UTC);
         jwtService = new JwtService(SECRET, 15, clock);
-        return new AuthService(teacherRepository, refreshTokenRepository, passwordEncoder, jwtService, codec, clock,
+        return new AuthService(teacherRepository, onboarding, refreshTokenRepository, passwordEncoder, jwtService, codec, clock,
                 new com.aigameplatform.backend.service.validation.safety.BlockedWordList(java.util.List.of()), 24, 30);
     }
 
@@ -121,6 +125,7 @@ class AuthServiceTest {
         assertThat(saved.getPassword()).isNull();
         assertThat(saved.getPasswordHash()).isNotEqualTo("Abcdef1!");
         assertThat(passwordEncoder.matches("Abcdef1!", saved.getPasswordHash())).isTrue();
+        verify(onboarding).offerOnRegistration("teacher-1");
         assertThat(response.teacherId()).isEqualTo("teacher-1");
         assertThat(response.email()).isEqualTo("a@school.edu.vn");
     }

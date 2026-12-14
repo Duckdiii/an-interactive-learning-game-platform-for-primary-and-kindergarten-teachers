@@ -56,6 +56,7 @@ public class SecurityConfig {
                         "/api/sessions/*/interactions").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/api/sessions/*/my-team").permitAll()
                 .requestMatchers("/api/teacher/profile", "/api/teacher/suggestions", "/api/teacher/suggestions/**",
+                        "/api/teacher/onboarding",
                         "/api/classrooms", "/api/classrooms/**").hasAuthority("ROLE_TEACHER")
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .anyRequest().authenticated())

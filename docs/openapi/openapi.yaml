@@ -1548,6 +1548,55 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /teacher/onboarding:
+    get:
+      tags: [TeacherProfile]
+      operationId: getTeacherOnboarding
+      summary: Xem tiến độ hướng dẫn tạo trò chơi đầu tiên
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Tiến độ của giáo viên đang đăng nhập.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOnboardingEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [TeacherProfile]
+      operationId: updateTeacherOnboarding
+      summary: Cập nhật tiến độ hướng dẫn của giáo viên đang đăng nhập
+      description: Chỉ liên kết trò chơi của giáo viên hiện tại. Yêu cầu đến sai thứ tự không làm lùi tiến độ.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeacherOnboardingUpdate'
+      responses:
+        '200':
+          description: Tiến độ mới nhất sau khi xử lý thao tác.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeacherOnboardingEnvelope'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /teacher/profile:
     get:
       tags: [TeacherProfile]
@@ -4563,6 +4612,44 @@ components:
           oneOf:
             - $ref: '#/components/schemas/GradeLevel'
             - type: 'null'
+
+    TeacherOnboardingEnvelope:
+      type: object
+      required: [success, data]
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          required: [step, gameId, showInvitation, dismissed]
+          properties:
+            step:
+              type: string
+              enum: [CREATE, PLAY, SAVE, COMPLETE]
+            gameId:
+              type: [string, 'null']
+            showInvitation:
+              type: boolean
+            dismissed:
+              type: boolean
+
+    TeacherOnboardingUpdate:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [START, RESTART, DEFER, CREATED, PLAYED, SAVED]
+        gameId:
+          type: [string, 'null']
+          maxLength: 255
+      if:
+        properties:
+          action:
+            enum: [CREATED, PLAYED, SAVED]
+      then:
+        required: [gameId]
+        properties:
+          gameId: { type: string, pattern: '\S' }
 
     TeacherProfile:
       allOf:

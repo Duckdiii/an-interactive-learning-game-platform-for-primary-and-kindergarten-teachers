@@ -19,6 +19,7 @@ import { useTeacherAddress } from '../hooks/useTeacherProfile'
 import { ROUTES, presentPath } from '../routes/paths'
 import type { LiveSession, ReviewNeeded } from '../services/home'
 import type { GameSummary } from '../types/game-summary.types'
+import OnboardingInvitation from '../components/onboarding/OnboardingInvitation'
 import { parseApiError } from '../utils/apiError'
 import { reviewSeedParams } from '../utils/generateRequest'
 import { resultsLink } from '../utils/insights'
@@ -110,6 +111,7 @@ export default function Dashboard() {
       <PointerArea>
         <Board addressee={addressee} topics={topics} />
 
+        <OnboardingInvitation />
         <section aria-labelledby="drafts-title" className="mt-4">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 id="drafts-title" className="font-display text-2xl font-extrabold text-ink">
