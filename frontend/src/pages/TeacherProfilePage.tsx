@@ -81,11 +81,13 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
         <fieldset disabled={save.isPending || reset.isPending} className="space-y-4">
           <div role="group" aria-labelledby="teacher-personal-title">
             <h3 id="teacher-personal-title" className="mb-2 font-semibold">Thông tin cá nhân</h3>
-            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)" error={error?.fieldErrors.gender}>
+            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)"
+              hint="Dùng để xưng hô trên Trang chủ. Chọn “Chưa chọn” để bỏ giới tính đã lưu."
+              error={error?.fieldErrors.gender}>
               <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
                 value={gender ?? savedGender ?? 'UNSPECIFIED'}
                 aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
-                aria-describedby={describedBy('teacher-profile-gender', { error: Boolean(error?.fieldErrors.gender) })}
+                aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(error?.fieldErrors.gender) })}
                 onChange={(event) => {
                   const selected = genderChoices.find(([value]) => value === event.target.value)
                   if (selected) setGender(selected[0])

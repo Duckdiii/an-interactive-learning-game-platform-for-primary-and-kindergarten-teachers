@@ -5,6 +5,7 @@ import Icon from '../components/ui/Icon'
 import type { IconName } from '../components/ui/Icon'
 import { viText } from '../constants/viText'
 import { useAuth } from '../hooks/useAuth'
+import { useTeacherAddress } from '../hooks/useTeacherProfile'
 import { ROUTES } from '../routes/paths'
 import { initialOf } from '../utils/initials'
 
@@ -40,10 +41,9 @@ export default function AppLayout() {
     await logout()
     queryClient.clear()
   }
-  // Người Việt gọi bằng tên (từ cuối): "Nguyễn Thị Lan" -> "Cô Lan". Chưa có họ tên thì dùng email, không thêm "Cô".
-  const firstName = user?.fullName?.trim().split(/\s+/).pop()
-  const displayName = firstName
-    ? `${viText.layout.teacherPrefix} ${firstName}`
+  const addressee = useTeacherAddress()
+  const displayName = addressee
+    ? addressee.charAt(0).toLocaleUpperCase('vi-VN') + addressee.slice(1)
     : user?.email || viText.layout.fallbackUser
 
   // Sang trang mới (trong ứng dụng) thì đưa tiêu điểm về nội dung chính và cuộn lên đầu: người dùng bàn phím và trình

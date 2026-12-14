@@ -73,14 +73,14 @@ describe('Đăng ký: giao diện, độ mạnh mật khẩu và cờ khả năn
     expect(screen.getByText('Đạt yêu cầu')).toBeInTheDocument()
   })
 
-  it('cờ tắt: không hỏi "Cô dạy cấp nào?"; cờ bật: hiện Mầm non / Tiểu học', () => {
+  it('cờ tắt: không hỏi "Thầy cô dạy cấp nào?"; cờ bật: hiện Mầm non / Tiểu học', () => {
     const { unmount } = renderPage()
-    expect(screen.queryByText(/Cô dạy cấp nào/)).toBeNull()
+    expect(screen.queryByText(/Thầy cô dạy cấp nào/)).toBeNull()
     unmount()
 
     features.teachingLevel = true
     renderPage()
-    expect(screen.getByText(/Cô dạy cấp nào/)).toBeInTheDocument()
+    expect(screen.getByText(/Thầy cô dạy cấp nào/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Mầm non' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Tiểu học' })).toBeInTheDocument()
   })
