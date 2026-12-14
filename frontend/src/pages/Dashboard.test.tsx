@@ -1,10 +1,12 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchClassrooms } from '../api/classroomsApi'
 import { getGames } from '../api/gamesApi'
+import { fetchTeacherProfile } from '../api/teacherProfileApi'
+import type { TeacherProfile } from '../api/teacherProfileApi'
 import { getHomeApi } from '../services/home'
 import type { HomeApi, LiveSession, ReviewNeeded } from '../services/home'
 import { RealHomeApi } from '../services/home/realHomeApi'
@@ -13,6 +15,7 @@ import Dashboard from './Dashboard'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
 vi.mock('../api/classroomsApi', () => ({ fetchClassrooms: vi.fn() }))
+vi.mock('../api/teacherProfileApi', () => ({ fetchTeacherProfile: vi.fn() }))
 vi.mock('../services/home', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../services/home')>()),
   getHomeApi: vi.fn(),
@@ -20,6 +23,8 @@ vi.mock('../services/home', async (importOriginal) => ({
 
 const mockedGetGames = vi.mocked(getGames)
 const mockedGetHomeApi = vi.mocked(getHomeApi)
+const mockedFetchProfile = vi.mocked(fetchTeacherProfile)
+const PROFILE: TeacherProfile = { school: null, textbook: null, voice: null, subject: null, gradeLevel: null }
 
 const LIVE: LiveSession = {
   sessionId: 's1',
@@ -61,19 +66,42 @@ describe('Trang chủ giáo viên', () => {
     loginAsTeacher()
     useSampleHome()
     vi.mocked(fetchClassrooms).mockResolvedValue([])
+    mockedFetchProfile.mockResolvedValue(PROFILE)
   })
   afterEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
   })
 
-  it('chào bằng tên (từ cuối của họ tên)', () => {
+  it.each([
+    ['MALE', 'Nguyễn Văn An', 'Chào thầy An'],
+    ['FEMALE', 'Nguyễn Thị Lan', 'Chào cô Lan'],
+    ['OTHER', 'Nguyễn Minh An', 'Chào An'],
+    ['PREFER_NOT_TO_SAY', 'Nguyễn Minh An', 'Chào An'],
+    [null, 'Nguyễn Minh An', 'Chào An'],
+    [undefined, 'Nguyễn Minh An', 'Chào An'],
+  ] as const)('dùng cách xưng hô theo hồ sơ %s của %s', async (gender, fullName, greeting) => {
+    loginAsTeacher(fullName)
     mockedGetGames.mockResolvedValue([])
-    renderDashboard()
+    mockedFetchProfile.mockResolvedValue({ ...PROFILE, gender })
+    const { queryClient } = renderDashboard()
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Chào cô Lan, hôm nay lớp mình học gì?' }),
-    ).toBeInTheDocument()
+    await waitFor(() => expect(queryClient.getQueryState(['teacherProfile', 't1'])?.status).toBe('success'))
+    expect(screen.getByRole('heading', { level: 1, name: `${greeting}, hôm nay lớp mình học gì?` })).toBeInTheDocument()
+  })
+
+  it('chào bằng tên khi lần tải lại hồ sơ thất bại', async () => {
+    mockedGetGames.mockResolvedValue([])
+    mockedFetchProfile.mockResolvedValue({ ...PROFILE, gender: 'FEMALE' })
+    const { queryClient } = renderDashboard()
+    await screen.findByRole('heading', { level: 1, name: 'Chào cô Lan, hôm nay lớp mình học gì?' })
+
+    mockedFetchProfile.mockRejectedValue(new Error('Mất kết nối'))
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['teacherProfile', 't1'] })
+    })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chào Lan, hôm nay lớp mình học gì?' })).toBeInTheDocument()
   })
 
   it('thư viện trống (giáo viên mới): vẫn có chip gợi ý chủ đề và chip "Tạo ngẫu nhiên" tới /games/new?random=1', async () => {
@@ -90,7 +118,7 @@ describe('Trang chủ giáo viên', () => {
     mockedGetGames.mockResolvedValue([])
     renderDashboard()
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Chào cô, hôm nay lớp mình học gì\?$/)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Xin chào, hôm nay lớp mình học gì\?$/)
   })
 
   it('tạo game ở trang riêng: "Tạo trò chơi" và ô "+ Mới" trên bục giảng dẫn tới /games/new', async () => {
@@ -151,7 +179,7 @@ describe('Trang chủ giáo viên', () => {
     mockedGetGames.mockResolvedValue([makeGame(1, { status: 'PUBLISHED', shareCode: 'ABC123' })])
     renderDashboard()
 
-    expect(await screen.findByText('Cô không có bản nháp nào đang soạn dở.')).toBeInTheDocument()
+    expect(await screen.findByText('Chưa có bản nháp đang soạn dở.')).toBeInTheDocument()
   })
 
   it('vở tải sau khi mở trang hơn một giây hiện ngay ở vị trí cuối', async () => {
@@ -210,11 +238,11 @@ describe('Trang chủ giáo viên', () => {
     expect(ready.queryByText('Còn nháp')).toBeNull()
   })
 
-  it('"Lớp của cô" hiện tên lớp và lối vào trang quản lý lớp', async () => {
+  it('"Lớp của tôi" hiện tên lớp và lối vào trang quản lý lớp', async () => {
     vi.mocked(fetchClassrooms).mockResolvedValue([{ classroomId: 'c1', className: 'Lớp 1A' }])
     mockedGetGames.mockResolvedValue([])
     renderDashboard()
-    const classes = within(screen.getByRole('region', { name: 'Lớp của cô' }))
+    const classes = within(screen.getByRole('region', { name: 'Lớp của tôi' }))
 
     expect(await classes.findByText('Lớp 1A')).toBeInTheDocument()
     expect(classes.getByRole('link', { name: 'Quản lý lớp' })).toHaveAttribute('href', '/classrooms')
@@ -240,14 +268,14 @@ describe('Trang chủ giáo viên', () => {
     expect(pointer).toHaveAttribute('data-aiming', 'true')
   })
 
-  it('"Sẵn sàng chiếu" và "Lớp của cô" chỉ giữ 3 mục', async () => {
+  it('"Sẵn sàng chiếu" và "Lớp của tôi" chỉ giữ 3 mục', async () => {
     vi.mocked(fetchClassrooms).mockResolvedValue([1, 2, 3, 4].map((n) => ({ classroomId: `c${n}`, className: `Lớp ${n}` })))
     mockedGetGames.mockResolvedValue(
       [1, 2, 3, 4].map((n) => makeGame(n, { title: `Đăng ${n}`, status: 'PUBLISHED', shareCode: `CODE0${n}` })),
     )
     renderDashboard()
     const ready = within(screen.getByRole('region', { name: 'Sẵn sàng chiếu' }))
-    const classes = within(screen.getByRole('region', { name: 'Lớp của cô' }))
+    const classes = within(screen.getByRole('region', { name: 'Lớp của tôi' }))
     await classes.findByText('Lớp 1')
 
     expect(await ready.findAllByRole('listitem')).toHaveLength(3)
