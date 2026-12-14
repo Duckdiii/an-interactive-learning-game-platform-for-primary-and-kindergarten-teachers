@@ -8,7 +8,7 @@ const guestNavigation = { waitUntil: 'domcontentloaded', timeout: 20_000 } as co
 // Mật khẩu sinh mỗi lần chạy, theo quy tắc đăng ký (8–72 ký tự, hoa, thường, số, ký tự đặc biệt); không lưu ở đâu.
 function newTeacher() {
   const id = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
-  return { name: 'Giao vien E2E', email: `e2e-${id}@example.test`, password: `E2e-${id}-Aa1!` }
+  return { name: 'Giao vien E2E', email: `e2e-${id}@gmail.com`, password: `E2e-${id}-Aa1!` }
 }
 
 // Access token chỉ giữ trong RAM của ứng dụng (không lưu localStorage), nên E2E bắt từ phản hồi /auth/login.
@@ -51,7 +51,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   await test.step('đăng ký rồi đăng nhập', async () => {
     await page.goto('/register')
     await page.getByPlaceholder('Nguyễn Văn An').fill(teacher.name)
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
+    await page.getByPlaceholder('giaovien@gmail.com').fill(teacher.email)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(teacher.password)
     await page.getByPlaceholder('Nhập lại mật khẩu').fill(teacher.password)
     await page.getByLabel(/Chính sách bảo vệ dữ liệu cá nhân/i).check()

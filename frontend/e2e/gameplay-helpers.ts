@@ -14,7 +14,7 @@ export function getPageAccessToken(page: Page): string {
 
 export async function createGame(page: Page, fixtureApi: APIRequestContext, gameType: ApiGameType, idea = 'Browser fixture', subject = 'MATH', gradeLevel = 'GRADE_1') {
   const id = `${Date.now()}-${crypto.randomUUID()}`
-  const email = `browser-${id}@example.test`
+  const email = `browser-${id}@gmail.com`
   const password = `Play-${id}-Aa1!`
   // Fixture requests do not need browser cookies. Keep them independent of Chromium's cookie store.
   expect((await fixtureApi.post(`${API}/auth/register`, { data: { fullName: 'Browser fixture', email, password, acceptedPolicy: true } })).status()).toBe(201)

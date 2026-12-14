@@ -81,6 +81,7 @@ export const viText = {
     policyDialogClose: 'Đóng',
     policyDialogAccept: 'Đồng ý và đóng',
     emailPlaceholder: 'giaovien@example.com',
+    gmailPlaceholder: 'giaovien@gmail.com',
     showPassword: 'Hiện mật khẩu',
     hidePassword: 'Ẩn mật khẩu',
     passwordHint: '8–72 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt',
