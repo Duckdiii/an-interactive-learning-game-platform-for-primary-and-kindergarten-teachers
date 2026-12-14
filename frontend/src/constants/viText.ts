@@ -368,7 +368,7 @@ export const viText = {
       'Tệp giáo án phải là .docx hoặc .pdf. Hãy chọn tệp khác.',
     fileTooLarge:
       'Tệp vượt quá dung lượng cho phép (tối đa 10 MB). Hãy chọn tệp khác hoặc nén lại.',
-    advancedTitle: 'Tùy chọn nâng cao',
+    voiceSettingsTitle: 'Tùy chọn giọng đọc',
     voiceRegionLabel: 'Giọng đọc vùng miền',
     voiceGenderLabel: 'Giọng đọc',
     // Giá trị (NORTH/CENTRAL/SOUTH, FEMALE/MALE) theo contract GenerateGameRequest.voice.
@@ -415,8 +415,7 @@ export const viText = {
     editLessonSource: 'Sửa giáo án hoặc mô tả',
     stepReview: 'Duyệt ý tưởng',
     suggestUse: 'Dùng kiểu này',
-    suggestNotHappy: 'Chưa ưng?',
-    suggestMore: 'Đề xuất kiểu khác',
+    suggestMore: 'Xem kiểu khác',
     suggestErrorTitle: 'Chưa lấy được đề xuất',
     suggestErrorFallback: 'AI chưa đề xuất được lúc này. Bạn thử lại nhé.',
     creatingTitle: 'Đang tạo trò chơi',

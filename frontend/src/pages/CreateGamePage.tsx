@@ -559,7 +559,7 @@ export default function CreateGamePage() {
               </FormField>
 
               {savedTopics.data?.length ? (
-                <FormField id="create-saved-topic" label="Dùng gợi ý đã ghi nhớ">
+                <FormField id="create-saved-topic" label="Dùng chủ đề đã lưu">
                   <select id="create-saved-topic" className={inputClass()} value=""
                     onChange={(event) => {
                       const topic = savedTopics.data?.find((item) => item.id === event.target.value)?.topic
@@ -628,35 +628,14 @@ export default function CreateGamePage() {
 
               {preparationMessage ? <p role="alert" className="text-sm font-semibold text-rose-800">{preparationMessage}</p> : null}
 
-              <div className="space-y-2 border-t border-line pt-4">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
-                  <Button type="submit" size="lg" className="gap-2" disabled={preparation.preparing}>
-                    <Icon name="sparkles" />
-                    {preparation.preparing ? text.preparingLesson : text.submit}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="gap-2"
-                    disabled={randomBlocked}
-                    aria-describedby="create-random-hint"
-                    onClick={() => submit('random')}
-                  >
-                    <Icon name="dice" />
-                    {text.random}
-                  </Button>
-                </div>
-                <p id="create-random-hint" className="text-sm text-ink-soft">
-                  {randomBlocked ? text.randomBlockedHint : text.randomHint}
-                </p>
-                <p role="status" className="sr-only">
-                  {preparation.preparing ? text.preparingLesson : null}
-                </p>
-              </div>
-
               <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
-                  {text.advancedTitle}
+                  <span>{text.voiceSettingsTitle}</span>
+                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
+                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
+                    {' · '}
+                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
+                  </span>
                   <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
                 </summary>
                 <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
@@ -690,6 +669,33 @@ export default function CreateGamePage() {
                   </FormField>
                 </div>
               </details>
+
+              <div className="space-y-2 border-t border-line pt-4">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                  <Button type="submit" size="lg" className="gap-2" disabled={preparation.preparing}>
+                    <Icon name="sparkles" />
+                    {preparation.preparing ? text.preparingLesson : text.submit}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="gap-2"
+                    disabled={randomBlocked}
+                    aria-describedby="create-random-hint"
+                    onClick={() => submit('random')}
+                  >
+                    <Icon name="dice" />
+                    {text.random}
+                  </Button>
+                </div>
+                <p id="create-random-hint" className="text-sm text-ink-soft">
+                  {randomBlocked ? text.randomBlockedHint : text.randomHint}
+                </p>
+                <p role="status" className="sr-only">
+                  {preparation.preparing ? text.preparingLesson : null}
+                </p>
+              </div>
+
             </form>
           ) : step === 'review' ? (
             <section aria-labelledby="create-step-title" className="space-y-4 rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 sm:p-6">

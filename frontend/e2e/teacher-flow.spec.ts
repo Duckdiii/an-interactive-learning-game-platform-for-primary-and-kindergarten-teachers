@@ -328,11 +328,11 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
     const profile = page.getByRole('region', { name: 'Thông tin giảng dạy' })
     await expect(profile.getByLabel('Trường')).toHaveValue(school)
-    await profile.getByLabel('Bộ sách giáo khoa').fill('Cánh diều')
+    await expect(profile.getByLabel('Bộ sách giáo khoa')).toHaveCount(0)
     await profile.getByLabel('Môn đang dạy').selectOption('MATH')
     await profile.getByLabel('Khối đang dạy').selectOption('KINDERGARTEN')
     await profile.getByLabel('Giọng đọc mặc định').selectOption('MALE')
-    await profile.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click()
     await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toBeVisible()
 
     const add = page.getByRole('region', { name: 'Thêm lớp mới' })
@@ -364,7 +364,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await expect(page.getByRole('button', { name: 'Mầm non', pressed: true })).toBeVisible()
     await page.getByLabel('Lớp học', { exact: true }).selectOption(classroom.classroomId)
     await expect(page.getByRole('button', { name: 'Lớp 1', pressed: true })).toBeVisible()
-    await page.getByLabel('Dùng gợi ý đã ghi nhớ').selectOption({ label: topic })
+    await page.getByLabel('Dùng chủ đề đã lưu').selectOption({ label: topic })
     await expect(page.getByLabel('Ý tưởng bài học')).toHaveValue(topic)
     await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
     const generated = page.waitForResponse((response) =>
