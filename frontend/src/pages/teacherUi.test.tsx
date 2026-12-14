@@ -65,9 +65,9 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
     await waitFor(() => expect(document.title).toBe(`${title} · AI Game Platform`))
   })
 
-  it('cả thanh bên (máy tính) và thanh dưới (điện thoại) đều có mục Hồ sơ của tôi trong 6 mục', async () => {
-    renderApp('/workspace')
-    await waitForPage('Kệ trò chơi của cô')
+  it('cả thanh bên (máy tính) và thanh dưới (điện thoại) đều có mục Hồ sơ của tôi và Gửi góp ý', async () => {
+    renderApp('/feedback')
+    await waitForPage('Gửi góp ý')
 
     for (const name of ['Điều hướng chính', 'Điều hướng chính (thanh dưới)']) {
       const nav = screen.getByRole('navigation', { name })
@@ -79,6 +79,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
         'Kết quả',
         'Lớp học',
         'Hồ sơ của tôi',
+        'Gửi góp ý',
         'Tạo game mới',
       ])
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -87,6 +88,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
         '/results',
         '/classrooms',
         '/profile',
+        '/feedback',
         '/games/new',
       ])
     }
