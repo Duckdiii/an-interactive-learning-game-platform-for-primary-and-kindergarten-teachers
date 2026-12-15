@@ -15,7 +15,12 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.repository.TeacherRepository;
 import com.aigameplatform.backend.service.classroom.ClassroomService;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.util.Base64;
 import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -32,7 +37,7 @@ class TeacherProfilePersistenceTest extends AbstractPostgresTest {
         assertThat(profiles.get(owner).school()).isEqualTo("Trường đăng ký");
         var profile = new TeacherProfileInput("Hoa Mai", "Kết nối tri thức", SpeechVoice.MALE, Subject.MATH, GradeLevel.GRADE_1);
         profiles.save(owner, profile);
-        assertThat(profiles.get(owner)).isEqualTo(profile);
+        assertThat(profiles.get(owner)).usingRecursiveComparison().ignoringFields("fullName").isEqualTo(profile);
         assertThat(profiles.get(other).subject()).isNull();
 
         var one = profiles.remember(owner, "  Phép cộng  ");
@@ -59,7 +64,8 @@ class TeacherProfilePersistenceTest extends AbstractPostgresTest {
                 .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
 
         profiles.delete(owner);
-        assertThat(profiles.get(owner)).isEqualTo(new TeacherProfileInput("Trường đăng ký", null, null, null, null));
+        assertThat(profiles.get(owner)).isEqualTo(new TeacherProfileInput("Trường đăng ký", null, null, null, null,
+                null, "Giáo viên", null));
         assertThat(profiles.suggestions(owner)).isEmpty();
         assertThat(profiles.suggestions(other)).containsExactly(otherTopic);
         assertThat(classrooms.list(owner)).hasSize(1);
@@ -85,6 +91,36 @@ class TeacherProfilePersistenceTest extends AbstractPostgresTest {
         assertThat(profiles.get(owner).gender()).isEqualTo("PREFER_NOT_TO_SAY");
         profiles.delete(owner);
         assertThat(profiles.get(owner).gender()).isNull();
+    }
+
+    @Test
+    void personalFieldsPersistWithoutChangingAnotherTeacherAndOldClientsCanStillSave() throws IOException {
+        String owner = teacher();
+        String other = teacher();
+        var image = new ByteArrayOutputStream();
+        assertThat(ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "JPEG", image)).isTrue();
+        String avatar = "data:image/jpeg;base64," + Base64.getEncoder().encodeToString(image.toByteArray());
+        var profile = new TeacherProfileInput(null, null, null, null, null, "FEMALE", "  Nguyễn Thị Lan  ", avatar);
+        var saved = profiles.save(owner, profile);
+        assertThat(saved.fullName()).isEqualTo("Nguyễn Thị Lan");
+        assertThat(saved.avatar()).startsWith("data:image/jpeg;base64,");
+        assertThat(profiles.get(other).avatar()).isNull();
+        assertThat(profiles.get(other).fullName()).isEqualTo("Giáo viên");
+
+        profiles.save(owner, new TeacherProfileInput("Hoa Mai", null, null, null, null));
+        assertThat(profiles.get(owner).avatar()).isEqualTo(saved.avatar());
+        assertThat(profiles.get(owner).fullName()).isEqualTo(saved.fullName());
+        assertThatThrownBy(() -> profiles.save(owner, new TeacherProfileInput(null, null, null, null, null,
+                null, "Tên khác", "data:image/jpeg;base64,AA==")))
+                .isInstanceOfSatisfying(ApiException.class, ex -> assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
+        assertThat(profiles.get(owner).fullName()).isEqualTo(saved.fullName());
+
+        profiles.save(owner, new TeacherProfileInput(null, null, null, null, null, null, null, ""));
+        assertThat(profiles.get(owner).avatar()).isNull();
+        profiles.save(owner, profile);
+        profiles.delete(owner);
+        assertThat(profiles.get(owner).avatar()).isNull();
+        assertThat(profiles.get(owner).fullName()).isEqualTo(saved.fullName());
     }
 
     private String teacher() {

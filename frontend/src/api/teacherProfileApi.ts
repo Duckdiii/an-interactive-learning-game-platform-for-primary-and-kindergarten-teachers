@@ -4,6 +4,8 @@ import axiosInstance from './axiosInstance'
 export type TeacherGender = 'MALE' | 'FEMALE' | 'OTHER' | 'PREFER_NOT_TO_SAY'
 
 export interface TeacherProfile {
+  fullName?: string
+  avatar?: string | null
   gender?: TeacherGender | null
   school: string | null
   textbook: string | null
@@ -12,7 +14,8 @@ export interface TeacherProfile {
   gradeLevel: string | null
 }
 
-export type TeacherProfileUpdate = Omit<TeacherProfile, 'gender'> & {
+export type TeacherProfileUpdate = Omit<TeacherProfile, 'gender' | 'fullName'> & {
+  fullName?: string | null
   gender?: TeacherGender | 'UNSPECIFIED' | null
 }
 

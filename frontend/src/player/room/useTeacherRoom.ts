@@ -8,7 +8,9 @@ import { initialTeacherRoomState, teacherRoomReducer } from './teacherRoomReduce
  */
 export function useTeacherRoom(client: TeacherRoomClient) {
   const [state, dispatch] = useReducer(teacherRoomReducer, initialTeacherRoomState)
-  const [actionFailed, setActionFailed] = useState(false)
+  // Nhớ lỗi thuộc client nào: đổi client thì cờ tự tắt, không cần reset trong effect.
+  const [failedClient, setFailedClient] = useState<TeacherRoomClient | null>(null)
+  const actionFailed = failedClient === client
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
 
@@ -18,7 +20,6 @@ export function useTeacherRoom(client: TeacherRoomClient) {
 
   useEffect(() => {
     dispatch({ type: 'reset' })
-    setActionFailed(false)
 
     const unsubscribeEvents = client.subscribe(dispatch)
     const unsubscribeConnection = client.subscribeConnection((status) => dispatch({ type: 'connection', status }))
@@ -33,10 +34,10 @@ export function useTeacherRoom(client: TeacherRoomClient) {
   }, [client, connect])
 
   const run = useCallback((action: () => Promise<void>) => {
-    setActionFailed(false)
+    setFailedClient(null)
 
-    return action().catch(() => setActionFailed(true))
-  }, [])
+    return action().catch(() => setFailedClient(client))
+  }, [client])
 
   const command = useCallback(
     (action: () => Promise<void>) => {

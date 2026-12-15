@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti'
+import { fireConfetti } from '../common/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Layer } from 'react-konva'
 import { viText } from '../../constants/viText'
@@ -53,7 +53,7 @@ function ImageQuestion({ question, onSubmit }: Props) {
       setResult(answer)
       if (answer.isCorrect) {
         // A failed visual/audio effect must not invalidate an already graded answer.
-        try { void confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })?.catch(() => {}) } catch { /* Effect unavailable. */ }
+        try { void fireConfetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })?.catch(() => {}) } catch { /* Effect unavailable. */ }
       }
       playFeedback(answer.isCorrect)
     } catch {

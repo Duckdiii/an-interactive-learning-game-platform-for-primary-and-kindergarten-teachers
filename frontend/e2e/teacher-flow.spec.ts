@@ -326,6 +326,25 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
 
   await test.step('lưu hồ sơ, sửa thông tin lớp và ghi nhớ chủ đề', async () => {
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
+    const name = teacher.name + ' Hoa Mai'
+    const personal = page.getByRole('tabpanel', { name: 'Thông tin cá nhân' })
+    await expect(personal.getByLabel('Email đăng nhập')).toHaveValue(teacher.email)
+    await personal.getByLabel('Họ và tên').fill(name)
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 16
+      canvas.height = 16
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Không tạo được ảnh thử')
+      context.fillStyle = '#305B88'
+      context.fillRect(0, 0, 16, 16)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await personal.locator('input[type=file]').setInputFiles({
+      name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+    })
+    await expect(personal.getByRole('img', { name: 'Ảnh đại diện' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Thông tin giảng dạy' }).click()
     const profile = page.getByRole('region', { name: 'Thông tin giảng dạy' })
     await expect(profile.getByLabel('Trường')).toHaveValue(school)
     await expect(profile.getByLabel('Bộ sách giáo khoa')).toHaveCount(0)
@@ -335,6 +354,10 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await page.getByRole('button', { name: 'Lưu hồ sơ' }).click()
     await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toBeVisible()
 
+    await page.reload()
+    await expect(personal.getByLabel('Họ và tên')).toHaveValue(name)
+    await expect(personal.getByRole('img', { name: 'Ảnh đại diện' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Lớp học' }).click()
     const add = page.getByRole('region', { name: 'Thêm lớp mới' })
     await add.getByRole('textbox', { name: /Tên lớp/ }).fill('Lớp 1A')
     await add.getByText('Thông tin bổ sung', { exact: true }).click()
@@ -349,6 +372,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await edit.getByRole('button', { name: 'Lưu lớp' }).click()
     await expect(page.getByText('Lớp 1 · 24 học sinh')).toBeVisible()
 
+    await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
     await page.getByLabel('Chủ đề muốn ghi nhớ').fill(topic)
     await page.getByRole('button', { name: 'Ghi nhớ chủ đề' }).click()
     await expect(page.getByText(topic, { exact: true })).toBeVisible()
@@ -380,11 +404,17 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
 
   await test.step('xóa hồ sơ và gợi ý, giữ thông tin đăng ký, lớp và game', async () => {
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
-    await page.getByRole('button', { name: 'Xóa hồ sơ', exact: true }).click()
+    await page.getByRole('tab', { name: 'Thông tin giảng dạy' }).click()
+    await page.getByRole('button', { name: 'Xóa thông tin hồ sơ', exact: true }).click()
     await page.getByRole('button', { name: 'Xác nhận xóa hồ sơ' }).click()
-    await expect(page.getByText('Đã xóa hồ sơ giảng dạy.')).toBeVisible()
+    await expect(page.getByText('Đã xóa thông tin hồ sơ.')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Thông tin giảng dạy' }).getByLabel('Trường')).toHaveValue(school)
+    await page.getByRole('tab', { name: 'Thông tin cá nhân' }).click()
+    await expect(page.getByRole('img', { name: 'Ảnh đại diện' })).toHaveCount(0)
+    await expect(page.getByLabel('Họ và tên')).toHaveValue(teacher.name + ' Hoa Mai')
+    await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
     await expect(page.getByText('Chưa có chủ đề nào được ghi nhớ.')).toBeVisible()
+    await page.getByRole('tab', { name: 'Lớp học' }).click()
     await expect(page.getByText('Lớp 1A', { exact: true })).toBeVisible()
     expect((await api(page, '/games')).body.data).toHaveLength(1)
   })

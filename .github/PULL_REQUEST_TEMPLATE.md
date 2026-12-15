@@ -4,6 +4,9 @@
 ## Cách kiểm tra
 <!-- Lệnh đã chạy hoặc các bước thử thủ công. -->
 
+## Bằng chứng
+<!-- Đổi giao diện: dán ảnh chụp (hoặc video) app đang chạy đúng màn đã sửa, kể cả khi test đã xanh. Không đổi giao diện: ghi "Không đổi giao diện". -->
+
 ## Ghi chú cho người review
 <!-- Chỗ cần chú ý, thay đổi hợp đồng (DSL / OpenAPI), rủi ro. -->
 

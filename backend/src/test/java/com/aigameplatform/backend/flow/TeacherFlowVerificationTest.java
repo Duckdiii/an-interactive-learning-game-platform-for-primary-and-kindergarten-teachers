@@ -24,6 +24,41 @@ import tools.jackson.databind.node.ObjectNode;
 class TeacherFlowVerificationTest extends AbstractTeacherFlowTest {
 
     @Test
+    void spotTheTargetAllowsDraftWithoutRegionButRequiresItForPublication() throws Exception {
+        String token = registerAndLogin();
+        Call generated = call("spot-target-generate", "POST", "/api/games/generate", token, """
+                {"gameType":"SPOT_THE_TARGET","subject":"MATH","gradeLevel":"GRADE_1","idea":"Tìm hình tròn"}
+                """);
+        assertThat(generated.status()).isEqualTo(200);
+        ObjectNode draft = (ObjectNode) generated.body().path("data").deepCopy();
+        String gamePath = "/api/games/" + draft.path("gameId").asString();
+        draft.remove(List.of("gameId", "status", "updatedAt"));
+        for (var question : draft.path("questions")) {
+            ((ObjectNode) question).putObject("hitRegion").put("x", 0.5).put("y", 0.5).put("radius", 0.1);
+        }
+        var lastQuestion = (ObjectNode) draft.path("questions").get(draft.path("questions").size() - 1);
+        lastQuestion.remove("hitRegion");
+
+        Call saved = call("spot-target-save-draft", "PUT", gamePath, token, json.writeValueAsString(draft));
+        assertThat(saved.status()).isEqualTo(200);
+        assertThat(saved.body().path("data").path("status").asString()).isEqualTo("DRAFT");
+        String publishPath = gamePath + "/publish";
+        for (String body : new String[] {null, json.writeValueAsString(draft)}) {
+            Call rejected = call(body == null ? "spot-target-publish-saved" : "spot-target-publish-body",
+                    "POST", publishPath, token, body);
+            assertThat(rejected.status()).isEqualTo(400);
+            assertThat(rejected.body().path("error").path("code").asString()).isEqualTo("VALIDATION_ERROR");
+        }
+        var stored = call("spot-target-read-draft", "GET", gamePath, token, null).body().path("data");
+        assertThat(stored.path("status").asString()).isEqualTo("DRAFT");
+
+        lastQuestion.putObject("hitRegion").put("x", 0.5).put("y", 0.5).put("radius", 0.1);
+        Call published = call("spot-target-publish-complete", "POST", publishPath, token, json.writeValueAsString(draft));
+        assertThat(published.status()).isEqualTo(200);
+        assertThat(published.body().path("data").path("status").asString()).isEqualTo("PUBLISHED");
+    }
+
+    @Test
     void orderingGenerationAndEditPersistIndependentSteps() throws Exception {
         String token = registerAndLogin();
         Call generated = call("ordering-generate", "POST", "/api/games/generate", token, """

@@ -50,16 +50,29 @@ public class CpfGameContentHandler implements GameContentHandler {
 
     @Override
     public GeneratedContent generate(GameType type, String idea, GenerateGameRequest request) {
-        return generate(type, idea, request, null);
+        return generate(type, idea, request, null, GenerationProgressListener.NOOP);
     }
 
     @Override
     public GeneratedContent generate(GameType type, String idea, GenerateGameRequest request, String classroomContext) {
+        return generate(type, idea, request, classroomContext, GenerationProgressListener.NOOP);
+    }
+
+    @Override
+    public GeneratedContent generate(GameType type, String idea, GenerateGameRequest request, String classroomContext,
+            GenerationProgressListener progressListener) {
+        GenerationProgressListener listener = progressListener == null ? GenerationProgressListener.NOOP : progressListener;
         if (request.effectiveMode() != VisualClozeMode.TEXT) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Trò chơi ngoài danh mục chưa hỗ trợ chế độ hình ảnh");
         }
-        JsonNode cpf = classroomContext == null ? generation.generate(idea, request.subject(), request.gradeLevel())
-                : generation.generateWithClassroom(idea, request.subject(), request.gradeLevel(), classroomContext);
+        JsonNode cpf;
+        if (listener == GenerationProgressListener.NOOP) {
+            cpf = classroomContext == null ? generation.generate(idea, request.subject(), request.gradeLevel())
+                    : generation.generateWithClassroom(idea, request.subject(), request.gradeLevel(), classroomContext);
+        } else {
+            cpf = classroomContext == null ? generation.generate(idea, request.subject(), request.gradeLevel(), listener)
+                    : generation.generateWithClassroom(idea, request.subject(), request.gradeLevel(), classroomContext, listener);
+        }
         return new GeneratedContent(cpf.path("metadata").path("title").asString(), SCHEMA_VERSION, List.of(question(cpf)), null);
     }
 

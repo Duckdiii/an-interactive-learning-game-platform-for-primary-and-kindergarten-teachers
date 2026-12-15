@@ -1,6 +1,6 @@
 import { viText } from '../../constants/viText'
 import type { RoomBoard } from './RoomClient'
-import { DOT_COLORS } from './RoomLobby'
+import { DOT_COLORS } from './dotColors'
 
 const text = viText.room.board
 

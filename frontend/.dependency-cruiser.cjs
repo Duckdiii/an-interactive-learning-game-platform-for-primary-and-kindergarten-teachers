@@ -59,6 +59,13 @@ module.exports = {
       to: { path: TEST },
     },
     {
+      name: "confetti-only-through-wrapper",
+      severity: "error",
+      comment: "Gọi pháo giấy qua games/common/confetti.ts để luôn tôn trọng chế độ giảm chuyển động.",
+      from: { path: "^src/", pathNot: ["^src/games/common/confetti\\.ts$", TEST] },
+      to: { path: "node_modules/canvas-confetti", dependencyTypesNot: ["type-only"] },
+    },
+    {
       name: "not-to-dev-dep",
       severity: "error",
       comment: "Code chạy thật không import gói chỉ có trong devDependencies (vitest, testing-library...).",

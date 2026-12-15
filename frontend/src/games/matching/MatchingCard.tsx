@@ -7,7 +7,7 @@ import { bob, burstParticle, easeOutBack, progress, wiggle } from '../common/mot
 import { quantityPicture } from '../common/optionVisual'
 import { OPTION_OBJECT_FILLS, type Palette } from '../common/palette'
 import { useGamePalette } from '../common/useGamePalette'
-import { usePresentation } from '../../player/theme/PresentationContext'
+import { usePresentation } from '../../player/theme/usePresentation'
 import { cardStyleOf } from '../../utils/presentation'
 import { CARD_FONT_SIZE, CARD_IMAGE_SIZE, CARD_PADDING, cardTextWidth } from './matchingLayout'
 import { sideDisplay } from './matchingView'

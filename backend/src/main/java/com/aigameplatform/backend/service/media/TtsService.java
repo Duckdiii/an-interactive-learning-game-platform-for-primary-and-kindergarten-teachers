@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.media;
 
+import com.aigameplatform.backend.dto.media.SpeechRegion;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 
 public interface TtsService {
@@ -10,5 +11,9 @@ public interface TtsService {
 
     default byte[] synthesizeSpeech(String text, String languageCode, SpeechVoice voice) {
         return synthesizeSpeech(text, languageCode);
+    }
+
+    default byte[] synthesizeSpeech(String text, String languageCode, SpeechVoice voice, SpeechRegion region) {
+        return synthesizeSpeech(text, languageCode, voice);
     }
 }

@@ -5,7 +5,7 @@
  * Complies with strict player token isolation (imports palette constants, no hardcoded hex/rgba).
  */
 
-import { useEffect, useRef, useState, type FC } from 'react'
+import { useEffect, useRef, type FC, useLayoutEffect } from 'react'
 import { CELEBRATION_CONFETTI_COLORS } from './palette'
 
 export interface ConfettiEffectProps {
@@ -70,22 +70,16 @@ export const ConfettiEffect: FC<ConfettiEffectProps> = ({
   onComplete,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const [animating, setAnimating] = useState(false)
   const particlesRef = useRef<Particle[]>([])
   const startTimeRef = useRef<number>(0)
   const animFrameRef = useRef<number | null>(null)
   // Cha hay truyền hàm viết tại chỗ (mới mỗi lần vẽ); để trong deps thì renderer vẽ lại theo khung hình sẽ khởi động lại pháo hoa liên tục.
   const onCompleteRef = useRef(onComplete)
-  onCompleteRef.current = onComplete
+  useLayoutEffect(() => { onCompleteRef.current = onComplete })
 
   useEffect(() => {
     const onComplete = () => onCompleteRef.current?.()
     if (!active) {
-      setAnimating(false)
-      if (animFrameRef.current !== null) {
-        window.cancelAnimationFrame(animFrameRef.current)
-        animFrameRef.current = null
-      }
       return
     }
 
@@ -173,12 +167,9 @@ export const ConfettiEffect: FC<ConfettiEffectProps> = ({
 
     particlesRef.current = particles
     startTimeRef.current = performance.now()
-    setAnimating(true)
-
     const tick = (now: number) => {
       const elapsed = now - startTimeRef.current
       if (elapsed >= durationMs) {
-        setAnimating(false)
         onComplete?.()
         return
       }
@@ -232,7 +223,7 @@ export const ConfettiEffect: FC<ConfettiEffectProps> = ({
     }
   }, [active, count, colors, durationMs])
 
-  if (!active && !animating) return null
+  if (!active) return null
 
   return (
     <canvas

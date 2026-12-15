@@ -38,6 +38,8 @@ public class Teacher {
 
     private String school;
     private String profileSchool;
+    @Column(columnDefinition = "text")
+    private String profileAvatar;
     private String textbook;
 
     @Enumerated(EnumType.STRING)
