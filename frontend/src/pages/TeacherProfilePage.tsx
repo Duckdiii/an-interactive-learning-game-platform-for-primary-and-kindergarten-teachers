@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import type { TeacherProfile, TeacherProfileUpdate } from '../api/teacherProfileApi'
 import Button from '../components/Button'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -11,11 +11,31 @@ import { describedBy, inputClass } from '../components/ui/formStyles'
 import { GRADE_LEVEL_VALUES, SUBJECT_VALUES, gradeLevelLabel, subjectLabel } from '../constants/labels'
 import { viText } from '../constants/viText'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useAuth } from '../hooks/useAuth'
 import { useSavedSuggestions, useTeacherProfile, useTeacherProfileActions } from '../hooks/useTeacherProfile'
 import { parseApiError } from '../utils/apiError'
+import { initialOf } from '../utils/initials'
+import { AVATAR_FILE_TYPES, prepareTeacherAvatar } from '../utils/teacherAvatar'
 import { ClassroomsSection } from './ClassroomsPage'
 
 const saveFailure = 'Hệ thống chưa lưu được hồ sơ. Bạn hãy thử lại một lần nữa.'
+const tabs = [
+  ['personal', 'Thông tin cá nhân'],
+  ['teaching', 'Thông tin giảng dạy'],
+  ['classes', 'Lớp học'],
+  ['topics', 'Chủ đề đã lưu'],
+] as const
+type ProfileTab = typeof tabs[number][0]
+
+function ProfilePanel({ tab, activeTab, children }: { tab: ProfileTab; activeTab: ProfileTab; children: ReactNode }) {
+  return (
+    <div id={'profile-panel-' + tab} role="tabpanel" aria-labelledby={'profile-tab-' + tab}
+      hidden={activeTab !== tab} tabIndex={0}>
+      {children}
+    </div>
+  )
+}
+
 const genderChoices = [
   ['UNSPECIFIED', 'Chưa chọn'],
   ['MALE', 'Nam'],
@@ -39,63 +59,191 @@ export default function TeacherProfilePage() {
   usePageTitle('Hồ sơ của tôi')
   const query = useTeacherProfile()
   const [message, setMessage] = useState('')
+  const [activeTab, setActiveTab] = useState<ProfileTab>('personal')
+  const accountPanel = activeTab === 'personal' || activeTab === 'teaching'
+
+  const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const positions: Record<string, number | undefined> = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }
+    const next = positions[event.key]
+    if (next === undefined) return
+    event.preventDefault()
+    const tab = tabs[next][0]
+    setActiveTab(tab)
+    document.getElementById('profile-tab-' + tab)?.focus()
+  }
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-5xl space-y-5">
       <h1 className="font-display text-3xl font-extrabold">Hồ sơ của tôi</h1>
-      {query.isPending ? <LoadingSpinner label="Đang tải hồ sơ" /> : null}
-      {query.isError ? (
+      <div role="tablist" aria-label="Hồ sơ của tôi"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-line/60 bg-surface p-1 sm:grid-cols-4">
+        {tabs.map(([tab, label], index) => (
+          <button key={tab} id={'profile-tab-' + tab} type="button" role="tab"
+            aria-selected={activeTab === tab} aria-controls={'profile-panel-' + tab}
+            tabIndex={activeTab === tab ? 0 : -1}
+            className={'min-h-11 rounded-lg px-2 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 '
+              + (activeTab === tab ? 'bg-ink text-white' : 'text-ink-soft hover:bg-line/20')}
+            onClick={() => setActiveTab(tab)} onKeyDown={(event) => moveTab(event, index)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {accountPanel && query.isPending ? <LoadingSpinner label="Đang tải hồ sơ" /> : null}
+      {accountPanel && query.isError ? (
         <ErrorNotice message="Chưa tải được hồ sơ."
           action={<Button variant="secondary" onClick={() => query.refetch()}>Thử lại</Button>} />
       ) : null}
-      {query.data ? <ProfileForm profile={query.data} onMessage={setMessage} /> : null}
-      {message ? <p role="status">{message}</p> : null}
-      <ClassroomsSection embedded />
-      <SuggestionsSection />
+      {query.data ? (
+        <ProfileForm profile={query.data} activeTab={activeTab} onTabChange={setActiveTab} onMessage={setMessage} />
+      ) : (
+        <>
+          <ProfilePanel tab="personal" activeTab={activeTab}>{null}</ProfilePanel>
+          <ProfilePanel tab="teaching" activeTab={activeTab}>{null}</ProfilePanel>
+          </>
+        )}
+        {accountPanel && message ? <p role="status" className="text-sm font-semibold">{message}</p> : null}
+      <ProfilePanel tab="classes" activeTab={activeTab}><ClassroomsSection embedded /></ProfilePanel>
+      <ProfilePanel tab="topics" activeTab={activeTab}><SuggestionsSection /></ProfilePanel>
     </div>
   )
 }
 
-function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessage: (message: string) => void }) {
-  const [draft, setDraft] = useState<Omit<TeacherProfile, 'gender'> | null>(null)
-  const { gender: savedGender, ...savedTeachingProfile } = profile
-  const form = draft ?? savedTeachingProfile
-  const [gender, setGender] = useState<TeacherProfileUpdate['gender']>()
+function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
+  profile: TeacherProfile
+  activeTab: ProfileTab
+  onTabChange: (tab: ProfileTab) => void
+  onMessage: (message: string) => void
+}) {
+  const { user } = useAuth()
+  const [draft, setDraft] = useState<Partial<TeacherProfileUpdate>>({})
+  const form = { ...profile, ...draft }
+  const fullName = form.fullName ?? user?.fullName ?? ''
   const [confirmReset, setConfirmReset] = useState(false)
+  const [processingAvatar, setProcessingAvatar] = useState(false)
+  const [avatarError, setAvatarError] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [focusField, setFocusField] = useState<{ name: string } | null>(null)
+  const avatarInput = useRef<HTMLInputElement>(null)
   const { save, reset } = useTeacherProfileActions()
   const error = save.isError ? parseApiError(save.error, saveFailure) : undefined
+  const identityError = nameError || error?.fieldErrors.fullName
+
+  useEffect(() => {
+    if (focusField && !save.isPending) document.getElementById('teacher-profile-' + focusField.name)?.focus()
+  }, [focusField, save.isPending])
+
+  const revealField = (field: string) => {
+    onTabChange(['fullName', 'gender', 'avatar'].includes(field) ? 'personal' : 'teaching')
+    setFocusField({ name: field })
+  }
+
+  const selectAvatar = async (file: File) => {
+    setAvatarError('')
+    setProcessingAvatar(true)
+    try {
+      const avatar = await prepareTeacherAvatar(file)
+      setDraft((current) => ({ ...current, avatar }))
+      onMessage('')
+    } catch (reason) {
+      setAvatarError(reason instanceof Error ? reason.message : 'Chưa đọc được ảnh đại diện.')
+    } finally {
+      setProcessingAvatar(false)
+    }
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     onMessage('')
-    const savedFields = { ...form, textbook: profile.textbook }
-    save.mutate(gender === undefined ? savedFields : { ...savedFields, gender }, { onSuccess: () => {
-      setDraft(null)
-      setGender(undefined)
-      onMessage('Đã lưu hồ sơ.')
-    } })
+    if (draft.fullName != null && !fullName.trim()) {
+      setNameError('Nhập họ và tên.')
+      revealField('fullName')
+      return
+    }
+    const { school, voice, subject, gradeLevel } = form
+    save.mutate({ school, voice, subject, gradeLevel, textbook: profile.textbook,
+      fullName: draft.fullName?.trim(), avatar: draft.avatar, gender: draft.gender }, {
+      onSuccess: () => {
+        setDraft({})
+        setFocusField(null)
+        onMessage('Đã lưu hồ sơ.')
+      },
+      onError: (reason) => {
+        const field = Object.keys(parseApiError(reason, saveFailure).fieldErrors)[0]
+        if (field) revealField(field)
+      },
+    })
   }
 
   return (
-    <form onSubmit={submit}>
-      <fieldset disabled={save.isPending || reset.isPending} className="space-y-4">
+    <form hidden={activeTab === 'classes' || activeTab === 'topics'} onSubmit={submit} noValidate>
+      <fieldset disabled={save.isPending || reset.isPending || processingAvatar} className="space-y-4">
+        <ProfilePanel tab="personal" activeTab={activeTab}>
         <Card as="section" aria-labelledby="teacher-personal-title" className="space-y-3">
           <h2 id="teacher-personal-title" className="font-display text-2xl font-extrabold">Thông tin cá nhân</h2>
-          <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)"
-            hint="Dùng để xưng hô trên Trang chủ. Chọn “Chưa chọn” để bỏ giới tính đã lưu."
-            error={error?.fieldErrors.gender}>
-            <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
-              value={gender ?? savedGender ?? 'UNSPECIFIED'}
-              aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
-              aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(error?.fieldErrors.gender) })}
-              onChange={(event) => {
-                const selected = genderChoices.find(([value]) => value === event.target.value)
-                if (selected) setGender(selected[0])
-              }}>
-              {genderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </FormField>
+          <div className="flex flex-wrap items-center gap-4 border-b border-line/60 pb-4">
+            <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-line/30 text-xl font-bold">
+              {form.avatar ? <img src={form.avatar} alt="Ảnh đại diện" className="size-full object-cover" />
+                : <span aria-hidden="true">{initialOf(fullName || user?.email)}</span>}
+            </div>
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <Button id="teacher-profile-avatar" type="button" variant="secondary" onClick={() => avatarInput.current?.click()}>
+                  {processingAvatar ? 'Đang xử lý ảnh…' : form.avatar ? 'Đổi ảnh' : 'Chọn ảnh'}
+                </Button>
+                {form.avatar ? (
+                  <Button type="button" variant="secondary" onClick={() => {
+                    setAvatarError('')
+                    setDraft((current) => ({ ...current, avatar: '' }))
+                  }}>Gỡ ảnh</Button>
+                ) : null}
+              </div>
+              <p className="text-sm text-ink-soft">JPG, PNG hoặc WebP, tối đa 5 MB.</p>
+              <input ref={avatarInput} type="file" hidden accept={AVATAR_FILE_TYPES}
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (file) void selectAvatar(file)
+                }} />
+              {avatarError || error?.fieldErrors.avatar ? <ErrorNotice message={avatarError || error?.fieldErrors.avatar || ''} /> : null}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField id="teacher-profile-fullName" label="Họ và tên" error={identityError}>
+              <input id="teacher-profile-fullName" autoComplete="name" value={fullName} maxLength={255}
+                className={inputClass(Boolean(identityError))}
+                aria-invalid={Boolean(identityError) || undefined}
+                aria-describedby={describedBy('teacher-profile-fullName', { error: Boolean(identityError) })}
+                onChange={(event) => {
+                  setNameError('')
+                  setDraft({ ...draft, fullName: event.target.value })
+                }} />
+            </FormField>
+            <FormField id="teacher-profile-email" label="Email đăng nhập">
+              <input id="teacher-profile-email" type="email" value={user?.email ?? ''} readOnly className={inputClass(false)} />
+            </FormField>
+            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)"
+              hint="Dùng để xưng hô trên Trang chủ. Chọn “Chưa chọn” để bỏ giới tính đã lưu."
+              error={error?.fieldErrors.gender}>
+              <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
+                value={form.gender ?? 'UNSPECIFIED'}
+                aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
+                aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(error?.fieldErrors.gender) })}
+                onChange={(event) => {
+                  const selected = genderChoices.find(([value]) => value === event.target.value)
+                  if (selected) setDraft({ ...draft, gender: selected[0] })
+                }}>
+                {genderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </FormField>
+          </div>
         </Card>
+        </ProfilePanel>
+        <ProfilePanel tab="teaching" activeTab={activeTab}>
         <Card as="section" aria-labelledby="teacher-profile-title" className="space-y-3">
           <h2 id="teacher-profile-title" className="font-display text-2xl font-extrabold">Thông tin giảng dạy</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -104,7 +252,7 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
                 className={inputClass(Boolean(error?.fieldErrors.school))}
                 aria-invalid={Boolean(error?.fieldErrors.school) || undefined}
                 aria-describedby={describedBy('teacher-profile-school', { error: Boolean(error?.fieldErrors.school) })}
-                onChange={(event) => setDraft({ ...form, school: event.target.value })} />
+                onChange={(event) => setDraft({ ...draft, school: event.target.value })} />
             </FormField>
             {choices.map((choice) => {
               const { field, label, options } = choice
@@ -115,7 +263,7 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
                 <FormField key={field} id={id} label={label} hint={hint} error={fieldError}>
                   <select id={id} value={form[field] ?? ''} className={inputClass(Boolean(fieldError))}
                     aria-invalid={Boolean(fieldError) || undefined} aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(fieldError) })}
-                    onChange={(event) => setDraft({ ...form, [field]: event.target.value || null })}>
+                    onChange={(event) => setDraft({ ...draft, [field]: event.target.value || null })}>
                     <option value="">Chưa chọn</option>
                     {options.map(([value, optionLabel]) => <option value={value} key={value}>{optionLabel}</option>)}
                   </select>
@@ -124,22 +272,27 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
             })}
           </div>
         </Card>
+        </ProfilePanel>
         {error ? <ErrorNotice message={error.code === 'UNSAFE_CONTENT' ? viText.classrooms.unsafe : error.message} /> : null}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit">Lưu hồ sơ</Button>
-          <Button type="button" variant="secondary" onClick={() => {
-            reset.reset()
-            setConfirmReset(true)
-          }}>Xóa hồ sơ</Button>
+          <Button type="submit">{save.isPending ? 'Đang lưu…' : 'Lưu hồ sơ'}</Button>
         </div>
+        {activeTab === 'teaching' ? (
+          <div className="border-t border-line/60 pt-4">
+            <Button type="button" variant="secondary" onClick={() => {
+              reset.reset()
+              setConfirmReset(true)
+            }}>Xóa thông tin hồ sơ</Button>
+          </div>
+        ) : null}
       </fieldset>
       {confirmReset ? (
         <Dialog title="Xóa thông tin hồ sơ?" describedById="teacher-reset-description"
           initialFocusId="keep-teacher-profile" onEscape={() => { if (!reset.isPending) setConfirmReset(false) }}>
           <div className="mt-3 space-y-4">
             <p id="teacher-reset-description" className="rounded-xl border border-amber-200 bg-amber-50 p-3 leading-relaxed">
-              Thao tác này xóa giới tính, thiết lập giảng dạy và chủ đề đã lưu. Tên trường trở về giá trị lúc đăng ký.
-              Tài khoản, các lớp và trò chơi vẫn được giữ lại.
+              Thao tác này xóa ảnh đại diện, giới tính, thiết lập giảng dạy và chủ đề đã lưu.
+              Tên trường trở về giá trị lúc đăng ký. Họ tên, tài khoản, các lớp và trò chơi vẫn được giữ lại.
             </p>
             {reset.isError ? <ErrorNotice message={messageOf(reset.error, 'Chưa xóa được hồ sơ.')} /> : null}
             <div className="flex flex-wrap gap-2">
@@ -149,10 +302,12 @@ function ProfileForm({ profile, onMessage }: { profile: TeacherProfile; onMessag
                 onClick={() => {
                   onMessage('')
                   reset.mutate(undefined, { onSuccess: () => {
-                    setDraft(null)
-                    setGender(undefined)
+                    setDraft({})
+                    setNameError('')
+                    setAvatarError('')
+                    setFocusField(null)
                     setConfirmReset(false)
-                    onMessage('Đã xóa hồ sơ giảng dạy.')
+                    onMessage('Đã xóa thông tin hồ sơ.')
                   } })
                 }}>{reset.isPending ? 'Đang xóa…' : 'Xác nhận xóa hồ sơ'}</Button>
             </div>

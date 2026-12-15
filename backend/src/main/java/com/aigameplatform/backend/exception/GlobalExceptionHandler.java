@@ -26,8 +26,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiResponse<Void>> handleApiException(ApiException ex) {
         ErrorCode code = ex.getErrorCode();
+        ApiResponse<Void> response = ex.getField() == null
+                ? ApiResponse.fail(code.name(), ex.getMessage())
+                : new ApiResponse<>(false, null, new ApiError(code.name(), ex.getMessage(), Map.of(ex.getField(), ex.getMessage())));
         return ResponseEntity.status(code.getStatus())
-                .body(ApiResponse.fail(code.name(), ex.getMessage()));
+                .body(response);
     }
 
     @ExceptionHandler(RateLimitedException.class)

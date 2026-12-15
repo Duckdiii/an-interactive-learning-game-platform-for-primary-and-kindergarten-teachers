@@ -1601,7 +1601,7 @@ paths:
     get:
       tags: [TeacherProfile]
       operationId: getTeacherProfile
-      summary: Xem hồ sơ giảng dạy
+      summary: Xem hồ sơ giáo viên
       x-status: implemented
       security:
         - bearerAuth: []
@@ -1626,7 +1626,7 @@ paths:
     post:
       tags: [TeacherProfile]
       operationId: saveTeacherProfile
-      summary: Lưu hồ sơ giảng dạy
+      summary: Lưu hồ sơ giáo viên
       x-status: implemented
       security:
         - bearerAuth: []
@@ -1662,7 +1662,7 @@ paths:
       tags: [TeacherProfile]
       operationId: deleteTeacherProfile
       summary: Xóa thông tin giảng dạy và gợi ý đã ghi nhớ
-      description: Không xóa tài khoản, trường lúc đăng ký, lớp học hay trò chơi.
+      description: Xóa ảnh đại diện và giới tính. Giữ họ tên, tài khoản, trường lúc đăng ký, lớp học và trò chơi.
       x-status: implemented
       security:
         - bearerAuth: []
@@ -4656,6 +4656,14 @@ components:
         - $ref: '#/components/schemas/TeacherProfileTeachingFields'
         - type: object
           properties:
+            fullName:
+              type: string
+              maxLength: 255
+              description: Họ tên hiển thị của giáo viên.
+            avatar:
+              type: [string, 'null']
+              maxLength: 65536
+              description: Ảnh đại diện JPEG dạng data URL, hoặc null nếu chưa đặt ảnh.
             gender:
               type: [string, 'null']
               enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, null]
@@ -4666,6 +4674,16 @@ components:
         - $ref: '#/components/schemas/TeacherProfileTeachingFields'
         - type: object
           properties:
+            fullName:
+              type: [string, 'null']
+              maxLength: 255
+              pattern: '\S'
+              description: Họ tên có ít nhất một ký tự ngoài khoảng trắng. Bỏ qua hoặc gửi null để giữ tên.
+            avatar:
+              type: [string, 'null']
+              maxLength: 65536
+              pattern: '^(?:data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2})?$'
+              description: JPEG dạng data URL, tối đa 256 × 256 pixel. Bỏ qua hoặc gửi null để giữ ảnh, gửi chuỗi rỗng để gỡ ảnh.
             gender:
               type: [string, 'null']
               enum: [MALE, FEMALE, OTHER, PREFER_NOT_TO_SAY, UNSPECIFIED, null]

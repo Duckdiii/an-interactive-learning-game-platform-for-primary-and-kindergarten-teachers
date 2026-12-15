@@ -35,14 +35,22 @@ public class TeacherProfileService {
 
     @Transactional
     public TeacherProfileInput save(String teacherId, TeacherProfileInput input) {
-        safe(input.school());
+        safeField(input.school(), "school", "Tên trường chưa phù hợp. Vui lòng kiểm tra lại.");
         safe(input.textbook());
+        String fullName = blankToNull(input.fullName());
+        if (input.fullName() != null && fullName == null) {
+            throw ApiException.forField(ErrorCode.VALIDATION_ERROR, "fullName", "Họ tên không được để trống.");
+        }
+        safeField(fullName, "fullName", "Họ tên chưa phù hợp. Vui lòng kiểm tra lại.");
+        String avatar = input.avatar() == null ? null : TeacherProfileAvatar.normalize(input.avatar());
         Teacher teacher = lockedTeacher(teacherId);
         teacher.setProfileSchool(input.school() == null ? "" : input.school().strip());
         teacher.setTextbook(blankToNull(input.textbook()));
         teacher.setPreferredVoice(input.voice());
         teacher.setPreferredSubject(input.subject());
         teacher.setPreferredGradeLevel(input.gradeLevel());
+        if (fullName != null) teacher.setFullName(fullName);
+        if (input.avatar() != null) teacher.setProfileAvatar(avatar);
         if (input.gender() != null) {
             teacher.setGender(TeacherProfileInput.CLEAR_GENDER.equals(input.gender())
                     ? null : TeacherGender.valueOf(input.gender()));
@@ -59,6 +67,7 @@ public class TeacherProfileService {
         teacher.setPreferredSubject(null);
         teacher.setPreferredGradeLevel(null);
         teacher.setGender(null);
+        teacher.setProfileAvatar(null);
         teacher.getSuggestions().clear();
     }
 
@@ -112,11 +121,18 @@ public class TeacherProfileService {
         }
     }
 
+    private void safeField(String value, String field, String message) {
+        if (value != null && blockedWords.findIn(value).isPresent()) {
+            throw ApiException.forField(ErrorCode.UNSAFE_CONTENT, field, message);
+        }
+    }
+
     private static TeacherProfileInput profileOf(Teacher teacher) {
         String school = teacher.getProfileSchool() == null ? teacher.getSchool() : teacher.getProfileSchool();
         return new TeacherProfileInput(blankToNull(school), teacher.getTextbook(), teacher.getPreferredVoice(),
                 teacher.getPreferredSubject(), teacher.getPreferredGradeLevel(),
-                teacher.getGender() == null ? null : teacher.getGender().name());
+                teacher.getGender() == null ? null : teacher.getGender().name(),
+                teacher.getFullName(), teacher.getProfileAvatar());
     }
 
     private static String blankToNull(String value) {
