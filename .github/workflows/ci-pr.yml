@@ -121,6 +121,15 @@ jobs:
       # Test mới được Git theo dõi tự tham gia CI.
       - run: node --test $(git ls-files 'scripts/*.test.mjs' '.claude/hooks/*.test.mjs')
       - run: node scripts/harness/check-agent-config.mjs --verify-generated
+      # PR đổi giao diện mà mục "Bằng chứng" trống thì đỏ. Sửa thân PR xong thì bấm Re-run jobs (sửa thân không tự chạy lại CI).
+      - name: Bằng chứng giao diện
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+          git diff --name-only "origin/$BASE_REF...HEAD" > "$RUNNER_TEMP/changed-files.txt"
+          node scripts/harness/check-pr-evidence.mjs "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/changed-files.txt"
 
   secret-scan:
     name: Secret scan (Gitleaks)

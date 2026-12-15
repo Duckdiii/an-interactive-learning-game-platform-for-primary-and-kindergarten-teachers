@@ -19,7 +19,7 @@ export function useTeacherProfile() {
 export function useTeacherAddress() {
   const { user } = useAuth()
   const profile = useTeacherProfile()
-  const firstName = user?.fullName?.trim().split(/\s+/).pop()
+  const firstName = (profile.data?.fullName ?? user?.fullName)?.trim().split(/\s+/).pop()
   const gender = profile.isError ? undefined : profile.data?.gender
   const honorific = gender === 'MALE' || gender === 'FEMALE'
     ? viText.layout.teacherHonorific[gender]

@@ -34,6 +34,11 @@ public interface GameContentHandler {
         return generate(type, idea, request);
     }
 
+    default GeneratedContent generate(GameType type, String idea, GenerateGameRequest request, String classroomContext,
+            GenerationProgressListener progressListener) {
+        return classroomContext == null ? generate(type, idea, request) : generate(type, idea, request, classroomContext);
+    }
+
     /** Kiểm duyệt lại đủ 3 lớp nội dung giáo viên sửa rồi áp vào game (chưa lưu). Sai thì ném lỗi 400/422. */
     void replaceContent(Game game, JsonNode body);
 

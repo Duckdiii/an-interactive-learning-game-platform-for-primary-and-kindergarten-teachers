@@ -42,7 +42,15 @@
       "Read(./docs/transcript.md)",
       "Read(./docs/Pasted image*.png)",
       "Read(./frontend/package-lock.json)",
-      "Read(./.codegraph/**)"
+      "Read(./.codegraph/**)",
+      "mcp__github__merge_pull_request",
+      "mcp__ccd_pr__set_auto_merge",
+      "Bash(gh pr merge *)",
+      "PowerShell(gh pr merge *)",
+      "Bash(gh * pr merge *)",
+      "Bash(gh api *pulls*merge*)",
+      "PowerShell(gh * pr merge *)",
+      "PowerShell(gh api *pulls*merge*)"
     ]
   }
 }

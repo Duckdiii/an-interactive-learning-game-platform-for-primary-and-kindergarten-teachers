@@ -26,6 +26,8 @@ import com.aigameplatform.backend.service.media.SceneImageUnavailableException;
 import com.aigameplatform.backend.service.media.InvalidSceneImageException;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.service.game.GenerationProgressListener;
+import com.aigameplatform.backend.service.game.GenerationProgressStep;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import com.aigameplatform.backend.service.validation.ai.AiOutputReport;
 import com.aigameplatform.backend.service.validation.ai.AiOutputValidator;
@@ -135,11 +137,21 @@ public class GameGenerationService {
     }
 
     public GenerationResult generateResult(GameType type, GameDslRequest request) {
-        return generateResult(type, request, null);
+        return generateResult(type, request, (Revision) null);
+    }
+
+    public GenerationResult generateResult(GameType type, GameDslRequest request,
+            GenerationProgressListener progressListener) {
+        return generateResult(type, request, null, null, progressListener);
     }
 
     public GenerationResult generateWithClassroom(GameType type, GameDslRequest request, String classroomContext) {
         return generateResult(type, request, null, PromptData.classroomContext(classroomContext));
+    }
+
+    public GenerationResult generateWithClassroom(GameType type, GameDslRequest request, String classroomContext,
+            GenerationProgressListener progressListener) {
+        return generateResult(type, request, null, PromptData.classroomContext(classroomContext), progressListener);
     }
 
     public QuestionDsl regenerateQuestion(GameType type, GameDslRequest request, QuestionDsl currentQuestion,
@@ -257,7 +269,7 @@ public class GameGenerationService {
     }
 
     private GenerationResult generateResult(GameType type, GameDslRequest request, Revision revision) {
-        return generateResult(type, request, revision, null);
+        return generateResult(type, request, revision, null, GenerationProgressListener.NOOP);
     }
 
     public GameDsl regenerateGame(GameType type, GameDslRequest request, String feedback) {
@@ -269,11 +281,19 @@ public class GameGenerationService {
     }
 
     private GenerationResult generateResult(GameType type, GameDslRequest request, Revision revision, String instruction) {
-        return metricsProvider.getIfAvailable(CurriculumMetrics::noop).measure(CurriculumMetrics.Stage.TOTAL,
-                request.subject(), request.gradeLevel(), () -> generateGame(type, request, revision, instruction), g -> CurriculumMetrics.Outcome.SUCCESS);
+        return generateResult(type, request, revision, instruction, GenerationProgressListener.NOOP);
     }
 
-    private GenerationResult generateGame(GameType type, GameDslRequest request, Revision revision, String instruction) {
+    private GenerationResult generateResult(GameType type, GameDslRequest request, Revision revision, String instruction,
+            GenerationProgressListener progressListener) {
+        GenerationProgressListener listener = progressListener == null ? GenerationProgressListener.NOOP : progressListener;
+        return metricsProvider.getIfAvailable(CurriculumMetrics::noop).measure(CurriculumMetrics.Stage.TOTAL,
+                request.subject(), request.gradeLevel(),
+                () -> generateGame(type, request, revision, instruction, listener), g -> CurriculumMetrics.Outcome.SUCCESS);
+    }
+
+    private GenerationResult generateGame(GameType type, GameDslRequest request, Revision revision, String instruction,
+            GenerationProgressListener progressListener) {
         var curriculum = curriculumRagEnabled ? retrieveCurriculumContext(type, request) : CurriculumContextProvider.Evidence.insufficient();
         String curriculumContext = curriculumRagEnabled
                 ? withPreschoolPedagogy(curriculum.context(), request.gradeLevel()) : null;
@@ -292,6 +312,9 @@ public class GameGenerationService {
         GenerationResult lastPassed = null;
         List<ValidationError> previousErrors = List.of();
         for (int attemptNumber = 1; attemptNumber <= maxRetries + 1; attemptNumber++) {
+            if (attemptNumber == 1) {
+                progressListener.onProgress(GenerationProgressStep.ANALYZING, 25);
+            }
             String raw;
             try {
                 raw = callAi(generator, new GenerationAttempt(type, request.topic(), request.subject(),
@@ -302,6 +325,7 @@ public class GameGenerationService {
                 continue;
             }
 
+            progressListener.onProgress(GenerationProgressStep.VALIDATING, attemptNumber == 1 ? 55 : 60);
             AiOutputReport aiReport = aiOutputValidator.validate(type, raw, imageInput != null || oddImageMode);
             List<ValidationError> errors;
             if (!aiReport.valid()) {

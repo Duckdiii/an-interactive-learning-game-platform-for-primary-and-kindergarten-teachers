@@ -62,14 +62,8 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
   useEffect(() => {
     if (compact || !wrongBlankId || shakeSequence === 0) return
     const offsets = [6, -6, 4, -4, 0]
-    let step = 0
-    setShakeOffset(offsets[step])
-    const timer = window.setInterval(() => {
-      step += 1
-      setShakeOffset(offsets[step])
-      if (step === offsets.length - 1) window.clearInterval(timer)
-    }, 60)
-    return () => window.clearInterval(timer)
+    const timers = offsets.map((offset, step) => window.setTimeout(() => setShakeOffset(offset), step * 60))
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
   }, [compact, wrongBlankId, shakeSequence])
 
   useEffect(() => {
@@ -121,6 +115,8 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
         playFeedback(true)
       } else if (result.placementCorrect === false) {
         setWrongBlankId(placement.blankId)
+        // Khung rung đầu đặt ngay cùng lượt vẽ; effect lo phần còn lại.
+        if (!compact) setShakeOffset(6)
         setShakeSequence((sequence) => sequence + 1)
         setRejectedPlacement(placement)
         playFeedback(false)
@@ -137,7 +133,7 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
         setPending(false)
       }
     }
-  }, [onSubmit, playFeedback])
+  }, [compact, onSubmit, playFeedback])
 
   const tapBlank = (blank: VisualClozeImageBlank) => {
     if (!selectedOptionId || filledBlanks[blank.id] || pending) return

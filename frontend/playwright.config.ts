@@ -20,12 +20,14 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${FRONTEND_PORT}`,
     trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    // Chụp cả khi test xanh: ảnh màn cuối của mỗi test là bằng chứng app chạy thật (CI tải lên cùng report).
+    screenshot: 'on',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
-      command: `${mvnw} -q -B spring-boot:test-run -Dspring-boot.run.main-class=com.aigameplatform.backend.e2e.E2eBackendApplication`,
+      // The seed reviewer approves only the designated image fixtures in the E2E profile.
+      command: `${mvnw} -q -B spring-boot:test-run -Dspring-boot.run.main-class=com.aigameplatform.backend.e2e.E2eBackendApplication -Dspring-boot.run.profiles=seed-review-fixtures`,
       cwd: '../backend',
       // 401 khi chưa đăng nhập nghĩa là app đã lên (Playwright coi 401 là sẵn sàng).
       url: `http://localhost:${BACKEND_PORT}/api/games`,

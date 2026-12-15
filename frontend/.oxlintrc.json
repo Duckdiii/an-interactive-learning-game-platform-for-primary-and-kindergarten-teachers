@@ -13,43 +13,7 @@
   },
   "overrides": [
     {
-      "files": ["src/services/pipeline/renderers/CpfUniversalCanvas.tsx"],
-      "rules": { "react/refs": "warn", "react/purity": "warn", "react/exhaustive-deps": "warn" }
-    },
-    {
-      "files": ["src/services/pipeline/renderers/FarmQuizCanvas.tsx", "src/player/room/useRoomSeconds.ts"],
-      "rules": { "react/purity": "warn" }
-    },
-    {
-      "files": ["src/games/common/ConfettiEffect.tsx"],
-      "rules": { "react/refs": "warn", "react/set-state-in-effect": "warn" }
-    },
-    {
       "files": ["src/pages/CreateGamePage.tsx"],
-      "rules": { "react/set-state-in-effect": "warn", "react/exhaustive-deps": "warn" }
-    },
-    {
-      "files": ["src/player/room/useTeacherRoom.ts"],
-      "rules": { "react/set-state-in-effect": "warn" }
-    },
-    {
-      "files": ["src/player/room/RoomStudentScreen.tsx"],
-      "rules": { "react/static-components": "warn" }
-    },
-    {
-      "files": ["src/player/renderers/AudioVisualMatchPlayable.tsx"],
-      "rules": { "react/exhaustive-deps": "warn" }
-    },
-    {
-      "files": ["src/games/ordering/OrderingRenderer.tsx"],
-      "rules": { "react/purity": "warn" }
-    },
-    {
-      "files": ["src/hooks/useLiveArenaSocket.ts"],
-      "rules": { "react/refs": "warn" }
-    },
-    {
-      "files": ["src/games/visual-cloze-image/VisualClozeImageRenderer.tsx"],
       "rules": { "react/set-state-in-effect": "warn" }
     }
   ]
