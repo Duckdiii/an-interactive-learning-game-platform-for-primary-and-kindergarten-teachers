@@ -558,6 +558,48 @@ export default function CreateGamePage() {
                 />
               </FormField>
 
+              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
+                  <span>{text.voiceSettingsTitle}</span>
+                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
+                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
+                    {' · '}
+                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
+                  </span>
+                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
+                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
+                    <select
+                      id="create-voice-region"
+                      value={voice.voiceRegion}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceRegions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
+                    <select
+                      id="create-voice-gender"
+                      value={voice.voiceGender}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceGenders.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
+              </details>
+
               {savedTopics.data?.length ? (
                 <FormField id="create-saved-topic" label="Dùng chủ đề đã lưu">
                   <select id="create-saved-topic" className={inputClass()} value=""
@@ -627,48 +669,6 @@ export default function CreateGamePage() {
               </div>
 
               {preparationMessage ? <p role="alert" className="text-sm font-semibold text-rose-800">{preparationMessage}</p> : null}
-
-              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
-                  <span>{text.voiceSettingsTitle}</span>
-                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
-                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
-                    {' · '}
-                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
-                  </span>
-                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
-                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
-                    <select
-                      id="create-voice-region"
-                      value={voice.voiceRegion}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceRegions.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
-                    <select
-                      id="create-voice-gender"
-                      value={voice.voiceGender}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceGenders.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </div>
-              </details>
 
               <div className="space-y-2 border-t border-line pt-4">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
