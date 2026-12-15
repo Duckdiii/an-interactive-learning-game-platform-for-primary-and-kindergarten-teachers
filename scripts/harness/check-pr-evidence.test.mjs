@@ -20,6 +20,11 @@ test("mục bằng chứng ở cuối thân PR cũng đọc được", () => {
   assert.ok(evidenceProblem("## Bằng chứng\n", UI));
 });
 
+test("ghi chú lồng nhau không ghép lại thành bằng chứng giả", () => {
+  // Xóa một lần "<!-- ... -->" sẽ để lại "<!--" mới; link nằm trong ghi chú thì vẫn không tính là bằng chứng.
+  assert.ok(evidenceProblem("## Bằng chứng\n<!<!-- a -->-- https://x/y.png -->\n", UI));
+});
+
 test("không đổi file giao diện (test, backend, docs) thì không đòi", () => {
   assert.equal(evidenceProblem(template, ["frontend/src/games/quiz/Quiz.test.tsx", "backend/A.java", "docs/x.md"]), null);
 });
