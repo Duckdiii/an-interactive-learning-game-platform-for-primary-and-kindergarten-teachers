@@ -405,7 +405,9 @@ paths:
         Giáo án được xử lý riêng qua `POST /games/prepare`; chỉ gửi ý tưởng đã được giáo viên xem và xác nhận.
         `metadata.topic` và `metadata.title` do hệ thống rút ra từ ý tưởng.
 
-        Khi có `voice.gender`, dùng giọng TTS nam hoặc nữ nếu khả dụng. Vùng giọng đọc chưa áp dụng.
+        Khi có `voice.gender` (`MALE`/`FEMALE`) và `voice.region` (`NORTH`/`CENTRAL`/`SOUTH`), hệ thống
+        chọn giọng TTS tương ứng theo vùng miền và giới tính nếu nhà cung cấp hỗ trợ (mặc định `NORTH`/`FEMALE`;
+        nhà cung cấp không phân biệt đủ vùng sẽ ánh xạ về giọng khả dụng gần nhất). Giá trị ngoài enum trả `400`.
 
         Kết quả là `GameResponse` với `status: DRAFT` (đã lưu vào kho học liệu), đã qua pipeline kiểm tra hiện có,
         media được gắn khi dịch vụ tương ứng khả dụng.
@@ -414,7 +416,8 @@ paths:
         JSON: sự kiện `progress` (`{ "step", "percent" }`, `step` thuộc `ANALYZING, VALIDATING,
         FETCHING_IMAGES, GENERATING_AUDIO, SAVING`), rồi kết thúc bằng một sự kiện `result`
         (dữ liệu `GameResponse`) hoặc `error` (`{ "code", "message" }`). `EventSource` không gửi được
-        POST nên Frontend dùng `fetch` đọc luồng. Thứ tự cài đặt: bản JSON đồng bộ trước, SSE sau cùng.
+        POST nên Frontend dùng `fetch` đọc luồng. Các client không gửi `Accept: text/event-stream` vẫn
+        nhận JSON đồng bộ `GameResult`.
 
         Xử lý có thể mất vài giây đến vài chục giây; Frontend đặt timeout riêng lớn hơn mặc định.
         Giới hạn 10 yêu cầu mỗi phút mỗi người dùng (NFR-04).
@@ -425,7 +428,7 @@ paths:
         nằm ngoài 10 loại (`suggest-game-types` trả `CUSTOM`); client gửi `gameType: CUSTOM` khi giáo viên
         chấp nhận đề xuất đó, giao diện không có `CUSTOM` trong danh sách chọn tay. Backend không phân
         biệt hai đường này. Với `CUSTOM`, `idea` là bắt buộc (thiếu thì 400).
-      x-status: extended-pending  # JSON đồng bộ đã có; SSE và chọn vùng giọng đọc còn pending
+      x-status: implemented
       security:
         - bearerAuth: []
       requestBody:

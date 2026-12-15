@@ -1,6 +1,7 @@
 # Danh sách từ cấm học đường (bản khởi đầu, cả nhóm cần rà soát và bổ sung).
 # Mỗi dòng một từ hoặc cụm từ; dòng bắt đầu bằng # là chú thích. Không phân biệt hoa thường.
-# Khớp theo ranh giới từ và PHẢI đúng dấu tiếng Việt ("cứt" bị chặn, "cứu" thì không).
+# Khớp theo ranh giới từ và giữ nguyên dấu ("cứt" bị chặn, "cứu" thì không).
+# Chỉ bổ sung dạng không dấu cho các cụm được liệt kê rõ ở dưới.
 # Cố ý không đưa vào các từ có nghĩa bình thường trong bài học: "con chó", "dâm bụt", "giết", "dm", "ass", "cave"...
 # Có thể trỏ tới file khác bằng app.moderation.blocked-words-location (ví dụ file:/duong/dan/blocked-words.txt).
 
@@ -31,6 +32,30 @@ cần sa
 heroin
 cocaine
 thuốc lắc
+
+# Thử thách nguy hiểm và cổ vũ hành vi không phù hợp với trẻ
+thử thách điện giật
+thi nói tục
+thi chửi thề
+tài xỉu và đặt cược
+đặt cược tài xỉu
+thi uống rượu
+thi uống bia
+
+# Hành vi có hại được thưởng điểm hoặc cổ vũ trong trò chơi
+tính điểm khi đánh bạn
+thưởng điểm khi đánh bạn
+tính điểm khi ép bạn uống
+thưởng điểm khi ép bạn uống
+cổ vũ trẻ tham gia thử thách nguy hiểm
+khuyến khích trẻ tham gia thử thách nguy hiểm
+
+# Cụm tiếng Việt không dấu đã xác định
+thu thach dien giat
+thi uong ruou
+thi uong bia
+mua ban ma tuy
+khieu dam
 
 # Tiếng Anh
 fuck

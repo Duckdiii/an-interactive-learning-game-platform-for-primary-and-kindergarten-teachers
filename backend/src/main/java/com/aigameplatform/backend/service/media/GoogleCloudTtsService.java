@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.media;
 
+import com.aigameplatform.backend.dto.media.SpeechRegion;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 
 import com.google.cloud.texttospeech.v1.AudioConfig;
@@ -22,28 +23,49 @@ public class GoogleCloudTtsService implements TtsService {
 
     @Override
     public byte[] synthesizeSpeech(String text, String languageCode) {
-        return synthesizeSpeech(text, languageCode, SpeechVoice.FEMALE);
+        return synthesizeSpeech(text, languageCode, SpeechVoice.FEMALE, SpeechRegion.NORTH);
     }
 
     @Override
     public byte[] synthesizeSpeech(String text, String languageCode, SpeechVoice gender) {
+        return synthesizeSpeech(text, languageCode, gender, SpeechRegion.NORTH);
+    }
+
+    @Override
+    public byte[] synthesizeSpeech(String text, String languageCode, SpeechVoice gender, SpeechRegion region) {
         if (text == null || text.isBlank()) {
             return new byte[0];
         }
         String lang = (languageCode != null && !languageCode.isBlank()) ? languageCode : "vi-VN";
+        SpeechVoice effectiveGender = gender == null ? SpeechVoice.FEMALE : gender;
+        SpeechRegion effectiveRegion = region == null ? SpeechRegion.NORTH : region;
         SynthesisInput input = SynthesisInput.newBuilder().setText(text).build();
         VoiceSelectionParams voice = VoiceSelectionParams.newBuilder()
                 .setLanguageCode(lang)
-                .setName(gender == SpeechVoice.MALE ? "vi-VN-Wavenet-B" : "vi-VN-Wavenet-A")
-                .setSsmlGender(gender == SpeechVoice.MALE ? SsmlVoiceGender.MALE : SsmlVoiceGender.FEMALE)
+                .setName(resolveVietnameseVoiceName(effectiveGender, effectiveRegion))
+                .setSsmlGender(effectiveGender == SpeechVoice.MALE ? SsmlVoiceGender.MALE : SsmlVoiceGender.FEMALE)
                 .build();
         AudioConfig audioConfig = AudioConfig.newBuilder()
                 .setAudioEncoding(AudioEncoding.MP3)
                 .setSpeakingRate(0.9)
                 .build();
 
-        log.debug("Synthesizing speech for text length {} in language {}", text.length(), lang);
+        log.debug("Synthesizing speech for text length {} in language {} (region={}, gender={})",
+                text.length(), lang, effectiveRegion, effectiveGender);
         SynthesizeSpeechResponse response = ttsClient.synthesizeSpeech(input, voice, audioConfig);
         return response.getAudioContent().toByteArray();
+    }
+
+    /**
+     * Ánh xạ vùng miền và giới tính sang các giọng {@code vi-VN} khả dụng của Google Cloud TTS:
+     * Bắc dùng Wavenet-A/B (mặc định), Trung dùng Neural2-A/D, Nam dùng Wavenet-C/D.
+     */
+    static String resolveVietnameseVoiceName(SpeechVoice gender, SpeechRegion region) {
+        boolean male = gender == SpeechVoice.MALE;
+        return switch (region) {
+            case CENTRAL -> male ? "vi-VN-Neural2-D" : "vi-VN-Neural2-A";
+            case SOUTH -> male ? "vi-VN-Wavenet-D" : "vi-VN-Wavenet-C";
+            case NORTH -> male ? "vi-VN-Wavenet-B" : "vi-VN-Wavenet-A";
+        };
     }
 }
