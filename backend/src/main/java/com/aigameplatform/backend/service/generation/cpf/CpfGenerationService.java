@@ -4,6 +4,8 @@ import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import com.aigameplatform.backend.exception.UnsafeContentException;
+import com.aigameplatform.backend.service.game.GenerationProgressListener;
+import com.aigameplatform.backend.service.game.GenerationProgressStep;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
 import com.aigameplatform.backend.service.generation.Revision;
 import com.aigameplatform.backend.service.pedagogy.PedagogyCritic;
@@ -59,19 +61,31 @@ public class CpfGenerationService {
 
     /** @return game CPF dạng hoàn chỉnh đã qua cả 3 lớp kiểm duyệt */
     public JsonNode generate(String idea, Subject subject, GradeLevel gradeLevel) {
-        return generate(idea, subject, gradeLevel, null);
+        return generate(idea, subject, gradeLevel, (Revision) null);
+    }
+
+    public JsonNode generate(String idea, Subject subject, GradeLevel gradeLevel,
+            GenerationProgressListener progressListener) {
+        return generate(idea, subject, gradeLevel, null, null, progressListener);
     }
 
     /** Như {@link #generate(String, Subject, GradeLevel)}; có {@code revision} thì AI sửa game hiện tại thay vì làm mới. */
     public JsonNode generate(String idea, Subject subject, GradeLevel gradeLevel, Revision revision) {
-        return generate(idea, subject, gradeLevel, revision, null);
+        return generate(idea, subject, gradeLevel, revision, null, GenerationProgressListener.NOOP);
     }
 
     public JsonNode generateWithClassroom(String idea, Subject subject, GradeLevel gradeLevel, String classroomContext) {
-        return generate(idea, subject, gradeLevel, null, classroomContext);
+        return generate(idea, subject, gradeLevel, null, classroomContext, GenerationProgressListener.NOOP);
     }
 
-    private JsonNode generate(String idea, Subject subject, GradeLevel gradeLevel, Revision revision, String classroomContext) {
+    public JsonNode generateWithClassroom(String idea, Subject subject, GradeLevel gradeLevel, String classroomContext,
+            GenerationProgressListener progressListener) {
+        return generate(idea, subject, gradeLevel, null, classroomContext, progressListener);
+    }
+
+    private JsonNode generate(String idea, Subject subject, GradeLevel gradeLevel, Revision revision, String classroomContext,
+            GenerationProgressListener progressListener) {
+        GenerationProgressListener listener = progressListener == null ? GenerationProgressListener.NOOP : progressListener;
         CpfContentGenerator generator = generatorProvider.getIfAvailable();
         if (generator == null) throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
 
@@ -80,7 +94,11 @@ public class CpfGenerationService {
         String previousOutput = null;
         List<ValidationError> previousErrors = List.of();
         for (int attempt = 1; attempt <= maxRetries + 1; attempt++) {
+            if (attempt == 1) {
+                listener.onProgress(GenerationProgressStep.ANALYZING, 25);
+            }
             String raw = callAi(generator, new CpfGenerationAttempt(idea, subject, gradeLevel, attempt, previousOutput, previousErrors, revision, classroomContext));
+            listener.onProgress(GenerationProgressStep.VALIDATING, attempt == 1 ? 55 : 60);
             CpfValidationReport report = validate(raw, subject, gradeLevel, revision == null, previousGame);
             if (report.valid()) {
                 List<ValidationError> critiqueErrors = attempt <= maxRetries

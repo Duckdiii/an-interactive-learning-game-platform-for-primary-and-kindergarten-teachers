@@ -3,6 +3,7 @@ package com.aigameplatform.backend.config;
 import com.aigameplatform.backend.security.JwtAuthenticationFilter;
 import com.aigameplatform.backend.security.RestSecurityErrorHandler;
 import com.aigameplatform.backend.security.TeacherAccessAuthenticator;
+import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,8 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Dispatch nội bộ khi SseEmitter hoàn tất/timeout: request ban đầu đã qua xác thực JWT ở DispatcherType.REQUEST.
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Swagger UI và spec sinh từ code; tắt hẳn bằng SWAGGER_ENABLED=false khi triển khai.
                 .requestMatchers(HttpMethod.GET,
@@ -77,7 +80,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.asList(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Participant-Id", "X-Roster-Access"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Participant-Id", "X-Roster-Access"));
         config.setAllowCredentials(true);
 
         CorsConfiguration publicMedia = new CorsConfiguration();

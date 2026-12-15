@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.validation.FieldError;
@@ -30,6 +31,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 ? ApiResponse.fail(code.name(), ex.getMessage())
                 : new ApiResponse<>(false, null, new ApiError(code.name(), ex.getMessage(), Map.of(ex.getField(), ex.getMessage())));
         return ResponseEntity.status(code.getStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(response);
     }
 
@@ -37,6 +39,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleRateLimited(RateLimitedException ex) {
         ErrorCode code = ex.getErrorCode();
         return ResponseEntity.status(code.getStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
                 .body(ApiResponse.fail(code.name(), ex.getMessage()));
     }
@@ -46,6 +49,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleLockTimeout(org.springframework.dao.PessimisticLockingFailureException ex) {
         log.warn("Khóa dòng quá thời gian chờ", ex);
         return ResponseEntity.status(ErrorCode.CONFLICT.getStatus())
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.fail(ErrorCode.CONFLICT.name(), "Thao tác đang được xử lý, vui lòng thử lại"));
     }
 
@@ -53,6 +57,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception ex) {
         log.error("Lỗi không xác định", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.fail(ErrorCode.INTERNAL_ERROR.name(), "Lỗi hệ thống, vui lòng thử lại sau"));
     }
 
@@ -61,6 +66,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             MaxUploadSizeExceededException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         ErrorCode code = ErrorCode.FILE_TOO_LARGE_OR_INVALID_FORMAT;
         return ResponseEntity.status(code.getStatus()).headers(headers)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.fail(code.name(), "Tệp vượt quá dung lượng tải lên cho phép."));
     }
 
@@ -76,6 +82,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             if (error.getDefaultMessage() != null) details.putIfAbsent(error.getField(), error.getDefaultMessage());
         }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(new ApiResponse<>(false, null, new ApiError(ErrorCode.VALIDATION_ERROR.name(), message, details)));
     }
 
@@ -85,6 +92,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         ErrorCode code = codeFor(statusCode);
         return ResponseEntity.status(statusCode).headers(headers)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.fail(code.name(), messageFor(code)));
     }
 

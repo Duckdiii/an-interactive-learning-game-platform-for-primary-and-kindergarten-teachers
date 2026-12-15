@@ -88,20 +88,34 @@ public class DslGameContentHandler implements GameContentHandler {
 
     @Override
     public GeneratedContent generate(GameType type, String idea, GenerateGameRequest input) {
-        return generate(type, idea, input, null);
+        return generate(type, idea, input, null, GenerationProgressListener.NOOP);
     }
 
     @Override
     public GeneratedContent generate(GameType type, String idea, GenerateGameRequest input, String classroomContext) {
+        return generate(type, idea, input, classroomContext, GenerationProgressListener.NOOP);
+    }
+
+    @Override
+    public GeneratedContent generate(GameType type, String idea, GenerateGameRequest input, String classroomContext,
+            GenerationProgressListener progressListener) {
+        GenerationProgressListener listener = progressListener == null ? GenerationProgressListener.NOOP : progressListener;
         VisualClozeMode mode = input.effectiveMode();
         requireSupportedImageMode(type, mode, input);
         var request = new GameDslRequest(idea, input.subject(), input.gradeLevel(), null, null, mode,
                 input.sceneImageUrl(), input.optionImages());
-        GenerationResult result = classroomContext == null ? generation.generateResult(type, request)
-                : generation.generateWithClassroom(type, request, classroomContext);
+        GenerationResult result;
+        if (listener == GenerationProgressListener.NOOP) {
+            result = classroomContext == null ? generation.generateResult(type, request)
+                    : generation.generateWithClassroom(type, request, classroomContext);
+        } else {
+            result = classroomContext == null ? generation.generateResult(type, request, listener)
+                    : generation.generateWithClassroom(type, request, classroomContext, listener);
+        }
         GameDsl dsl = result.game();
         List<QuestionGame> questions = strategies.get(type).parseToQuestions(dsl);
         // Gắn ảnh thật Pexels như khi sinh lại, nhưng có hạn giờ vì lệnh sinh chạy đồng bộ.
+        listener.onProgress(GenerationProgressStep.FETCHING_IMAGES, 72);
         if (illustrations != null) illustrations.enrich(questions, FIRST_GENERATION_IMAGE_BUDGET);
         return new GeneratedContent(dsl.metadata().title(), dsl.schemaVersion(), questions,
                 PresentationDsl.toEntity(dsl.metadata().presentation()), result, dsl.metadata().topic(),

@@ -1,6 +1,7 @@
 package com.aigameplatform.backend.service;
 
 import com.aigameplatform.backend.dto.dsl.GameDsl;
+import com.aigameplatform.backend.dto.dsl.SpotTheTargetGameDsl;
 import com.aigameplatform.backend.entity.EditLog;
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.enums.GameStatus;
@@ -126,6 +127,11 @@ public class GamePublicationService {
         Map<String, LoadedSceneImage> externalImages = new java.util.LinkedHashMap<>();
         if (dsl.gameType() != game.getGameType()) throw new ApiException(ErrorCode.VALIDATION_ERROR,
                 "gameType cannot change during publish");
+        if (dsl instanceof SpotTheTargetGameDsl spotTheTarget
+                && spotTheTarget.questions().stream().anyMatch(question -> question.hitRegion() == null)) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "Hãy chọn vùng đích cho tất cả câu hỏi Chạm mục tiêu trước khi xuất bản.");
+        }
         // Mọi ảnh nguồn ngoài (mọi chế độ chơi) phải qua kiểm duyệt trước các bước còn lại, kể cả bước AI rà nội dung.
         moderateExternalImages(MediaUrlPolicy.imageUrlsIn(mapper.valueToTree(dsl)), externalImages);
         if (dsl instanceof com.aigameplatform.backend.dto.dsl.OddOneOutGameDsl odd
