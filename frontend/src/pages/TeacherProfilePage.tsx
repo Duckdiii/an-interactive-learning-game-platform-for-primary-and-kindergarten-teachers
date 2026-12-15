@@ -37,11 +37,8 @@ function ProfilePanel({ tab, activeTab, children }: { tab: ProfileTab; activeTab
 }
 
 const genderChoices = [
-  ['UNSPECIFIED', 'Chưa chọn'],
   ['MALE', 'Nam'],
   ['FEMALE', 'Nữ'],
-  ['OTHER', 'Khác'],
-  ['PREFER_NOT_TO_SAY', 'Không muốn trả lời'],
 ] as const
 
 const choices = [
@@ -132,6 +129,7 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
   const { save, reset } = useTeacherProfileActions()
   const error = save.isError ? parseApiError(save.error, saveFailure) : undefined
   const identityError = nameError || error?.fieldErrors.fullName
+  const genderError = error?.fieldErrors.gender
 
   useEffect(() => {
     if (focusField && !save.isPending) document.getElementById('teacher-profile-' + focusField.name)?.focus()
@@ -226,20 +224,34 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
             <FormField id="teacher-profile-email" label="Email đăng nhập">
               <input id="teacher-profile-email" type="email" value={user?.email ?? ''} readOnly className={inputClass(false)} />
             </FormField>
-            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)"
-              hint="Dùng để xưng hô trên Trang chủ. Chọn “Chưa chọn” để bỏ giới tính đã lưu."
-              error={error?.fieldErrors.gender}>
-              <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
-                value={form.gender ?? 'UNSPECIFIED'}
-                aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
-                aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(error?.fieldErrors.gender) })}
-                onChange={(event) => {
-                  const selected = genderChoices.find(([value]) => value === event.target.value)
-                  if (selected) setDraft({ ...draft, gender: selected[0] })
-                }}>
-                {genderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </FormField>
+            <fieldset
+              id="teacher-profile-gender"
+              tabIndex={-1}
+              aria-invalid={Boolean(genderError) || undefined}
+              aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(genderError) })}
+            >
+              <legend className="text-base font-bold text-ink">Giới tính (không bắt buộc)</legend>
+              <p id="teacher-profile-gender-hint" className="mt-1 text-sm text-ink-soft">Dùng để xưng hô trên Trang chủ.</p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {genderChoices.map(([value, label]) => (
+                  <label
+                    key={value}
+                    className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl border-2 border-line px-4 text-base font-bold has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+                  >
+                    <input
+                      type="radio"
+                      name="teacher-profile-gender"
+                      value={value}
+                      checked={form.gender === value}
+                      onChange={() => setDraft((current) => ({ ...current, gender: value }))}
+                      className="accent-brand"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {genderError ? <p id="teacher-profile-gender-error" className="mt-2 text-sm font-semibold text-rose-800">{genderError}</p> : null}
+            </fieldset>
           </div>
         </Card>
         </ProfilePanel>

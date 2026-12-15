@@ -47,28 +47,22 @@ describe('Hồ sơ của tôi', () => {
     expect(saveTeacherProfile).toHaveBeenLastCalledWith(saved)
   })
 
-  it('hiển thị giới tính đã lưu và cho đổi hoặc bỏ chọn độc lập với giọng đọc', async () => {
+  it('hiển thị giới tính đã lưu và cho đổi giữa Nam và Nữ độc lập với giọng đọc', async () => {
     const user = userEvent.setup()
-    const profile = { ...registered, voice: 'MALE', gender: 'FEMALE' } as const
+    const profile = { ...registered, voice: 'MALE', gender: 'MALE' } as const
+    const updated = { ...profile, gender: 'FEMALE' } as const
     vi.mocked(fetchTeacherProfile).mockResolvedValue(profile)
-    vi.mocked(saveTeacherProfile)
-      .mockResolvedValueOnce({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
-      .mockResolvedValueOnce({ ...profile, gender: null })
+    vi.mocked(saveTeacherProfile).mockResolvedValueOnce(updated)
     renderWithProviders(<TeacherProfilePage />)
 
-    const select = await screen.findByRole('combobox', { name: 'Giới tính (không bắt buộc)' })
-    expect(select).toHaveValue('FEMALE')
-    await user.selectOptions(select, 'PREFER_NOT_TO_SAY')
+    const group = await screen.findByRole('group', { name: 'Giới tính (không bắt buộc)' })
+    expect(within(group).getByRole('radio', { name: 'Nam' })).toBeChecked()
+    const female = within(group).getByRole('radio', { name: 'Nữ' })
+    await user.click(female)
     await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
-    await waitFor(() => expect(select).not.toBeDisabled())
-    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'PREFER_NOT_TO_SAY' })
-    expect(select).toHaveValue('PREFER_NOT_TO_SAY')
-
-    await user.selectOptions(select, 'UNSPECIFIED')
-    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
-    await waitFor(() => expect(select).not.toBeDisabled())
-    expect(saveTeacherProfile).toHaveBeenLastCalledWith({ ...profile, gender: 'UNSPECIFIED' })
-    expect(select).toHaveValue('UNSPECIFIED')
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
+    expect(saveTeacherProfile).toHaveBeenLastCalledWith(updated)
+    expect(female).toBeChecked()
     await user.click(screen.getByRole('tab', { name: 'Thông tin giảng dạy' }))
     expect(screen.getByLabelText('Giọng đọc mặc định')).toHaveValue('MALE')
   })
