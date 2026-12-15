@@ -399,7 +399,56 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(screen.getAllByText(/Cách chơi:/)).toHaveLength(1)
     expect(cards()).toHaveLength(1)
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('desktop giữ các thao tác chọn kiểu trong cùng thanh ghim', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })))
+    try {
+      const user = userEvent.setup()
+      renderPage()
+      await toSuggestions(user)
+
+      const actions = within(screen.getByRole('group', { name: 'Thao tác chọn kiểu chơi' }))
+      expect(actions.getByRole('button', { name: 'Xem kiểu khác' })).toBeInTheDocument()
+      expect(actions.getByRole('button', { name: 'Sửa mô tả' })).toBeInTheDocument()
+      expect(actions.getByRole('button', { name: /^Dùng kiểu này:/ })).toBe(cards()[0])
+      expect(screen.getByRole('region', { name: 'Chơi thử kiểu đang chọn' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Chơi thử mẫu' })).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('đóng màn chơi thử trên điện thoại bằng nút hoặc Escape trả về kiểu đã chọn', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await toSuggestions(user)
+
+    const second = options()[1]
+    const label = gameTypeLabel(second.value)
+    await user.click(second)
+    const open = screen.getByRole('button', { name: 'Chơi thử mẫu' })
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument()
+
+    await user.click(open)
+    const dialog = screen.getByRole('dialog', { name: `Chơi thử mẫu: ${label}` })
+    const close = within(dialog).getByRole('button', { name: 'Đóng' })
+    expect(close).toHaveFocus()
+    expect(within(dialog).getByRole('figure')).toBeInTheDocument()
+    await user.click(close)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    expect(second).toBeChecked()
+
+    await user.click(open)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    expect(second).toBeChecked()
   })
 
   it('thẻ theo thứ tự độ phù hợp giảm dần; "Xem kiểu khác" lật sang các đề xuất còn lại (không gọi lại AI), không loại nào bị ẩn', async () => {
