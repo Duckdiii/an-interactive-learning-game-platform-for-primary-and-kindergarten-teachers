@@ -301,6 +301,41 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /auth/reset-password/validate:
+    post:
+      tags: [Auth]
+      operationId: validatePasswordResetToken
+      summary: Kiểm tra liên kết đặt lại mật khẩu
+      description: |
+        Kiểm tra token khi mở liên kết. Token chỉ hợp lệ trước mốc 30 phút kể từ lúc tạo và khi chưa được dùng.
+        Kiểm tra không tiêu thụ token. API đặt lại mật khẩu kiểm tra lại token khi lưu.
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: '\S'
+                  description: Token nhận từ liên kết trong email.
+      responses:
+        '204':
+          description: Token còn dùng được, không có body.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /catalog/noto:
     get:
       tags: [Games]

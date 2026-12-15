@@ -50,8 +50,10 @@ export const viText = {
     resetDescription: 'Mật khẩu mới cần đủ mạnh như khi đăng ký.',
     resetSubmit: 'Đặt lại mật khẩu',
     resetSubmitting: 'Đang đặt lại...',
+    resetCheckingLink: 'Đang kiểm tra liên kết…',
+    resetRetryCheck: 'Kiểm tra lại liên kết',
     resetSuccess: 'Đã đặt lại mật khẩu, mời cô đăng nhập bằng mật khẩu mới',
-    resetMissingToken:
+    resetInvalidLink:
       'Liên kết đã hết hạn hoặc không hợp lệ. Vui lòng yêu cầu gửi lại liên kết đặt lại mật khẩu.',
     requestNewLink: 'Gửi lại liên kết',
     backToLogin: 'Quay lại đăng nhập',

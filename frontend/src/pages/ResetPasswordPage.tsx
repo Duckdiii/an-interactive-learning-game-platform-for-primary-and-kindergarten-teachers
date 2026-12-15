@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { resetPassword } from '../api/authApi'
+import { resetPassword, validatePasswordResetToken } from '../api/authApi'
 import Button from '../components/Button'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import FormField from '../components/ui/FormField'
@@ -21,6 +21,10 @@ interface FieldErrors {
   confirmPassword?: string
 }
 
+type LinkCheck =
+  | { status: 'checking' | 'valid' | 'invalid' }
+  | { status: 'unavailable'; message: string }
+
 export default function ResetPasswordPage() {
   usePageTitle('Đặt lại mật khẩu')
   const [searchParams, setSearchParams] = useSearchParams()
@@ -34,12 +38,36 @@ export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
-  // Lỗi liên kết (hết hạn, đã dùng, sai) khác lỗi mật khẩu: chỉ cách khắc phục là xin liên kết mới.
-  const [linkError, setLinkError] = useState(token ? '' : viText.auth.resetMissingToken)
+  const [linkCheck, setLinkCheck] = useState<LinkCheck>({ status: token ? 'checking' : 'invalid' })
+  const [checkAttempt, setCheckAttempt] = useState(0)
+  const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+
+    async function checkLink() {
+      try {
+        await validatePasswordResetToken(token, controller.signal)
+        if (!controller.signal.aborted) setLinkCheck({ status: 'valid' })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        const parsed = parseApiError(error, 'Không thể kiểm tra liên kết lúc này')
+        setLinkCheck(parsed.code === 'VALIDATION_ERROR'
+          ? { status: 'invalid' }
+          : { status: 'unavailable', message: parsed.message })
+      }
+    }
+
+    void checkLink()
+    return () => controller.abort()
+  }, [token, checkAttempt])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (linkCheck.status !== 'valid') return
+    setFormError('')
 
     const nextErrors: FieldErrors = {}
     if (newPassword.length < 8) nextErrors.newPassword = 'Mật khẩu phải có ít nhất 8 ký tự'
@@ -59,8 +87,10 @@ export default function ResetPasswordPage() {
       if (parsed.fieldErrors.newPassword) {
         setErrors({ newPassword: parsed.fieldErrors.newPassword })
         document.getElementById(PASSWORD_ID)?.focus()
+      } else if (parsed.code === 'VALIDATION_ERROR') {
+        setLinkCheck({ status: 'invalid' })
       } else {
-        setLinkError(parsed.message)
+        setFormError(parsed.message)
       }
     } finally {
       setIsSubmitting(false)
@@ -71,12 +101,33 @@ export default function ResetPasswordPage() {
     <div className="w-full min-w-0">
       <div className="mb-6">
         <h1 className="font-display text-3xl font-extrabold leading-tight">{viText.auth.resetTitle}</h1>
-        <p className="mt-1 text-base font-semibold text-ink-soft">{viText.auth.resetDescription}</p>
+        {linkCheck.status === 'valid' ? (
+          <p className="mt-1 text-base font-semibold text-ink-soft">{viText.auth.resetDescription}</p>
+        ) : null}
       </div>
 
-      {linkError ? (
+      {linkCheck.status === 'checking' ? (
+        <p role="status" className="text-base font-semibold text-ink-soft">{viText.auth.resetCheckingLink}</p>
+      ) : null}
+
+      {linkCheck.status === 'unavailable' ? (
+        <div className="mb-4 space-y-3">
+          <ErrorNotice message={linkCheck.message} />
+          <Button
+            type="button"
+            onClick={() => {
+              setLinkCheck({ status: 'checking' })
+              setCheckAttempt((attempt) => attempt + 1)
+            }}
+          >
+            {viText.auth.resetRetryCheck}
+          </Button>
+        </div>
+      ) : null}
+
+      {linkCheck.status === 'invalid' ? (
         <div className="mb-4">
-          <ErrorNotice message={linkError} />
+          <ErrorNotice message={viText.auth.resetInvalidLink} />
           <Link
             to={ROUTES.forgotPassword}
             className="mt-3 inline-flex min-h-11 items-center px-1 font-black text-brand-strong underline"
@@ -86,9 +137,9 @@ export default function ResetPasswordPage() {
         </div>
       ) : null}
 
-      {/* Liên kết đã bị báo hỏng thì không cho nhập lại với chính liên kết đó: lối duy nhất là xin liên kết mới. */}
-      {token && !linkError ? (
+      {linkCheck.status === 'valid' ? (
         <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          {formError ? <ErrorNotice message={formError} /> : null}
           <FormField
             id={PASSWORD_ID}
             label={viText.auth.newPassword}
