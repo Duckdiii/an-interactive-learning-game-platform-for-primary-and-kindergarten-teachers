@@ -1,4 +1,5 @@
 import { Howl } from 'howler'
+import { audioSource } from '../../services/pipeline/audioSource'
 import { soundBus } from '../../services/pipeline/soundBus'
 
 export { soundBus }
@@ -36,7 +37,7 @@ export function playSound(src: string) {
   // 2. Phát file tĩnh qua Howler (giữ contract tạo lười và cache)
   let sound = sounds.get(src)
   if (!sound) {
-    sound = new Howl({ src: [src] })
+    sound = new Howl({ src: [audioSource(src)] })
     sounds.set(src, sound)
   }
   try {

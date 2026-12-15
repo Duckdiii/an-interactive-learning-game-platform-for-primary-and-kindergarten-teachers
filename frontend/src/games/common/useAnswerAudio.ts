@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import { Howl } from 'howler'
+import { audioSource } from '../../services/pipeline/audioSource'
 import { howlNarration } from './narrationActivity'
 
 /** One verdict channel: a quick retry replaces the previous spoken feedback. */
@@ -14,8 +15,8 @@ export function useAnswerAudio() {
     const correct = howlNarration()
     const wrong = howlNarration()
     const pair = {
-      correct: new Howl({ src: ['/sounds/feedback/correct.mp3'], html5: true, rate: 0.85, ...correct.events }),
-      wrong: new Howl({ src: ['/sounds/feedback/try-again.mp3'], html5: true, ...wrong.events }),
+      correct: new Howl({ src: [audioSource('/sounds/feedback/correct.mp3')], html5: true, rate: 0.85, ...correct.events }),
+      wrong: new Howl({ src: [audioSource('/sounds/feedback/try-again.mp3')], html5: true, ...wrong.events }),
     }
     clips.current = pair
     return () => {

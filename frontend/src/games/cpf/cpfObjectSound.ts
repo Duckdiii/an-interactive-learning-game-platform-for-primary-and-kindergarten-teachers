@@ -1,4 +1,5 @@
 import { Howl } from 'howler'
+import { audioSource } from '../../services/pipeline/audioSource'
 
 /** To hơn nhạc nền (0.25) để trẻ nghe rõ tiếng vật. */
 export const OBJECT_SOUND_VOLUME = 0.7
@@ -33,7 +34,7 @@ export function playObjectSound(url: string | null): boolean {
   stopCurrent()
   let howl = cache.get(url)
   if (!howl) {
-    howl = new Howl({ src: [url], volume: OBJECT_SOUND_VOLUME })
+    howl = new Howl({ src: [audioSource(url)], volume: OBJECT_SOUND_VOLUME })
     cache.set(url, howl)
   }
   const h = howl

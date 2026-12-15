@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { Howl } from 'howler'
+import { audioSource } from '../../services/pipeline/audioSource'
 import { beginNarration, howlNarration } from './narrationActivity'
 
 /**
@@ -74,7 +75,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     }
     const narration = howlNarration()
     const howl = audioUrl ? new Howl({
-      src: [audioUrl], ...(html5 ? { html5: true } : {}), ...narration.events,
+      src: [audioSource(audioUrl)], ...(html5 ? { html5: true } : {}), ...narration.events,
       onloaderror(id) { narration.events.onloaderror(id); onLoadError() },
       onplayerror(id) { narration.events.onplayerror(id); onPlayError() },
     }) : null
