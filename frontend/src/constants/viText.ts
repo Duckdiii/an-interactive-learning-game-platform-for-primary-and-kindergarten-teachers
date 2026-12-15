@@ -148,11 +148,9 @@ export const viText = {
 
   classrooms: {
     title: 'Lớp học của cô',
-    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Có thể thêm danh sách học sinh để các em chọn tên khi vào phòng; chỉ ghi tên gọi ở lớp hoặc mã số, không ghi họ tên đầy đủ.',
     listLabel: 'Danh sách lớp',
     loadingLabel: 'Đang tải danh sách lớp',
     emptyTitle: 'Cô chưa khai báo lớp nào',
-    emptyDescription: 'Nhập tên lớp để thêm lớp đầu tiên.',
     errorTitle: 'Chưa tải được danh sách lớp',
     errorFallback: 'Vui lòng thử lại sau ít phút.',
     retry: 'Thử lại',
@@ -174,7 +172,6 @@ export const viText = {
     removeNote: 'Các trò chơi và kết quả đã có không bị ảnh hưởng, chỉ không còn gắn với lớp này.',
     removeError: 'Chưa xóa được lớp, cô thử lại nhé.',
     seeResults: 'Xem kết quả',
-    removeLabel: 'Xóa',
   },
 
   results: {
