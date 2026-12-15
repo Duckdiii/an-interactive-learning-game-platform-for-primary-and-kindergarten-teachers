@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti'
+import { fireConfetti } from '../common/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Layer } from 'react-konva'
 import Text from '../common/CanvasText'
@@ -54,7 +54,7 @@ export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio
       if (verdict.status === 'TIMEOUT' || verdict.status === 'SKIPPED') {
         setSelectedId(null)
       } else if (verdict.isCorrect) {
-        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })
+        fireConfetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })
       }
       if (verdict.status === 'CORRECT' || verdict.status === 'INCORRECT') playFeedback(verdict.isCorrect)
     } catch {

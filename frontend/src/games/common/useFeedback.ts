@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti'
+import { fireConfetti } from './confetti'
 import { playSound } from './sound'
 import { playOrchardCue } from './orchardCues'
 
@@ -12,7 +12,7 @@ const CORRECT_SOUND = '/sounds/correct.wav'
 export function useFeedback() {
   const showFeedback = (isCorrect: boolean) => {
     if (isCorrect) {
-      confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 }, disableForReducedMotion: true })
+      fireConfetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } })
       playSound(CORRECT_SOUND)
     } else {
       playOrchardCue('retry')

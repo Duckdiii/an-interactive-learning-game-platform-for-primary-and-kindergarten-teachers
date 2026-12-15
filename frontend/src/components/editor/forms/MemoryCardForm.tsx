@@ -4,7 +4,7 @@ import type { MemoryCardQuestion, MemoryPair } from '../../../types/game-dsl.typ
 import { QUESTION_LIMITS, TYPE_LIMITS } from '../../../utils/questionSpecs'
 import { resolveAssetUrl } from '../../../utils/assetResolver'
 import { cardStyleOf } from '../../../utils/presentation'
-import { usePresentation } from '../../../player/theme/PresentationContext'
+import { usePresentation } from '../../../player/theme/usePresentation'
 import MemoryCardFaces from '../../../player/renderers/MemoryCardFaces'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'

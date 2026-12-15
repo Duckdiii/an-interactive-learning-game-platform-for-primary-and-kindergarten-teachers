@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Client } from '@stomp/stompjs'
 import SockJS from 'sockjs-client'
 import { useAuth } from './useAuth'
@@ -21,9 +21,8 @@ export function resolveLiveArenaWsUrl(): string {
  */
 export function useLiveArenaSocket(sessionId: string, handlers: LiveArenaHandlers) {
   const { token: accessToken } = useAuth()
-  const clientRef = useRef<Client | null>(null)
   const handlersRef = useRef<LiveArenaHandlers>(handlers)
-  handlersRef.current = handlers
+  useLayoutEffect(() => { handlersRef.current = handlers })
   const [connected, setConnected] = useState(false)
   const hasConnectedOnce = useRef(false)
 
@@ -99,15 +98,13 @@ export function useLiveArenaSocket(sessionId: string, handlers: LiveArenaHandler
 
     registerStompClient(sessionId, client)
     client.activate()
-    clientRef.current = client
 
     return () => {
       unregisterStompClient(sessionId, client)
       client.deactivate()
-      clientRef.current = null
       setConnected(false)
     }
   }, [sessionId, accessToken])
 
-  return { connected, client: clientRef.current }
+  return { connected }
 }

@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti'
+import { createConfetti } from '../../games/common/confetti'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -63,10 +63,10 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
     const canvas = celebrationCanvas.current
     if (!canvas || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
 
-    let burst: ReturnType<typeof confetti.create> | undefined
+    let burst: ReturnType<typeof createConfetti> | undefined
     const frame = window.requestAnimationFrame(() => {
       if (!canvas.getContext('2d')) return
-      burst = confetti.create(canvas, { resize: true, disableForReducedMotion: true })
+      burst = createConfetti(canvas)
       void burst({
         particleCount: 28,
         spread: 66,
