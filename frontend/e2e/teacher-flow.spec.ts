@@ -138,6 +138,11 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   })
   await test.step('tải ảnh thật, tự lưu URL và mở lại ảnh', async () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2gAAAABJRU5ErkJggg==', 'base64')
+    const openImageSection = async () => {
+      await page.getByRole('tab', { name: 'Thiết lập câu' }).click()
+      await page.getByText('Hình ảnh minh họa câu hỏi').click()
+    }
+    await openImageSection()
     await page.getByLabel('Tải ảnh lên').setInputFiles({ name: 'illustration.png', mimeType: 'image/png', buffer: png })
     await page.getByRole('button', { name: 'Xác nhận tải lên' }).click()
     const readImage = async () => (await api(page, `/games/${gameId}`)).body.data.questions[0].imageUrl
@@ -147,6 +152,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     expect(downloaded.ok()).toBe(true)
     expect(downloaded.headers()['content-type']).toBe('image/png')
     await page.reload()
+    await openImageSection()
     const uploaded = page.locator(`img[src="${url}"]`).first()
     await expect(uploaded).toBeVisible()
     await expect.poll(() => uploaded.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
