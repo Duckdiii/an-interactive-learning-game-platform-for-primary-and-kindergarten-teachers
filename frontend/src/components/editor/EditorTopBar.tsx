@@ -50,7 +50,8 @@ interface EditorTopBarProps {
   onSaveDraft?: () => void
   onViewIssues: () => void
   onRetry: () => void
-  onPublish: () => void
+  /** Vắng thì không có nút Xuất bản (trò chơi tự do chưa phát hành cho lớp được). */
+  onPublish?: () => void
   onPlayTest: () => void
   extraActions?: ReactNode
 }
@@ -223,13 +224,13 @@ export default function EditorTopBar({
           <Icon name="play" className="mr-2 h-4 w-4" />
           {viText.editor.play.button}
         </Button>
-        <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
+        {onPublish ? <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
           {publishing ? viText.editor.publish.publishing : isPublished ? viText.editor.publish.buttonAgain : viText.editor.publish.button}
           {/* Còn lỗi cấp game (vd. tên trống) thì không hiện "2/2 sẵn sàng": nhãn đó chỉ đếm câu và sẽ mâu thuẫn với lỗi. */}
           {publishing || questionCount === 0 || !gameReady ? null : (
             <span aria-hidden="true" className="ml-2 rounded-full bg-brand-base/60 px-2 py-0.5 text-xs font-bold">{viText.editor.readyBadge(readyCount, questionCount)}</span>
           )}
-        </Button>
+        </Button> : null}
       </div>
         </>
       )}
