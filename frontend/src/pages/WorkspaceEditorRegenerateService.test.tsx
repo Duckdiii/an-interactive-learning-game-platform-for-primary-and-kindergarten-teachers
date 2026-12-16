@@ -70,8 +70,10 @@ it('xem trước toàn bộ game và chỉ lưu khi nhấn Lưu bản nháp', as
   })
   const user = userEvent.setup()
   renderWithProviders(<WorkspaceEditor />, `/workspace/editor?gameId=${GAME_ID}`)
-  await user.click(await screen.findByText('Thao tác khác', { selector: 'summary' }, SLOW))
-  await user.click(screen.getByRole('button', { name: 'Tạo lại toàn bộ trò chơi' }))
+  // Nút phải thấy ngay trên đầu trang, không nằm trong menu thu gọn.
+  const regenerateAll = await screen.findByRole('button', { name: 'Tạo lại toàn bộ trò chơi' }, SLOW)
+  expect(regenerateAll.closest('details')).toBeNull()
+  await user.click(regenerateAll)
   const confirmation = screen.getByRole('dialog', { name: 'Tạo lại toàn bộ trò chơi' })
   await user.selectOptions(within(confirmation).getByRole('combobox', { name: 'Giọng đọc' }), 'MALE')
   await user.click(within(confirmation).getByRole('button', { name: 'Xác nhận làm lại tất cả' }))

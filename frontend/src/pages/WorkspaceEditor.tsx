@@ -554,22 +554,17 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         onRetry={handleSave}
         onPublish={handlePublish}
         extraActions={
-          <details className="relative">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-xl border-2 border-line bg-surface px-3 font-bold [&::-webkit-details-marker]:hidden">Thao tác khác</summary>
-            <div className="absolute right-0 z-30 mt-2 w-max max-w-[min(20rem,80vw)] rounded-xl border border-line bg-surface p-2 shadow-card">
-                <RegenerateGameButton gameId={game.gameId} gameType={game.gameType}
-                  disabled={applying || editor.saving || editor.dirty || Boolean(editor.pendingRestore)}
-                  onPreview={(preview) => {
-                    if (isCpfGameResponse(preview) || preview.updatedAt !== game.updatedAt || !deepEqual(draftRef.current, draft)) return false
-                    editor.applyRegeneratedGame(toContent(preview))
-                    setSelected(0)
-                    setRegenNotice(null)
-                    setReviseNotice('AI đã làm lại trò chơi. Bạn có thể chơi thử trước khi lưu.')
-                    return true
-                  }}
-                />
-            </div>
-          </details>
+          <RegenerateGameButton gameId={game.gameId} gameType={game.gameType}
+            disabled={applying || editor.saving || editor.dirty || Boolean(editor.pendingRestore)}
+            onPreview={(preview) => {
+              if (isCpfGameResponse(preview) || preview.updatedAt !== game.updatedAt || !deepEqual(draftRef.current, draft)) return false
+              editor.applyRegeneratedGame(toContent(preview))
+              setSelected(0)
+              setRegenNotice(null)
+              setReviseNotice('AI đã làm lại trò chơi. Bạn có thể chơi thử trước khi lưu.')
+              return true
+            }}
+          />
         }
         onPlayTest={startPlay}
       />
