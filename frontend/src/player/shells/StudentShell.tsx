@@ -44,7 +44,7 @@ export default function StudentShell({ title, progress, score, remainingSeconds,
       {theme.mascotAvatar ? (
         <div
           aria-hidden="true"
-          className="landscape-decoration pointer-events-none absolute bottom-3 right-3 z-20 select-none animate-mascot-idle"
+          className="landscape-decoration pointer-events-none hidden md:block absolute bottom-3 right-3 z-20 select-none animate-mascot-idle"
         >
           <img
             src={theme.mascotAvatar}
