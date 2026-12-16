@@ -578,6 +578,23 @@ export default function CreateGamePage() {
                 />
               </FormField>
 
+              {savedTopics.data?.length ? (
+                <FormField id="create-saved-topic" label="Dùng chủ đề đã lưu">
+                  <select id="create-saved-topic" className={inputClass()} value=""
+                    onChange={(event) => {
+                      const topic = savedTopics.data?.find((item) => item.id === event.target.value)?.topic
+                      if (!topic) return
+                      setIdea((current) => (current.trim() ? current.trimEnd() + '\n' + topic : topic).slice(0, IDEA_MAX_LENGTH))
+                      setErrors((current) => ({ ...current, idea: undefined }))
+                      touch()
+                      ideaRef.current?.focus()
+                    }}>
+                    <option value="">Chọn chủ đề</option>
+                    {savedTopics.data.map((item) => <option key={item.id} value={item.id}>{item.topic}</option>)}
+                  </select>
+                </FormField>
+              ) : null}
+
               <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
                   <span>{text.voiceSettingsTitle}</span>
@@ -619,23 +636,6 @@ export default function CreateGamePage() {
                   </FormField>
                 </div>
               </details>
-
-              {savedTopics.data?.length ? (
-                <FormField id="create-saved-topic" label="Dùng chủ đề đã lưu">
-                  <select id="create-saved-topic" className={inputClass()} value=""
-                    onChange={(event) => {
-                      const topic = savedTopics.data?.find((item) => item.id === event.target.value)?.topic
-                      if (!topic) return
-                      setIdea((current) => (current.trim() ? current.trimEnd() + '\n' + topic : topic).slice(0, IDEA_MAX_LENGTH))
-                      setErrors((current) => ({ ...current, idea: undefined }))
-                      touch()
-                      ideaRef.current?.focus()
-                    }}>
-                    <option value="">Chọn chủ đề</option>
-                    {savedTopics.data.map((item) => <option key={item.id} value={item.id}>{item.topic}</option>)}
-                  </select>
-                </FormField>
-              ) : null}
 
               {classrooms.data?.length ? (
                 <FormField id="create-classroom" label="Lớp học" hint="Chọn lớp để AI dùng thông tin chung của lớp khi tạo game.">

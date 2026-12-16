@@ -78,7 +78,7 @@ export const viText = {
     policyDialogPoints: [
       'Thông tin tài khoản giáo viên (họ tên, email, trường/đơn vị công tác tùy chọn và thời điểm xác nhận đồng ý) được dùng để đăng nhập và cá nhân hóa hồ sơ giảng dạy.',
       'Hệ thống không thu thập thông tin cá nhân của học sinh; trẻ tham gia trò chơi bằng biệt danh tạm cùng mã chia sẻ hoặc mã phòng chơi.',
-      'Giáo viên có thể xem, cập nhật hoặc xóa hồ sơ giảng dạy và các gợi ý đã lưu bất cứ lúc nào trong mục Hồ sơ của tôi.',
+      'Giáo viên có thể xem, cập nhật hoặc xóa hồ sơ giảng dạy và các chủ đề đã lưu bất cứ lúc nào trong mục Hồ sơ của tôi.',
     ],
     policyDialogClose: 'Đóng',
     policyDialogAccept: 'Đồng ý và đóng',

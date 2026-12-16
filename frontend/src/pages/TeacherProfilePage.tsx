@@ -336,23 +336,23 @@ function SuggestionsSection() {
   const [topic, setTopic] = useState('')
   const [confirmAll, setConfirmAll] = useState(false)
   const pending = remember.isPending || forget.isPending
-  const saveError = remember.isError ? parseApiError(remember.error, 'Chưa ghi nhớ được gợi ý.') : undefined
+  const saveError = remember.isError ? parseApiError(remember.error, 'Chưa lưu được chủ đề.') : undefined
 
   return (
     <Card as="section" aria-labelledby="teacher-suggestions-title" className="space-y-4">
       <h2 id="teacher-suggestions-title" className="font-display text-2xl font-extrabold">Chủ đề đã lưu</h2>
-      <p className="text-sm text-ink-soft">Chọn “Dùng chủ đề đã lưu” ở màn Tạo trò chơi để chèn chủ đề vào ô Ý tưởng bài học.</p>
-      {query.isPending ? <LoadingSpinner label="Đang tải gợi ý" /> : null}
-      {query.isError ? <ErrorNotice message="Chưa tải được gợi ý."
+      <p className="text-sm text-ink-soft">Lưu chủ đề hay dạy để khỏi gõ lại: ở màn Tạo trò chơi, chọn “Dùng chủ đề đã lưu” là chủ đề được điền vào ô Ý tưởng bài học.</p>
+      {query.isPending ? <LoadingSpinner label="Đang tải chủ đề" /> : null}
+      {query.isError ? <ErrorNotice message="Chưa tải được chủ đề."
         action={<Button variant="secondary" onClick={() => query.refetch()}>Thử lại</Button>} /> : null}
-      {query.data?.length === 0 ? <p>Chưa có chủ đề nào được ghi nhớ.</p> : null}
+      {query.data?.length === 0 ? <p>Chưa có chủ đề nào được lưu.</p> : null}
       {query.data?.length ? (
         <>
           <ul className="space-y-2">
             {query.data.map(({ id, topic: savedTopic }) => (
               <li key={id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 break-words">{savedTopic}</span>
-                <Button variant="secondary" disabled={pending} aria-label={'Xóa gợi ý ' + savedTopic}
+                <Button variant="secondary" disabled={pending} aria-label={'Xóa chủ đề ' + savedTopic}
                   onClick={() => forget.mutate(id)}>Xóa</Button>
               </li>
             ))}
@@ -360,25 +360,25 @@ function SuggestionsSection() {
           {confirmAll ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={pending}
-                onClick={() => forget.mutate(null, { onSuccess: () => setConfirmAll(false) })}>Xác nhận xóa tất cả gợi ý</Button>
-              <Button variant="secondary" onClick={() => setConfirmAll(false)}>Giữ gợi ý</Button>
+                onClick={() => forget.mutate(null, { onSuccess: () => setConfirmAll(false) })}>Xác nhận xóa tất cả chủ đề</Button>
+              <Button variant="secondary" onClick={() => setConfirmAll(false)}>Giữ lại</Button>
             </div>
-          ) : <Button variant="secondary" disabled={pending} onClick={() => setConfirmAll(true)}>Xóa tất cả gợi ý</Button>}
+          ) : <Button variant="secondary" disabled={pending} onClick={() => setConfirmAll(true)}>Xóa tất cả chủ đề</Button>}
         </>
       ) : null}
-      {forget.isError ? <ErrorNotice message={messageOf(forget.error, 'Chưa xóa được gợi ý.')} /> : null}
+      {forget.isError ? <ErrorNotice message={messageOf(forget.error, 'Chưa xóa được chủ đề.')} /> : null}
       <form className="space-y-2" onSubmit={(event) => {
         event.preventDefault()
         if (topic.trim()) remember.mutate(topic.trim(), { onSuccess: () => setTopic('') })
       }}>
-        <FormField id="teacher-suggestion-topic" label="Chủ đề muốn ghi nhớ" hint="Chỉ nhập chủ đề bài học, không nhập thông tin học sinh."
+        <FormField id="teacher-suggestion-topic" label="Chủ đề muốn lưu" hint="Chỉ nhập chủ đề bài học, không nhập thông tin học sinh."
           error={saveError?.fieldErrors.topic}>
           <input id="teacher-suggestion-topic" value={topic} maxLength={200} className={inputClass(Boolean(saveError?.fieldErrors.topic))}
             disabled={pending} aria-invalid={Boolean(saveError?.fieldErrors.topic) || undefined}
             aria-describedby={describedBy('teacher-suggestion-topic', { hint: true, error: Boolean(saveError?.fieldErrors.topic) })}
             onChange={(event) => setTopic(event.target.value)} />
         </FormField>
-        <Button type="submit" disabled={pending || !topic.trim()}>Ghi nhớ chủ đề</Button>
+        <Button type="submit" disabled={pending || !topic.trim()}>Lưu chủ đề</Button>
         {saveError ? <ErrorNotice message={saveError.code === 'UNSAFE_CONTENT' ? viText.classrooms.unsafe : saveError.message} /> : null}
       </form>
     </Card>

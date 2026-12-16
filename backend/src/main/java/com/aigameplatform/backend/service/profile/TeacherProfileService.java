@@ -89,7 +89,7 @@ public class TeacherProfileService {
                 .map(entry -> new Suggestion(entry.getKey(), entry.getValue()))
                 .orElseGet(() -> {
                     if (suggestions.size() >= MAX_SUGGESTIONS) {
-                        throw new ApiException(ErrorCode.CONFLICT, "Đã lưu tối đa 20 gợi ý. Hãy xóa một gợi ý trước.");
+                        throw new ApiException(ErrorCode.CONFLICT, "Đã lưu tối đa 20 chủ đề. Hãy xóa một chủ đề trước.");
                     }
                     String id = UUID.randomUUID().toString();
                     suggestions.put(id, normalized);

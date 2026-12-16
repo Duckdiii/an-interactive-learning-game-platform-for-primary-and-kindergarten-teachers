@@ -383,8 +383,8 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await expect(page.getByText('Lớp 1 · 24 học sinh')).toBeVisible()
 
     await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
-    await page.getByLabel('Chủ đề muốn ghi nhớ').fill(topic)
-    await page.getByRole('button', { name: 'Ghi nhớ chủ đề' }).click()
+    await page.getByLabel('Chủ đề muốn lưu').fill(topic)
+    await page.getByRole('button', { name: 'Lưu chủ đề' }).click()
     await expect(page.getByText(topic, { exact: true })).toBeVisible()
   })
 
@@ -423,7 +423,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await expect(page.getByRole('img', { name: 'Ảnh đại diện' })).toHaveCount(0)
     await expect(page.getByLabel('Họ và tên')).toHaveValue(teacher.name + ' Hoa Mai')
     await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
-    await expect(page.getByText('Chưa có chủ đề nào được ghi nhớ.')).toBeVisible()
+    await expect(page.getByText('Chưa có chủ đề nào được lưu.')).toBeVisible()
     await page.getByRole('tab', { name: 'Lớp học' }).click()
     await expect(page.getByText('Lớp 1A', { exact: true })).toBeVisible()
     expect((await api(page, '/games')).body.data).toHaveLength(1)
