@@ -9,6 +9,7 @@ import { PLAYABLE_ORIENTATION } from '../../../player/renderers'
 export type PreviewDevice = 'tv' | 'tablet' | 'phone'
 
 export const PREVIEW_DEVICES: readonly PreviewDevice[] = ['tv', 'tablet', 'phone']
+export const PREVIEW_FRAME_PATH = '/preview-frame'
 export const DEFAULT_PREVIEW_DEVICE: PreviewDevice = 'tablet'
 
 /** Kích thước thiết kế (px) của từng thiết bị; điện thoại dọc, trừ loại game cần màn ngang thì xoay ngang. */

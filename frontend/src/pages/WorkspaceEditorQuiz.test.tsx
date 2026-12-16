@@ -100,6 +100,47 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(screen.getByRole('heading', { name: 'Bé sẽ thấy · Câu 2' })).toBeInTheDocument()
   })
 
+  it('báo khi đổi đáp án đúng, tự lưu lựa chọn và giữ đúng một radio khi quay lại', async () => {
+    const user = userEvent.setup()
+    const noticeA = 'Đã chọn A làm đáp án đúng.'
+    const noticeB = 'Đã chọn B làm đáp án đúng.'
+
+    await openLoaded(QUIZ_ID)
+    await user.click(radio('B'))
+    expect(screen.queryByText(noticeB)).not.toBeInTheDocument()
+
+    await user.click(radio('A'))
+    expect(screen.getByText(noticeA)).toBeVisible()
+    await autosaved()
+
+    await user.keyboard('{ArrowRight}')
+    expect(radio('B')).toHaveFocus()
+    expect(screen.getByText(noticeB)).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByText(noticeA)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('radio', { checked: true })).toEqual([radio('B')])
+
+    await user.click(listItems()[1])
+    await autosaved()
+    expect(getMockGame(QUIZ_ID).questions[0]).toMatchObject({ correctOptionId: 'b' })
+
+    await user.click(listItems()[0])
+    expect(screen.getAllByRole('radio', { checked: true })).toEqual([radio('B')])
+    expect(screen.queryByText(noticeB)).not.toBeInTheDocument()
+  })
+
+  it('xóa đáp án làm đổi vị trí thì bỏ thông báo chọn trước đó', async () => {
+    const user = userEvent.setup()
+
+    await openLoaded(QUIZ_ID)
+    await user.click(radio('C'))
+    expect(screen.getByText('Đã chọn C làm đáp án đúng.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Xóa đáp án A' }))
+    expect(radio('B')).toBeChecked()
+    expect(screen.getByText('Đã xóa đáp án A («2»).')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByText(/^Đã chọn .* làm đáp án đúng\.$/)).not.toBeInTheDocument()
+  })
+
   it('sửa chữ câu hỏi: vùng xem và danh sách cập nhật ngay, hiện "Chưa lưu"', async () => {
     const user = userEvent.setup()
 
@@ -112,16 +153,51 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(screen.getByText('Sắp tự lưu...')).toBeInTheDocument()
   })
 
-  it('không thể có 5 đáp án: đủ 4 thì nút Thêm bị khóa kèm lời giải thích', async () => {
+  it('đếm và báo thao tác thêm, sửa, xóa đáp án D; khóa nút Thêm khi đủ bốn', async () => {
     const user = userEvent.setup()
 
     await openLoaded(QUIZ_ID)
+    expect(screen.getByText('3/4', { exact: true })).toBeVisible()
     expect(addButton()).toBeEnabled()
     await user.click(addButton())
 
     expect(removeButtons()).toHaveLength(4)
+    expect(screen.getByText('4/4', { exact: true })).toBeVisible()
+    expect(screen.getByText('Đã thêm đáp án D.')).toHaveAttribute('aria-live', 'polite')
     expect(addButton()).toBeDisabled()
     expect(screen.getByText('Đã đủ 4 đáp án, không thêm được nữa.')).toBeInTheDocument()
+    await waitFor(() => expect(optionBox('D')).toHaveFocus())
+
+    await user.type(optionBox('D'), 'D')
+    await user.tab()
+    expect(await screen.findByText('Đã cập nhật nội dung đáp án D.')).toBeVisible()
+    await autosaved()
+    expect(getMockGame(QUIZ_ID).questions[0]).toMatchObject({
+      options: expect.arrayContaining([{ id: 'd', text: 'D' }]),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Xóa đáp án D' }))
+    expect(screen.getByText('Đã xóa đáp án D («D»).')).toBeVisible()
+    expect(screen.getByText('3/4', { exact: true })).toBeVisible()
+    expect(addButton()).toBeEnabled()
+  })
+
+  it('ưu tiên lỗi trùng đáp án và bỏ thông báo sửa trước đó khi nhập lại', async () => {
+    const user = userEvent.setup()
+    const edited = 'Đã cập nhật nội dung đáp án A.'
+    await openLoaded(QUIZ_ID)
+
+    await user.clear(optionBox('A'))
+    await user.type(optionBox('A'), '1')
+    await user.tab()
+    expect(await screen.findByText(edited)).toBeVisible()
+
+    await user.clear(optionBox('A'))
+    expect(screen.queryByText(edited)).not.toBeInTheDocument()
+    await user.type(optionBox('A'), '3')
+    await user.tab()
+    expect(await screen.findByText(/không được trùng|bị trùng/i)).toBeVisible()
+    expect(screen.queryByText(edited)).not.toBeInTheDocument()
   })
 
   it('không thể có 1 đáp án: còn 2 thì mọi nút Xóa bị khóa kèm lời giải thích', async () => {

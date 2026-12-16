@@ -3,18 +3,15 @@ import type { CSSProperties } from 'react'
 import { viText } from '../../../constants/viText'
 import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { resolveUiProfile } from '../../../player/profile/resolveUiProfile'
-import { UiProfileProvider } from '../../../player/profile/UiProfileContext'
 import { getPlayableRenderer } from '../../../player/renderers'
 import { playerRootVars } from '../../../player/theme/playerRootVars'
-import { ThemeProvider } from '../../../player/theme/ThemeContext'
 import type { GamePresentation, GameType, PresentationCarrier, PresentationWorld, QuestionDsl, Subject } from '../../../types/game-dsl.types'
-import { PresentationProvider } from '../../../player/theme/PresentationContext'
 import { editorPresentation } from './editorPresentation'
 import GameTypeCover from '../../ui/GameTypeCover'
 import Dialog from '../../ui/Dialog'
 import Button from '../../Button'
-import PreviewBoundary from './PreviewBoundary'
-import PreviewStage from './PreviewStage'
+import PhoneFrame from './PhoneFrame'
+import PreviewScene from './PreviewScene'
 import { DEFAULT_PREVIEW_DEVICE, PREVIEW_DEVICES, previewDeviceSize } from './previewModel'
 import type { PreviewDevice } from './previewModel'
 
@@ -229,9 +226,6 @@ export default function LivePreview({
   const profile = resolveUiProfile({ gradeLevel })
   const Renderer = getPlayableRenderer(gameType)
   const size = thumbnail ? previewDeviceSize(gameType, 'tv') : inDialog && device === 'tablet' ? { width: 1366, height: 768 } : previewDeviceSize(gameType, device)
-  // Cùng cách chọn nền với màn chơi thử (PlayTestPanel) nên "Bé sẽ thấy" khớp với lúc chơi.
-  const { theme: resolvedTheme, presentation: resolved } = editorPresentation({ presentation, subject, gameType, topic, seed: seed ?? title })
-  const activeThemeId = resolvedTheme.id
 
   const body = () => {
     if (!question) return <p className="text-base text-ink-soft">{viText.editor.emptyQuestions}</p>
@@ -249,21 +243,20 @@ export default function LivePreview({
 
     if (hasIssues) return <p className="rounded-xl bg-sun-soft px-4 py-3 text-base">{text.fixFirst}</p>
 
+    const scene = {
+      gameType, title, index, total, gradeLevel, subject, topic, presentation, seed,
+      question: thumbnail ? { ...question, audioText: '', audioUrl: undefined } : question,
+    }
+
     return (
       <DeviceFrame width={size.width} height={size.height} vars={playerRootVars(profile).vars}>
-        {/* Dựng lại khi câu đổi, được sửa hoặc chuyển Theme: xem trước cập nhật tức thì. */}
-        <PreviewBoundary key={`${question.id}:${JSON.stringify(question)}:${activeThemeId}:${resolved.carrier}:${resolved.layout}`}>
-          <UiProfileProvider profile={profile}>
-            <ThemeProvider theme={resolvedTheme}>
-              <PresentationProvider presentation={resolved}>
-                <PreviewStage gameType={gameType} Renderer={Renderer} question={thumbnail ? { ...question, audioText: '', audioUrl: undefined } : question} subject={subject} title={title} index={index} total={total} />
-              </PresentationProvider>
-            </ThemeProvider>
-          </UiProfileProvider>
-        </PreviewBoundary>
+        {inDialog && device === 'phone' ? <PhoneFrame scene={scene} /> : <PreviewScene {...scene} />}
       </DeviceFrame>
     )
   }
+
+  // Ảnh nhỏ chỉ cần màn chơi; tiêu đề, bộ chọn Thế giới và nút thiết bị thuộc khung đầy đủ.
+  if (thumbnail) return body()
 
   return (
     <div className={inDialog ? 'space-y-4 py-2' : 'space-y-4 rounded-card bg-surface p-5 shadow-card'}>
