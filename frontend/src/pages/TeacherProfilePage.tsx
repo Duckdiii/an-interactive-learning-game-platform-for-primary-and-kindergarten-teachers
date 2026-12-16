@@ -42,8 +42,8 @@ const genderChoices = [
 ] as const
 
 const choices = [
-  { field: 'subject', label: 'Môn đang dạy', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
-  { field: 'gradeLevel', label: 'Khối đang dạy', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
+  { field: 'subject', label: 'Môn đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
+  { field: 'gradeLevel', label: 'Khối đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
   { field: 'voice', label: 'Giọng đọc mặc định', hint: 'Dùng cho lời đọc trong trò chơi mới. Có thể đổi khi tạo từng trò chơi.', options: viText.generator.voiceGenders },
 ] as const
 
@@ -259,16 +259,16 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
         <Card as="section" aria-labelledby="teacher-profile-title" className="space-y-3">
           <h2 id="teacher-profile-title" className="font-display text-2xl font-extrabold">Thông tin giảng dạy</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="teacher-profile-school" label="Trường" error={error?.fieldErrors.school}>
+            <FormField id="teacher-profile-school" label="Trường" hint="Chỉ để ghi trong hồ sơ." error={error?.fieldErrors.school}>
               <input id="teacher-profile-school" maxLength={255} value={form.school ?? ''}
                 className={inputClass(Boolean(error?.fieldErrors.school))}
                 aria-invalid={Boolean(error?.fieldErrors.school) || undefined}
-                aria-describedby={describedBy('teacher-profile-school', { error: Boolean(error?.fieldErrors.school) })}
+                aria-describedby={describedBy('teacher-profile-school', { hint: true, error: Boolean(error?.fieldErrors.school) })}
                 onChange={(event) => setDraft({ ...draft, school: event.target.value })} />
             </FormField>
             {choices.map((choice) => {
               const { field, label, options } = choice
-              const hint = 'hint' in choice ? choice.hint : undefined
+              const hint = choice.hint
               const id = 'teacher-profile-' + field
               const fieldError = error?.fieldErrors[field]
               return (

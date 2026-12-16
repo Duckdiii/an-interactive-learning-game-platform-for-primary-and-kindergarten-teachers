@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { postRegenerateGame } from '../api/gamesApi'
 import { regenerateQuestion } from '../services/aiService'
+import { fetchTeacherProfile } from '../api/teacherProfileApi'
+import type { TeacherProfile } from '../api/teacherProfileApi'
 import { buildMockGameContents } from '../test/mock/gameFixtures'
 import { mockApiError } from '../test/mock/mockErrors'
 import { createMockGame, getMockGame, resetMockGames } from '../test/mock/mockGames'
@@ -17,6 +19,10 @@ vi.mock('../api/gamesApi', async (importOriginal) => ({
   postRegenerateGame: vi.fn(),
 }))
 vi.mock('../services/aiService', () => ({ regenerateQuestion: vi.fn() }))
+vi.mock('../api/teacherProfileApi', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../api/teacherProfileApi')>(),
+  fetchTeacherProfile: vi.fn(),
+}))
 
 const mockedRegenerate = vi.mocked(regenerateQuestion)
 const GAME_ID = 'mock-game-1'
@@ -53,6 +59,7 @@ beforeEach(() => {
   backend = stubMockBackend()
   loginAsTeacher()
   resetMockGames()
+  vi.mocked(fetchTeacherProfile).mockResolvedValue({ voice: null } as TeacherProfile)
   mockedRegenerate.mockResolvedValue({ question: goodQuestion(), gameType: 'QUIZ' })
 })
 afterEach(() => {
@@ -82,6 +89,21 @@ it('xem trước toàn bộ game và chỉ lưu khi nhấn Lưu bản nháp', as
   expect(getMockGame(GAME_ID).metadata.title).toBe(original.metadata.title)
   await user.click(screen.getByRole('button', { name: 'Lưu bản nháp' }))
   await waitFor(() => expect(getMockGame(GAME_ID).metadata.title).toBe('Bản AI xem trước'))
+})
+
+it('hai hộp tạo lại chọn sẵn giọng đọc mặc định trong hồ sơ', async () => {
+  vi.mocked(fetchTeacherProfile).mockResolvedValue({ voice: 'MALE' } as TeacherProfile)
+  const user = userEvent.setup()
+  await openDialog(user)
+  await waitFor(() => expect(within(dialog()).getByRole('combobox', { name: /Giọng đọc/ })).toHaveValue('MALE'), SLOW)
+  await user.click(within(dialog()).getByRole('button', { name: 'Hủy' }))
+  await user.click(screen.getByRole('button', { name: 'Tạo lại toàn bộ trò chơi' }))
+  expect(within(screen.getByRole('dialog', { name: 'Tạo lại toàn bộ trò chơi' })).getByRole('combobox', { name: 'Giọng đọc' })).toHaveValue('MALE')
+  // Đổi tay thì giữ lựa chọn đó, không bị hồ sơ ghi đè.
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Giọng đọc' }), 'FEMALE')
+  await user.click(screen.getByRole('button', { name: 'Đóng' }))
+  await user.click(trigger())
+  expect(within(dialog()).getByRole('combobox', { name: /Giọng đọc/ })).toHaveValue('FEMALE')
 })
 
 describe('yêu cầu gửi đi', () => {

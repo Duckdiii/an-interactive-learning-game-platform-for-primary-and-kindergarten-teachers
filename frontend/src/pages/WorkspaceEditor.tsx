@@ -24,6 +24,7 @@ import { VoiceContext } from '../components/editor/forms/VoiceContext'
 import { GameDefaultsContext } from '../components/editor/forms/GameDefaultsContext'
 import { gameDefault } from '../utils/gameDefaults'
 import type { VoiceGender } from '../services/mediaService'
+import { useTeacherProfile } from '../hooks/useTeacherProfile'
 import QuestionList from '../components/editor/QuestionList'
 import EditorTopBar from '../components/editor/EditorTopBar'
 import OnboardingSpotlight from '../components/onboarding/OnboardingSpotlight'
@@ -158,7 +159,10 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   const applying = pendingEdits > 0 || editor.publishing
   const pendingApi = useMemo(() => ({ begin: beginEdit, pending: applying }), [beginEdit, applying])
   // Giọng đọc đang chọn cho các lần tạo giọng đọc (FLD-12): giữ ở đây để đổi sang câu khác vẫn còn nguyên.
-  const [voice, setVoice] = useState<VoiceGender>('FEMALE')
+  // Chưa đổi tay thì theo giọng đọc mặc định trong hồ sơ.
+  const defaultVoice = useTeacherProfile().data?.voice as VoiceGender | null | undefined
+  const [voiceOverride, setVoice] = useState<VoiceGender>()
+  const voice = voiceOverride ?? defaultVoice ?? 'FEMALE'
   const language = draft.metadata.subject === 'ENGLISH' ? 'en-US' as const : 'vi-VN' as const
   const voiceApi = useMemo(() => ({ voice, setVoice, language }), [voice, language])
   // `lazy` ghi nhớ cả lần tải LỖI: muốn thử lại sau khi mạng ổn lại phải dựng `lazy` mới, nên tạo lại mỗi lần thoát khỏi màn chơi thử.

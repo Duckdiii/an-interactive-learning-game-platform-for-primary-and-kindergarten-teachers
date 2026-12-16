@@ -82,6 +82,8 @@ describe('trình soạn thảo: Chơi thử', () => {
     const before = getMockGame(QUIZ_ID).metadata.title
 
     await openLoaded(QUIZ_ID)
+    // Mở trang đọc hồ sơ (giọng đọc mặc định) một lần; từ đây chơi thử không được đọc thêm gì.
+    vi.mocked(axiosInstance.get).mockClear()
     await user.type(titleBox(), ' (thử)')
     await user.click(playButton())
 
