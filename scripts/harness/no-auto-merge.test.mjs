@@ -6,11 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
-test('agent bị cấm merge PR', () => {
+test('agent không được bật auto-merge, lệnh merge PR phải bị chặn hoặc hỏi lại', () => {
   const { permissions } = JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8'));
-  for (const rule of ['mcp__github__merge_pull_request', 'mcp__ccd_pr__set_auto_merge', 'Bash(gh pr merge *)',
-    'PowerShell(gh pr merge *)', 'Bash(gh * pr merge *)', 'Bash(gh api *pulls*merge*)', 'PowerShell(gh * pr merge *)', 'PowerShell(gh api *pulls*merge*)']) {
-    assert.ok(permissions.deny.includes(rule), 'thiếu deny: ' + rule);
+  assert.ok(permissions.deny.includes('mcp__ccd_pr__set_auto_merge'), 'auto-merge phải luôn bị cấm');
+  // Merge theo lệnh người dùng được phép: chặn hẳn (deny) hoặc hỏi lại (ask), không được bỏ trống.
+  const guarded = [...permissions.deny, ...(permissions.ask ?? [])];
+  for (const rule of ['mcp__github__merge_pull_request', 'Bash(gh pr merge *)', 'PowerShell(gh pr merge *)',
+    'Bash(gh * pr merge *)', 'Bash(gh api *pulls*merge*)', 'PowerShell(gh * pr merge *)', 'PowerShell(gh api *pulls*merge*)']) {
+    assert.ok(guarded.includes(rule), 'thiếu deny/ask: ' + rule);
   }
 });
 
