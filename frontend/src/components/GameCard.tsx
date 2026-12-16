@@ -42,6 +42,8 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
   const relative = formatRelativeTime(game.updatedAt)
   const updated = relative.charAt(0).toLowerCase() + relative.slice(1)
   const editUrl = `${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`
+  // Thẻ đã có nút "Soạn tiếp" thì menu không lặp lại "Sửa" (cùng một trang).
+  const continuesEditing = !isPlayed && !isPublished
   // Cùng một địa chỉ cho "Trình chiếu" và "Sao chép liên kết": shareUrl của Backend nếu an toàn, nếu không thì ghép từ địa chỉ trang học sinh.
   const shareLink = game.shareCode ? resolveShareUrl(game.shareCode, game.shareUrl) : null
 
@@ -172,7 +174,7 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
             <Link to={resultsLink(game.gameId)} className={`${buttonClass('primary')} flex-1 text-center`}>
               {viText.gameCard.viewResults}
             </Link>
-          ) : !isPublished ? (
+          ) : continuesEditing ? (
             <Link to={editUrl} className={`${buttonClass('secondary')} flex-1`}>
               {viText.gameCard.continueEdit}
             </Link>
@@ -203,13 +205,15 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
                 id={`more-${game.gameId}`}
                 className="absolute bottom-full right-0 z-10 mb-2 w-52 overflow-hidden rounded-2xl border border-line bg-surface shadow-card-hover"
               >
-                <Link
-                  to={editUrl}
-                  onClick={() => setMenuOpen(false)}
-                  className={menuItemClass}
-                >
-                  {viText.gameCard.edit}
-                </Link>
+                {continuesEditing ? null : (
+                  <Link
+                    to={editUrl}
+                    onClick={() => setMenuOpen(false)}
+                    className={menuItemClass}
+                  >
+                    {viText.gameCard.edit}
+                  </Link>
+                )}
                 {isPlayed ? presentLink : isPublished || hasPlayHistory ? (
                   <Link
                     to={resultsLink(game.gameId)}
