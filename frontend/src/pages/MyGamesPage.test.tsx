@@ -179,6 +179,35 @@ describe('Trò chơi của tôi', () => {
     expect(screen.getByTestId('url').textContent).toMatch(/q=dem(\+|%20)so/)
   })
 
+  it('đổi trạng thái thì thoát chế độ chọn để xóa', async () => {
+    const user = userEvent.setup()
+    renderPage('/workspace?status=DRAFT')
+    await user.click(await screen.findByRole('button', { name: 'Chọn' }))
+    expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+
+    await user.selectOptions(screen.getByLabelText('Trạng thái'), 'PUBLISHED')
+
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('lọc theo trạng thái cùng môn và khối, rồi trả về tất cả', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('4 trò chơi')
+
+    await user.click(screen.getByRole('button', { name: 'Toán 2' }))
+    await user.selectOptions(screen.getByLabelText('Khối lớp'), 'GRADE_1')
+    await user.selectOptions(screen.getByLabelText('Trạng thái'), 'DRAFT')
+    expect(await screen.findByText('Hiển thị 1 trên 4 trò chơi')).toBeInTheDocument()
+    expect(screen.getByTestId('url')).toHaveTextContent('status=DRAFT')
+
+    await user.selectOptions(screen.getByLabelText('Trạng thái'), '')
+    await user.selectOptions(screen.getByLabelText('Khối lớp'), '')
+    await user.click(screen.getByRole('button', { name: 'Tất cả 4' }))
+    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
+    expect(screen.getByTestId('url')).not.toHaveTextContent('status=')
+  })
+
   it('lọc theo môn và khối lớp, kết hợp được với nhau', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -200,10 +229,10 @@ describe('Trò chơi của tôi', () => {
     expect(await screen.findByText('Không có trò chơi nào khớp')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Bỏ tìm kiếm và bộ lọc' }))
 
-    // Bỏ lọc nhưng vẫn ở trang của kệ đang xem.
-    expect(await screen.findByRole('heading', { name: 'Đang soạn dở (2)' })).toBeInTheDocument()
-    expect(titles()).toHaveLength(2)
-    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace\?status=DRAFT$/)
+    // Trạng thái cũng là bộ lọc nên bỏ luôn, về trang kệ.
+    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
+    expect(screen.getByLabelText('Trạng thái')).toHaveValue('')
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace$/)
   })
 
   it('sao chép liên kết của game đã đăng qua menu "…"', async () => {

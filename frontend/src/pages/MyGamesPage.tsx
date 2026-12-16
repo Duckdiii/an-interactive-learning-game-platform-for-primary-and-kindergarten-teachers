@@ -117,6 +117,7 @@ export default function MyGamesPage() {
   const searchFilters = { q: filters.q, subject: filters.subject, grade: filters.grade, status: '' }
   const matched = filterGames(games, searchFilters)
   const filtering = hasActiveFilter(searchFilters)
+  const shownCount = view ? matched.filter((game) => shelfOf(game) === view).length : matched.length
 
   const withParams = (patch: Partial<PageFilters>) => {
     const next = new URLSearchParams(params)
@@ -298,16 +299,38 @@ export default function MyGamesPage() {
                 ))}
               </select>
             </div>
+            <div className="w-full sm:w-64">
+              <label htmlFor="filter-status" className="sr-only">
+                {viText.myGames.statusLabel}
+              </label>
+              <select
+                id="filter-status"
+                value={view}
+                onChange={(event) => update({ status: event.target.value, sort: '' })}
+                className={inputClass()}
+              >
+                <option value="">
+                  {viText.myGames.statusLabel}: {viText.myGames.allOption}
+                </option>
+                {Object.entries(SHELVES).map(([key, shelf]) => (
+                  <option key={key} value={key}>
+                    {shelf.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <p role="status" className="text-base text-ink-soft">
-            {filtering
-              ? `Hiển thị ${matched.length} trên ${games.length} trò chơi`
+            {filtering || view
+              ? `Hiển thị ${shownCount} trên ${games.length} trò chơi`
               : `${games.length} trò chơi`}
           </p>
 
           {view ? (
             <ShelfView
+              // Đổi kệ thì dựng lại, để chế độ chọn xóa không đi theo sang kệ không được xóa.
+              key={view}
               // Đổi bộ lọc hay cách sắp thì bắt đầu lại từ trang đầu của "Xem thêm" (không dùng key để ô sắp xếp giữ focus).
               resetKey={`${view}|${filters.q}|${filters.subject}|${filters.grade}|${sort}`}
               title={SHELVES[view].title}
@@ -320,7 +343,7 @@ export default function MyGamesPage() {
               onSort={(next) => update({ sort: next === defaultSort ? '' : next })}
               empty={
                 filtering ? (
-                  <NoMatch onClear={() => update({ ...EMPTY_LIST_FILTERS, status: view })} />
+                  <NoMatch onClear={() => update({ ...EMPTY_LIST_FILTERS, sort: '' })} />
                 ) : (
                   <p className="text-base font-semibold text-ink-soft">{SHELVES[view].empty}</p>
                 )

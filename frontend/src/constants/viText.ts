@@ -271,6 +271,7 @@ export const viText = {
     publishedChip: 'Đã đăng',
     filtersLabel: 'Lọc trò chơi theo môn',
     gradeLabel: 'Khối lớp',
+    statusLabel: 'Trạng thái',
     allOption: 'Tất cả',
     resultsLabel: 'Danh sách trò chơi',
     noMatchTitle: 'Không có trò chơi nào khớp',
