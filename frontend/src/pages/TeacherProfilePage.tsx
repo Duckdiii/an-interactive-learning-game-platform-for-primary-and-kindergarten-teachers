@@ -44,7 +44,7 @@ const genderChoices = [
 const choices = [
   { field: 'subject', label: 'Môn đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
   { field: 'gradeLevel', label: 'Khối đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
-  { field: 'voice', label: 'Giọng đọc mặc định', hint: 'Dùng cho lời đọc trong trò chơi mới. Có thể đổi khi tạo từng trò chơi.', options: viText.generator.voiceGenders },
+  { field: 'voice', label: 'Giọng đọc mặc định', hint: 'Giọng đọc câu hỏi cho bé nghe. Được chọn sẵn khi bạn tạo hoặc tạo lại trò chơi, lúc đó vẫn đổi được.', options: viText.generator.voiceGenders },
 ] as const
 
 function messageOf(error: unknown, fallback: string) {
