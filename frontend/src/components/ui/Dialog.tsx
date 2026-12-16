@@ -13,6 +13,7 @@ interface DialogProps {
   // Hộp rộng cho nội dung nhiều cột; tiêu đề chỉ dành cho trình đọc màn hình khi nội dung đã có đề mục hiển thị riêng.
   wide?: boolean
   fullScreen?: boolean
+  preserveScroll?: boolean
   hideTitle?: boolean
   children: ReactNode
 }
@@ -34,7 +35,7 @@ function focusableIn(root: HTMLElement) {
  * Hộp thoại chặn (modal) dùng được bằng bàn phím và trình đọc màn hình: \`role="dialog"\` + \`aria-modal\`, tiêu điểm vào trong khi mở, Tab quay vòng trong hộp,
  * Esc để đóng, đóng xong trả tiêu điểm về phần tử đã mở nó, khóa cuộn trang nền. Vẽ ra \`document.body\` để không bị bố cục cha cắt hoặc che.
  */
-export default function Dialog({ title, initialFocusId, describedById, onEscape, wide = false, fullScreen = false, hideTitle = false, children }: DialogProps) {
+export default function Dialog({ title, initialFocusId, describedById, onEscape, wide = false, fullScreen = false, preserveScroll = fullScreen, hideTitle = false, children }: DialogProps) {
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   // Chỉ dùng lúc mở: đổi `initialFocusId` sau đó không kéo tiêu điểm đi nữa.
@@ -54,10 +55,10 @@ export default function Dialog({ title, initialFocusId, describedById, onEscape,
     return () => {
       document.body.style.overflow = previousOverflow
       // Phần tử đã mở hộp có thể đã bị vẽ lại trong lúc hộp mở: chỉ trả tiêu điểm nếu nó còn trong trang.
-      if (opener && document.contains(opener)) opener.focus({ preventScroll: fullScreen })
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: preserveScroll })
     }
     // Chỉ chạy lúc mở và lúc đóng.
-  }, [fullScreen])
+  }, [preserveScroll])
 
   // Bàn phím xử lý ở cấp tài liệu thay vì trên hộp: tiêu điểm có rơi ra ngoài (ví dụ nút đang giữ tiêu điểm vừa bị gỡ khỏi trang) thì Esc và Tab vẫn đúng.
   const onEscapeRef = useRef(onEscape)

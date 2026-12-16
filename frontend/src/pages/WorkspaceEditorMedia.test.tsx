@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -56,6 +57,7 @@ describe('trình soạn thảo: tải ảnh', () => {
     const user = newUser()
 
     await openLoaded()
+    openQuestionSettings('image')
     await user.upload(imageInput(), pngFile('meo.png'))
     await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }, SLOW))
 
@@ -84,6 +86,7 @@ describe('trình soạn thảo: tải ảnh', () => {
     saveMockGame(GAME_ID, saved)
 
     await openLoaded()
+    openQuestionSettings('image')
     await user.upload(imageInput(), pngFile('meo.png'))
     await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }, SLOW))
     expect(await screen.findByRole('img', { name: 'Ảnh minh họa hiện tại' }, SLOW)).toHaveAttribute('src', urls.created[1])
@@ -97,6 +100,7 @@ describe('trình soạn thảo: tải ảnh', () => {
     const user = newUser()
 
     await openLoaded()
+    openQuestionSettings('image')
     await user.upload(imageInput(), pngFile('anh-nsfw.png'))
     await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }, SLOW))
 
@@ -110,6 +114,7 @@ describe('trình soạn thảo: tải ảnh', () => {
     const user = newUser()
 
     await openLoaded()
+    openQuestionSettings('image')
     await user.upload(imageInput(), pngFile())
     await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }, SLOW))
 
@@ -126,6 +131,7 @@ describe('trình soạn thảo: tải ảnh', () => {
     const user = newUser()
 
     await openLoaded()
+    openQuestionSettings('image')
     await user.upload(imageInput(), pngFile())
     await user.click(await screen.findByRole('button', { name: 'Xác nhận tải lên' }, SLOW))
     expect(await screen.findByText('Đang áp dụng chỉnh sửa...', {}, SLOW)).toBeInTheDocument()

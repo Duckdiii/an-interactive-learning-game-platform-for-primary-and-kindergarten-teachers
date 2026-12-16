@@ -523,7 +523,7 @@ export const viText = {
     createInstead: 'Tạo game mới',
     panesLabel: 'Chọn khung làm việc',
     questionsTab: 'Câu hỏi',
-    previewTab: 'Sửa câu',
+    previewTab: 'Chỉnh sửa',
     seeTab: 'Bé sẽ thấy',
     readiness: {
       title: 'Sẵn sàng xuất bản?',
@@ -550,7 +550,7 @@ export const viText = {
     seconds: 'giây',
     points: 'điểm',
     untitled: 'Chưa đặt tên',
-    infoHeading: 'Cài đặt chung của trò chơi',
+    infoHeading: 'Thông tin trò chơi',
     settingsSummary: (seconds: number, points: number) => `${seconds} giây · ${points} điểm mỗi câu`,
     settingsFallback: 'Chủ đề và cài đặt',
     readyBadge: (ready: number, total: number) => `${ready}/${total} sẵn sàng`,

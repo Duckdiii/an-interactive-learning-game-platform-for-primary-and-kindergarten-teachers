@@ -6,7 +6,6 @@ import { schoolbagDragQuestion } from '../../../utils/schoolbag'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import MarketAssetPicker from './MarketAssetPicker'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
@@ -32,7 +31,7 @@ const LIMITS = TYPE_LIMITS.DRAG_DROP
 
 const focusLater = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
 
-export default function DragDropForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function DragDropForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as DragDropQuestion
 
@@ -267,13 +266,6 @@ export default function DragDropForm({ gameType, question: raw, issues, onUpdate
         </div>
       </fieldset>
 
-      <CommonFieldsForm
-        gameType={gameType}
-        question={question}
-        issues={issues}
-        onUpdate={onUpdate}
-        idPrefix="dragdrop"
-      />
     </div>
   )
 }

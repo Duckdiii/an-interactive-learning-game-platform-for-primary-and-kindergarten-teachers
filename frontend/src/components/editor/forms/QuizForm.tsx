@@ -5,7 +5,6 @@ import { schoolbagQuizQuestion } from '../../../utils/schoolbag'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
@@ -22,7 +21,7 @@ const focusLater = (id: string) => requestAnimationFrame(() => document.getEleme
 // Mã đáp án (a, b, c, d) đổi theo vị trí khi thêm/xóa, nên mỗi đáp án có thêm MỘT KHÓA ỔN ĐỊNH (chỉ nằm trong form này): dùng làm
 // `key` của React để chữ đang gõ dở đi theo đúng đáp án, và để các bản vá đang chờ (kết quả kiểm tra từ ngữ về muộn) tìm lại đúng
 // đáp án theo khóa thay vì theo vị trí đã cũ.
-export default function QuizForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function QuizForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as QuizQuestion
   const optionKeys = useStableKeys(question.options.length)
@@ -89,7 +88,7 @@ export default function QuizForm({ gameType, question: raw, issues, onUpdate }: 
             const letter = positionId(index).toUpperCase()
 
             return (
-              <li key={key} className="rounded-xl border-2 border-ink/10 p-3">
+              <li key={key} className={`rounded-xl border-2 p-3 ${index === correctIndex ? 'border-brand bg-brand-soft/60' : 'border-ink/15 bg-surface'}`}>
                 <div className="mb-2 flex items-center justify-between gap-3">
                   <label className="flex min-h-12 cursor-pointer items-center gap-2 text-sm font-bold">
                     <input
@@ -162,7 +161,6 @@ export default function QuizForm({ gameType, question: raw, issues, onUpdate }: 
         </div>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="quiz" />
     </div>
   )
 }

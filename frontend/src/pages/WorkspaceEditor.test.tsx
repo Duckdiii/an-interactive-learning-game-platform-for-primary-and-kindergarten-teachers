@@ -74,10 +74,11 @@ describe('trang soạn thảo: mở game', () => {
     open('?gameId=mock-game-1')
     await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
 
-    const previewTab = screen.getByRole('tab', { name: 'Sửa câu' })
-    const seeTab = screen.getByRole('tab', { name: 'Bé sẽ thấy' })
+    const panes = within(screen.getByRole('tablist', { name: 'Chọn khung làm việc' }))
+    const previewTab = panes.getByRole('tab', { name: 'Chỉnh sửa' })
+    const seeTab = panes.getByRole('tab', { name: 'Bé sẽ thấy' })
 
-    expect(screen.getAllByRole('tab')).toHaveLength(2)
+    expect(panes.getAllByRole('tab')).toHaveLength(2)
     expect(previewTab).toHaveAttribute('aria-selected', 'true')
 
     await user.click(seeTab)
@@ -114,7 +115,7 @@ describe('trang soạn thảo: mở game', () => {
     await screen.findByRole('heading', { level: 1, name: 'Đếm số đến 10' })
 
     expect(screen.getByRole('textbox', { name: 'Tên trò chơi' })).toHaveValue('Đếm số đến 10')
-    const chip = screen.getByRole('button', { name: /điểm mỗi câu/ })
+    const chip = screen.getByRole('button', { name: 'Thông tin trò chơi' })
 
     expect(screen.queryByRole('textbox', { name: /Chủ đề/ })).not.toBeInTheDocument()
     await user.click(chip)

@@ -1,23 +1,14 @@
-import { validationText } from '../../../constants/validationText'
-import { viText } from '../../../constants/viText'
 import type { VisualClozeImageQuestionDsl } from '../../../types/game-dsl.types'
 import type { QuestionDsl } from '../../../types/game-dsl.types'
-import { QUESTION_LIMITS } from '../../../utils/questionSpecs'
 import { seedClozeQuestion } from '../../../utils/seedToFruit'
 import { handwashingClozeMedia, handwashingClozeQuestion } from '../../../utils/handwashing'
 import FormField from '../../ui/FormField'
-import CheckedTextField from './CheckedTextField'
-import { setOptionalText } from './commonEditing'
-import { fieldMessage } from './issueText'
-import ListenPreviewButton from './ListenPreviewButton'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
 import { inputClass, textareaClass } from '../../ui/formStyles'
 import type { QuestionFormProps } from './formTypes'
 
-export default function VisualClozeImageForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function VisualClozeImageForm({ question: raw, onUpdate }: QuestionFormProps) {
   const question = raw as unknown as VisualClozeImageQuestionDsl
-  const text = viText.editor.form
-  const explanationError = fieldMessage(issues, 'explanation')
   const update = (patch: Partial<VisualClozeImageQuestionDsl>) =>
     onUpdate((current) => ({ ...current, ...patch }) as QuestionDsl)
 
@@ -38,7 +29,6 @@ export default function VisualClozeImageForm({ question: raw, issues, onUpdate }
           rows={2}
         />
       </FormField>
-      <ListenPreviewButton id="cloze-image-listen" text={question.audioText ?? question.questionText} />
       <FormField id="cloze-image-scene" label="URL ảnh cảnh" hint={`${question.sceneWidth} × ${question.sceneHeight} px`}>
         <input
           id="cloze-image-scene"
@@ -110,19 +100,6 @@ export default function VisualClozeImageForm({ question: raw, issues, onUpdate }
           </div>
         ))}
       </fieldset>
-
-      <CheckedTextField
-        id="cloze-image-explanation"
-        label={validationText.labels.explanation}
-        required={false}
-        multiline
-        value={question.explanation ?? ''}
-        limits={QUESTION_LIMITS.explanation}
-        error={explanationError}
-        hint={text.explanationHint}
-        placeholder={text.explanationPlaceholder}
-        onCommit={(value) => onUpdate((current) => setOptionalText(current, 'explanation', value))}
-      />
     </div>
   )
 }

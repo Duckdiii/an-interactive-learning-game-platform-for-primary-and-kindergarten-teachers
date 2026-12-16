@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { viText } from '../../../constants/viText'
+import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { resolveUiProfile } from '../../../player/profile/resolveUiProfile'
 import { UiProfileProvider } from '../../../player/profile/UiProfileContext'
 import { getPlayableRenderer } from '../../../player/renderers'
@@ -10,6 +11,8 @@ import type { GamePresentation, GameType, PresentationCarrier, PresentationWorld
 import { PresentationProvider } from '../../../player/theme/PresentationContext'
 import { editorPresentation } from './editorPresentation'
 import GameTypeCover from '../../ui/GameTypeCover'
+import Dialog from '../../ui/Dialog'
+import Button from '../../Button'
 import PreviewBoundary from './PreviewBoundary'
 import PreviewStage from './PreviewStage'
 import { DEFAULT_PREVIEW_DEVICE, PREVIEW_DEVICES, previewDeviceSize } from './previewModel'
@@ -33,6 +36,8 @@ interface LivePreviewProps {
   seed?: string
   /** Giáo viên đổi thế giới hoặc vật mang đáp án: trình soạn ghi vào bản nháp nên lưu là còn. */
   onPresentationChange?: (change: GamePresentation) => void
+  inDialog?: boolean
+  thumbnail?: boolean
 }
 
 const text = viText.editor.preview
@@ -83,6 +88,67 @@ function ChipGroup<T extends string>({ title, label, items, active, onSelect }: 
         ))}
       </div>
     </div>
+  )
+}
+
+type PresentationControlsProps = Pick<LivePreviewProps,
+  'gameType' | 'subject' | 'topic' | 'presentation' | 'seed' | 'title' | 'onPresentationChange'>
+
+export function PresentationControls({ gameType, subject, topic, presentation, seed, title, onPresentationChange }: PresentationControlsProps) {
+  const { theme, presentation: resolved } = editorPresentation({ presentation, subject, gameType, topic, seed: seed ?? title })
+  return (
+    <div className="space-y-2">
+      <ChipGroup title="Thế giới" label="Chuyển đổi thế giới game" items={PREVIEW_THEME_ITEMS} active={theme.id}
+        onSelect={(world) => onPresentationChange?.({ world: world as PresentationWorld })} />
+      {gameType === 'QUIZ' ? (
+        <ChipGroup title="Vật mang đáp án" label="Chọn vật mang đáp án" items={PREVIEW_CARRIER_ITEMS} active={resolved.carrier}
+          onSelect={(carrier) => onPresentationChange?.({ carrier })} />
+      ) : null}
+    </div>
+  )
+}
+
+export function PreviewLauncher({ showThumbnail, ...props }: Omit<LivePreviewProps, 'inDialog' | 'thumbnail'> & { showThumbnail: boolean }) {
+  const [open, setOpen] = useState(false)
+  const desktop = useIsDesktop()
+  const title = props.question ? `Xem thử · Câu ${props.index + 1}` : 'Xem thử'
+  const close = () => setOpen(false)
+  const canRender = props.question && !props.hasIssues && getPlayableRenderer(props.gameType)
+
+  return (
+    <section aria-labelledby="preview-launcher-title" className="space-y-3 rounded-card bg-surface p-4 shadow-card">
+      <h2 id="preview-launcher-title" className="font-display text-lg font-extrabold">
+        {viText.editor.seeTab}{props.question ? ` · Câu ${props.index + 1}` : ''}
+      </h2>
+      {props.question ? (
+        <div className="relative aspect-video overflow-hidden rounded-xl bg-brand-soft">
+          <div inert aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {canRender && showThumbnail && !open ? <LivePreview {...props} thumbnail /> : props.question.imageUrl ? (
+              <img src={props.question.imageUrl} alt="" className="size-full object-cover" />
+            ) : <GameTypeCover gameType={props.gameType} subject={props.subject} compact />}
+          </div>
+          <button type="button" aria-haspopup="dialog" aria-label={`Preview: Câu ${props.index + 1}`}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true })
+              setOpen(true)
+            }}
+            className="group absolute inset-0 size-full rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+          >
+            <span className="absolute inset-0 grid place-items-center bg-black/35 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none">
+              <span className="rounded-xl bg-brand px-3 py-2 text-sm font-bold text-white">Preview</span>
+            </span>
+          </button>
+        </div>
+      ) : <p className="text-sm text-ink-soft">{viText.editor.emptyQuestions}</p>}
+      {open ? (
+        <Dialog title={title} wide fullScreen={!desktop} preserveScroll onEscape={close}>
+          <Button type="button" variant="secondary" className="my-2 self-end" onClick={close}>Đóng</Button>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <LivePreview {...props} inDialog />
+          </div>
+        </Dialog>
+      ) : null}
+    </section>
   )
 }
 
@@ -156,11 +222,13 @@ export default function LivePreview({
   presentation,
   seed,
   onPresentationChange,
+  inDialog = false,
+  thumbnail = false,
 }: LivePreviewProps) {
-  const [device, setDevice] = useState<PreviewDevice>(DEFAULT_PREVIEW_DEVICE)
+  const [device, setDevice] = useState<PreviewDevice>(inDialog ? 'phone' : DEFAULT_PREVIEW_DEVICE)
   const profile = resolveUiProfile({ gradeLevel })
   const Renderer = getPlayableRenderer(gameType)
-  const size = previewDeviceSize(gameType, device)
+  const size = thumbnail ? previewDeviceSize(gameType, 'tv') : inDialog && device === 'tablet' ? { width: 1366, height: 768 } : previewDeviceSize(gameType, device)
   // Cùng cách chọn nền với màn chơi thử (PlayTestPanel) nên "Bé sẽ thấy" khớp với lúc chơi.
   const { theme: resolvedTheme, presentation: resolved } = editorPresentation({ presentation, subject, gameType, topic, seed: seed ?? title })
   const activeThemeId = resolvedTheme.id
@@ -188,7 +256,7 @@ export default function LivePreview({
           <UiProfileProvider profile={profile}>
             <ThemeProvider theme={resolvedTheme}>
               <PresentationProvider presentation={resolved}>
-                <PreviewStage gameType={gameType} Renderer={Renderer} question={question} subject={subject} title={title} index={index} total={total} />
+                <PreviewStage gameType={gameType} Renderer={Renderer} question={thumbnail ? { ...question, audioText: '', audioUrl: undefined } : question} subject={subject} title={title} index={index} total={total} />
               </PresentationProvider>
             </ThemeProvider>
           </UiProfileProvider>
@@ -198,8 +266,8 @@ export default function LivePreview({
   }
 
   return (
-    <div className="space-y-4 rounded-card bg-surface p-5 shadow-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className={inDialog ? 'space-y-4 py-2' : 'space-y-4 rounded-card bg-surface p-5 shadow-card'}>
+      {!inDialog ? <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-xl font-extrabold">
           {viText.editor.seeTab}{question ? ` · ${viText.editor.questionLabel} ${index + 1}` : ''}
         </h2>
@@ -208,17 +276,10 @@ export default function LivePreview({
             {profile.band === 'be' ? text.bandBe : text.bandHocSinh}
           </span>
         ) : null}
-      </div>
+      </div> : null}
 
       {/* Đổi nhanh thế giới và vật mang đáp án; trình soạn lưu vào bản nháp nên màn chơi thử đổi theo và lưu là còn. */}
-      <div className="space-y-2 pb-1">
-        <ChipGroup title="🎨 Thế giới:" label="Chuyển đổi thế giới game" items={PREVIEW_THEME_ITEMS} active={activeThemeId}
-          onSelect={(world) => onPresentationChange?.({ world: world as PresentationWorld })} />
-        {gameType === 'QUIZ' ? (
-          <ChipGroup title="🎯 Vật mang đáp án:" label="Chọn vật mang đáp án" items={PREVIEW_CARRIER_ITEMS} active={resolved.carrier}
-            onSelect={(carrier) => onPresentationChange?.({ carrier })} />
-        ) : null}
-      </div>
+      {!inDialog ? <PresentationControls {...{ gameType, subject, topic, presentation, seed, title, onPresentationChange }} /> : null}
 
       {question && Renderer ? (
         <div role="group" aria-label={text.devicesLabel} className="flex flex-wrap gap-2">
@@ -233,12 +294,12 @@ export default function LivePreview({
                 item === device ? 'border-brand bg-brand-soft text-brand-strong' : 'border-ink/20 bg-surface text-ink',
               ].join(' ')}
             >
-              {DEVICE_LABEL[item]}
+              {inDialog && item === 'tablet' ? 'Laptop' : inDialog && item === 'tv' ? 'TV' : DEVICE_LABEL[item]}
             </button>
           ))}
         </div>
       ) : null}
-      {body()}
+      {inDialog ? <div className={device === 'phone' ? (size.height > size.width ? 'mx-auto max-w-72' : 'mx-auto max-w-lg') : 'mx-auto max-w-4xl'}>{body()}</div> : body()}
     </div>
   )
 }

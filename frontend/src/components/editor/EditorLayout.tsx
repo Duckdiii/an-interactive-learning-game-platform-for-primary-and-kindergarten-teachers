@@ -74,7 +74,7 @@ export default function EditorLayout({ pane, onPaneChange, preview, see }: Edito
         })}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_16rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22%)]">
         <section
           id="editor-pane-preview"
           tabIndex={-1}

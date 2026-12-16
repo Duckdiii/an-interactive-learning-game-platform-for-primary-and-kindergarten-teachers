@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gameStatusLabel, gameTypeLabel, gradeLevelLabel, subjectLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
@@ -51,6 +52,7 @@ interface EditorTopBarProps {
   onRetry: () => void
   onPublish: () => void
   onPlayTest: () => void
+  extraActions?: ReactNode
 }
 
 // Thanh trên cùng của trình soạn thảo: tên game, nhãn tự lưu (chữ + chấm, không chỉ màu; nằm trong role="status" để đọc to khi đổi) và hai nút Chơi thử / Xuất bản.
@@ -86,6 +88,7 @@ export default function EditorTopBar({
   onRetry,
   onPublish,
   onPlayTest,
+  extraActions,
 }: EditorTopBarProps) {
   const text = viText.editor.save
   const theme = subjectTheme(subject)
@@ -185,8 +188,8 @@ export default function EditorTopBar({
               onClick={onToggleSettings}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-surface px-3 text-sm font-bold text-ink transition hover:border-brand/50"
             >
-              <span aria-hidden="true">⏱</span>
-              {settingsSummary}
+              <span>Thông tin trò chơi</span>
+              <span aria-hidden="true" className="hidden text-xs text-ink-soft sm:inline">{settingsSummary}</span>
               <span aria-hidden="true" className={settingsOpen ? 'rotate-180 transition' : 'transition'}>▾</span>
             </button>
           )}
@@ -212,6 +215,7 @@ export default function EditorTopBar({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2 sm:ml-auto sm:gap-3">
+        {extraActions}
         {manualSaveRequired || showSaveDraft ? (
           <Button id="save-draft-button" type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
         ) : null}

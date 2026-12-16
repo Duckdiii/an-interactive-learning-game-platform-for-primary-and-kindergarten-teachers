@@ -5,7 +5,7 @@ import type { ValidationIssue } from '../../utils/gameValidation'
 import PublishReadiness from './PublishReadiness'
 
 const issue = (questionIndex: number | null, message: string): ValidationIssue =>
-  ({ questionIndex, field: 'x', code: 'required', message }) as ValidationIssue
+  ({ questionIndex, field: message, code: 'required', message }) as ValidationIssue
 
 const renderBlock = (issues: ValidationIssue[], questionCount = 3) => {
   const onSelectQuestion = vi.fn()
@@ -24,16 +24,16 @@ describe('PublishReadiness', () => {
     expect(screen.getByText('Cả 3 câu đã sẵn sàng')).toBeInTheDocument()
   })
 
-  it('liệt kê câu đạt, mỗi câu lỗi một dòng (chỉ lỗi đầu tiên), theo thứ tự câu; bấm thì tới đúng câu', async () => {
+  it('liệt kê câu đạt, hiện các lỗi theo thứ tự câu; bấm thì gửi đúng lỗi', async () => {
     const user = userEvent.setup()
     const { onSelectQuestion } = renderBlock([issue(2, 'Câu 3: Hai đáp án trùng nhau'), issue(2, 'Câu 3: Lỗi thứ hai'), issue(0, 'Câu 1: Thiếu đáp án đúng')])
 
     expect(screen.getByText('Câu 2 đã sẵn sàng')).toBeInTheDocument()
     const buttons = screen.getAllByRole('button')
 
-    expect(buttons.map((button) => button.textContent)).toEqual(['Câu 1: Thiếu đáp án đúng', 'Câu 3: Hai đáp án trùng nhau'])
-    await user.click(buttons[1])
-    expect(onSelectQuestion).toHaveBeenCalledWith(2)
+    expect(buttons.map((button) => button.textContent)).toEqual(['Câu 1: Thiếu đáp án đúng', 'Câu 3: Hai đáp án trùng nhau', 'Câu 3: Lỗi thứ hai'])
+    await user.click(buttons[2])
+    expect(onSelectQuestion).toHaveBeenCalledWith(2, issue(2, 'Câu 3: Lỗi thứ hai'))
   })
 
   it('chưa có câu nào: báo rõ thay vì để khối trống', () => {
