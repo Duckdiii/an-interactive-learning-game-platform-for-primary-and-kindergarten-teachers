@@ -106,6 +106,7 @@ describe('PresentPage', () => {
 
     expect(await screen.findByText('Cả lớp sẵn sàng chưa nào?')).toBeInTheDocument()
     expect(screen.getByText(`${content.questions.length} câu`)).toBeInTheDocument()
+    expect(screen.getByText('Chơi chung trên tivi')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /chào/i })).toBeInTheDocument()
     expect(screen.getByText('Phím Space để bắt đầu')).toBeInTheDocument()
 

@@ -1109,6 +1109,9 @@ export const viText = {
     lobby: {
       questionCount: '{n} câu',
       ready: 'Cả lớp sẵn sàng chưa nào?',
+      // Phân biệt với màn chào trên máy học sinh (/play/:shareCode).
+      mode: 'Chơi chung trên tivi',
+      modeNote: 'Cô chuyển từng câu, cả lớp cùng trả lời. Không lưu điểm từng bạn.',
     },
     play: {
       progress: (current: number, total: number) => `Câu ${current}/${total}`,
