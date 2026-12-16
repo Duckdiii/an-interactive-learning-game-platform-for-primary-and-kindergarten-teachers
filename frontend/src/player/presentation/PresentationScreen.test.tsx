@@ -8,8 +8,8 @@ import type { getLiveRoom } from '../room/liveRoomApi'
 import { PresentationScreen } from './PresentationScreen'
 import type { LiveArenaHandlers } from './presentationTypes'
 
-const mocks = vi.hoisted(() => ({ getRoom: vi.fn(), getTeams: vi.fn(), socket: vi.fn() }))
-vi.mock('../room/liveRoomApi', () => ({ getLiveRoom: mocks.getRoom, getLiveTeamLeaderboard: mocks.getTeams }))
+const mocks = vi.hoisted(() => ({ getRoom: vi.fn(), getTeams: vi.fn(), socket: vi.fn(), control: vi.fn() }))
+vi.mock('../room/liveRoomApi', () => ({ getLiveRoom: mocks.getRoom, getLiveTeamLeaderboard: mocks.getTeams, controlLiveRoom: mocks.control, liveRoomError: (_error: unknown, fallback: string) => fallback }))
 vi.mock('../../hooks/useLiveArenaSocket', () => ({ useLiveArenaSocket: mocks.socket }))
 
 type Room = Awaited<ReturnType<typeof getLiveRoom>>
@@ -19,11 +19,11 @@ const participants = Array.from({ length: 6 }, (_, index) => ({
 }))
 const room: Room = { gameTitle: 'Đếm số', sessionId: 's1', accessCode: '482913', sessionType: 'SOLO', status: 'ACTIVE', participants, teams: [] }
 
-function openRoom() {
+function openRoom(path = '/presentation/s1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={['/presentation/s1']}>
-      <Routes><Route path="/presentation/:sessionId" element={<PresentationScreen />} /></Routes>
+    <MemoryRouter initialEntries={[path]}>
+      <Routes><Route path="/presentation/:sessionId" element={<PresentationScreen />} /><Route path="/rooms/host/:gameId" element={<p>trang mở phòng</p>} /></Routes>
     </MemoryRouter>
   </QueryClientProvider>)
   return userEvent.setup()
@@ -36,6 +36,39 @@ describe('màn chiếu phòng đang mở', () => {
     mocks.getRoom.mockReset().mockResolvedValue(room)
     mocks.getTeams.mockReset()
     mocks.socket.mockClear()
+  })
+
+  it('phòng chờ: chưa ai vào thì chưa bắt đầu được', async () => {
+    mocks.getRoom.mockResolvedValue({ ...room, status: 'WAITING', participants: [] })
+    openRoom()
+    expect(await screen.findByRole('button', { name: 'Bắt đầu' })).toBeDisabled()
+  })
+
+  it('phòng chờ có học sinh: bấm Bắt đầu thì gọi start', async () => {
+    mocks.getRoom.mockResolvedValue({ ...room, status: 'WAITING' })
+    mocks.control.mockResolvedValue({ status: 'ACTIVE' })
+    const user = openRoom()
+    await user.click(await screen.findByRole('button', { name: 'Bắt đầu' }))
+    expect(mocks.control).toHaveBeenCalledWith('s1', 'start')
+  })
+
+  it('phòng đã có người: "Hủy phòng" hỏi lại, đồng ý mới đóng', async () => {
+    mocks.control.mockReset().mockResolvedValue({ status: 'CLOSED' })
+    mocks.getRoom.mockResolvedValue({ ...room, status: 'WAITING' })
+    const user = openRoom('/presentation/s1?game=g1')
+    await user.click(await screen.findByRole('button', { name: 'Hủy phòng' }))
+    expect(mocks.control).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Đóng phòng' }))
+    expect(mocks.control).toHaveBeenCalledWith('s1', 'close')
+  })
+
+  it('phòng đã có người: "Quản lý phòng" sang trang mở phòng mà không đóng', async () => {
+    mocks.control.mockReset()
+    mocks.getRoom.mockResolvedValue({ ...room, status: 'WAITING' })
+    const user = openRoom('/presentation/s1?game=g1')
+    await user.click(await screen.findByRole('button', { name: 'Quản lý phòng' }))
+    expect(screen.getByText('trang mở phòng')).toBeInTheDocument()
+    expect(mocks.control).not.toHaveBeenCalled()
   })
 
   it('phòng chờ lấy mã PIN từ phiên và chỉ hiện số lượng tham gia', async () => {

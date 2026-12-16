@@ -1,11 +1,12 @@
+import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { viText } from '../../constants/viText'
 import { useGame } from '../../hooks/useGame'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { ROUTES } from '../../routes/paths'
+import { liveArenaPresentationPath, localPresentPath, ROUTES } from '../../routes/paths'
 import PlayerLoading from '../components/PlayerLoading'
 import { playSound } from '../../games/common/sound'
 import { isCpfGameResponse, type GameResponse } from '../../types/game-response.types'
@@ -13,7 +14,10 @@ import PresentLobby from '../present/PresentLobby'
 import PresentPlay from '../present/PresentPlay'
 import { useFullscreen } from '../present/useFullscreen'
 import { usePresentKeys } from '../present/usePresentKeys'
+import { canHostRoom } from '../room/canHostRoom'
+import { findOpenLiveRoom, liveRoomError, openLiveRoom } from '../room/liveRoomApi'
 import { primaryButton, quietButton } from '../present/presentStyles'
+import { PROFILES } from '../profile/profiles'
 import { resolveUiProfile } from '../profile/resolveUiProfile'
 import { UiProfileProvider } from '../profile/UiProfileContext'
 import PresentShell from '../shells/PresentShell'
@@ -79,11 +83,44 @@ function PresentSession({ game, end, onLeave }: { game: GameResponse; end: React
 // 4xx là kết quả chắc chắn (không có game này, hoặc không phải game của cô); mạng hay máy chủ lỗi thì thử lại được.
 const isMissing = (error: unknown) => axios.isAxiosError(error) && (error.response?.status ?? 0) >= 400 && (error.response?.status ?? 0) < 500
 
+// "Trình chiếu" một game đã đăng: vào thẳng màn chờ có mã QR (dùng lại phòng đang mở, chưa có thì mở phòng cá nhân).
+function InviteClass({ gameId }: { gameId: string }) {
+  usePlayerRootStyle(PROFILES.hocSinh)
+  // Dùng query thay cho effect để StrictMode không mở hai phòng.
+  const room = useQuery({
+    queryKey: ['present-room', gameId],
+    queryFn: async () => (await findOpenLiveRoom(gameId)) ?? openLiveRoom(gameId, { sessionType: 'SOLO' }),
+    gcTime: 0,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+
+  if (room.data) {
+    return <Navigate replace to={`${liveArenaPresentationPath(room.data.sessionId)}?game=${encodeURIComponent(gameId)}`} />
+  }
+  // Mất mạng thì query đứng ở 'paused': vẫn phải có lối sang chơi chung.
+  if (!room.isError && room.fetchStatus !== 'paused') return <PlayerLoading />
+  return (
+    <main className="grid min-h-dvh place-items-center bg-play-night p-8 text-center text-white">
+      <div className="space-y-6">
+        <h1 role="alert" className="text-3xl font-extrabold">{liveRoomError(room.error, text.roomFailed)}</h1>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => void room.refetch()} className={primaryButton}>{text.retry}</button>
+          <Link to={localPresentPath(gameId)} className={`${quietButton} inline-flex items-center`}>{text.playLocal}</Link>
+        </div>
+      </div>
+    </main>
+  )
+}
+
 // Trình chiếu trên tivi lớp (P4): chạy hết ở máy giáo viên từ bản game đầy đủ, chấm tại chỗ, không lưu gì lên máy chủ (PLAN Q5).
 export default function PresentPage() {
   usePageTitle(text.title)
   const { gameId = '' } = useParams()
   const query = useGame(gameId)
+  const local = useSearchParams()[0].has('local')
   const navigate = useNavigate()
   const isCpf = query.data !== undefined && isCpfGameResponse(query.data)
   // Trình chiếu chạy renderer DSL; game tự do (CPF) chưa trình chiếu được.
@@ -98,6 +135,7 @@ export default function PresentPage() {
   usePlayerRootStyle(profile)
 
   if (query.isPending) return <PlayerLoading />
+  if (!local && query.data?.status === 'PUBLISHED' && canHostRoom(query.data)) return <InviteClass gameId={gameId} />
 
   const leave = () => navigate(ROUTES.workspace)
   const end = (

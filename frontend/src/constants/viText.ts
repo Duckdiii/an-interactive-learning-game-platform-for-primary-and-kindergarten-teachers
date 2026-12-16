@@ -1090,6 +1090,8 @@ export const viText = {
   },
   present: {
     title: 'Trình chiếu',
+    roomFailed: 'Chưa mở được phòng cho học sinh.',
+    playLocal: 'Chơi chung trên tivi',
     toolbarLabel: 'Điều khiển của giáo viên',
     showControls: 'Điều khiển',
     teacher: 'Giáo viên',

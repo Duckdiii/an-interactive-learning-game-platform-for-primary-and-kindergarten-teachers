@@ -3,7 +3,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { resolveShareUrl } from '../../config/studentApp'
-import { presentPath, roomHostPath } from '../../routes/paths'
+import { localPresentPath, roomHostPath } from '../../routes/paths'
 import { viText } from '../../constants/viText'
 import { usePublishSettings } from '../../hooks/usePublishSettings'
 import { resolveAgeBand } from '../../player/profile/resolveUiProfile'
@@ -92,7 +92,7 @@ export default function PublishDialog({ result, gameTitle, gameType, gradeLevel,
   const presentOption = (
     <PlayOption key="present" id="present" recommended={recommended === 'present'}>
       <Link
-        to={presentPath(result.gameId)}
+        to={localPresentPath(result.gameId)}
         target="_blank"
         rel="noopener noreferrer"
         aria-describedby="present-note"

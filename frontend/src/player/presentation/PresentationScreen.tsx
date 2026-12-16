@@ -1,16 +1,18 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import Dialog from '../../components/ui/Dialog'
 import { useLiveArenaSocket } from '../../hooks/useLiveArenaSocket'
-import { roomJoinPath } from '../../routes/paths'
+import { localPresentPath, roomHostPath, roomJoinPath, ROUTES } from '../../routes/paths'
 import { useFullscreen } from '../present/useFullscreen'
-import { getLiveRoom, getLiveTeamLeaderboard } from '../room/liveRoomApi'
+import { controlLiveRoom, getLiveRoom, getLiveTeamLeaderboard, liveRoomError } from '../room/liveRoomApi'
 import { roomDisplayName } from '../room/roomDisplayName'
 import { LeaderboardDisplayView } from './LeaderboardDisplayView'
 import { WaitingRoomView } from './WaitingRoomView'
 
 const REFRESH_MS = 3_000
 const TOP_COUNT = 5
+const quietAction = 'inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-600 px-4 font-bold disabled:opacity-50'
 const statusText = {
   WAITING: 'Đang chờ học sinh',
   ACTIVE: 'Đang chơi',
@@ -46,6 +48,22 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     if (teamRoom && status === 'CLOSED') void refetchTeam()
   }, [refetchTeam, status, teamRoom])
+  // Có khi đi từ nút "Trình chiếu"; dùng cho các lối rẽ cần biết game.
+  const gameId = useSearchParams()[0].get('game')
+  const navigate = useNavigate()
+  const start = useMutation({
+    mutationFn: () => controlLiveRoom(sessionId, 'start'),
+    onSuccess: () => client.invalidateQueries({ queryKey: roomKey }),
+  })
+  // Đóng phòng đang chờ trước khi rẽ: phòng còn mở thì không sửa được game và không mở được phòng kiểu khác.
+  const leave = useMutation({
+    mutationFn: (_to: string) => controlLiveRoom(sessionId, 'close'),
+    onSuccess: (_result, to) => navigate(to),
+  })
+  const busy = start.isPending || leave.isPending
+  // Đóng phòng là xóa biệt danh và đưa các bạn ra ngoài: có người rồi thì hỏi lại.
+  const [closingTo, setClosingTo] = useState<string>()
+  const closeAndGo = (to: string) => room?.participants.length ? setClosingTo(to) : leave.mutate(to)
   const refresh = () => {
     void client.invalidateQueries({ queryKey: roomKey }, { cancelRefetch: false })
     if (teamRoom) void client.invalidateQueries({ queryKey: teamKey }, { cancelRefetch: false })
@@ -108,15 +126,37 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
         </div>
       ) : null}
 
-      <div className="mx-auto flex max-w-6xl justify-center py-8 sm:py-12">
+      <div className={`mx-auto flex max-w-6xl justify-center ${room.status === 'WAITING' ? 'py-4' : 'py-8 sm:py-12'}`}>
         {view === 'leaderboard' ? (
           teamRoom && status !== 'WAITING' && !team.data ? (
             <p role="status" className="text-2xl">{team.isError || team.fetchStatus === 'paused' ? 'Chưa có dữ liệu xếp hạng đội.' : 'Đang tải bảng xếp hạng đội…'}</p>
           ) : <LeaderboardDisplayView entries={entries} team={teamRoom} />
         ) : room.status === 'WAITING' ? (
-          <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} />
+          <div className="flex w-full flex-col items-center gap-3">
+            <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} />
+            {start.isError || leave.isError ? <p role="alert" className="text-lg font-bold text-amber-300">{liveRoomError(start.error ?? leave.error, 'Chưa cập nhật được phòng. Hãy thử lại.')}</p> : null}
+            <button type="button" onClick={() => start.mutate()} disabled={busy || room.participants.length === 0}
+              className="min-h-16 min-w-64 rounded-2xl bg-amber-300 px-10 text-3xl font-extrabold text-slate-950 disabled:opacity-50">
+              Bắt đầu
+            </button>
+            {gameId ? (
+              <div className="flex flex-wrap justify-center gap-3">
+                <button type="button" disabled={busy} onClick={() => closeAndGo(localPresentPath(gameId))} className={quietAction}>Chơi chung trên tivi (không cần máy học sinh)</button>
+                <button type="button" disabled={busy} onClick={() => room.participants.length || teamRoom ? navigate(roomHostPath(gameId)) : leave.mutate(roomHostPath(gameId))} className={quietAction}>
+                  {room.participants.length || teamRoom ? 'Quản lý phòng' : 'Chọn lớp hoặc chia đội'}
+                </button>
+                <button type="button" disabled={busy} onClick={() => closeAndGo(ROUTES.workspace)} className={quietAction}>Hủy phòng</button>
+              </div>
+            ) : null}
+          </div>
         ) : (
           <section className="w-full space-y-6" aria-labelledby="live-progress-title">
+            {gameId ? (
+              <div className="flex flex-wrap gap-3">
+                {status !== 'CLOSED' ? <Link to={roomHostPath(gameId)} className={quietAction}>Tạm dừng hoặc kết thúc phòng</Link> : null}
+                <Link to={localPresentPath(gameId)} className={quietAction}>Chơi chung trên tivi (không cần máy học sinh)</Link>
+              </div>
+            ) : null}
             <h2 id="live-progress-title" className="text-3xl font-extrabold sm:text-4xl">Tiến độ cả lớp</h2>
             <dl className="grid gap-4 sm:grid-cols-3">
               {[{ label: 'Đã tham gia', count: room.participants.length }, { label: 'Đã có lượt trả lời', count: responded.length }, { label: 'Đã hoàn thành', count: finished }].map(({ label, count }) => (
@@ -129,6 +169,16 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
           </section>
         )}
       </div>
+
+      {closingTo ? (
+        <Dialog title="Đóng phòng này?" onEscape={() => setClosingTo(undefined)}>
+          <p className="text-play-ink">Các bạn đã vào sẽ bị đưa ra khỏi phòng.</p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <button type="button" onClick={() => setClosingTo(undefined)} className="min-h-12 rounded-xl bg-play-ink/10 px-5 font-bold text-play-ink">Ở lại phòng</button>
+            <button type="button" onClick={() => { leave.mutate(closingTo); setClosingTo(undefined) }} className="min-h-12 rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink">Đóng phòng</button>
+          </div>
+        </Dialog>
+      ) : null}
     </main>
   )
 }
