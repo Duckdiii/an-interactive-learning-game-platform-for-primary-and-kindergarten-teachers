@@ -71,6 +71,8 @@ export default function MyGamesPage() {
   usePageTitle(viText.myGames.title)
   const gamesQuery = useGames()
   const duplicateMutation = useDuplicateGame()
+  const [copyId, setCopyId] = useState<string | null>(null)
+  const shownCopy = useRef<string | null>(null)
   const unpublishMutation = useUnpublishGame()
   const [unpublishTarget, setUnpublishTarget] = useState<GameSummary | null>(null)
   const [unpublishError, setUnpublishError] = useState<string | null>(null)
@@ -146,15 +148,34 @@ export default function MyGamesPage() {
     setParams(next, { replace: true })
   }
 
+  // Đưa cô tới bản sao đúng một lần. Làm trong effect để dùng bộ lọc hiện tại, không phải bộ lọc lúc bấm.
+  useEffect(() => {
+    if (!copyId || shownCopy.current === copyId || !games.some((game) => game.gameId === copyId)) return
+    // Bản sao là bản nháp: đang xem kệ khác, hoặc kệ sắp theo tên (bị cắt trang), thì có thể không có nó.
+    if (view && (view !== 'DRAFT' || sort === 'title')) {
+      update({ status: view === 'DRAFT' ? view : '', sort: '' })
+      return
+    }
+    shownCopy.current = copyId
+    // Cô đang gõ hay đang chọn bộ lọc thì không cuộn, không giành tiêu điểm.
+    if (document.activeElement?.matches('input, select, textarea')) return
+    const card = document.getElementById(`card-${copyId}`)
+    card?.scrollIntoView?.({ block: 'center' })
+    card?.focus({ preventScroll: true })
+  })
+
   const cardActions: GameCardActions = {
     busy: duplicateMutation.isPending || unpublishMutation.isPending,
+    highlightId: copyId,
     onDuplicate: (game) => {
       setActionNotice(null)
+      setCopyId(null)
       duplicateMutation.mutate(game.gameId, {
-        onSuccess: () => {
+        onSuccess: (copy) => {
+          setCopyId(copy.gameId)
           setActionNotice({
             tone: 'success',
-            message: viText.myGames.duplicatedResult.replace('{title}', game.title),
+            message: viText.myGames.duplicatedResult.replace('{title}', game.title).replace('{copy}', 'cpf' in copy ? copy.cpf.metadata.title : copy.metadata.title),
           })
         },
         onError: (error) => {
@@ -215,7 +236,8 @@ export default function MyGamesPage() {
         actionNotice.tone === 'error' ? (
           <ErrorNotice title={viText.home.errorTitle} message={actionNotice.message} />
         ) : (
-          <p role="status" className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 text-base font-semibold text-ink">
+          // Dính trên màn hình: trang cuộn tới bản sao thì lời báo vẫn còn trong tầm mắt.
+          <p role="status" className="sticky top-[4.5rem] z-20 rounded-2xl border-2 border-brand/30 bg-brand-soft p-4 text-base font-semibold text-ink lg:top-2">
             {actionNotice.message}
           </p>
         )
@@ -551,7 +573,7 @@ function ShelfView({
       </p>
 
       {selecting ? (
-        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card">
+        <div className="sticky top-2 z-30 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card">
           <span className="text-base font-semibold text-ink">{viText.myGames.selectedCount.replace('{n}', String(chosen.length))}</span>
           <Button className="ml-auto" disabled={chosen.length === 0 || remove.isPending} onClick={() => setConfirming(true)}>
             {viText.myGames.deleteSelected.replace('{n}', String(chosen.length))}

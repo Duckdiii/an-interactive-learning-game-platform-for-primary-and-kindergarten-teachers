@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -422,6 +422,8 @@ describe('Trò chơi của tôi', () => {
 
   it('nhân bản trò chơi: gọi POST /duplicate, báo kết quả và tải lại danh sách', async () => {
     const user = userEvent.setup()
+    const copy = { ...GAMES[0], gameId: 'g-copy', title: 'Đếm số đến 10 (bản sao)', status: 'DRAFT' as const }
+    mockedGetGames.mockResolvedValueOnce(GAMES).mockResolvedValue([copy, ...GAMES])
     mockedDuplicateGame.mockResolvedValue({
       gameId: 'g-copy',
       status: 'DRAFT',
@@ -439,8 +441,53 @@ describe('Trò chơi của tôi', () => {
     await user.click(screen.getByRole('button', { name: 'Nhân bản' }))
 
     expect(mockedDuplicateGame).toHaveBeenCalledWith('g1')
-    expect(await screen.findByText('Đã nhân bản "Đếm số đến 10" thành bản nháp mới.')).toBeInTheDocument()
+    expect(await screen.findByText('Đã nhân bản "Đếm số đến 10". Bản sao "Đếm số đến 10 (bản sao)" được viền xanh trong kệ Đang soạn dở.')).toBeInTheDocument()
+    const card = (await screen.findByText('Bản sao vừa tạo')).closest('article')
+    expect(card).toHaveAttribute('id', 'card-g-copy')
+    await waitFor(() => expect(card).toHaveFocus())
     expect(mockedGetGames).toHaveBeenCalledTimes(2)
+  })
+
+  const copy = { ...GAMES[0], gameId: 'g-copy', title: 'Đếm số đến 10 (bản sao)' }
+  const copyResponse = {
+    gameId: 'g-copy', status: 'DRAFT' as const, updatedAt: new Date().toISOString(), schemaVersion: '1.0.0' as const, gameType: 'QUIZ' as const,
+    metadata: { title: copy.title, subject: 'MATH' as const, gradeLevel: 'GRADE_1' as const, topic: 'Số tự nhiên' }, gameplaySettings: { hitboxScale: 1 }, questions: [],
+  }
+  const duplicateFirst = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: 'Thêm thao tác cho Đếm số đến 10' }))
+    await user.click(screen.getByRole('button', { name: 'Nhân bản' }))
+  }
+
+  it('nhân bản ở kệ nháp sắp theo tên khi bản sao nằm ngoài trang đầu: vẫn hiện bản sao', async () => {
+    const user = userEvent.setup()
+    const drafts = [GAMES[0], ...manyDrafts(11)]
+    const late = { ...copy, title: 'zzz (bản sao)' }
+    mockedGetGames.mockResolvedValueOnce(drafts).mockResolvedValue([late, ...drafts])
+    mockedDuplicateGame.mockResolvedValue({ ...copyResponse })
+    renderPage('/workspace?status=DRAFT&sort=title')
+    await screen.findByRole('button', { name: 'Thêm thao tác cho Đếm số đến 10' })
+
+    await duplicateFirst(user)
+
+    expect(await screen.findByText('Bản sao vừa tạo')).toBeInTheDocument()
+  })
+
+  it('gõ tìm kiếm trong lúc chờ nhân bản: giữ chữ đã gõ và không giành tiêu điểm', async () => {
+    const user = userEvent.setup()
+    mockedGetGames.mockResolvedValueOnce(GAMES).mockResolvedValue([copy, ...GAMES])
+    let finish = () => {}
+    mockedDuplicateGame.mockReturnValue(new Promise((resolve) => { finish = () => resolve({ ...copyResponse }) }))
+    renderPage()
+    await screen.findByText('4 trò chơi')
+
+    await duplicateFirst(user)
+    const search = screen.getByRole('searchbox', { name: 'Tìm trò chơi' })
+    await user.type(search, 'dem')
+    finish()
+
+    expect(await screen.findByText('Bản sao vừa tạo')).toBeInTheDocument()
+    expect(search).toHaveValue('dem')
+    expect(search).toHaveFocus()
   })
 
   it('hủy xuất bản: yêu cầu xác nhận nêu rõ mã chia sẻ/QR sẽ vô hiệu; đồng ý mới gọi API', async () => {

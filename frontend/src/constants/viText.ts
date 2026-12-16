@@ -322,7 +322,7 @@ export const viText = {
     unpublishing: 'Đang hủy xuất bản…',
     unpublishConflict: 'Trò chơi đang có phiên chơi chưa kết thúc hoặc đã ở trạng thái Bản nháp, chưa hủy xuất bản được.',
     unpublishedResult: 'Đã hủy xuất bản "{title}" và chuyển về Bản nháp.',
-    duplicatedResult: 'Đã nhân bản "{title}" thành bản nháp mới.',
+    duplicatedResult: 'Đã nhân bản "{title}". Bản sao "{copy}" được viền xanh trong kệ Đang soạn dở.',
     actionFailed: 'Hệ thống chưa hoàn tất thao tác. Bạn hãy thử lại một lần nữa.',
   },
 
@@ -340,6 +340,7 @@ export const viText = {
     copied: 'Đã sao chép liên kết',
     copyFailed: 'Không sao chép được, hãy chọn và chép liên kết thủ công.',
     newBadge: 'Mới',
+    copyBadge: 'Bản sao vừa tạo',
     updated: 'Sửa {time}',
     questions: '{n} câu',
     played: 'Lớp đã chơi {n} lần',
