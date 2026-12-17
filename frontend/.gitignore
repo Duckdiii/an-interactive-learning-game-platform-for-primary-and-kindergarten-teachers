@@ -29,3 +29,6 @@ dist-ssr
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Local voice previews generated with provider credentials
+/src/test/mock/local-tts/

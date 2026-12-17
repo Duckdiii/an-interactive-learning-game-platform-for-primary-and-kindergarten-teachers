@@ -1175,6 +1175,7 @@ export const viText = {
     explanationLabel: 'Giải thích',
     questionAudioReplay: 'Nghe lại câu hỏi',
     optionsReplay: 'Nghe các đáp án',
+    speechUnavailable: 'Chưa phát được giọng đọc. Con thử lại nhé!',
     music: 'Nhạc nền',
     seeResult: 'Xem kết quả',
     finishedTitle: 'Hoàn thành!',

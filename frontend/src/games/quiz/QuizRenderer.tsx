@@ -40,7 +40,7 @@ export interface QuizCorrectAnswer {
 
 type QuizVerdict = boolean | AnswerResult<QuizCorrectAnswer>
 
-type QuizRendererProps = { audioLanguage?: string } & (
+type QuizRendererProps = { audioLanguage?: string; playerReplay?: () => void } & (
   | { mode: 'preview'; question: QuizQuestion; onAnswered?: (optionId: string) => void }
   // question là dạng học sinh (không có correctOptionId). Cha có thể trả kèm correctAnswer để hiện đáp án đúng cho trẻ học khi trả lời sai.
   | { mode: 'play'; question: StudentQuizQuestion; onAnswered: (optionId: string) => QuizVerdict | Promise<QuizVerdict> }
@@ -75,7 +75,11 @@ export default function QuizRenderer(props: QuizRendererProps) {
   const options = schoolbag
     ? question.options.map((option) => ({ ...option, imageUrl: schoolbagChoiceImage(option.text) }))
     : question.options
-  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact || scene || schoolbag ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
+  const localReplay = useQuestionAudio(props.playerReplay ? undefined : question.audioUrl, {
+    ttsText: !props.playerReplay && (compact || scene || schoolbag) ? question.audioText : undefined,
+    ttsLanguage: props.audioLanguage,
+  })
+  const playAudio = props.playerReplay ?? localReplay
   const theme = useTheme()
   const time = useAnimationTime(mode !== 'review' && !compact && !scene)
   // Lúc bắt đầu phản hồi đúng/sai (theo đồng hồ hoạt ảnh) để vật nảy lên hoặc lắc nhẹ đúng một lần.
@@ -110,7 +114,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
   const optionLayout = presentation?.layout ?? 'row'
   const layout = computeQuizLayout({
     hasIllustration,
-    hasAudio: Boolean(question.audioUrl),
+    hasAudio: Boolean(question.audioUrl && !props.playerReplay),
     optionCount: question.options.length,
     questionLength: question.questionText.length,
     measuredQuestionHeight,
@@ -223,13 +227,13 @@ export default function QuizRenderer(props: QuizRendererProps) {
       verdict={verdict}
       locked={locked}
       autoPictures={autoPictures}
-      onListen={question.audioUrl || question.audioText ? playAudio : undefined}
+      onListen={props.playerReplay ? (compact ? playAudio : undefined) : question.audioUrl || question.audioText ? playAudio : undefined}
       onSelect={(optionId) => void handleSelect(optionId)}
     />
   }
 
   return (
-    <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight}>
+    <ResponsiveStage width={STAGE_WIDTH} height={layout.stageHeight} fitHeight={Boolean(props.playerReplay)}>
       <Layer>
         <SceneBackground height={layout.stageHeight} />
         {layout.illustrationY !== null && (

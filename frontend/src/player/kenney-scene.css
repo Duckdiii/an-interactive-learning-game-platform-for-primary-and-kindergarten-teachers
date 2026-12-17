@@ -325,3 +325,26 @@
   color: #2b2a33;
   background: url('/assets/custom/bg-village-market.svg') center bottom / cover no-repeat, #fff0d6;
 }
+
+/* Keep counted objects visible between the question and the answer buttons. */
+[data-scene] [data-game-landscape="quiz"] > .landscape-quiz-illustration,
+[data-scene] [data-game-landscape="quiz"] .landscape-quiz-options,
+[data-scene] [data-game-landscape="quiz"] .landscape-paper { flex-shrink: 0; }
+
+@media (max-width: 600px), (max-height: 520px) {
+  [data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper {
+    padding: 5px 12px;
+    gap: 8px;
+    border-width: 4px;
+  }
+  [data-scene] [data-game-landscape="quiz"] .landscape-paper p { font-size: clamp(18px, 3.2dvh, 26px); }
+  [data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper button { min-height: 44px; }
+  [data-scene] .landscape-quiz-illustration img:not(:only-child) { width: clamp(26px, 7dvh, 54px); }
+  [data-scene] .landscape-quiz-options { padding-bottom: 12px; row-gap: 14px; }
+  [data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state] {
+    min-height: clamp(48px, 14dvh, 78px);
+    padding-block: 4px;
+    border-width: 4px;
+  }
+  [data-scene="kenney-farm"] .landscape-quiz-options .landscape-tile::after { display: none; }
+}

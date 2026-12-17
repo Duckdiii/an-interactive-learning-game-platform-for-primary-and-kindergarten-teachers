@@ -1,3 +1,4 @@
+import { seededShuffle } from '../games/common/seededDerangement'
 import { buildMockGameContents } from './mock/gameFixtures'
 import { mockApiError } from './mock/mockErrors'
 import { runMock } from './mock/mockRuntime'
@@ -17,6 +18,13 @@ import type { PlayerApi } from '../player/api/PlayerApi'
 // hoặc bật Offline rồi Online trong DevTools (Network).
 // Biệt danh chứa từ cấm (ngu, bậy; không phân biệt hoa thường) = 422 UNSAFE_CONTENT.
 // Điểm theo FLD-16: points × (1 − 0.5 × tỉ lệ thời gian đã dùng). Mô phỏng KHÔNG áp TIMEOUT theo đồng hồ (xem API-CONTRACT.md 2.5a).
+
+// Only the local Vite demo serves these files. Do not fetch other languages on page load.
+const voices = import.meta.glob('./mock/local-tts/*.mp3')
+function localVoice(name: string): string | undefined {
+  const path = './mock/local-tts/' + name + '.mp3'
+  return import.meta.env.DEV && Object.hasOwn(voices, path) ? new URL(path, import.meta.url).href : undefined
+}
 
 const SCORE_TIME_FACTOR = 0.5
 const NICKNAME_MAX = 20
@@ -50,8 +58,14 @@ const ERROR_CODES: Readonly<Record<string, { code: string; message: string }>> =
 
 export class MockPlayerApi implements PlayerApi {
   private readonly games = buildMockGameContents()
+
   private readonly sessions = new Map<string, MockSession>()
   private nextId = 1
+  private readonly voice: typeof localVoice
+
+  constructor(voice = localVoice) {
+    this.voice = voice
+  }
 
   getPublishInfo(shareCode: string): Promise<PublishInfo> {
     return runMock(() => {
@@ -114,6 +128,21 @@ export class MockPlayerApi implements PlayerApi {
     })
   }
 
+  async getQuizAudio(sessionId: string, questionId: string, part: 'prompt' | 'options', signal?: AbortSignal) {
+    signal?.throwIfAborted()
+    const { game } = this.sessionOf(sessionId)
+    if (game.gameType !== 'QUIZ') return []
+    const lang = game.metadata.subject === 'ENGLISH' ? 'en' : 'vi'
+    const question = game.questions.find(q => q.id === questionId)
+    if (!question) return []
+    if (part === 'prompt') return question.audioUrl ? [question.audioUrl] : []
+    const options = seededShuffle(question.options, sessionId + ':' + questionId)
+    const clips = lang === 'vi'
+      ? [this.voice('vi-choices'), ...options.map(option => this.voice('vi-number-' + option.text))]
+      : options.map(option => this.voice('en-a' + option.text))
+    return clips.every((url): url is string => Boolean(url)) ? clips : []
+  }
+
   submitInteraction(sessionId: string, questionId: string, answer: AnswerPayload, timeSpentMs = 0): Promise<AnswerResult> {
     return runMock(() => {
       const session = this.sessionOf(sessionId)
@@ -171,6 +200,21 @@ export class MockPlayerApi implements PlayerApi {
     const failure = ERROR_CODES[code]
 
     if (failure) throw mockApiError(404, failure.code, failure.message)
+    if (code === 'MOCK00' || code === 'MOCK10' || code === 'MOCK17') {
+      const game = structuredClone(this.games[0])
+      if (game.gameType !== 'QUIZ') throw new Error('Expected a quiz')
+      if (code !== 'MOCK17') {
+        for (const question of game.questions) question.audioUrl = this.voice('vi-full-' + question.id)
+        return game
+      }
+      game.metadata = { ...game.metadata, subject: 'ENGLISH', title: 'Counting to ten', topic: 'Counting' }
+      const prompts = ['How many apples are there?', 'How many flowers are there?', 'Which number comes after eight?']
+      game.questions.forEach((question, i) => {
+        question.questionText = question.audioText = prompts[i]
+        question.audioUrl = this.voice('en-' + question.id)
+      })
+      return game
+    }
     if (code === 'MOCK12') return buildImageClozeMock()
     if (code === 'MOCK13') return buildAudioVisualMock()
     if (code === 'MOCK14') return buildOddOneOutImageMock(4)

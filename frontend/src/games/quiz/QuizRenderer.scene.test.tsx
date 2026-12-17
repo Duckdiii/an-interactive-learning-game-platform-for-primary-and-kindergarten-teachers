@@ -8,7 +8,7 @@ vi.mock('howler', () => ({ Howl: class { play = vi.fn(); stop = vi.fn(); unload 
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('lớp da nông trại: câu chỉ có lời đọc thì nút "Đọc lại" vẫn đọc bằng giọng máy', () => {
+it('lớp da nông trại: câu chỉ có lời đọc thì nút "Nghe lại câu hỏi" vẫn đọc bằng giọng máy', () => {
   const speak = vi.fn()
   vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn(), getVoices: () => [] })
   vi.stubGlobal('SpeechSynthesisUtterance', class {})
@@ -17,7 +17,7 @@ it('lớp da nông trại: câu chỉ có lời đọc thì nút "Đọc lại" 
       <QuizRenderer mode="play" question={{ ...mockQuizQuestion, audioUrl: undefined, audioText: 'Có mấy con mèo' }} onAnswered={vi.fn()} />
     </SceneContext.Provider>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Đọc lại' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Nghe lại câu hỏi' }))
   expect(speak).toHaveBeenCalled()
 })
 

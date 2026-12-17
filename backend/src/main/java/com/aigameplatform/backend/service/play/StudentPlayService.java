@@ -6,6 +6,8 @@ import static com.aigameplatform.backend.service.play.grading.PlayInputs.text;
 import static com.aigameplatform.backend.service.play.grading.PlayInputs.validation;
 
 import com.aigameplatform.backend.entity.Game;
+import com.aigameplatform.backend.entity.question.QuizQuestion;
+import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.enums.GameStatus;
 import com.aigameplatform.backend.entity.enums.InteractionStatus;
 import com.aigameplatform.backend.entity.enums.SessionStatus;
@@ -155,6 +157,18 @@ public class StudentPlayService {
                 .map(detail -> "q" + (detail.getQuestion().getItemIndex() + 1)).sorted().forEach(answered::add);
         response.set("answeredQuestionIds", answered);
         return response;
+    }
+
+    @Transactional(readOnly = true)
+    public QuizSpeech.Source quizSpeech(String sessionId, String participantId, String questionId, String part) {
+        GameSession session = activeSession(sessionId, participantId, false);
+        participant(session, participantId);
+        Game game = session.getGame();
+        if (!questionId.matches("q[1-9][0-9]{0,5}")) throw validation("Invalid question ID");
+        int index = Integer.parseInt(questionId.substring(1)) - 1;
+        if (index >= game.getQuestions().size() || !(game.getQuestions().get(index) instanceof QuizQuestion quiz))
+            throw validation("Expected a quiz question");
+        return QuizSpeech.source(quiz, game.getSubject() == Subject.ENGLISH, part);
     }
 
     @Transactional

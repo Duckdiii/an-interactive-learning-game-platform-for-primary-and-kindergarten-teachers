@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { configure, act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../App'
 import { MockPlayerApi } from '../../test/mockPlayerApi'
@@ -27,6 +28,8 @@ vi.mock('use-image', () => ({ default: () => [undefined, 'loading'] }))
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 const feedbackClips = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>())
 const feedbackPlaying = vi.hoisted(() => vi.fn(() => false))
+const music = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }))
+vi.mock('../audio/backgroundMusic', () => ({ createBackgroundMusic: () => music }))
 vi.mock('howler', () => ({ Howl: class {
   play = vi.fn()
   playing = feedbackPlaying
@@ -199,6 +202,93 @@ it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên c
   fireEvent.click(await screen.findByText(/a cute cat/))
   expect(await screen.findByRole('button', { name: 'Câu tiếp theo' })).toBeInTheDocument()
   expect(screen.queryByText(/chưa hỗ trợ/i)).not.toBeInTheDocument()
+})
+
+it('TC-41-0004: Esc dừng nhạc và chỉ phát lại nếu học sinh đã bật nhạc', async () => {
+  openPlay('MOCK00')
+  await start()
+  const toggle = await screen.findByRole('button', { name: 'Nhạc nền' })
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  music.stop.mockClear()
+  press('Escape')
+  expect(music.stop).toHaveBeenCalled()
+  music.start.mockClear()
+  press('Escape')
+  expect(music.start).toHaveBeenCalledTimes(1)
+  fireEvent.click(toggle)
+  music.start.mockClear()
+  press('Escape')
+  fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }))
+  expect(music.start).not.toHaveBeenCalled()
+  expect(toggle).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('TC-41-0002/0003: nút nghe và R đọc cùng đề, nghe đáp án không nộp bài', async () => {
+  const speech = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [{ lang: 'vi-VN' }] }
+  vi.stubGlobal('speechSynthesis', speech)
+  vi.stubGlobal('SpeechSynthesisUtterance', class {
+    readonly text: string
+    constructor(text: string) { this.text = text }
+  })
+  const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
+  const view = openPlay('MOCK00')
+  try {
+    await start()
+    const listen = await screen.findByRole('button', { name: 'Nghe lại câu hỏi' })
+    speech.speak.mockClear()
+    fireEvent.click(listen)
+    await waitFor(() => expect(speech.speak).toHaveBeenCalledTimes(1))
+    speech.speak.mockClear()
+    press('r')
+    await waitFor(() => expect(speech.speak).toHaveBeenCalledTimes(1))
+    for (const [utterance] of speech.speak.mock.calls) {
+      expect(utterance).toMatchObject({ text: 'Có mấy quả táo trong hình?', lang: 'vi-VN' })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Nghe các đáp án' }))
+    const options = screen.getAllByRole('button', { name: /^[234]$/ }).map(button => button.textContent)
+    await waitFor(() => expect(speech.speak).toHaveBeenCalledTimes(2))
+    expect(speech.speak).toHaveBeenLastCalledWith(expect.objectContaining({
+      text: 'Một: ' + options[0] + '. Hai: ' + options[1] + '. Ba: ' + options[2] + '.',
+      lang: 'vi-VN',
+    }))
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('img', { name: 'Câu 1/3' })).toBeVisible()
+  } finally {
+    view.unmount()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('TC-41: Esc hủy audio đáp án đang tải và bỏ qua kết quả về muộn', async () => {
+  let resolve!: (urls: string[]) => void
+  const pending = new Promise<string[]>(done => { resolve = done })
+  const request = vi.spyOn(MockPlayerApi.prototype, 'getQuizAudio').mockReturnValue(pending)
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  openPlay('MOCK00')
+  await start()
+  fireEvent.click(await screen.findByRole('button', { name: 'Nghe các đáp án' }))
+  expect(request).toHaveBeenCalledTimes(1)
+  const signal = request.mock.calls[0][3]!
+  expect(signal.aborted).toBe(false)
+  press('Escape')
+  expect(signal.aborted).toBe(true)
+  await act(async () => { resolve(['/late.mp3']); await pending })
+  expect(play).not.toHaveBeenCalled()
+})
+
+it.each([['MOCK00', 'vi'], ['MOCK17', 'en']])('%s phát audio của đúng ngôn ngữ theo thứ tự đáp án đã xáo', async (code, lang) => {
+  const api = new MockPlayerApi(name => '/' + name + '.mp3')
+  const { sessionId } = await api.createSession(code, 'Mia')
+  const game = await api.getGameForStudent(sessionId)
+  if (game.gameType !== 'QUIZ') throw new Error('Expected a quiz')
+  for (const question of game.questions) {
+    expect(question.audioText).toBe(question.questionText)
+    expect(question.audioUrl).toBe((lang === 'vi' ? '/vi-full-' : '/en-') + question.id + '.mp3')
+    const clips = question.options.map(option => (lang === 'vi' ? '/vi-number-' : '/en-a') + option.text + '.mp3')
+    if (lang === 'vi') clips.unshift('/vi-choices.mp3')
+    expect(await api.getQuizAudio(sessionId, question.id, 'options')).toEqual(clips)
+  }
 })
 
 it('MOCK03 đọc audioText bằng TTS và cho nghe lại khi thiếu audioUrl', async () => {
@@ -940,10 +1030,7 @@ describe('thiết bị: điện thoại dọc (P2.6)', () => {
 })
 
 const press = (key: string, target: Element | Window = window) => fireEvent.keyDown(target, { key })
-// findBy trả về ngay khi DOM có phần tử, nhưng listener phím (usePlayerHotkeys) và handler mới nhất được gắn trong effect:
-// asyncWrapper của Testing Library tắt act lúc chờ, nên máy bận thì effect có thể chạy SAU khi findBy trả về và phím gửi
-// ngay bị mất (đã gặp 3 lần ở CI/máy bận, luôn "không tìm thấy" sau đúng 10 giây). Gửi lại tới khi thấy kết quả; lần
-// bị mất không có tác dụng gì, và chỉ gửi khi kết quả chưa có nên không bấm thừa.
+// Chỉ phím số của QuizRenderer còn chờ listener trong effect. Enter và Esc luôn gửi một lần.
 const pressUntil = (key: string, done: () => boolean) =>
   waitFor(() => {
     if (!done()) press(key)
@@ -952,6 +1039,24 @@ const pressUntil = (key: string, done: () => boolean) =>
 const pauseShown = () => screen.queryByRole('dialog', { name: 'Tạm dừng' }) !== null
 
 describe('phím tắt (P2.6)', () => {
+  it('TC-41-0005: một lần Enter sau khi chọn đáp án, một lần Esc để tạm dừng câu 2', async () => {
+    const user = userEvent.setup()
+    const submit = vi.spyOn(MockPlayerApi.prototype, 'submitInteraction')
+    openPlay('MOCK00')
+    await start()
+    await user.click(await screen.findByText('3'))
+    await screen.findByRole('button', { name: 'Câu tiếp theo' })
+
+    await user.keyboard('{Enter}')
+    const second = await screen.findByRole('img', { name: 'Câu 2/3' })
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('dialog', { name: 'Tạm dừng' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    expect(pauseShown()).toBe(false)
+    expect(second).toBeVisible()
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
   it('Enter sau khi có kết quả sang câu sau; chưa có kết quả thì không làm gì', async () => {
     openPlay('MOCK00')
     await start()
@@ -962,7 +1067,8 @@ describe('phím tắt (P2.6)', () => {
 
     tap('3')
     await screen.findByText('Giỏi quá!')
-    await pressUntil('Enter', () => screen.queryByRole('img', { name: 'Câu 2/3' }) !== null)
+    press('Enter')
+    expect(await screen.findByRole('img', { name: 'Câu 2/3' })).toBeVisible()
   })
 
   it('QUIZ: phím 1 chọn lựa chọn đầu và nộp như chạm', async () => {
@@ -986,7 +1092,8 @@ describe('phím tắt (P2.6)', () => {
     await start()
     await screen.findByRole('img', { name: 'Câu 1/3' })
 
-    await pressUntil('Escape', pauseShown)
+    press('Escape')
+    await screen.findByRole('dialog', { name: 'Tạm dừng' })
     ;(document.activeElement as HTMLElement | null)?.blur()
     press('1', document.body)
 
@@ -1004,7 +1111,8 @@ describe('phím tắt (P2.6)', () => {
     let offset = 0
     vi.spyOn(Date, 'now').mockImplementation(() => realNow() + offset)
 
-    await pressUntil('Escape', pauseShown)
+    press('Escape')
+    await screen.findByRole('dialog', { name: 'Tạm dừng' })
     offset = 20_000
     press('Escape')
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Tạm dừng' })).toBeNull())
@@ -1021,7 +1129,8 @@ describe('phím tắt (P2.6)', () => {
     await screen.findByRole('timer')
     await screen.findByRole('button', { name: 'Tạm dừng' })
 
-    await pressUntil('Escape', pauseShown)
+    press('Escape')
+    await screen.findByRole('dialog', { name: 'Tạm dừng' })
     const before = screen.getByRole('timer').textContent
 
     await act(async () => {
@@ -1053,7 +1162,8 @@ describe('phím tắt (P2.6)', () => {
     await screen.findByRole('img', { name: 'Câu 1/3' })
 
     expect(screen.queryByRole('button', { name: 'Tạm dừng' })).not.toBeInTheDocument()
-    await pressUntil('Escape', pauseShown)
+    press('Escape')
+    await screen.findByRole('dialog', { name: 'Tạm dừng' })
   })
 
   it('đang gõ trong ô nhập thì phím tắt không kích hoạt', async () => {

@@ -1,3 +1,95 @@
+/* Quiz học sinh: dành phần còn lại sau thanh điều khiển và phản hồi cho sân chơi. */
+[data-student-quiz] .landscape-shell {
+  height: 100dvh;
+  min-height: 0;
+}
+
+[data-student-quiz] .landscape-shell > header {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: max(8px, env(safe-area-inset-top)) 8px;
+}
+
+[data-student-quiz] .landscape-tools {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-student-quiz] .landscape-shell > main {
+  min-height: 440px;
+}
+
+[data-student-quiz] .landscape-board {
+  min-height: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-student-quiz] .question-in {
+  min-height: 0;
+  gap: 10px;
+}
+
+[data-student-quiz] .question-controls {
+  margin: 0;
+  padding-inline: 8px;
+}
+
+.quiz-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--play-min-touch);
+  background: var(--play-surface);
+  color: var(--play-ink);
+  border: 2px solid var(--play-outline);
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.quiz-listen:hover { background: color-mix(in srgb, var(--play-primary) 12%, var(--play-surface)); }
+.quiz-listen:active { transform: translateY(1px); }
+
+[data-student-quiz] .question-controls button {
+  padding-inline: clamp(8px, 2vw, 24px);
+  font-size: clamp(15px, 2vw, 18px);
+  line-height: 1.2;
+}
+
+[data-student-quiz] .question-in > div:has(.konvajs-content) {
+  flex: 1 1 0;
+  min-height: 360px;
+}
+
+[data-student-quiz] .konvajs-content {
+  overflow: hidden;
+  border-radius: 24px;
+  box-shadow: 0 6px 16px #12372d26;
+}
+
+[data-student-quiz] .landscape-shell > footer {
+  position: static;
+  margin-top: 10px;
+  flex: none;
+}
+
+[data-student-quiz] .landscape-shell > .landscape-decoration {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  [data-student-quiz] .landscape-decoration,
+  [data-student-quiz] .landscape-shell > footer > p,
+  [data-student-quiz] .landscape-shell > footer:not(:has(> div)) { display: none; }
+  [data-student-quiz] .landscape-shell > header [role="img"] { font-size: 22px; }
+  [data-student-quiz] .landscape-shell > header button { white-space: nowrap; padding-inline: 10px; }
+}
+
 /* Low landscape layout shared by player renderers. Keep this query in sync with useCompactLandscape. */
 .landscape-memory-grid { grid-template-columns: repeat(auto-fit, minmax(4rem, 7rem)); }
 

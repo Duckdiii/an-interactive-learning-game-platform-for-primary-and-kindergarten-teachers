@@ -17,6 +17,7 @@ interface QuestionAudioOptions {
   questionId?: string
   ttsText?: string
   ttsLanguage?: string
+  speechFallback?: (text: string) => void
 }
 
 export function useQuestionAudio(audioUrl: string | undefined, options: QuestionAudioOptions = {}) {
@@ -26,7 +27,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
   const failedAudioRef = useRef(false)
   const audioAttemptedRef = useRef(false)
   const autoPlayTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const { autoPlayOnMount = false, html5 = false, questionId, ttsText, ttsLanguage = 'vi-VN' } = options
+  const { speechFallback, autoPlayOnMount = false, html5 = false, questionId, ttsText, ttsLanguage = 'vi-VN' } = options
 
   const stopSpeech = useCallback(() => {
     if (!speechRef.current) return
@@ -37,7 +38,9 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
   }, [])
 
   const playSpeech = useCallback(() => {
-    if (!ttsText?.trim() || typeof globalThis.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return
+    if (!ttsText?.trim()) return
+    if (speechFallback) return speechFallback(ttsText)
+    if (typeof globalThis.speechSynthesis === 'undefined' || typeof SpeechSynthesisUtterance === 'undefined') return
     try {
       const utterance = new SpeechSynthesisUtterance(ttsText)
       utterance.lang = ttsLanguage
@@ -56,7 +59,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     } catch {
       stopSpeech()
     }
-  }, [stopSpeech, ttsText, ttsLanguage])
+  }, [stopSpeech, ttsText, ttsLanguage, speechFallback])
 
   useEffect(() => {
     if (!audioUrl && !ttsText?.trim()) return
@@ -100,18 +103,25 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     }
   }, [audioUrl, autoPlayOnMount, html5, questionId, ttsText, playSpeech, stopSpeech])
 
-  return () => {
+  const stop = useCallback(() => {
     if (autoPlayTimerRef.current !== null) {
       clearTimeout(autoPlayTimerRef.current)
       autoPlayTimerRef.current = null
     }
+    audioAttemptedRef.current = false
+    audioRef.current?.stop()
+    stopSpeech()
+  }, [stopSpeech])
+
+  function play() {
+    stop()
     if (audioRef.current && !failedAudioRef.current) {
-      stopSpeech()
       audioAttemptedRef.current = true
-      audioRef.current.stop()
       audioRef.current.play()
     } else if (!audioUrl || failedAudioRef.current) {
       playSpeech()
     }
   }
+  play.stop = stop
+  return play
 }

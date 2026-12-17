@@ -206,7 +206,21 @@ for (const type of types) {
       const result = await graded
       expect(result.status(), await result.text()).toBe(200)
       expect((await result.json()).data as AnswerResult).toMatchObject({ status: 'CORRECT', isCorrect: true })
-      await page.getByRole('button', { name: i === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo' }).click()
+      const next = page.getByRole('button', { name: i === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo' })
+      if (type === 'QUIZ' && i === 0 && questions.length > 1) {
+        await expect(next).toBeVisible()
+        await page.keyboard.press('Enter')
+        const second = page.getByRole('img', { name: 'Câu 2/' + questions.length, exact: true })
+        await expect(second).toBeVisible()
+        await page.keyboard.press('Escape')
+        const pause = page.getByRole('dialog', { name: 'Tạm dừng' })
+        await expect(pause).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(pause).toBeHidden()
+        await expect(second).toBeVisible()
+      } else {
+        await next.click()
+      }
     }
     await expect(page.getByRole('button', { name: 'Chơi lại', exact: true })).toBeVisible()
     const saved = await request.get(sessionPath + '/questions', {

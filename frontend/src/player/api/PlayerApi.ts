@@ -12,6 +12,7 @@ export interface PlayerApi {
   getPublishInfo(shareCode: string): Promise<PublishInfo>
   /** Tạo phiên tự luyện (SELF). `nickname` 1 đến 20 ký tự, không dùng tên thật. */
   createSession(shareCode: string, nickname: string): Promise<PlayerSession>
+  getQuizAudio?(sessionId: string, questionId: string, part: 'prompt' | 'options', signal: AbortSignal): Promise<Blob | string[]>
   getGameForStudent(sessionId: string): Promise<StudentGame>
   /** Gửi lại cùng câu trả về kết quả đã lưu, không cộng điểm lần hai. */
   submitInteraction(sessionId: string, questionId: string, answer: AnswerPayload, timeSpentMs?: number): Promise<AnswerResult>

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { isPlainShortcut } from '../../games/common/keyboard'
 
 interface PlayerHotkeys {
@@ -14,11 +14,12 @@ interface PlayerHotkeys {
 export function usePlayerHotkeys(handlers: PlayerHotkeys) {
   const latest = useRef(handlers)
 
-  useEffect(() => {
+  // Đồng bộ phím trước khi trình duyệt vẽ câu mới hoặc nút chuyển câu.
+  useLayoutEffect(() => {
     latest.current = handlers
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || !isPlainShortcut(event)) return
 
