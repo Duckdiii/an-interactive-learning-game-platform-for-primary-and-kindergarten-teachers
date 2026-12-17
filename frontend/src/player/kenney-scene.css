@@ -1,0 +1,327 @@
+/* Lớp da màn chơi Quiz theo chủ đề (hình Kenney). QuestionStage gắn data-scene. */
+[data-scene="kenney-farm"] {
+  --board: #f7d9a0;
+  --rim: #a8682f;
+  --shine: #ffe9bd;
+  --shade: #5a321455;
+  color: #2b2a33;
+  background:
+    url('/assets/themes/farm/kenney/sun.png') right 14% top 90px / 90px no-repeat,
+    url('/assets/themes/farm/kenney/tree04.png') left 24px bottom 90px / auto 240px no-repeat,
+    url('/assets/themes/farm/kenney/house_beige_front.png') right 24px bottom 110px / auto 170px no-repeat,
+    url('/assets/themes/farm/kenney/fence.png') left bottom 40px / auto 90px repeat-x,
+    url('/assets/themes/farm/kenney/background.png') center bottom / cover no-repeat,
+    #23bf76;
+}
+/* Cọc gỗ đỡ bảng đáp án. */
+[data-scene="kenney-farm"] .landscape-quiz-options .landscape-tile::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 7px);
+  left: calc(50% - 11px);
+  width: 22px;
+  height: clamp(22px, 5dvh, 48px);
+  background: #8a5530;
+  border-radius: 0 0 6px 6px;
+  pointer-events: none;
+}
+
+[data-scene="kenney-ocean"] {
+  --board: #e8f8ff;
+  --rim: #1f7fa8;
+  --shine: #ffffff;
+  --shade: #0b3a5555;
+  color: #2b2a33;
+  background:
+    url('/assets/themes/ocean/kenney/fish_orange.png') left 7% top 34% / 96px no-repeat,
+    url('/assets/themes/ocean/kenney/fish_blue.png') right 6% top 22% / 80px no-repeat,
+    url('/assets/themes/ocean/kenney/bubble_a.png') left 13% top 26% / 40px no-repeat,
+    url('/assets/themes/ocean/kenney/bubble_a.png') right 12% top 40% / 28px no-repeat,
+    url('/assets/themes/ocean/kenney/seaweed_green_b.png') left -20px bottom 40px / 130px no-repeat,
+    url('/assets/themes/ocean/kenney/seaweed_pink_a.png') left 9% bottom 36px / 90px no-repeat,
+    url('/assets/themes/ocean/kenney/seaweed_orange_a.png') right -16px bottom 40px / 130px no-repeat,
+    url('/assets/themes/ocean/kenney/sand_top.png') left bottom / 80px repeat-x,
+    url('/assets/themes/ocean/kenney/background_seaweed_a.png') right 9% bottom 40px / 150px no-repeat,
+    url('/assets/themes/ocean/kenney/background_seaweed_c.png') left 17% bottom 40px / 130px no-repeat,
+    linear-gradient(#d4f4ff, #8fdcf2 45%, #4bb4d8);
+}
+
+[data-scene] .orchard-scenery,
+[data-scene] .play-scenery,
+[data-scene] .animate-mascot-idle,
+[data-scene] > footer > p.text-sm { display: none; }
+[data-scene] > footer:has(> p.text-sm:only-child) { display: none; }
+[data-scene] > footer { background: var(--board); border-top: 6px solid var(--rim); color: #2b2a33; }
+
+[data-scene][data-scene] .landscape-board {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  overflow: visible;
+}
+[data-scene] > header { flex-wrap: wrap; }
+[data-scene][data-scene] > header p { color: #2b2a33; text-shadow: none; }
+[data-scene] > header button {
+  color: #2b2a33;
+  background: var(--board);
+  border: 4px solid var(--rim);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--shade);
+}
+
+[data-scene] [data-game-landscape="quiz"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  align-items: center;
+  gap: clamp(8px, 2.5dvh, 24px);
+  overflow-y: auto;
+}
+[data-scene] [data-game-landscape="quiz"] > div:not(.landscape-quiz-illustration) { display: contents; }
+[data-scene] .landscape-quiz-illustration { order: 2; background: none; }
+[data-scene] .landscape-quiz-illustration::before { display: none; }
+
+[data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper {
+  order: 1;
+  width: min(100%, 48rem);
+  justify-content: center;
+  gap: 18px;
+  padding: clamp(8px, 2.5dvh, 22px) 24px;
+  color: #2b2a33;
+  background: var(--board);
+  border: 6px solid var(--rim);
+  border-radius: 24px;
+  box-shadow: 0 8px 0 var(--shade);
+}
+[data-scene] [data-game-landscape="quiz"] .landscape-paper p { font-size: clamp(1.4rem, 5.5dvh, 2.75rem); text-align: center; }
+[data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper button {
+  min-width: 4rem;
+  min-height: 4rem;
+  border-radius: 999px;
+  border: 0;
+  background: #f59f23;
+  color: #2b2a33;
+  box-shadow: 0 6px 0 var(--rim);
+}
+
+[data-scene] .landscape-quiz-options {
+  order: 3;
+  width: min(100%, 64rem);
+  gap: clamp(8px, 2.5vw, 40px);
+  padding-bottom: clamp(24px, 6dvh, 56px);
+}
+[data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state] {
+  position: relative;
+  min-height: clamp(5rem, 22dvh, 11rem);
+  color: #2b2a33;
+  background: var(--board);
+  border: 7px solid var(--rim);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 5px var(--shine), 0 9px 0 var(--shade);
+}
+[data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state="correct"] { background: #d9f3b0; border-color: #2f8f4e; }
+[data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state="wrong"] { background: #ffd9bd; border-color: #c05f38; }
+[data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state="selected"] { outline: 5px solid #1f6f9e; outline-offset: 2px; }
+[data-scene] .landscape-quiz-options .landscape-tile:hover:not(:disabled) { translate: 0 -4px; }
+[data-scene] .landscape-quiz-options .landscape-tile:active:not(:disabled) { translate: 0 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-scene] .landscape-tile { transition: translate 120ms ease-out; }
+  [data-scene] .landscape-pop { animation: landscape-pop 360ms ease-out; }
+  [data-scene] .landscape-shake { animation: landscape-shake 285ms ease-out; }
+}
+
+@media (max-width: 600px) {
+  [data-scene] .landscape-quiz-options { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; row-gap: 44px; }
+}
+/* Khung flex co theo nội dung nên ảnh w-full tự co về gần 0: đặt cỡ cụ thể. */
+[data-scene] .landscape-quiz-illustration img { width: clamp(3rem, 12dvh, 6rem); max-height: none; }
+[data-scene] .landscape-quiz-illustration img:only-child { width: auto; max-width: min(90vw, 32rem); height: clamp(4.5rem, 24dvh, 16rem); }
+[data-scene] .schoolbag-quiz .landscape-quiz-illustration img:only-child { height: 40dvh; }
+
+/* Chặn trang trượt ngang trên điện thoại. */
+[data-scene] { overflow-x: clip; }
+
+/* Màn hẹp: thu đầu trang, hình và bảng để bốn đáp án vừa một màn. */
+@media (max-width: 600px) {
+  [data-scene] > header { row-gap: 6px; }
+  [data-scene] > header .landscape-decoration { display: none; }
+  [data-scene] > header button { font-size: 14px; padding: 4px 10px; min-height: var(--play-min-touch); }
+  [data-scene] .landscape-quiz-illustration img:only-child { height: clamp(4.5rem, 12dvh, 7rem); }
+  [data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state] { min-height: clamp(4.5rem, 10dvh, 6rem); }
+  [data-scene] .landscape-quiz-options { padding-bottom: 24px; }
+}
+
+/* Đúng/sai không chỉ dựa vào màu: dấu ✓ × hiện ở mọi chủ đề. */
+[data-scene] .orchard-material-mark {
+  position: absolute;
+  inset: 6px 6px auto auto;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: #2f6b3f;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}
+[data-scene] [data-answer-state="wrong"] .orchard-material-mark { background: #8c462e; }
+
+/* Vũ trụ: nền tối nên chữ và biểu tượng nằm trực tiếp trên nền phải sáng; hành tinh dùng lại bộ kenney/planets. */
+[data-scene="kenney-space"] {
+  --board: #f1efff;
+  --rim: #7a63d8;
+  --shine: #ffffff;
+  --shade: #00000066;
+  color: #2b2a33;
+  background:
+    url('/assets/kenney/planets/mars.png') left -30px bottom -30px / 190px no-repeat,
+    url('/assets/kenney/planets/venus.png') right 5% top 17% / 84px no-repeat,
+    url('/assets/kenney/planets/mercury.png') right -40px bottom -40px / 220px no-repeat,
+    url('/assets/themes/space/kenney/ship_E.png') left 5% top 36% / 72px no-repeat,
+    url('/assets/themes/space/kenney/satellite_A.png') right 4% top 52% / 60px no-repeat,
+    url('/assets/themes/space/kenney/meteor_detailedLarge.png') left 14% top 62% / 44px no-repeat,
+    url('/assets/themes/space/starry-sky.svg') 0 0 / 900px 700px,
+    linear-gradient(152deg, transparent 30%, #8f7ad833 46%, #b9a8ff26 52%, transparent 70%),
+    linear-gradient(#070b24, #14184a 55%, #2a2260);
+}
+[data-scene][data-scene="kenney-space"] > header :is(h1, p) { color: #fff; }
+
+/* Bốn chủ đề còn lại: con vật và hoa dùng lại hình Fluent đã có trong repo. */
+[data-scene="kenney-jungle"] {
+  --board: #edf7d6;
+  --rim: #4e7d2a;
+  --shine: #ffffff;
+  --shade: #16341055;
+  color: #2b2a33;
+  background:
+    url('/assets/fluent/plant-mushroom.svg') left 4% bottom 24px / 84px no-repeat,
+    url('/assets/fluent/plant-mushroom.svg') right 6% bottom 40px / 58px no-repeat,
+    url('/assets/themes/jungle/kenney/background.png') center bottom / cover no-repeat,
+    #d0604c;
+}
+[data-scene="kenney-bee"] {
+  --board: #fff3c4;
+  --rim: #c98500;
+  --shine: #fffbe8;
+  --shade: #6b470055;
+  color: #2b2a33;
+  background:
+    url('/assets/fluent/animal-bee.svg') left 6% top 34% / 76px no-repeat,
+    url('/assets/fluent/animal-bee.svg') right 7% top 20% / 56px no-repeat,
+    url('/assets/fluent/plant-sunflower.svg') left 2% bottom 16px / 120px no-repeat,
+    url('/assets/fluent/plant-sunflower.svg') left 15% bottom 6px / 80px no-repeat,
+    url('/assets/fluent/plant-sunflower.svg') right 3% bottom 16px / 110px no-repeat,
+    radial-gradient(ellipse 70% 30% at 15% 100%, #7cc24e 98%, transparent) no-repeat,
+    radial-gradient(ellipse 80% 36% at 85% 104%, #95d160 98%, transparent) no-repeat,
+    linear-gradient(#bfe8ff, #fff1b8 75%, #ffe07a);
+}
+[data-scene="kenney-rabbit"] {
+  --board: #fff0dc;
+  --rim: #c9622c;
+  --shine: #fffaf2;
+  --shade: #6b2e1055;
+  color: #2b2a33;
+  background:
+    url('/assets/fluent/animal-rabbit.svg') left 5% top 34% / 100px no-repeat,
+    url('/assets/fluent/food-carrot.svg') right 6% top 24% / 64px no-repeat,
+    url('/assets/fluent/food-carrot.svg') left 4% bottom 20px / 84px no-repeat,
+    url('/assets/fluent/food-carrot.svg') left 14% bottom 10px / 64px no-repeat,
+    url('/assets/fluent/food-carrot.svg') right 4% bottom 20px / 84px no-repeat,
+    linear-gradient(transparent calc(100% - 46px), #b9784a calc(100% - 46px)),
+    radial-gradient(ellipse 75% 30% at 18% 100%, #a9d96c 98%, transparent) no-repeat,
+    radial-gradient(ellipse 80% 34% at 84% 103%, #bfe384 98%, transparent) no-repeat,
+    linear-gradient(#ffe3ee, #fff6e4 70%, #fdf0c8);
+}
+[data-scene="kenney-owl"] {
+  --board: #eef0ff;
+  --rim: #4f5fa8;
+  --shine: #ffffff;
+  --shade: #00000066;
+  color: #2b2a33;
+  background:
+    url('/assets/themes/owl/kenney/moon_full.png') right 7% top 15% / 90px no-repeat,
+    url('/assets/fluent/animal-owl.svg') left 5% top 36% / 96px no-repeat,
+    url('/assets/themes/owl/kenney/tree04.png') left 2% bottom 40px / auto 220px no-repeat,
+    url('/assets/themes/owl/kenney/tree03.png') left 13% bottom 30px / auto 150px no-repeat,
+    url('/assets/themes/owl/kenney/tree04.png') right 3% bottom 36px / auto 190px no-repeat,
+    radial-gradient(ellipse 75% 22% at 20% 100%, #16302f 98%, transparent) no-repeat,
+    radial-gradient(ellipse 85% 26% at 82% 103%, #1d3b37 98%, transparent) no-repeat,
+    url('/assets/themes/space/starry-sky.svg') 0 0 / 900px 700px,
+    linear-gradient(#0d1b3d, #1f3a66 60%, #3a5c80);
+}
+[data-scene][data-scene="kenney-owl"] > header :is(h1, p) { color: #fff; }
+
+/* Chín game còn lại: cùng bảng và nút, áp lên bản bố cục DOM của từng game. */
+[data-scene] :is(.landscape-paper, .landscape-order-prompt, .landscape-spot-title, .landscape-memory > :first-child) {
+  color: #2b2a33;
+  background: var(--board);
+  border: 5px solid var(--rim);
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--shade);
+}
+[data-scene] :is(.landscape-tile, .landscape-order-card) {
+  position: relative;
+  min-width: 4rem;
+  min-height: 4rem;
+  color: #2b2a33;
+  background: var(--board);
+  border: 4px solid var(--rim);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 3px var(--shine), 0 6px 0 var(--shade);
+}
+[data-scene] :is(.landscape-tile, .landscape-order-card)[aria-pressed="true"] { outline: 5px solid #1f6f9e; outline-offset: 2px; }
+[data-scene] :is(.landscape-tile, .landscape-order-card).landscape-correct { background: #d9f3b0; border-color: #2f8f4e; }
+[data-scene] :is(.landscape-tile, .landscape-order-card).landscape-wrong { background: #ffd9bd; border-color: #c05f38; }
+[data-scene] :is(.landscape-tile, .landscape-order-card):disabled { opacity: 1; }
+[data-scene] .landscape-memory .flip-face { border: 4px solid var(--rim); }
+[data-scene] .landscape-spot-scene { border-color: var(--rim); }
+[data-scene] .landscape-memory > :first-child { padding: 4px 16px; }
+
+/* Bản DOM vốn cỡ điện thoại: màn rộng thì phóng cả cụm. */
+/* Visual Cloze hình giữ chiều cao đầy: tranh co theo khung chứa, height auto làm nó chỉ còn 64px. */
+[data-scene] :is([data-landscape-game], [data-game-landscape]:not([data-game-landscape="quiz"], [data-game-landscape="visual-cloze-image"])) { align-content: center; height: auto; margin-block: auto; }
+@media (min-width: 900px) and (min-height: 600px) {
+  [data-scene] :is([data-landscape-game], [data-game-landscape]:not([data-game-landscape="quiz"])) { zoom: 1.35; }
+}
+@media (max-width: 600px) {
+  [data-scene] [data-landscape-game],
+  [data-scene] [data-landscape-game] > :last-child { grid-template-columns: minmax(0, 1fr); }
+  /* !important: số cột của ô và khay chữ đặt bằng style inline. */
+  [data-scene] [data-landscape-game="word-scramble"] [role="group"] { grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr)) !important; }
+  [data-scene] [data-game-landscape="visual-cloze-image"] > :last-child { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(12rem, 1fr) auto; }
+}
+[data-scene] .landscape-order-prompt { padding: 8px 16px; }
+[data-scene] .landscape-memory > :first-child * { color: #2b2a33; }
+[data-scene] [data-game-landscape="visual-cloze-image"] { min-height: min(30rem, 62dvh); }
+[data-scene] [data-testid="visual-cloze-scene-drop-zone"] .landscape-wrong { background: #c05f38; border-color: #ffd9bd; }
+[data-scene] [data-testid="visual-cloze-scene-drop-zone"] .landscape-correct { background: #2f8f4e; }
+
+/* Ba chủ đề nơi chốn: nền tự vẽ sẵn của dự án. */
+[data-scene="kenney-school"] {
+  --board: #fff6dc;
+  --rim: #b8531f;
+  --shine: #ffffff;
+  --shade: #5a290f55;
+  color: #2b2a33;
+  background: url('/assets/custom/bg-schoolyard.svg') center bottom / cover no-repeat, #fff6dc;
+}
+[data-scene="kenney-traffic"] {
+  --board: #eef3f8;
+  --rim: #3d5a73;
+  --shine: #ffffff;
+  --shade: #14263855;
+  color: #2b2a33;
+  background: url('/assets/custom/bg-road.svg') center bottom / cover no-repeat, #eef3f8;
+}
+[data-scene="kenney-market"] {
+  --board: #fff0d6;
+  --rim: #a5482a;
+  --shine: #ffffff;
+  --shade: #4f200f55;
+  color: #2b2a33;
+  background: url('/assets/custom/bg-village-market.svg') center bottom / cover no-repeat, #fff0d6;
+}

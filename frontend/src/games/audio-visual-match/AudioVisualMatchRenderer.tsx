@@ -9,7 +9,7 @@ import { useQuestionAudio } from '../common/useQuestionAudio'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import OptionImage from './OptionImage'
 import CompactImageChoices from './CompactImageChoices'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 
 interface AudioVisualMatchRendererProps {
   question: StudentAudioVisualMatchQuestion
@@ -24,7 +24,7 @@ const OPTION_SIZE = 160
 const OPTION_GAP = 32
 
 export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio, ttsLanguage = 'vi-VN', answerDisabled = false }: AudioVisualMatchRendererProps) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [result, setResult] = useState<AnswerResult | null>(null)
   const [pending, setPending] = useState(false)

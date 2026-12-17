@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useContext } from 'react'
 import { Layer } from 'react-konva'
 import Text from '../common/CanvasText'
 import { useCanvasFont } from '../common/useCanvasFont'
@@ -13,6 +13,7 @@ import { schoolbagChoiceImage, schoolbagQuizScene } from '../../utils/schoolbag'
 import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
+import { SceneContext } from '../common/sceneContext'
 import { useCompactLandscape } from '../common/useCompactLandscape'
 import CompactQuiz from './CompactQuiz'
 import { useFeedback } from '../common/useFeedback'
@@ -57,6 +58,7 @@ function initialLocalState(mode: QuizRendererProps['mode'], selectedOptionId: st
 export default function QuizRenderer(props: QuizRendererProps) {
   const { question, mode } = props
   const compact = useCompactLandscape()
+  const scene = useContext(SceneContext)
   const selectedOptionId = props.mode === 'review' ? props.selectedOptionId : undefined
   const [chosenId, setChosenId] = useState<string | null>(
     () => initialLocalState(mode, selectedOptionId).chosenId,
@@ -73,9 +75,9 @@ export default function QuizRenderer(props: QuizRendererProps) {
   const options = schoolbag
     ? question.options.map((option) => ({ ...option, imageUrl: schoolbagChoiceImage(option.text) }))
     : question.options
-  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact || schoolbag ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
+  const playAudio = useQuestionAudio(question.audioUrl, { ttsText: compact || scene || schoolbag ? question.audioText : undefined, ttsLanguage: props.audioLanguage })
   const theme = useTheme()
-  const time = useAnimationTime(mode !== 'review' && !compact)
+  const time = useAnimationTime(mode !== 'review' && !compact && !scene)
   // Lúc bắt đầu phản hồi đúng/sai (theo đồng hồ hoạt ảnh) để vật nảy lên hoặc lắc nhẹ đúng một lần.
   const [reactedAt, setReactedAt] = useState<number | null>(null)
   const [verdict, setVerdict] = useState<boolean | null>(null)
@@ -207,7 +209,7 @@ export default function QuizRenderer(props: QuizRendererProps) {
   // Ở mode play CHỈ tin đáp án đúng do máy chủ trả sau khi chấm, kể cả khi cha lỡ truyền cả correctOptionId vào question.
   const correctId = props.mode === 'play' ? revealedCorrectId : props.question.correctOptionId
 
-  if (compact || (schoolbag && mode !== 'review')) {
+  if (compact || scene || (schoolbag && mode !== 'review')) {
     const illustrationUrl = schoolbag ? question.imageUrl : hasIllustration ? illustration?.src : undefined
 
     return <CompactQuiz

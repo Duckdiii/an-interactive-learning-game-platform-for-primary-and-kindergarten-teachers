@@ -133,7 +133,7 @@ export default function DragDropLandscape({
               <button key={item.id} type="button" data-drag-item={item.id} aria-pressed={selected}
                 aria-label={zone && !tableId ? `${itemName(item)}, đã đặt vào ${zone.label}` : itemName(item)}
                 disabled={locked}
-                className={`landscape-tile relative flex min-h-16 min-w-0 touch-none flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center text-xs font-bold leading-tight break-words ${selected ? 'ring-2 ring-amber-300' : ''} ${misplaced ? 'landscape-wrong landscape-shake' : zone && !tableId ? 'landscape-correct landscape-pop' : ''}`}
+                className={`landscape-tile relative flex min-h-16 min-w-0 touch-none flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-center text-xs font-bold leading-tight break-words ${selected ? 'ring-2 ring-amber-300' : ''} ${misplaced ? 'landscape-wrong landscape-shake' : zone && !tableId ? `landscape-pop ${state.result ? 'landscape-correct' : ''}` : ''}`}
                 onPointerDown={(event) => press(event, item)} onPointerMove={move} onPointerUp={finish}
                 onPointerCancel={(event) => finish(event, true)} onLostPointerCapture={(event) => finish(event, true)}
                 onClick={(event) => {

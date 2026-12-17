@@ -489,6 +489,7 @@ body:has(.cpf-focus) { position: fixed; inset: 0; overflow: hidden; }
   font-weight: 800;
   flex-shrink: 0;
 }
+.cpf-landscape-hud button { color: #2b2a33; background: var(--cpf-board); border: 3px solid var(--cpf-rim); }
 .cpf-landscape-scene { min-height: 0; height: 100%; touch-action: none; }
 .cpf-landscape-scene .konvajs-content { border-radius: 15px; overflow: hidden; }
 .cpf-focus-rotate { display: none; }

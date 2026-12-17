@@ -214,7 +214,7 @@ it('MOCK03 đọc audioText bằng TTS và cho nghe lại khi thiếu audioUrl',
     await start()
     await waitFor(() => expect(speech.speak).toHaveBeenCalledTimes(1))
     expect(speech.speak.mock.calls[0][0]).toMatchObject({ text: 'Cat', lang: 'en-US' })
-    fireEvent.click(screen.getByText('🔊 Nghe lại'))
+    fireEvent.click(screen.getByRole('button', { name: /Nghe lại/ }))
     expect(speech.speak).toHaveBeenCalledTimes(2)
   } finally {
     view.unmount()

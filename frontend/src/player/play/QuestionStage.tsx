@@ -8,6 +8,8 @@ import type { PlayerApi } from '../api'
 import { feedbackRules } from '../policies/feedback'
 import { interactionRules } from '../policies/interaction'
 import { useUiProfile } from '../profile/useUiProfile'
+import { SceneContext, sceneFor } from '../../games/common/sceneContext'
+import { useTheme } from '../theme/useTheme'
 import type { AnyPlayableRenderer } from '../renderers'
 import PlayerShell from '../shells/PlayerShell'
 import Mascot from '../theme/Mascot'
@@ -60,6 +62,10 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const profile = useUiProfile()
   const compact = useCompactLandscape()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
+  const theme = useTheme()
+  const scene = sceneFor(gameType, theme.id)
+  // Khung gọn (điện thoại xoay ngang, lớp da mới): nút phụ lên thanh đầu, không chiếm chỗ của câu hỏi.
+  const toolsInHeader = compact || scene !== undefined
   useAutoReadPrompt(question.audioUrl, autoRead && !isAudioVisual)
   // Chỉ câu có lựa chọn bằng chữ (QUIZ) mới có nút đọc đáp án; đọc bằng giọng trình duyệt, dừng khi sang câu khác.
   const optionTexts = gameType === 'QUIZ' ? textOptionsOf(question) : []
@@ -293,14 +299,16 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted}>
       <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
+        scene={scene}
         showHotkeyHint onPause={() => setPaused(true)}
-        extraControls={compact ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
+        extraControls={toolsInHeader ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
-          <div className={compact ? 'hidden' : 'empty:hidden flex justify-center gap-2 mb-3'}>
-            {!compact && questionControls}
+          <div className={toolsInHeader ? 'hidden' : 'empty:hidden flex justify-center gap-2 mb-3'}>
+            {!toolsInHeader && questionControls}
           </div>
+          <SceneContext.Provider value={scene}>
           <TrackAnswerAudioContext.Provider value={autoAdvance ? trackAnswerAudio : undefined}>
             <Renderer question={question} profile={profile} subject={subject} onSubmit={submit} playAudio={isAudioVisual ? replayPrompt : undefined}
               answerDisabled={
@@ -308,6 +316,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
                 (gameType === 'MEMORY_CARD' && (remaining === 0 || result !== null))
               } />
           </TrackAnswerAudioContext.Provider>
+          </SceneContext.Provider>
         </div>
       </PlayerShell>
       </div>

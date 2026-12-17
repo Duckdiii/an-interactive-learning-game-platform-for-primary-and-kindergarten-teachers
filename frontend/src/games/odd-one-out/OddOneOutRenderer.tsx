@@ -5,7 +5,7 @@ import { viText } from '../../constants/viText'
 import type { AnswerResult, StudentOddOneOutQuestion } from '../../types/game-student.types'
 import OptionImage from '../audio-visual-match/OptionImage'
 import CompactImageChoices from '../audio-visual-match/CompactImageChoices'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import { getOddOneOutLayout } from './oddOneOutLayout'
@@ -20,7 +20,7 @@ export default function OddOneOutRenderer(props: Props) {
 }
 
 function ImageQuestion({ question, onSubmit }: Props) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const active = useRef(true)
   const locked = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)

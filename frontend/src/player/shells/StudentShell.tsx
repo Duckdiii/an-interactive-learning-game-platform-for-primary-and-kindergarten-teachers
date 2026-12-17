@@ -6,13 +6,13 @@ import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Học sinh (lớp 2 đến 5): tên game và "Câu x/y", đồng hồ và điểm ở thanh trên, thanh phản hồi dính đáy. */
-export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, children }: ShellProps) {
+export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, scene, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const showTimer = typeof remainingSeconds === 'number'
 
   return (
-    <div data-band={band} data-play-world={theme.id} className={`relative isolate flex flex-col bg-play-page text-play-ink ${embedded ? 'h-full min-h-0 overflow-y-auto' : 'landscape-shell min-h-screen'}`}>
+    <div data-band={band} data-play-world={theme.id} data-scene={scene} className={`relative isolate flex flex-col bg-play-page text-play-ink ${embedded ? 'h-full min-h-0 overflow-y-auto' : 'landscape-shell min-h-screen'}`}>
       <PlayScenery />
 
       <header className="relative z-10 flex items-center justify-between gap-4 pb-3 play-safe-x play-safe-t">
