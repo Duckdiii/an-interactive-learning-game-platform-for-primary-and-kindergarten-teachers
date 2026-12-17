@@ -1,3 +1,4 @@
+import { openQuestionContent, openQuestionSettings } from '../test/editorQuestionSettings'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,6 +81,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(optionBox('C')).toHaveValue('4')
     expect(radio('B')).toBeChecked()
     expect(radio('A')).not.toBeChecked()
+    openQuestionSettings()
     expect(timeBox()).toHaveValue('30')
     expect(pointsBox()).toHaveValue('10')
   })
@@ -98,6 +100,47 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(screen.getByRole('heading', { name: 'Bé sẽ thấy · Câu 2' })).toBeInTheDocument()
   })
 
+  it('báo khi đổi đáp án đúng, tự lưu lựa chọn và giữ đúng một radio khi quay lại', async () => {
+    const user = userEvent.setup()
+    const noticeA = 'Đã chọn A làm đáp án đúng.'
+    const noticeB = 'Đã chọn B làm đáp án đúng.'
+
+    await openLoaded(QUIZ_ID)
+    await user.click(radio('B'))
+    expect(screen.queryByText(noticeB)).not.toBeInTheDocument()
+
+    await user.click(radio('A'))
+    expect(screen.getByText(noticeA)).toBeVisible()
+    await autosaved()
+
+    await user.keyboard('{ArrowRight}')
+    expect(radio('B')).toHaveFocus()
+    expect(screen.getByText(noticeB)).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByText(noticeA)).not.toBeInTheDocument()
+    expect(screen.getAllByRole('radio', { checked: true })).toEqual([radio('B')])
+
+    await user.click(listItems()[1])
+    await autosaved()
+    expect(getMockGame(QUIZ_ID).questions[0]).toMatchObject({ correctOptionId: 'b' })
+
+    await user.click(listItems()[0])
+    expect(screen.getAllByRole('radio', { checked: true })).toEqual([radio('B')])
+    expect(screen.queryByText(noticeB)).not.toBeInTheDocument()
+  })
+
+  it('xóa đáp án làm đổi vị trí thì bỏ thông báo chọn trước đó', async () => {
+    const user = userEvent.setup()
+
+    await openLoaded(QUIZ_ID)
+    await user.click(radio('C'))
+    expect(screen.getByText('Đã chọn C làm đáp án đúng.')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: 'Xóa đáp án A' }))
+    expect(radio('B')).toBeChecked()
+    expect(screen.getByText('Đã xóa đáp án A («2»).')).toHaveAttribute('aria-live', 'polite')
+    expect(screen.queryByText(/^Đã chọn .* làm đáp án đúng\.$/)).not.toBeInTheDocument()
+  })
+
   it('sửa chữ câu hỏi: vùng xem và danh sách cập nhật ngay, hiện "Chưa lưu"', async () => {
     const user = userEvent.setup()
 
@@ -110,16 +153,51 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     expect(screen.getByText('Sắp tự lưu...')).toBeInTheDocument()
   })
 
-  it('không thể có 5 đáp án: đủ 4 thì nút Thêm bị khóa kèm lời giải thích', async () => {
+  it('đếm và báo thao tác thêm, sửa, xóa đáp án D; khóa nút Thêm khi đủ bốn', async () => {
     const user = userEvent.setup()
 
     await openLoaded(QUIZ_ID)
+    expect(screen.getByText('3/4', { exact: true })).toBeVisible()
     expect(addButton()).toBeEnabled()
     await user.click(addButton())
 
     expect(removeButtons()).toHaveLength(4)
+    expect(screen.getByText('4/4', { exact: true })).toBeVisible()
+    expect(screen.getByText('Đã thêm đáp án D.')).toHaveAttribute('aria-live', 'polite')
     expect(addButton()).toBeDisabled()
     expect(screen.getByText('Đã đủ 4 đáp án, không thêm được nữa.')).toBeInTheDocument()
+    await waitFor(() => expect(optionBox('D')).toHaveFocus())
+
+    await user.type(optionBox('D'), 'D')
+    await user.tab()
+    expect(await screen.findByText('Đã cập nhật nội dung đáp án D.')).toBeVisible()
+    await autosaved()
+    expect(getMockGame(QUIZ_ID).questions[0]).toMatchObject({
+      options: expect.arrayContaining([{ id: 'd', text: 'D' }]),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Xóa đáp án D' }))
+    expect(screen.getByText('Đã xóa đáp án D («D»).')).toBeVisible()
+    expect(screen.getByText('3/4', { exact: true })).toBeVisible()
+    expect(addButton()).toBeEnabled()
+  })
+
+  it('ưu tiên lỗi trùng đáp án và bỏ thông báo sửa trước đó khi nhập lại', async () => {
+    const user = userEvent.setup()
+    const edited = 'Đã cập nhật nội dung đáp án A.'
+    await openLoaded(QUIZ_ID)
+
+    await user.clear(optionBox('A'))
+    await user.type(optionBox('A'), '1')
+    await user.tab()
+    expect(await screen.findByText(edited)).toBeVisible()
+
+    await user.clear(optionBox('A'))
+    expect(screen.queryByText(edited)).not.toBeInTheDocument()
+    await user.type(optionBox('A'), '3')
+    await user.tab()
+    expect(await screen.findByText(/không được trùng|bị trùng/i)).toBeVisible()
+    expect(screen.queryByText(edited)).not.toBeInTheDocument()
   })
 
   it('không thể có 1 đáp án: còn 2 thì mọi nút Xóa bị khóa kèm lời giải thích', async () => {
@@ -166,11 +244,12 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     }
     const times = () => listItems().map((item) => item.textContent?.match(/(\d+) giây/)?.[1])
 
+    openQuestionSettings()
     expect(within(editPane()).getByText('30 giây · 10 điểm')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Thời gian trả lời/ })).toBeNull()
     // Mặc định của game nằm trong khung "Cài đặt chung", mở từ chip trên thanh trên cùng.
     expect(screen.queryByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: /điểm mỗi câu/ }))
+    await user.click(screen.getByRole('button', { name: 'Thông tin trò chơi' }))
 
     commit(screen.getByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' }), '45')
     await waitFor(() => expect(times()).toEqual(['45', '45', '45']))
@@ -194,9 +273,10 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     await openLoaded(QUIZ_ID)
     const times = () => listItems().map((item) => item.textContent?.match(/(\d+) giây/)?.[1])
     const defaultTime = () => screen.getByRole('textbox', { name: 'Mặc định: thời gian mỗi câu (giây)' })
-    await user.click(screen.getByRole('button', { name: /điểm mỗi câu/ }))
+    await user.click(screen.getByRole('button', { name: 'Thông tin trò chơi' }))
 
     // Câu 1 đặt riêng 60 giây.
+    openQuestionSettings()
     fireEvent.change(timingBox(/Thời gian trả lời/), { target: { value: '60' } })
     fireEvent.blur(timingBox(/Thời gian trả lời/))
     await waitFor(() => expect(times()).toEqual(['60', '30', '30']))
@@ -220,13 +300,17 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     await openLoaded(QUIZ_ID)
     const readiness = () => within(screen.getByRole('region', { name: 'Sẵn sàng xuất bản?' }))
 
+    const openReadiness = () => user.click(screen.getByRole('button', { name: /Xem tình trạng/ }))
+    await openReadiness()
     expect(readiness().getByText('Cả 3 câu đã sẵn sàng')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Đóng' }))
 
     await user.click(listItems()[1])
     fireEvent.change(questionBox(), { target: { value: 'a'.repeat(201) } })
     fireEvent.blur(questionBox())
     await user.click(listItems()[0])
 
+    await openReadiness()
     const problem = await readiness().findByRole('button', { name: 'Câu 2: Nội dung câu hỏi tối đa 200 ký tự.' })
 
     expect(readiness().getByText('Câu 1, 3 đã sẵn sàng')).toBeInTheDocument()
@@ -265,6 +349,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     await openLoaded(QUIZ_ID)
 
     for (const bad of ['9', '121']) {
+      openQuestionSettings()
       await user.clear(timeBox())
       await user.type(timeBox(), bad)
       expect(screen.getAllByText(/Thời gian trả lời \(giây\) phải từ 10 đến 120/).length).toBeGreaterThan(0)
@@ -285,6 +370,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     const user = userEvent.setup()
 
     await openLoaded(QUIZ_ID)
+    openQuestionSettings()
     await user.clear(pointsBox())
     await user.type(pointsBox(), '101')
 
@@ -311,6 +397,7 @@ describe('form sửa câu QUIZ (UC-05)', () => {
     fireEvent.change(questionBox(), { target: { value: 'Đếm số táo nhé?' } })
     fireEvent.blur(questionBox())
     await user.click(radio('C'))
+    openQuestionSettings()
     await user.clear(timeBox())
     await user.type(timeBox(), '40')
     await waitFor(() => expect(listItems()[0]).toHaveTextContent('Đếm số táo nhé?'))
@@ -373,6 +460,7 @@ describe('chỉnh sửa chồng nhau khi kiểm tra từ ngữ còn đang chạy
     await openLoaded(QUIZ_ID)
     fireEvent.change(questionBox(), { target: { value: 'Đếm táo nhé?' } })
     fireEvent.blur(questionBox())
+    openQuestionSettings()
     await user.clear(timeBox())
     await user.type(timeBox(), '40')
     await waitUntilApplied()
@@ -433,8 +521,10 @@ describe('khóa Lưu/Chơi thử khi "Đang áp dụng chỉnh sửa..." luôn m
   async function typeSomethingPending(text: string) {
     const user = userEvent.setup()
 
+    openQuestionSettings()
     await user.clear(timeBox())
     await user.type(timeBox(), '45')
+    openQuestionContent()
     fireEvent.change(questionBox(), { target: { value: text } })
     expect(screen.getByText(APPLYING)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Xuất bản/ })).toBeDisabled()
@@ -479,7 +569,9 @@ describe('khóa Lưu/Chơi thử khi "Đang áp dụng chỉnh sửa..." luôn m
     vi.useFakeTimers()
 
     try {
+      openQuestionSettings()
       fireEvent.change(timeBox(), { target: { value: '45' } })
+      openQuestionContent()
       fireEvent.change(questionBox(), { target: { value: 'Đếm táo nhé?' } })
       expect(screen.getByText(APPLYING)).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /^Xuất bản/ })).toBeDisabled()

@@ -3,10 +3,9 @@ import { viText } from '../../constants/viText'
 import { useGame } from '../../hooks/useGame'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { ROUTES } from '../../routes/paths'
-import { isCpfGameResponse } from '../../types/game-response.types'
 import PlayerLoading from '../components/PlayerLoading'
 import { PROFILES } from '../profile/profiles'
-import { getPlayableRenderer } from '../renderers'
+import { canHostRoom } from '../room/canHostRoom'
 import LiveRoomHost from '../room/LiveRoomHost'
 import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 
@@ -33,10 +32,6 @@ export default function RoomHostPage() {
 
   if (query.isPending) return <PlayerLoading />
   if (!query.data) return <Message title={viText.present.notFound} />
-  if (isCpfGameResponse(query.data) || !getPlayableRenderer(query.data.gameType)) return <Message title={viText.editor.publish.cards.room.unsupported} />
-
-  if (query.data.gameType === 'ODD_ONE_OUT' && query.data.mode !== 'IMAGE') {
-    return <Message title={viText.editor.publish.cards.room.unsupported} />
-  }
+  if (!canHostRoom(query.data)) return <Message title={viText.editor.publish.cards.room.unsupported} />
   return <LiveRoomHost key={query.data.gameId} game={query.data} />
 }

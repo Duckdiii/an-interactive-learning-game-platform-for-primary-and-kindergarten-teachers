@@ -17,7 +17,7 @@ import { useQuestionAudio } from '../common/useQuestionAudio'
 import {
   computeWordScrambleLayout,
 } from './wordScrambleLayout'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import WordScrambleLandscape from './WordScrambleLandscape'
 import { isWordMatch } from './wordScrambleLogic'
 import {
@@ -35,7 +35,7 @@ import type {
 
 export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   const { question, mode, disabled } = props
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const palette = useGamePalette()
   const { showFeedback } = useFeedback()
   const promptText = question.audioText ?? viText.player.wordScramble.prompt
@@ -216,7 +216,8 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   if (compact && mode !== 'review') {
     return <WordScrambleLandscape prompt={promptText} imageUrl={illustration.image?.src}
       onReplay={question.audioUrl ? playAudio : undefined} tiles={tiles} state={state}
-      disabled={Boolean(disabled)} onTile={handleTileTap} onSlot={handleSlotTap} onSubmit={handleSubmit} />
+      disabled={Boolean(disabled)} onTile={handleTileTap} onSlot={handleSlotTap}
+      onPlace={(tileId, slotIndex) => { playSound('/sounds/pair-matched.wav'); dispatch({ type: 'PLACE_TILE', tileId, slotIndex }) }} onSubmit={handleSubmit} />
   }
 
   return (

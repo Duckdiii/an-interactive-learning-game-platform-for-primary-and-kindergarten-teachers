@@ -52,7 +52,13 @@ export class SessionEndedDuringRefreshError extends Error {
 let inFlightRefresh: Promise<RefreshedSession> | null = null
 let inFlightGeneration: number | null = null
 
-const publicAuthEndpoints = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password']
+const publicAuthEndpoints = [
+  '/auth/login',
+  '/auth/register',
+  '/auth/forgot-password',
+  '/auth/reset-password',
+  '/auth/reset-password/validate',
+]
 
 function isPublicAuthRequest(config: InternalAxiosRequestConfig) {
   return publicAuthEndpoints.some((endpoint) => config.url?.endsWith(endpoint))

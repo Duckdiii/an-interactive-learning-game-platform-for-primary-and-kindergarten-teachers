@@ -1,3 +1,4 @@
+import { openQuestionContent, openQuestionSettings } from '../test/editorQuestionSettings'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -103,13 +104,14 @@ describe('form sửa câu AUDIO_VISUAL_MATCH', () => {
 
     expect(screen.queryByText('Loại game này chưa có form sửa chi tiết')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Sửa câu 1' })).toBeInTheDocument()
-    expect(audioBox()).toHaveValue('Cat')
     expect(correctBox()).toHaveValue('a cute cat')
     expect(correctBox()).toHaveAccessibleDescription(/Hình học sinh cần chọn/)
     expect(distractorRows()).toHaveLength(2)
     expect(distractorBox(0)).toHaveValue('a brown dog')
     expect(distractorBox(1)).toHaveValue('a small bird')
     expect(screen.getByText(/Từ 1 đến 3 hình sai/)).toBeInTheDocument()
+    openQuestionSettings('audio', 'image')
+    expect(audioBox()).toHaveValue('Cat')
     // Lời đọc là bắt buộc ở loại này (dấu *), mô tả hình chung thì không.
     expect(document.querySelector(`label[for="${audioBox().id}"]`)?.textContent).toContain('*')
     expect(document.querySelector(`label[for="${promptBox().id}"]`)?.textContent).not.toContain('*')
@@ -404,7 +406,9 @@ describe('AUDIO_VISUAL_MATCH: thời gian, lưu và chơi thử', () => {
 
   it('lưu: lời đọc, hình đúng và các hình sai (kể cả hình mới thêm) được ghi vào kho', async () => {
     await openLoaded()
+    openQuestionSettings('audio')
     type(audioBox(), 'Kitty')
+    openQuestionContent()
     type(correctBox(), 'a kitten')
     fireEvent.click(addButton())
     type(distractorBox(2), 'a green frog')

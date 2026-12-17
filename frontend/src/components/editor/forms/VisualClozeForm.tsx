@@ -5,7 +5,6 @@ import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import { addDistractor, canAddDistractor, canRemoveDistractor, hasBlank, insertBlank, removeDistractor, setCorrectAnswer, setDistractor, setSentence } from './clozeEditing'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
@@ -27,7 +26,7 @@ function typeInto(element: HTMLTextAreaElement, value: string) {
 // Form sửa câu VISUAL_CLOZE: câu có ĐÚNG MỘT chỗ trống "___" (3 đến 200 ký tự, nút "Chèn chỗ trống" đặt chỗ trống vào vị trí con trỏ), từ đúng (1 đến 50 ký tự),
 // 1 đến 3 từ nhiễu (1 đến 50 ký tự, không trùng từ đúng hay nhau) và mô tả hình (bắt buộc, ở phần trường chung). Từ nhiễu có KHÓA ỔN ĐỊNH riêng (như QuizForm) để chữ
 // gõ dở và bản vá đang chờ tìm lại đúng từ khi thêm/xóa. Dùng được bằng bàn phím và ở màn hình hẹp (một cột).
-export default function VisualClozeForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function VisualClozeForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as VisualClozeQuestion
   const distractorKeys = useStableKeys(question.distractors.length)
@@ -195,7 +194,6 @@ export default function VisualClozeForm({ gameType, question: raw, issues, onUpd
         </div>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="cloze" />
     </div>
   )
 }

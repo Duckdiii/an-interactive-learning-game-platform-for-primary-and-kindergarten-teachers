@@ -28,6 +28,17 @@ class StoreCatalogFalseFlagTest {
     }
 
     @Test
+    void phrasesThatOnlyMatchWithoutDiacriticsDoNotFindPictures() {
+        List<String> phrases = List.of("cây có mấy quả", "bạn tính xem", "bật mí con vật bí ẩn", "cây có bốn lá",
+                "thuyền đi qua đảo", "ngọn đồi đẹp", "bé đi qua lề đường", "cuộc thi đua leo núi");
+        List<String> risky = List.of("palm-tree", "abacus", "noodles", "clover", "peach", "sandal", "pear", "cucumber");
+        for (String phrase : phrases) {
+            assertThat(retriever.match(phrase)).as(phrase)
+                    .noneMatch(m -> risky.stream().anyMatch(item -> m.assetId().startsWith("fluent-") && m.assetId().endsWith("-" + item)));
+        }
+    }
+
+    @Test
     void realFlagRequestStillFindsFlag() {
         assertThat(flagsFor("lá cờ Việt Nam")).isNotEmpty();
     }

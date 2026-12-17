@@ -35,15 +35,23 @@ describe('speakText / stopSpeech', () => {
       text: string
       constructor(text: string) { this.text = text }
     }
-    vi.stubGlobal('speechSynthesis', { speak, cancel })
+    vi.stubGlobal('speechSynthesis', { speak, cancel, getVoices: () => [{ lang: 'en-US' }, { lang: 'vi-VN' }] })
     vi.stubGlobal('SpeechSynthesisUtterance', Utterance)
 
     speakText('Một: 3.', 'vi-VN')
 
     expect(cancel).toHaveBeenCalled()
-    expect(speak).toHaveBeenCalledWith(expect.objectContaining({ text: 'Một: 3.', lang: 'vi-VN' }))
+    expect(speak).toHaveBeenCalledWith(expect.objectContaining({ text: 'Một: 3.', lang: 'vi-VN', voice: { lang: 'vi-VN' } }))
     stopSpeech()
     expect(cancel).toHaveBeenCalledTimes(2)
+  })
+
+  it('không dùng giọng mặc định tiếng Anh khi thiếu giọng Việt', () => {
+    const speak = vi.fn()
+    vi.stubGlobal('speechSynthesis', { speak, getVoices: () => [{ lang: 'en-US' }] })
+    vi.stubGlobal('SpeechSynthesisUtterance', class {})
+    expect(speakText('Số hai.', 'vi-VN')).toBe(false)
+    expect(speak).not.toHaveBeenCalled()
   })
 
   it('trình duyệt không hỗ trợ hoặc chữ rỗng thì im lặng, không lỗi', () => {

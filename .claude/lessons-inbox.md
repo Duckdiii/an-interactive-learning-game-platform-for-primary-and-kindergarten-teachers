@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-16 — Chỉ stage `ai-usage-log.md` sau khi hook đã chuyển dòng cũ sang archive
+- Lỗi: commit và push theo danh sách file cố định; commit bỏ 16 dòng 445–460 khỏi log mà không kèm file archive nhận chúng.
+- Phát hiện nhờ: `git status` sau khi push còn file archive bị sửa.
+- Nguyên nhân gốc: hook Stop xoay vòng log giữa các lượt; không đọc `git status` trước khi `git add`.
+- Cách chặn: trước khi commit đọc `git status`; có sửa log thì stage cả `docs/ai-usage-log-archive/`. Nên thêm kiểm tra CI: dòng bị xóa khỏi log phải có trong archive cùng commit.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-10 — Đo sửa tay mà chỉ nhìn một đường ghi
 - Lỗi: tính KPI-03 từ `edit_logs` nhưng không kiểm mọi đường lưu nội dung; `POST /publish` cũng lưu bản sửa mà không ghi log.
 - Phát hiện: agent reviewer.
@@ -511,6 +518,17 @@ Mẫu một mục:
 - Nguyên nhân gốc: tìm test bằng một cụm chữ, không grep toàn bộ biến thể ("Chưa đúng" viết hoa/thường).
 - Cách chặn: đổi chuỗi dùng chung thì grep không phân biệt hoa thường toàn `src` và chạy vitest toàn bộ trước khi báo xong.
 - Trạng thái: CHỜ DUYỆT
+### 2026-12-17 — Lớp da CSS mới ẩn mất thông báo lỗi và bỏ sót điều kiện đi kèm bố cục mới
+- Lỗi: ẩn footer bằng `:not(:has(button))` làm mất thông báo lỗi gửi bài; chuyển Quiz sang bản DOM nhưng quên điều kiện `ttsText` cũng gắn với khung gọn.
+- Phát hiện nhờ: reviewer chạy thử trên trình duyệt.
+- Cách chặn: khi ẩn một vùng bằng CSS thì liệt kê mọi nội dung vùng đó có thể chứa; khi mở một nhánh render cho điều kiện mới thì grep mọi chỗ dùng điều kiện cũ.
+- Trạng thái: CHỜ DUYỆT
+
+- 2026-12-17: Đem bản bố cục viết cho điện thoại xoay ngang ra dùng ở mọi cỡ màn mà không so hành vi với bản khung vẽ, nên mất tự nộp, kéo thả và chấm màu đúng. Cần làm: khi đổi điều kiện chọn renderer, liệt kê hành vi của bản cũ và kiểm từng cái ở bản mới.
+### 2026-12-17: Chạy thiếu test nên báo đạt khi test cấm mã màu đang đỏ
+- Lỗi: thêm mã màu hex vào `src/games/cpf`, chỉ chạy `games/cpf` + `components/editor`; test canh nằm ở `src/player/theme/tokens.test.tsx`.
+- Hậu quả: báo người dùng đã đạt, CI sẽ đỏ.
+- Đề xuất: sửa trong `src/games` hoặc `src/player` thì chạy `npx vitest run src/player src/games`, không chỉ thư mục vừa sửa.
 
 ## Đã xử lý
 
@@ -617,4 +635,10 @@ Mẫu một mục:
 - Phát hiện nhờ: đọc log job e2e trên GitHub (qua Chrome đã đăng nhập của người dùng).
 - Nguyên nhân gốc: khi đổi một chuỗi giao diện chỉ grep trong `src`, không grep `e2e/`; e2e cần Docker nên không chạy cục bộ.
 - Cách chặn: đổi chuỗi hiển thị thì grep chuỗi cũ trong cả `src` và `e2e` (đã có quy tắc "sửa e2e cùng lúc" trong `.claude/rules/frontend.md` nhưng không có kiểm tra máy).
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-17 — Báo lỗi bố cục từ ảnh chụp giữa lúc hiệu ứng đang chạy
+- Lỗi: chụp màn câu đầu ngay khi câu hỏi còn trượt vào rồi báo "khung lệch, sát mép phải"; lỗi đó không có.
+- Phát hiện nhờ: đo `getBoundingClientRect` trước khi sửa.
+- Cách chặn: chụp hoặc kết luận bố cục thì chờ hiệu ứng xong và đo số, giả lập đúng cảm ứng (`hasTouch`, `isMobile`).
 - Trạng thái: CHỜ DUYỆT

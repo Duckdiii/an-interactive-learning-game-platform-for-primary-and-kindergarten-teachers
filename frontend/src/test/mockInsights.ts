@@ -11,9 +11,9 @@ const WEAK_RATE = 0.41
 const REVIEW_BELOW = 0.6
 const REVIEW_MIN_ANSWERS = 5
 
-const PLAYS: Record<InsightsSessionType | 'ALL', number> = { ALL: 26, SOLO: 12, TEAM: 18, SELF: 8 }
+const PLAYS: Record<InsightsSessionType | 'ALL', number> = { ALL: 26, SOLO: 12, TEAM: 18, DUEL: 2, SELF: 8 }
 // Phòng thi đấu khó hơn một chút, chơi ở nhà dễ hơn một chút; câu yếu vẫn yếu.
-const RATE_SHIFT: Record<InsightsSessionType | 'ALL', number> = { ALL: 0, SOLO: 0.02, TEAM: -0.04, SELF: 0.05 }
+const RATE_SHIFT: Record<InsightsSessionType | 'ALL', number> = { ALL: 0, SOLO: 0.02, TEAM: -0.04, DUEL: 0, SELF: 0.05 }
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
 const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0)

@@ -329,6 +329,17 @@ class AuthControllerTest {
     }
 
     @Test
+    void passwordResetTokenValidationRejectsBlankAndOversizedTokensBeforeCallingTheService() throws Exception {
+        for (String token : new String[] {" ", "x".repeat(129)}) {
+            mockMvc.perform(post("/api/auth/reset-password/validate").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"token\":\"" + token + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+        verifyNoInteractions(passwordResetService);
+    }
+
+    @Test
     void resetPasswordWithWeakPasswordReturns400WithoutCallingTheService() throws Exception {
         mockMvc.perform(post("/api/auth/reset-password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"raw-token\",\"newPassword\":\"yeu\"}"))

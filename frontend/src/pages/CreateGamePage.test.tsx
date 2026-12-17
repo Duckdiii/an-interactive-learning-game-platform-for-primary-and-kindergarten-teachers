@@ -313,13 +313,13 @@ describe('Tạo game mới: cột gợi ý và thanh bước', () => {
     renderPage()
     const steps = within(screen.getByRole('list', { name: 'Các bước tạo trò chơi' }))
 
-    expect(steps.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1Mô tả bài học', '2Chọn kiểu chơi', '3AI soạn'])
+    expect(steps.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['1Mô tả bài học', '2Xem lại trước khi tạo', '3AI soạn'])
     expect(steps.getByText('Mô tả bài học').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1)
 
     await toSuggestions(user)
 
-    expect(steps.getByText('Chọn kiểu chơi').closest('li')).toHaveAttribute('aria-current', 'step')
+    expect(steps.getByText('Xem lại trước khi tạo').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(steps.getByText('Mô tả bài học').closest('li')).not.toHaveAttribute('aria-current')
     expect(document.querySelectorAll('[aria-current="step"]')).toHaveLength(1)
   })
@@ -399,7 +399,56 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     expect(screen.getAllByText(/Cách chơi:/)).toHaveLength(1)
     expect(cards()).toHaveLength(1)
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('desktop giữ các thao tác chọn kiểu trong cùng thanh ghim', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({
+      matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })))
+    try {
+      const user = userEvent.setup()
+      renderPage()
+      await toSuggestions(user)
+
+      const actions = within(screen.getByRole('group', { name: 'Thao tác chọn kiểu chơi' }))
+      expect(actions.getByRole('button', { name: 'Xem kiểu khác' })).toBeInTheDocument()
+      expect(actions.getByRole('button', { name: 'Sửa mô tả' })).toBeInTheDocument()
+      expect(actions.getByRole('button', { name: /^Dùng kiểu này:/ })).toBe(cards()[0])
+      expect(screen.getByRole('region', { name: 'Chơi thử kiểu đang chọn' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Chơi thử mẫu' })).not.toBeInTheDocument()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('đóng màn chơi thử trên điện thoại bằng nút hoặc Escape trả về kiểu đã chọn', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await toSuggestions(user)
+
+    const second = options()[1]
+    const label = gameTypeLabel(second.value)
+    await user.click(second)
+    const open = screen.getByRole('button', { name: 'Chơi thử mẫu' })
+    expect(screen.queryByRole('figure')).not.toBeInTheDocument()
+
+    await user.click(open)
+    const dialog = screen.getByRole('dialog', { name: `Chơi thử mẫu: ${label}` })
+    const close = within(dialog).getByRole('button', { name: 'Đóng' })
+    expect(close).toHaveFocus()
+    expect(within(dialog).getByRole('figure')).toBeInTheDocument()
+    await user.click(close)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    expect(second).toBeChecked()
+
+    await user.click(open)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(open).toHaveFocus()
+    expect(second).toBeChecked()
   })
 
   it('thẻ theo thứ tự độ phù hợp giảm dần; "Xem kiểu khác" lật sang các đề xuất còn lại (không gọi lại AI), không loại nào bị ẩn', async () => {
@@ -624,7 +673,7 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
     expect(mockedUnderstand).not.toHaveBeenCalled()
   })
 
-  it('mô tả là tin nhắn đầu: gửi kèm môn và khối, hiện lời đáp và thẻ hiểu yêu cầu; thanh bước ghi "Xác nhận với AI"', async () => {
+  it('mô tả là tin nhắn đầu và tên bước xem lại giữ nguyên khi mở trợ lý', async () => {
     const user = userEvent.setup()
     renderPage()
 
@@ -635,6 +684,8 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
       expect.anything(),
     )
     const log = screen.getByRole('log', { name: 'Cuộc trò chuyện với trợ lý AI' })
+    const cardHeading = screen.getByRole('heading', { name: 'AI hiểu ý cô thế này' })
+    expect(cardHeading.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(within(log).getByText(IDEA)).toBeInTheDocument()
     expect(await within(log).findByText('Em hiểu bé sẽ đếm con vật rồi chọn số.')).toBeInTheDocument()
     expect(screen.getByLabelText('Mục tiêu học')).toHaveValue(CARD.learningGoal)
@@ -642,7 +693,7 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
     expect(screen.getByText('Phạm vi số trong 5')).toBeInTheDocument()
     expect(btn(gameTypeLabel('MATCHING'))).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('figure', { name: `Chơi thử: ${gameTypeLabel('MATCHING')}` })).toBeInTheDocument()
-    expect(screen.getByText('Xác nhận với AI')).toBeInTheDocument()
+    expect(screen.getByText('Xem lại trước khi tạo').closest('li')).toHaveAttribute('aria-current', 'step')
   })
 
   it('câu hỏi lại có nút trả lời nhanh; bấm thì gửi lại đủ lịch sử (cô, trợ lý, cô) và thẻ hiện tại', async () => {
@@ -719,15 +770,16 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
     expect(await screen.findByLabelText('Mục tiêu học')).toHaveValue(CARD.learningGoal)
   })
 
-  it('quay lại bước mô tả bằng nút ‹, mô tả và lựa chọn vẫn còn', async () => {
+  it.each(['Quay lại bước Mô tả bài học', 'Sửa mô tả'])('quay lại bằng %s vẫn giữ mô tả, môn và khối', async (action) => {
     const user = userEvent.setup()
     renderPage()
     await toChat(user)
 
-    await user.click(btn('Quay lại bước Mô tả bài học'))
+    await user.click(btn(action))
 
     expect(ideaBox()).toHaveValue(IDEA)
     expect(btn('Mầm non')).toHaveAttribute('aria-pressed', 'true')
+    expect(btn('Toán')).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

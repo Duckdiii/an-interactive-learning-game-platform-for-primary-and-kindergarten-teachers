@@ -42,6 +42,15 @@ export class RealPlayerApi implements PlayerApi {
     return response.data.data
   }
 
+  async getQuizAudio(sessionId: string, questionId: string, part: 'prompt' | 'options', signal: AbortSignal) {
+    const response = await axiosInstance.post<Blob>(
+      `/sessions/${encodeURIComponent(sessionId)}/questions/${encodeURIComponent(questionId)}/audio/${part}`,
+      null,
+      { headers: { 'X-Participant-Id': this.participantId(sessionId) }, responseType: 'blob', signal, timeout: PLAYER_REQUEST_TIMEOUT_MS },
+    )
+    return response.data
+  }
+
   async submitInteraction(sessionId: string, questionId: string, answer: AnswerPayload, timeSpentMs = 0): Promise<AnswerResult> {
     const response = await axiosInstance.post<ApiSuccessResponse<AnswerResult>>(
       `/sessions/${encodeURIComponent(sessionId)}/interactions`,

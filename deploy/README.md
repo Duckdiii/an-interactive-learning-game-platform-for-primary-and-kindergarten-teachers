@@ -66,6 +66,8 @@ Làm theo thứ tự này. Khóa SSH mở được toàn bộ máy (kể cả `.
    | `DEPLOY_USER` | `azureuser` |
    | `DOMAIN` | tên miền, không kèm `https://` |
 
+4. Âm thanh/nhạc phát từ kho Supabase của từng môi trường. Tải lên bằng `node --env-file=backend/.env.<môi trường> scripts/assets/upload-audio.mjs` (thêm `--library <thư mục tài nguyên gốc>` để tải cả thư viện), rồi ở Settings → **Environments** → `production` (và `staging`) → **Environment variables** thêm `ASSET_STORAGE_PUBLIC_URL` = `https://<PROJECT_REF>.supabase.co/storage/v1/object/public/game-assets` của môi trường đó, cùng giá trị trong `.env` của backend. Workflow nhúng giá trị này vào web image lúc build; để trống thì web phát từ file đi kèm. Đổi giá trị thì phải build lại web image.
+
 ## 5. Deploy
 
 Đưa thay đổi vào `main` qua PR, rồi fast-forward `production`:

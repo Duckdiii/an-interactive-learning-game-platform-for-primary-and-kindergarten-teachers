@@ -1,4 +1,5 @@
 import { Howl } from 'howler'
+import { audioSource } from './audioSource'
 
 export class AudioService {
   private cache = new Map<string, Howl>()
@@ -13,7 +14,7 @@ export class AudioService {
     }
 
     const sound = new Howl({
-      src: [url],
+      src: [audioSource(url)],
       html5: true,
       preload: true,
     })

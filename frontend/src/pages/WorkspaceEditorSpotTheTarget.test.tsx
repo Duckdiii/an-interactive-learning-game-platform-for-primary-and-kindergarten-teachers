@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMockGame, resetMockGames } from '../test/mock/mockGames'
@@ -75,6 +76,7 @@ describe('form sửa câu SPOT_THE_TARGET (WorkspaceEditor)', () => {
     expect(hitCircle()).toBeInTheDocument()
     expect(screen.getByText(/Tọa độ tâm: X=30%, Y=55% · Bán kính: 12%/)).toBeInTheDocument()
 
+    openQuestionSettings('image')
     expect(screen.getByRole('textbox', { name: /^Mô tả hình ảnh/ })).toHaveValue('a farm yard with a rooster, a cow and a pig')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
     expect(timingBox(/^Điểm/)).toHaveValue('10')
@@ -104,7 +106,7 @@ describe('form sửa câu SPOT_THE_TARGET (WorkspaceEditor)', () => {
     }, { timeout: 10_000 })
   })
 
-  it('đi tới lỗi xuất bản của câu 3 thì mở đúng câu, đưa focus vào form và hiện lỗi vùng chạm', async () => {
+  it('đi tới lỗi xuất bản của câu 3 thì mở đúng câu, đưa focus vào vùng chọn trên ảnh và hiện lỗi', async () => {
     await openLoaded()
     fireEvent.click(listItems()[2])
     fireEvent.click(screen.getByRole('button', { name: /Xóa vùng đã chọn/ }))
@@ -112,10 +114,10 @@ describe('form sửa câu SPOT_THE_TARGET (WorkspaceEditor)', () => {
     fireEvent.click(screen.getByRole('button', { name: /^(Xuất bản lại|Xuất bản)$/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Đi tới câu 3' }))
 
-    const form = screen.getByRole('tabpanel', { name: 'Sửa câu' })
+    const form = document.getElementById('editor-pane-preview') as HTMLElement
     expect(within(form).getByRole('heading', { name: 'Sửa câu 3' })).toBeInTheDocument()
     expect(within(form).getByText('Chưa chọn vùng đúng trên ảnh.')).toBeInTheDocument()
-    await waitFor(() => expect(form).toHaveFocus())
+    await waitFor(() => expect(canvasBox()).toHaveFocus())
   })
 
   it('nhấp vào ảnh để đặt tâm mục tiêu mới và điều chỉnh bán kính', async () => {

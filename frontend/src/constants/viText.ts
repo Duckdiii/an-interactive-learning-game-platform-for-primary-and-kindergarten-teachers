@@ -50,8 +50,10 @@ export const viText = {
     resetDescription: 'Mật khẩu mới cần đủ mạnh như khi đăng ký.',
     resetSubmit: 'Đặt lại mật khẩu',
     resetSubmitting: 'Đang đặt lại...',
+    resetCheckingLink: 'Đang kiểm tra liên kết…',
+    resetRetryCheck: 'Kiểm tra lại liên kết',
     resetSuccess: 'Đã đặt lại mật khẩu, mời cô đăng nhập bằng mật khẩu mới',
-    resetMissingToken:
+    resetInvalidLink:
       'Liên kết đã hết hạn hoặc không hợp lệ. Vui lòng yêu cầu gửi lại liên kết đặt lại mật khẩu.',
     requestNewLink: 'Gửi lại liên kết',
     backToLogin: 'Quay lại đăng nhập',
@@ -76,7 +78,7 @@ export const viText = {
     policyDialogPoints: [
       'Thông tin tài khoản giáo viên (họ tên, email, trường/đơn vị công tác tùy chọn và thời điểm xác nhận đồng ý) được dùng để đăng nhập và cá nhân hóa hồ sơ giảng dạy.',
       'Hệ thống không thu thập thông tin cá nhân của học sinh; trẻ tham gia trò chơi bằng biệt danh tạm cùng mã chia sẻ hoặc mã phòng chơi.',
-      'Giáo viên có thể xem, cập nhật hoặc xóa hồ sơ giảng dạy và các gợi ý đã lưu bất cứ lúc nào trong mục Hồ sơ của tôi.',
+      'Giáo viên có thể xem, cập nhật hoặc xóa hồ sơ giảng dạy và các chủ đề đã lưu bất cứ lúc nào trong mục Hồ sơ của tôi.',
     ],
     policyDialogClose: 'Đóng',
     policyDialogAccept: 'Đồng ý và đóng',
@@ -146,11 +148,9 @@ export const viText = {
 
   classrooms: {
     title: 'Lớp học của cô',
-    intro: 'Khai báo các lớp cô phụ trách để xem kết quả theo từng lớp. Có thể thêm danh sách học sinh để các em chọn tên khi vào phòng; chỉ ghi tên gọi ở lớp hoặc mã số, không ghi họ tên đầy đủ.',
     listLabel: 'Danh sách lớp',
     loadingLabel: 'Đang tải danh sách lớp',
     emptyTitle: 'Cô chưa khai báo lớp nào',
-    emptyDescription: 'Nhập tên lớp để thêm lớp đầu tiên.',
     errorTitle: 'Chưa tải được danh sách lớp',
     errorFallback: 'Vui lòng thử lại sau ít phút.',
     retry: 'Thử lại',
@@ -172,7 +172,6 @@ export const viText = {
     removeNote: 'Các trò chơi và kết quả đã có không bị ảnh hưởng, chỉ không còn gắn với lớp này.',
     removeError: 'Chưa xóa được lớp, cô thử lại nhé.',
     seeResults: 'Xem kết quả',
-    removeLabel: 'Xóa',
   },
 
   results: {
@@ -202,6 +201,7 @@ export const viText = {
     filterAll: 'Tất cả lượt',
     filterSolo: 'Thi đấu cá nhân',
     filterTeam: 'Thi đấu theo đội',
+    filterDuel: 'Đối kháng 2 bạn',
     filterSelf: 'Chơi ở nhà',
     dateGroupLabel: 'Lọc theo khoảng ngày',
     dateFrom: 'Từ ngày',
@@ -272,6 +272,7 @@ export const viText = {
     publishedChip: 'Đã đăng',
     filtersLabel: 'Lọc trò chơi theo môn',
     gradeLabel: 'Khối lớp',
+    statusLabel: 'Trạng thái',
     allOption: 'Tất cả',
     resultsLabel: 'Danh sách trò chơi',
     noMatchTitle: 'Không có trò chơi nào khớp',
@@ -322,7 +323,7 @@ export const viText = {
     unpublishing: 'Đang hủy xuất bản…',
     unpublishConflict: 'Trò chơi đang có phiên chơi chưa kết thúc hoặc đã ở trạng thái Bản nháp, chưa hủy xuất bản được.',
     unpublishedResult: 'Đã hủy xuất bản "{title}" và chuyển về Bản nháp.',
-    duplicatedResult: 'Đã nhân bản "{title}" thành bản nháp mới.',
+    duplicatedResult: 'Đã nhân bản "{title}". Bản sao "{copy}" được viền xanh trong kệ Đang soạn dở.',
     actionFailed: 'Hệ thống chưa hoàn tất thao tác. Bạn hãy thử lại một lần nữa.',
   },
 
@@ -340,6 +341,7 @@ export const viText = {
     copied: 'Đã sao chép liên kết',
     copyFailed: 'Không sao chép được, hãy chọn và chép liên kết thủ công.',
     newBadge: 'Mới',
+    copyBadge: 'Bản sao vừa tạo',
     updated: 'Sửa {time}',
     questions: '{n} câu',
     played: 'Lớp đã chơi {n} lần',
@@ -389,7 +391,7 @@ export const viText = {
     stepsLabel: 'Các bước tạo trò chơi',
     // Thứ tự thật của app: mô tả, AI đề xuất kiểu chơi để cô chọn, rồi mới soạn (khác thứ tự trong wireframe A-Create).
     stepDescribe: 'Mô tả bài học',
-    stepPick: 'Chọn kiểu chơi',
+    stepBeforeCreate: 'Xem lại trước khi tạo',
     stepCompose: 'AI soạn',
     suggestStepTitle: 'AI đề xuất kiểu chơi cho bài này',
     suggestStepRandom: 'Chủ đề ngẫu nhiên: AI sẽ tự chọn chủ đề phù hợp khi soạn.',
@@ -413,7 +415,6 @@ export const viText = {
     preparedIdeaTooShort: 'Ý tưởng cần ít nhất 10 ký tự. Hãy bổ sung nội dung trước khi tiếp tục.',
     confirmPreparedIdea: 'Xác nhận ý tưởng và chọn kiểu chơi',
     editLessonSource: 'Sửa giáo án hoặc mô tả',
-    stepReview: 'Duyệt ý tưởng',
     suggestUse: 'Dùng kiểu này',
     suggestMore: 'Xem kiểu khác',
     suggestErrorTitle: 'Chưa lấy được đề xuất',
@@ -447,7 +448,6 @@ export const viText = {
     suggestRetry: 'Thử lại',
     suggestEmptyTitle: 'Chưa có đề xuất cho ý tưởng này',
     suggestEmpty: 'Bạn hãy quay lại, mô tả cụ thể hơn một chút (dạy gì, cho lớp nào) rồi thử lại.',
-    stepChat: 'Xác nhận với AI',
     chatStepTitle: 'Trao đổi với trợ lý AI',
     needLessonForChat: 'Cô chọn môn học và khối lớp trước để trợ lý hiểu đúng bài nhé.',
   },
@@ -526,7 +526,7 @@ export const viText = {
     createInstead: 'Tạo game mới',
     panesLabel: 'Chọn khung làm việc',
     questionsTab: 'Câu hỏi',
-    previewTab: 'Sửa câu',
+    previewTab: 'Chỉnh sửa',
     seeTab: 'Bé sẽ thấy',
     readiness: {
       title: 'Sẵn sàng xuất bản?',
@@ -553,7 +553,7 @@ export const viText = {
     seconds: 'giây',
     points: 'điểm',
     untitled: 'Chưa đặt tên',
-    infoHeading: 'Cài đặt chung của trò chơi',
+    infoHeading: 'Thông tin trò chơi',
     settingsSummary: (seconds: number, points: number) => `${seconds} giây · ${points} điểm mỗi câu`,
     settingsFallback: 'Chủ đề và cài đặt',
     readyBadge: (ready: number, total: number) => `${ready}/${total} sẵn sàng`,
@@ -586,8 +586,12 @@ export const viText = {
       optionsHint: 'Từ {min} đến {max} đáp án, chọn đúng một đáp án đúng.',
       optionLabel: 'Đáp án',
       correctChoice: 'Là đáp án đúng',
+      correctChoiceChanged: (letter: string) => `Đã chọn ${letter} làm đáp án đúng.`,
       addOption: 'Thêm đáp án',
       removeOption: 'Xóa đáp án',
+      optionAdded: (letter: string) => `Đã thêm đáp án ${letter}.`,
+      optionRemoved: (letter: string, content: string) => `Đã xóa đáp án ${letter}${content ? ` («${content}»)` : ''}.`,
+      optionEdited: (letter: string) => `Đã cập nhật nội dung đáp án ${letter}.`,
       maxOptionsReached: 'Đã đủ {max} đáp án, không thêm được nữa.',
       minOptionsReached: 'Cần giữ ít nhất {min} đáp án.',
       timeLabel: 'Thời gian trả lời (giây)',
@@ -1087,6 +1091,8 @@ export const viText = {
   },
   present: {
     title: 'Trình chiếu',
+    roomFailed: 'Chưa mở được phòng cho học sinh.',
+    playLocal: 'Chơi chung trên tivi',
     toolbarLabel: 'Điều khiển của giáo viên',
     showControls: 'Điều khiển',
     teacher: 'Giáo viên',
@@ -1104,6 +1110,9 @@ export const viText = {
     lobby: {
       questionCount: '{n} câu',
       ready: 'Cả lớp sẵn sàng chưa nào?',
+      // Phân biệt với màn chào trên máy học sinh (/play/:shareCode).
+      mode: 'Chơi chung trên tivi',
+      modeNote: 'Cô chuyển từng câu, cả lớp cùng trả lời. Không lưu điểm từng bạn.',
     },
     play: {
       progress: (current: number, total: number) => `Câu ${current}/${total}`,
@@ -1166,6 +1175,7 @@ export const viText = {
     explanationLabel: 'Giải thích',
     questionAudioReplay: 'Nghe lại câu hỏi',
     optionsReplay: 'Nghe các đáp án',
+    speechUnavailable: 'Chưa phát được giọng đọc. Con thử lại nhé!',
     music: 'Nhạc nền',
     seeResult: 'Xem kết quả',
     finishedTitle: 'Hoàn thành!',

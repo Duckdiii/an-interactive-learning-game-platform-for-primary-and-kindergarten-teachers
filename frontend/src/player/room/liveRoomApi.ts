@@ -4,7 +4,7 @@ import type { ApiErrorResponse, ApiSuccessResponse } from '../../types/api'
 import { PLAYER_REQUEST_TIMEOUT_MS } from '../api/realPlayerApi'
 import type { RoomStatus } from './RoomClient'
 
-export type LiveRoomType = 'SOLO' | 'TEAM'
+export type LiveRoomType = 'SOLO' | 'TEAM' | 'DUEL'
 export type GroupingStrategy = 'RANDOM' | 'MANUAL_ASSIGN' | 'FREE_CHOICE'
 
 interface LiveTeam {
@@ -69,7 +69,8 @@ export async function openLiveRoom(
   gameId: string,
   options: { classroomId?: string } & (
     { sessionType: 'SOLO'; maxParticipants?: number } |
-    { sessionType: 'TEAM'; groupingStrategy: GroupingStrategy; teams: { teamName: string }[] }
+    { sessionType: 'DUEL' } |
+    { sessionType: 'TEAM'; groupingStrategy: GroupingStrategy; teams: { teamName: string; teamColor: string }[] }
   ),
 ) {
   const response = await axiosInstance.post<ApiSuccessResponse<OpenLiveRoom>>(
@@ -81,7 +82,7 @@ export async function openLiveRoom(
 export async function findOpenLiveRoom(gameId: string): Promise<OpenLiveRoom | null> {
   const response = await axiosInstance.get<ApiSuccessResponse<(Omit<OpenLiveRoom, 'sessionType'> & { sessionType: string })[]>>(gamePath(gameId), config)
   return response.data.data.find((item): item is OpenLiveRoom =>
-    item.status !== 'CLOSED' && (item.sessionType === 'SOLO' || item.sessionType === 'TEAM')) ?? null
+    item.status !== 'CLOSED' && ['SOLO', 'TEAM', 'DUEL'].includes(item.sessionType)) ?? null
 }
 
 export async function getLiveRoom(sessionId: string) {
@@ -106,6 +107,10 @@ export async function assignLiveTeam(sessionId: string, participantId: string, t
 }
 
 const participantConfig = (participantId: string) => ({ ...config, headers: { 'X-Participant-Id': participantId } })
+
+export async function removeLiveParticipant(sessionId: string, participantId: string) {
+  await axiosInstance.delete(`${sessionPath(sessionId)}/participants/${encodeURIComponent(participantId)}`, config)
+}
 
 export async function changeLiveTeam(sessionId: string, participantId: string, teamId: string) {
   await axiosInstance.put(`${sessionPath(sessionId)}/my-team`, { teamId }, participantConfig(participantId))

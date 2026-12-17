@@ -31,7 +31,7 @@ public class SessionController {
         this.sessionService = sessionService;
     }
 
-    // 1. Giáo viên tạo phiên Live Arena (SOLO hoặc TEAM)
+    // 1. Giáo viên tạo phiên Live Arena (SOLO, TEAM hoặc DUEL)
     @PostMapping("/api/games/{gameId}/sessions")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateSessionResult> createSession(
@@ -154,15 +154,22 @@ public class SessionController {
         return ApiResponse.ok(sessionService.changeMyTeam(sessionId, pid, req));
     }
 
-    // 14. Bảng xếp hạng (giáo viên hoặc học sinh)
+    // 14. Bảng xếp hạng (chỉ giáo viên chủ phiên)
     @GetMapping("/api/sessions/{sessionId}/leaderboard")
     public ApiResponse<LeaderboardDto> getLeaderboard(
             @PathVariable String sessionId,
-            @RequestHeader(name = "X-Participant-Id", required = false) String participantIdHeader,
             @AuthenticationPrincipal AuthenticatedTeacher teacher) {
-        boolean isTeacher = teacher != null;
-        String requesterId = isTeacher ? teacher.teacherId() : participantIdHeader;
-        return ApiResponse.ok(sessionService.getLeaderboard(sessionId, requesterId, isTeacher));
+        return ApiResponse.ok(sessionService.getLeaderboard(sessionId, teacher));
+    }
+
+    // Giáo viên mời một người ra khỏi phòng đang chờ
+    @DeleteMapping("/api/sessions/{sessionId}/participants/{participantId}")
+    public ApiResponse<Void> removeParticipant(
+            @PathVariable String sessionId,
+            @PathVariable String participantId,
+            @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        sessionService.removeParticipant(sessionId, participantId, teacher);
+        return ApiResponse.ok(null);
     }
 
     // 15. Kết quả lượt chơi của chính mình

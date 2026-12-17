@@ -70,6 +70,10 @@ export async function requestPasswordReset(email: string) {
   return response.data.data.message
 }
 
+export async function validatePasswordResetToken(token: string, signal: AbortSignal) {
+  await axiosInstance.post('/auth/reset-password/validate', { token }, { signal })
+}
+
 // Thành công: Backend trả 204 và đăng xuất mọi phiên cũ của tài khoản.
 export async function resetPassword(token: string, newPassword: string) {
   await axiosInstance.post('/auth/reset-password', { token, newPassword })

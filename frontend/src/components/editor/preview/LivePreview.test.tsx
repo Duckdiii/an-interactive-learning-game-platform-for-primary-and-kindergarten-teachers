@@ -64,6 +64,14 @@ function renderPreview(props: Partial<React.ComponentProps<typeof LivePreview>> 
 const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed')
 
 describe('LivePreview', () => {
+  it('trong hộp xem thử chỉ Điện thoại chạy trong cửa sổ con', () => {
+    const { container } = renderPreview({ inDialog: true })
+    expect(container.querySelector('iframe')).toHaveAttribute('src', '/preview-frame')
+    fireEvent.click(screen.getByRole('button', { name: 'TV' }))
+    expect(container.querySelector('iframe')).toBeNull()
+    expect(screen.getByText('1 + 2 = ?')).toBeInTheDocument()
+  })
+
   it('renders image Odd One Out and resets feedback when the same question id is edited', async () => {
     const question = { id: 'odd-image', timeLimitSeconds: 30, points: 10, questionText: 'Con nào không phải mèo?', oddOneOutId: '1',
       items: Array.from({ length: 5 }, (_, i) => ({ id: String(i), text: i === 1 ? 'Chó' : `Mèo ${i}`, assetId: `asset-${i}`, imageUrl: '/assets/noto/cat.svg' })) }
@@ -104,6 +112,15 @@ describe('LivePreview', () => {
     expect(pressed('Điện thoại')).toBe('true')
     expect(pressed('Máy tính bảng')).toBe('false')
     expect(screen.getByTestId('preview-frame').style.width).toBe('844px')
+  })
+
+  it('ảnh nhỏ chỉ dựng màn chơi, không kèm tiêu đề, chọn thế giới hay nút thiết bị', () => {
+    renderPreview({ thumbnail: true })
+
+    expect(screen.getByTestId('preview-frame').style.width).toBe('1280px')
+    expect(screen.queryByRole('heading')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Máy tính bảng' })).toBeNull()
+    expect(screen.queryByText('Thế giới')).toBeNull()
   })
 
   it('điện thoại nằm ngang với loại cần màn ngang', () => {

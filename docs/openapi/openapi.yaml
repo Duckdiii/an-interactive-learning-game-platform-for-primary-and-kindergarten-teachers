@@ -44,9 +44,9 @@ tags:
     description: 'Lớp học của giáo viên (UC-16, phần lớp): thêm, sửa, xóa, dùng để lọc thống kê (UC-18).'
   - name: Sessions
     description: |
-      Giáo viên tạo và điều khiển phiên Live Arena (`SOLO`, `TEAM`), xem kết quả (UC-09).
+      Giáo viên tạo và điều khiển phiên Live Arena (`SOLO`, `TEAM`, `DUEL`), xem kết quả (UC-09).
       Trạng thái: `WAITING` → `ACTIVE` → `PAUSED` → `ACTIVE` → `CLOSED`.
-      Chế độ Duel và Family chưa nằm trong hợp đồng.
+      Chế độ Family chưa nằm trong hợp đồng.
   - name: Play
     description: |
       Endpoint của học sinh (public, không cần đăng nhập). Sau khi vào phiên, mọi request gửi header
@@ -296,6 +296,41 @@ paths:
       responses:
         '204':
           description: Đã đặt lại mật khẩu, không có body.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /auth/reset-password/validate:
+    post:
+      tags: [Auth]
+      operationId: validatePasswordResetToken
+      summary: Kiểm tra liên kết đặt lại mật khẩu
+      description: |
+        Kiểm tra token khi mở liên kết. Token chỉ hợp lệ trước mốc 30 phút kể từ lúc tạo và khi chưa được dùng.
+        Kiểm tra không tiêu thụ token. API đặt lại mật khẩu kiểm tra lại token khi lưu.
+      x-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                  pattern: '\S'
+                  description: Token nhận từ liên kết trong email.
+      responses:
+        '204':
+          description: Token còn dùng được, không có body.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
         '400':
           $ref: '#/components/responses/ValidationError'
         '500':
@@ -1295,7 +1330,7 @@ paths:
     post:
       tags: [Sessions]
       operationId: createSession
-      summary: Giáo viên tạo phiên Live Arena (SOLO hoặc TEAM)
+      summary: Giáo viên tạo phiên Live Arena (SOLO, TEAM hoặc DUEL)
       description: |
         Chỉ tạo được từ game `PUBLISHED`. `SELF` không tạo qua endpoint này (xem
         `POST /games/shared/{shareCode}/play`). Game `CUSTOM` chưa hỗ trợ phiên chơi (chưa xuất bản được).
@@ -1305,6 +1340,8 @@ paths:
           giáo viên trả `404`.
         - Chỉ với `TEAM`: `groupingStrategy` (mặc định `RANDOM`, giáo viên không phải xếp đội, phù hợp
           trẻ nhỏ) và `teams` (từ 2 đến 6 đội; bỏ qua thì tạo "Đội 1", "Đội 2" với màu mặc định).
+        - `DUEL`: đối kháng 2 bạn, mỗi bạn một máy. Phòng chỉ nhận đúng 2 người (người thứ ba vào bị `403`);
+          `maxParticipants`, `groupingStrategy`, `teams` bị bỏ qua.
         - `accessCode` là mã PIN 6 chữ số hiển thị lớn trên màn Presentation, duy nhất trong các phiên
           chưa kết thúc. `joinUrl` để Frontend vẽ QR bằng `qrcode.react`.
       x-status: implemented
@@ -1391,7 +1428,8 @@ paths:
       description: |
         Phiên `TEAM`: mọi participant phải đã có đội; `RANDOM` thì server chia đội lúc này (cân bằng số
         người) rồi phát sự kiện. Chưa đủ điều kiện trả 409 "Còn học sinh chưa được xếp đội".
-        Gọi lại khi đã ở trạng thái đích vẫn trả 200. Chỉ áp dụng cho phiên `SOLO`/`TEAM`.
+        Phiên `DUEL` phải đủ 2 bạn mới bắt đầu được, chưa đủ trả `409`.
+        Gọi lại khi đã ở trạng thái đích vẫn trả 200. Chỉ áp dụng cho phiên `SOLO`/`TEAM`/`DUEL`.
       x-status: implemented
       security:
         - bearerAuth: []
@@ -2126,6 +2164,44 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /sessions/{sessionId}/participants/{participantId}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - name: participantId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Sessions]
+      operationId: removeParticipant
+      summary: Giáo viên mời một người ra khỏi phòng đang chờ
+      description: |
+        Chỉ khi phiên còn `WAITING` (khác trạng thái trả `409`). Xóa hẳn lượt vào: chỗ, biệt danh và tên trong lớp
+        được trả lại, `X-Participant-Id` cũ không dùng được nữa. Người bị mời ra vẫn có thể vào lại.
+      x-status: implemented
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Đã mời ra.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { const: true }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /sessions/{sessionId}/participants/{participantId}/interactions:
     parameters:
       - $ref: '#/components/parameters/SessionId'
@@ -2280,7 +2356,7 @@ paths:
         Phiên không gắn lớp hoặc lớp chưa có danh sách vẫn dùng `nickname` như trên.
 
         Không giới hạn số lượt `join` theo IP (cả lớp thường dùng chung một IP của trường); `join` bị
-        giới hạn bởi `maxParticipants`. Từ đây về sau mỗi request của học sinh gửi `X-Participant-Id`;
+        giới hạn bởi `maxParticipants` (phiên `DUEL` luôn là 2). Từ đây về sau mỗi request của học sinh gửi `X-Participant-Id`;
         Frontend lưu `participantId` (ví dụ `sessionStorage`) để tiếp tục nếu tải lại trang hoặc mất
         kết nối (UC-09 4b).
       x-status: implemented
@@ -2425,6 +2501,39 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /sessions/{sessionId}/questions/{questionId}/audio/{part}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - name: questionId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^q[1-9][0-9]{0,5}$' }
+      - name: part
+        in: path
+        required: true
+        schema: { type: string, enum: [prompt, options] }
+    post:
+      tags: [Play]
+      operationId: getQuizAudio
+      summary: Đọc câu hỏi hoặc các lựa chọn của câu Quiz trong phiên đang chơi
+      x-status: implemented
+      security:
+        - participantId: []
+      responses:
+        '200':
+          description: Âm thanh MP3 của phần đã chọn.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: Không thể tạo giọng đọc (NARRATION_UNAVAILABLE).
+
   /sessions/{sessionId}/interactions:
     parameters:
       - $ref: '#/components/parameters/SessionId'
@@ -2501,11 +2610,11 @@ paths:
         Giáo viên (`Authorization`) hoặc học sinh (`X-Participant-Id`). Dùng để tải ban đầu và khi kết
         nối lại; cập nhật liên tục đi qua WebSocket. Xếp theo `score` giảm dần, hoà điểm thì tổng
         `timeSpentMs` nhỏ hơn xếp trên. Điểm đội là **điểm trung bình của các thành viên**.
-        Dữ liệu dành cho học sinh không chứa `participantId`.
+        Bảng có tên học sinh nên chỉ giáo viên sở hữu phiên đọc được (kể cả qua WebSocket): chưa đăng nhập nhận `401`,
+        giáo viên khác nhận `403`. Học sinh xem điểm và thứ hạng của mình ở `my-result`.
       x-status: implemented
       security:
         - bearerAuth: []
-        - participantId: []
       responses:
         '200':
           description: Bảng xếp hạng.
@@ -2520,6 +2629,8 @@ paths:
                     $ref: '#/components/schemas/Leaderboard'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
@@ -4312,7 +4423,7 @@ components:
           type: integer
           minimum: 0
           description: |
-            Số phiên do giáo viên mở (`SOLO`, `TEAM`, đấu đôi) đã có ít nhất một học sinh vào chơi. Không tính phiên
+            Số phiên do giáo viên mở (`SOLO`, `TEAM`, đối kháng 2 bạn) đã có ít nhất một học sinh vào chơi. Không tính phiên
             `SELF` (học sinh tự luyện qua liên kết).
         lastPlayedAt:
           type: [string, 'null']
@@ -4384,9 +4495,9 @@ components:
     SessionType:
       type: string
       description: |
-        `SOLO`: Live Arena cá nhân (UC-09). `TEAM`: Live Arena thi đấu nhóm. `SELF`: tự luyện tại nhà,
+        `SOLO`: Live Arena cá nhân (UC-09). `TEAM`: Live Arena thi đấu nhóm. `DUEL`: đối kháng 2 bạn. `SELF`: tự luyện tại nhà,
         không cần giáo viên (UC-08), bắt đầu ở `ACTIVE`, hết hạn sau 24 giờ.
-      enum: [SOLO, TEAM, SELF]
+      enum: [SOLO, TEAM, DUEL, SELF]
 
     SessionStatus:
       type: string
@@ -4440,7 +4551,7 @@ components:
           examples: [Lớp 1A - tiết 3]
         sessionType:
           type: string
-          enum: [SOLO, TEAM]
+          enum: [SOLO, TEAM, DUEL]
           default: SOLO
         maxParticipants:
           type: integer

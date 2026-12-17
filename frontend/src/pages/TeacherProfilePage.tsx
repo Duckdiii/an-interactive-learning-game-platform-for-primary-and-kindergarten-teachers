@@ -37,17 +37,14 @@ function ProfilePanel({ tab, activeTab, children }: { tab: ProfileTab; activeTab
 }
 
 const genderChoices = [
-  ['UNSPECIFIED', 'Chưa chọn'],
   ['MALE', 'Nam'],
   ['FEMALE', 'Nữ'],
-  ['OTHER', 'Khác'],
-  ['PREFER_NOT_TO_SAY', 'Không muốn trả lời'],
 ] as const
 
 const choices = [
-  { field: 'subject', label: 'Môn đang dạy', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
-  { field: 'gradeLevel', label: 'Khối đang dạy', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
-  { field: 'voice', label: 'Giọng đọc mặc định', hint: 'Dùng cho lời đọc trong trò chơi mới. Có thể đổi khi tạo từng trò chơi.', options: viText.generator.voiceGenders },
+  { field: 'subject', label: 'Môn đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: SUBJECT_VALUES.map((value) => [value, subjectLabel(value)]) },
+  { field: 'gradeLevel', label: 'Khối đang dạy', hint: 'Điền sẵn khi bạn tạo trò chơi mới.', options: GRADE_LEVEL_VALUES.map((value) => [value, gradeLevelLabel(value)]) },
+  { field: 'voice', label: 'Giọng đọc mặc định', hint: 'Giọng đọc câu hỏi cho bé nghe. Được chọn sẵn khi bạn tạo hoặc tạo lại trò chơi, lúc đó vẫn đổi được.', options: viText.generator.voiceGenders },
 ] as const
 
 function messageOf(error: unknown, fallback: string) {
@@ -132,6 +129,7 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
   const { save, reset } = useTeacherProfileActions()
   const error = save.isError ? parseApiError(save.error, saveFailure) : undefined
   const identityError = nameError || error?.fieldErrors.fullName
+  const genderError = error?.fieldErrors.gender
 
   useEffect(() => {
     if (focusField && !save.isPending) document.getElementById('teacher-profile-' + focusField.name)?.focus()
@@ -226,20 +224,34 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
             <FormField id="teacher-profile-email" label="Email đăng nhập">
               <input id="teacher-profile-email" type="email" value={user?.email ?? ''} readOnly className={inputClass(false)} />
             </FormField>
-            <FormField id="teacher-profile-gender" label="Giới tính (không bắt buộc)"
-              hint="Dùng để xưng hô trên Trang chủ. Chọn “Chưa chọn” để bỏ giới tính đã lưu."
-              error={error?.fieldErrors.gender}>
-              <select id="teacher-profile-gender" className={inputClass(Boolean(error?.fieldErrors.gender))}
-                value={form.gender ?? 'UNSPECIFIED'}
-                aria-invalid={Boolean(error?.fieldErrors.gender) || undefined}
-                aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(error?.fieldErrors.gender) })}
-                onChange={(event) => {
-                  const selected = genderChoices.find(([value]) => value === event.target.value)
-                  if (selected) setDraft({ ...draft, gender: selected[0] })
-                }}>
-                {genderChoices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </FormField>
+            <fieldset
+              id="teacher-profile-gender"
+              tabIndex={-1}
+              aria-invalid={Boolean(genderError) || undefined}
+              aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(genderError) })}
+            >
+              <legend className="text-base font-bold text-ink">Giới tính (không bắt buộc)</legend>
+              <p id="teacher-profile-gender-hint" className="mt-1 text-sm text-ink-soft">Dùng để xưng hô trên Trang chủ.</p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {genderChoices.map(([value, label]) => (
+                  <label
+                    key={value}
+                    className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl border-2 border-line px-4 text-base font-bold has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
+                  >
+                    <input
+                      type="radio"
+                      name="teacher-profile-gender"
+                      value={value}
+                      checked={form.gender === value}
+                      onChange={() => setDraft((current) => ({ ...current, gender: value }))}
+                      className="accent-brand"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {genderError ? <p id="teacher-profile-gender-error" className="mt-2 text-sm font-semibold text-rose-800">{genderError}</p> : null}
+            </fieldset>
           </div>
         </Card>
         </ProfilePanel>
@@ -247,16 +259,16 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
         <Card as="section" aria-labelledby="teacher-profile-title" className="space-y-3">
           <h2 id="teacher-profile-title" className="font-display text-2xl font-extrabold">Thông tin giảng dạy</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField id="teacher-profile-school" label="Trường" error={error?.fieldErrors.school}>
+            <FormField id="teacher-profile-school" label="Trường" hint="Chỉ để ghi trong hồ sơ." error={error?.fieldErrors.school}>
               <input id="teacher-profile-school" maxLength={255} value={form.school ?? ''}
                 className={inputClass(Boolean(error?.fieldErrors.school))}
                 aria-invalid={Boolean(error?.fieldErrors.school) || undefined}
-                aria-describedby={describedBy('teacher-profile-school', { error: Boolean(error?.fieldErrors.school) })}
+                aria-describedby={describedBy('teacher-profile-school', { hint: true, error: Boolean(error?.fieldErrors.school) })}
                 onChange={(event) => setDraft({ ...draft, school: event.target.value })} />
             </FormField>
             {choices.map((choice) => {
               const { field, label, options } = choice
-              const hint = 'hint' in choice ? choice.hint : undefined
+              const hint = choice.hint
               const id = 'teacher-profile-' + field
               const fieldError = error?.fieldErrors[field]
               return (
@@ -324,23 +336,23 @@ function SuggestionsSection() {
   const [topic, setTopic] = useState('')
   const [confirmAll, setConfirmAll] = useState(false)
   const pending = remember.isPending || forget.isPending
-  const saveError = remember.isError ? parseApiError(remember.error, 'Chưa ghi nhớ được gợi ý.') : undefined
+  const saveError = remember.isError ? parseApiError(remember.error, 'Chưa lưu được chủ đề.') : undefined
 
   return (
     <Card as="section" aria-labelledby="teacher-suggestions-title" className="space-y-4">
       <h2 id="teacher-suggestions-title" className="font-display text-2xl font-extrabold">Chủ đề đã lưu</h2>
-      <p className="text-sm text-ink-soft">Chọn “Dùng chủ đề đã lưu” ở màn Tạo trò chơi để chèn chủ đề vào ô Ý tưởng bài học.</p>
-      {query.isPending ? <LoadingSpinner label="Đang tải gợi ý" /> : null}
-      {query.isError ? <ErrorNotice message="Chưa tải được gợi ý."
+      <p className="text-sm text-ink-soft">Lưu chủ đề hay dạy để khỏi gõ lại: ở màn Tạo trò chơi, chọn “Dùng chủ đề đã lưu” là chủ đề được điền vào ô Ý tưởng bài học.</p>
+      {query.isPending ? <LoadingSpinner label="Đang tải chủ đề" /> : null}
+      {query.isError ? <ErrorNotice message="Chưa tải được chủ đề."
         action={<Button variant="secondary" onClick={() => query.refetch()}>Thử lại</Button>} /> : null}
-      {query.data?.length === 0 ? <p>Chưa có chủ đề nào được ghi nhớ.</p> : null}
+      {query.data?.length === 0 ? <p>Chưa có chủ đề nào được lưu.</p> : null}
       {query.data?.length ? (
         <>
           <ul className="space-y-2">
             {query.data.map(({ id, topic: savedTopic }) => (
               <li key={id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0 break-words">{savedTopic}</span>
-                <Button variant="secondary" disabled={pending} aria-label={'Xóa gợi ý ' + savedTopic}
+                <Button variant="secondary" disabled={pending} aria-label={'Xóa chủ đề ' + savedTopic}
                   onClick={() => forget.mutate(id)}>Xóa</Button>
               </li>
             ))}
@@ -348,25 +360,25 @@ function SuggestionsSection() {
           {confirmAll ? (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={pending}
-                onClick={() => forget.mutate(null, { onSuccess: () => setConfirmAll(false) })}>Xác nhận xóa tất cả gợi ý</Button>
-              <Button variant="secondary" onClick={() => setConfirmAll(false)}>Giữ gợi ý</Button>
+                onClick={() => forget.mutate(null, { onSuccess: () => setConfirmAll(false) })}>Xác nhận xóa tất cả chủ đề</Button>
+              <Button variant="secondary" onClick={() => setConfirmAll(false)}>Giữ lại</Button>
             </div>
-          ) : <Button variant="secondary" disabled={pending} onClick={() => setConfirmAll(true)}>Xóa tất cả gợi ý</Button>}
+          ) : <Button variant="secondary" disabled={pending} onClick={() => setConfirmAll(true)}>Xóa tất cả chủ đề</Button>}
         </>
       ) : null}
-      {forget.isError ? <ErrorNotice message={messageOf(forget.error, 'Chưa xóa được gợi ý.')} /> : null}
+      {forget.isError ? <ErrorNotice message={messageOf(forget.error, 'Chưa xóa được chủ đề.')} /> : null}
       <form className="space-y-2" onSubmit={(event) => {
         event.preventDefault()
         if (topic.trim()) remember.mutate(topic.trim(), { onSuccess: () => setTopic('') })
       }}>
-        <FormField id="teacher-suggestion-topic" label="Chủ đề muốn ghi nhớ" hint="Chỉ nhập chủ đề bài học, không nhập thông tin học sinh."
+        <FormField id="teacher-suggestion-topic" label="Chủ đề muốn lưu" hint="Chỉ nhập chủ đề bài học, không nhập thông tin học sinh."
           error={saveError?.fieldErrors.topic}>
           <input id="teacher-suggestion-topic" value={topic} maxLength={200} className={inputClass(Boolean(saveError?.fieldErrors.topic))}
             disabled={pending} aria-invalid={Boolean(saveError?.fieldErrors.topic) || undefined}
             aria-describedby={describedBy('teacher-suggestion-topic', { hint: true, error: Boolean(saveError?.fieldErrors.topic) })}
             onChange={(event) => setTopic(event.target.value)} />
         </FormField>
-        <Button type="submit" disabled={pending || !topic.trim()}>Ghi nhớ chủ đề</Button>
+        <Button type="submit" disabled={pending || !topic.trim()}>Lưu chủ đề</Button>
         {saveError ? <ErrorNotice message={saveError.code === 'UNSAFE_CONTENT' ? viText.classrooms.unsafe : saveError.message} /> : null}
       </form>
     </Card>

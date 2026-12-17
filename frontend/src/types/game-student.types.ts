@@ -214,7 +214,7 @@ export interface PlayerSession {
   sessionId: string
   participantId: string
   nickname: string
-  sessionType: 'SELF' | 'SOLO' | 'TEAM'
+  sessionType: 'SELF' | 'SOLO' | 'TEAM' | 'DUEL'
   status: 'ACTIVE'
   expiresAt: string
 }

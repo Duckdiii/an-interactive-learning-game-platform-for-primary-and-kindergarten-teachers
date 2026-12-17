@@ -19,6 +19,8 @@ export interface GameCardActions {
   onDuplicate?: (game: GameSummary) => void
   onUnpublish?: (game: GameSummary) => void
   busy?: boolean
+  // Bản sao vừa nhân bản: viền nổi để cô thấy ngay là thẻ nào.
+  highlightId?: string | null
 }
 
 interface GameCardProps {
@@ -38,10 +40,13 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
   // Game vừa tạo bằng AI trong phiên này: chỉ nằm trong bộ nhớ của tab, hết khi giáo viên mở game.
   const isNew = useNewGameIds().has(game.gameId)
   const theme = subjectTheme(game.subject)
+  const isCopy = actions?.highlightId === game.gameId
   // "Vừa xong", "Hôm qua"... đứng sau chữ "Sửa" nên viết thường chữ đầu.
   const relative = formatRelativeTime(game.updatedAt)
   const updated = relative.charAt(0).toLowerCase() + relative.slice(1)
   const editUrl = `${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`
+  // Thẻ đã có nút "Soạn tiếp" thì menu không lặp lại "Sửa" (cùng một trang).
+  const continuesEditing = !isPlayed && !isPublished
   // Cùng một địa chỉ cho "Trình chiếu" và "Sao chép liên kết": shareUrl của Backend nếu an toàn, nếu không thì ghép từ địa chỉ trang học sinh.
   const shareLink = game.shareCode ? resolveShareUrl(game.shareCode, game.shareUrl) : null
 
@@ -95,7 +100,7 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
   )
 
   return (
-    <Card as="article" padding="none" className="flex min-w-0 flex-1 flex-col">
+    <Card as="article" padding="none" id={`card-${game.gameId}`} tabIndex={-1} className={`flex min-w-0 flex-1 flex-col ${isCopy ? 'ring-4 ring-brand' : ''}`}>
       <div className={`relative h-28 overflow-hidden rounded-t-card border-l-[6px] sm:h-36 ${theme.cover} ${theme.chipBorder}`}>
         {game.thumbnailUrl ? (
           <img src={game.thumbnailUrl} alt="" className="h-full w-full object-cover" />
@@ -139,9 +144,9 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <SubjectChip subject={game.subject} />
-          {isNew ? (
+          {isNew || isCopy ? (
             <span className="rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
-              {viText.gameCard.newBadge}
+              {isCopy ? viText.gameCard.copyBadge : viText.gameCard.newBadge}
             </span>
           ) : null}
         </div>
@@ -172,7 +177,7 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
             <Link to={resultsLink(game.gameId)} className={`${buttonClass('primary')} flex-1 text-center`}>
               {viText.gameCard.viewResults}
             </Link>
-          ) : !isPublished ? (
+          ) : continuesEditing ? (
             <Link to={editUrl} className={`${buttonClass('secondary')} flex-1`}>
               {viText.gameCard.continueEdit}
             </Link>
@@ -203,13 +208,15 @@ export default function GameCard({ game, selection, actions }: GameCardProps) {
                 id={`more-${game.gameId}`}
                 className="absolute bottom-full right-0 z-10 mb-2 w-52 overflow-hidden rounded-2xl border border-line bg-surface shadow-card-hover"
               >
-                <Link
-                  to={editUrl}
-                  onClick={() => setMenuOpen(false)}
-                  className={menuItemClass}
-                >
-                  {viText.gameCard.edit}
-                </Link>
+                {continuesEditing ? null : (
+                  <Link
+                    to={editUrl}
+                    onClick={() => setMenuOpen(false)}
+                    className={menuItemClass}
+                  >
+                    {viText.gameCard.edit}
+                  </Link>
+                )}
                 {isPlayed ? presentLink : isPublished || hasPlayHistory ? (
                   <Link
                     to={resultsLink(game.gameId)}

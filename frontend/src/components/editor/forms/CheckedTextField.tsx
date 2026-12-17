@@ -27,6 +27,7 @@ interface CheckedTextFieldProps {
   // Ô gọn trong một hàng (nhãn ẩn, bộ đếm chỉ hiện gần giới hạn) và chữ mờ gợi ý khi trống.
   compact?: boolean
   placeholder?: string
+  onTextChange?: () => void
   onCommit: (text: string) => void
 }
 
@@ -38,7 +39,7 @@ const COMMIT_DELAY_MS = 350
 // Ô chữ của form sửa tay (UC-05). Giáo viên gõ thì chữ nằm ở ô; ngừng gõ (hoặc rời ô) thì chữ được KIỂM TRA TỪ NGỮ rồi mới áp
 // vào cấu hình game. Từ ngữ chưa phù hợp thì dừng cập nhật, GIỮ NGUYÊN nội dung cũ trong game, hiện đúng câu của SRS, và để
 // nguyên chữ vừa gõ trong ô cho giáo viên sửa lại.
-export default function CheckedTextField({ id, label, value, limits, error, invalid = false, hint, multiline = false, required = true, disabled = false, compact = false, placeholder, onCommit }: CheckedTextFieldProps) {
+export default function CheckedTextField({ id, label, value, limits, error, invalid = false, hint, multiline = false, required = true, disabled = false, compact = false, placeholder, onTextChange, onCommit }: CheckedTextFieldProps) {
   const text = viText.editor.form
   const [typed, setTyped] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<Verdict>('idle')
@@ -162,6 +163,7 @@ export default function CheckedTextField({ id, label, value, limits, error, inva
   }, [applying, begin])
 
   const handleChange = (next: string) => {
+    onTextChange?.()
     requestRef.current += 1
     submittedRef.current = null
     setVerdict('idle')

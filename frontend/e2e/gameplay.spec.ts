@@ -55,6 +55,7 @@ test('CPF real generation/save/load, pointer gameplay, completion and restart', 
   const game = await createGame(page, request, 'CUSTOM', 'Nhận biết từ ghép', 'VIETNAMESE', 'GRADE_2')
   if (game.gameType !== 'CUSTOM') throw new Error('Expected CPF fixture')
   expect(game.cpf.content.rounds).toHaveLength(2)
+  await page.getByRole('button', { name: 'Chơi thử', exact: true }).click()
   await expect(page.getByText('Màn 1: Từ nào là từ ghép?', { exact: true })).toBeAttached()
   const canvas = page.locator('canvas').first()
   // The static ROW fixture has three centers at x=245/640/1035 and y=415 on a 1280x720 stage.

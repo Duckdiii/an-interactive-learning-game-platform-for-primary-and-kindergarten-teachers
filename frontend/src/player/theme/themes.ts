@@ -49,6 +49,31 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       bgUrl: '/assets/themes/space/bg-space.svg',
       progress: { filled: '⭐', empty: '⚪' },
     },
+    // Chủ đề theo nơi chốn quen thuộc, chọn bằng cụm từ trong chủ đề bài (resolveTheme.ts).
+    {
+      id: 'school',
+      name: 'Trường học',
+      mascotBase: '🐱',
+      mascotAvatar: '/assets/mascots/mimi.svg',
+      bgUrl: '/assets/custom/bg-schoolyard.svg',
+      progress: { filled: '✏️', empty: '⚪' },
+    },
+    {
+      id: 'traffic',
+      name: 'Giao thông',
+      mascotBase: '🐢',
+      mascotAvatar: '/assets/mascots/sam.svg',
+      bgUrl: '/assets/custom/bg-road.svg',
+      progress: { filled: '🚗', empty: '⚪' },
+    },
+    {
+      id: 'market',
+      name: 'Chợ quê',
+      mascotBase: '🐥',
+      mascotAvatar: '/assets/mascots/pippy.svg',
+      bgUrl: '/assets/custom/bg-village-market.svg',
+      progress: { filled: '🧺', empty: '⚪' },
+    },
 
     // Legacy themes & aliases
     {

@@ -222,7 +222,7 @@ class SessionControllerTest {
     void getLeaderboardReturns200() throws Exception {
         var participant = new LeaderboardParticipantDto(1, "Hoa", 1500, null, null);
         var lb = new LeaderboardDto(List.of(participant), List.of());
-        when(sessionService.getLeaderboard(eq("s1"), any(), any(Boolean.class))).thenReturn(lb);
+        when(sessionService.getLeaderboard(eq("s1"), any())).thenReturn(lb);
 
         mockMvc.perform(get("/api/sessions/s1/leaderboard"))
                 .andExpect(status().isOk())

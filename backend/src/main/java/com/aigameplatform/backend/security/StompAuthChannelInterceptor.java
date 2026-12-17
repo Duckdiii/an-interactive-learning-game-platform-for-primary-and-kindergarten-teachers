@@ -85,11 +85,11 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
     }
 
     // Danh sách cho phép (không phải danh sách chặn): broker cho đăng ký theo mẫu Ant (/topic/**, /topic/session/*/*), nên
-    // mọi đích không nằm trong danh sách đều bị từ chối. Hai kênh có participantId (đủ để nộp bài thay bạn qua REST) chỉ
-    // dành cho giáo viên chủ phòng.
+    // mọi đích không nằm trong danh sách đều bị từ chối. Kênh có participantId (đủ để nộp bài thay bạn qua REST) hoặc
+    // có tên học sinh chỉ dành cho giáo viên chủ phòng.
     private static final Pattern SESSION_TOPIC =
             Pattern.compile("^/topic/session/([^/*?{}]+)/(state|question|leaderboard|participants|answer-status)$");
-    private static final Set<String> HOST_ONLY_CHANNELS = Set.of("participants", "answer-status");
+    private static final Set<String> HOST_ONLY_CHANNELS = Set.of("participants", "answer-status", "leaderboard");
 
     private void authorizeSubscribe(StompHeaderAccessor accessor) {
         String destination = accessor.getDestination();

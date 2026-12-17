@@ -4,8 +4,9 @@ import { viText } from '../../constants/viText'
 
 export interface QuestionListItem {
   summary: string
-  timeLimitSeconds: number
-  points: number
+  // Trò chơi tự do không có thời gian, điểm theo câu.
+  timeLimitSeconds?: number
+  points?: number
   // Câu còn lỗi lưu: thẻ ghi "Cần sửa" (chữ kèm dấu, không chỉ màu).
   hasIssue?: boolean
   // Câu lưu được nhưng chưa đạt luật xuất bản: lời nhắn ngắn (đã bỏ tiền tố "Câu N: ").
@@ -91,9 +92,11 @@ export default function QuestionList({ items, selectedIndex, onSelect, onMove }:
                   <span className="sr-only">{`${text.questionLabel} ${index + 1}: `}</span>
                   <span data-summary className="line-clamp-2 min-w-0 [overflow-wrap:anywhere] text-sm font-semibold text-ink">{item.summary}</span>
                 </span>
-                <span className="text-xs font-bold text-ink-soft">
-                  {item.timeLimitSeconds} {text.seconds} · {item.points} {text.points}
-                </span>
+                {item.timeLimitSeconds === undefined ? null : (
+                  <span className="text-xs font-bold text-ink-soft">
+                    {item.timeLimitSeconds} {text.seconds} · {item.points} {text.points}
+                  </span>
+                )}
                 <span className={`mt-auto flex items-start gap-1.5 text-xs font-bold ${warn ? 'text-warn-ink' : 'text-brand-strong'}`}>
                   <span
                     aria-hidden="true"

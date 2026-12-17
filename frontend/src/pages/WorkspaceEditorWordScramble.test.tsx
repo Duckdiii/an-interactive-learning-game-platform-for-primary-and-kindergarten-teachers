@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,9 +81,10 @@ describe('form sửa câu WORD_SCRAMBLE', () => {
     expect(screen.getByRole('heading', { name: 'Sửa câu 1' })).toBeInTheDocument()
     expect(wordBox()).toHaveValue('mẹ')
     expect(shown()).toEqual(['ẹ', 'm'])
+    expect(wordBox()).toHaveAccessibleDescription(/Từ từ 2 đến 10 chữ/)
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Ghép chữ thành từ chỉ người sinh ra con')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
-    expect(wordBox()).toHaveAccessibleDescription(/Từ từ 2 đến 10 chữ/)
   })
 
   it('từ chỉ có một cách xáo hợp lệ ("mẹ"): nút "Xáo lại" khóa kèm lời giải thích', async () => {

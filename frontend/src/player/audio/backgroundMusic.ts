@@ -6,8 +6,9 @@ import { watchNarration } from '../../games/common/narrationActivity'
 const SCALE_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25]
 const MELODY = [0, 2, 4, 2, 3, 4, 2, 1, 0, 2, 3, 5, 4, 3, 2, 0]
 const NOTE_SECONDS = 0.6
-const VOLUME = 0.05
-const DUCKED_GAIN = 0.25
+const VOLUME = 0.1
+// Giữ mức nhạc dưới giọng đọc như trước khi tăng âm lượng nền.
+const DUCKED_GAIN = 0.125
 
 export interface BackgroundMusic {
   start: () => void

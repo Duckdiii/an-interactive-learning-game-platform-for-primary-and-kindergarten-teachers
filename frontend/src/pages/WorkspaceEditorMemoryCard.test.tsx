@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,6 +87,7 @@ describe('form sửa câu MEMORY_CARD', () => {
     expect(cardBox(0, 'Chữ trên thẻ')).toHaveValue('cat')
     expect(cardBox(2, 'Chữ trên thẻ')).toHaveValue('bird')
     expect(cardBox(0, 'Mô tả hình trên thẻ')).toHaveValue('')
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Tìm hai thẻ giống nhau')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
     expect(timingBox(/^Điểm/)).toHaveValue('10')
@@ -212,6 +214,7 @@ describe('form sửa câu MEMORY_CARD', () => {
     saveMockGame(MEMORY_ID, game)
 
     await openLoaded()
+    openQuestionSettings()
     const time = timingBox(/Thời gian trả lời/)
 
     expect(time).toHaveValue('135')

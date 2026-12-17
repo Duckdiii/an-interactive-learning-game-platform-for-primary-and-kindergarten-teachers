@@ -5,6 +5,7 @@ import com.aigameplatform.backend.dto.request.ForgotPasswordRequest;
 import com.aigameplatform.backend.dto.request.LoginRequest;
 import com.aigameplatform.backend.dto.request.RegisterRequest;
 import com.aigameplatform.backend.dto.request.ResetPasswordRequest;
+import com.aigameplatform.backend.dto.request.ValidatePasswordResetTokenRequest;
 import com.aigameplatform.backend.dto.response.ApiResponse;
 import com.aigameplatform.backend.dto.response.AuthResponse;
 import com.aigameplatform.backend.dto.response.MessageResponse;
@@ -55,6 +56,12 @@ public class AuthController {
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         passwordResetService.resetPassword(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/reset-password/validate")
+    public ResponseEntity<Void> validatePasswordResetToken(@Valid @RequestBody ValidatePasswordResetTokenRequest request) {
+        passwordResetService.validateResetToken(request.token());
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @PostMapping("/register")

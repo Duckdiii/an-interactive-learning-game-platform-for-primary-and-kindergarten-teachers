@@ -4,7 +4,6 @@ import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
 import { addItem, canAddItem, canRemoveItem, oddIndexOf, positionId, removeItem, setItemText, setOddItem } from './oddOneOutEditing'
@@ -17,7 +16,7 @@ const focusLater = (id: string) => requestAnimationFrame(() => document.getEleme
 // Form sửa câu ODD_ONE_OUT: 3 đến 5 mục chữ (giới hạn DSL), không trùng nhau, và đúng MỘT mục khác loại (chọn bằng nút chọn một). Mã mục (a đến e) đổi theo
 // vị trí khi thêm/xóa, nên mỗi mục có thêm một KHÓA ỔN ĐỊNH (chỉ nằm trong form này) làm `key` của React và để bản vá đang chờ tìm lại đúng mục (như QuizForm).
 // Mọi lỗi hiện ngay dưới ô tương ứng; dùng được hoàn toàn bằng bàn phím và ở màn hình hẹp (một cột).
-export default function OddOneOutForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function OddOneOutForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as OddOneOutQuestion
   const itemKeys = useStableKeys(question.items.length)
@@ -149,7 +148,6 @@ export default function OddOneOutForm({ gameType, question: raw, issues, onUpdat
         </div>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="odd" />
     </div>
   )
 }

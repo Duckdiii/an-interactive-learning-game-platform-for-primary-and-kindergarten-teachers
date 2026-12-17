@@ -110,6 +110,21 @@ class StudentPlayServiceTest {
     }
 
     @Test
+    void quizSpeechOnlyReadsSessionContentInDisplayOrder() {
+        var quiz = new com.aigameplatform.backend.entity.question.QuizQuestion();
+        quiz.setText("How many?");
+        quiz.setOptions(List.of("3", "2", "4"));
+        session.getGame().setQuestions(List.of(quiz));
+        session.getGame().setSubject(Subject.ENGLISH);
+        assertThat(service.quizSpeech("session", "participant", "q1", "prompt"))
+                .isEqualTo(new QuizSpeech.Source(true, "How many?"));
+        assertThat(service.quizSpeech("session", "participant", "q1", "options").text())
+                .isEqualTo("Option 1: 3. Option 2: 2. Option 3: 4.");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.quizSpeech("session", "other", "q1", "prompt"))
+                .isInstanceOf(com.aigameplatform.backend.exception.ApiException.class);
+    }
+
+    @Test
     void studentImageQuestionOmitsCorrectMappingsAndUsesOpaqueIds() {
         var body = service.questions("session", "participant");
 

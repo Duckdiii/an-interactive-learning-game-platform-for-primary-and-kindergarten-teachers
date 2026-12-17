@@ -63,7 +63,7 @@ describe('createBackgroundMusic', () => {
     try {
       music.start()
       prompt.events.onplay(1)
-      expect(setTargetAtTime).toHaveBeenLastCalledWith(0.25, 0, 0.025)
+      expect(setTargetAtTime).toHaveBeenLastCalledWith(0.125, 0, 0.025)
       feedback.events.onplay(2)
       prompt.events.onend(1)
       expect(setTargetAtTime).toHaveBeenCalledTimes(2)
