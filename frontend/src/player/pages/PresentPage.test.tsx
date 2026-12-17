@@ -62,19 +62,19 @@ describe('PresentPage', () => {
     <Routes>
       <Route path="/present/:gameId" element={<PresentPage />} />
       <Route path="/presentation/:sessionId" element={<p>màn chờ có mã QR</p>} />
+      <Route path="/rooms/host/:gameId" element={<p>màn chọn lớp và chế độ</p>} />
     </Routes>,
     '/present/g1',
   )
   const room = { sessionId: 's1', accessCode: '482913', status: 'WAITING', sessionType: 'SOLO' } as const
 
-  it('game đã đăng: mở phòng cho học sinh rồi vào màn chờ có mã QR', async () => {
+  it('game đã đăng chưa có phòng: sang màn chọn lớp và chế độ, chưa mở phòng', async () => {
     mockedGetGame.mockResolvedValue({ ...buildMockGameContents()[0], gameId: 'g1', status: 'PUBLISHED' } as GameResponse)
     vi.mocked(findOpenLiveRoom).mockResolvedValue(null)
-    vi.mocked(openLiveRoom).mockResolvedValue({ ...room })
     openRoute()
 
-    expect(await screen.findByText('màn chờ có mã QR')).toBeInTheDocument()
-    expect(openLiveRoom).toHaveBeenCalledExactlyOnceWith('g1', { sessionType: 'SOLO' })
+    expect(await screen.findByText('màn chọn lớp và chế độ')).toBeInTheDocument()
+    expect(openLiveRoom).not.toHaveBeenCalled()
   })
 
   it('đang có phòng mở thì dùng lại, không mở thêm', async () => {

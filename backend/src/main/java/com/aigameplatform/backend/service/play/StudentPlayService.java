@@ -14,6 +14,7 @@ import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.entity.session.GameSession;
 import com.aigameplatform.backend.entity.session.Participant;
 import com.aigameplatform.backend.entity.session.SelfSession;
+import com.aigameplatform.backend.entity.session.DuelSession;
 import com.aigameplatform.backend.entity.session.SoloSession;
 import com.aigameplatform.backend.entity.session.TeamSession;
 import com.aigameplatform.backend.exception.ApiException;
@@ -45,7 +46,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * API của học sinh (chơi tự do SELF và phiên Live Arena SOLO/TEAM): vào chơi, tải đề đã giấu đáp án, nộp đáp án. Việc
+ * API của học sinh (chơi tự do SELF và phiên Live Arena SOLO/TEAM/DUEL): vào chơi, tải đề đã giấu đáp án, nộp đáp án. Việc
  * riêng của từng loại game (giấu đáp án, chấm) nằm ở các {@link StudentGameHandler}; lớp này lo phiên, học sinh, khóa
  * và điều phối.
  */
@@ -193,7 +194,7 @@ public class StudentPlayService {
         return handlers.stream().filter(handler -> handler.supports(game)).findFirst();
     }
 
-    /** Phiên chơi tự do (có hạn 24 giờ) hoặc phiên Live Arena SOLO/TEAM đang ACTIVE. */
+    /** Phiên chơi tự do (có hạn 24 giờ) hoặc phiên Live Arena SOLO/TEAM/DUEL đang ACTIVE. */
     private GameSession activeSession(String id, String participantId, boolean lock) {
         Optional<SelfSession> self = lock ? sessions.findByIdForUpdate(id) : sessions.findById(id);
         if (self.isPresent()) {
@@ -206,7 +207,7 @@ public class StudentPlayService {
         // Phiên live khóa theo học sinh (không khóa cả phiên) để nhiều em nộp bài cùng lúc không phải xếp hàng.
         // Phải khóa TRƯỚC khi nạp phiên: nạp xong rồi khóa thì Hibernate giữ bản cũ của score và các lượt trả lời.
         if (lock && participantId != null) participants.findByIdForUpdate(participantId);
-        GameSession session = liveSessions.findById(id).filter(value -> value instanceof SoloSession || value instanceof TeamSession)
+        GameSession session = liveSessions.findById(id).filter(value -> value instanceof SoloSession || value instanceof TeamSession || value instanceof DuelSession)
                 .orElseThrow(() -> notFound());
         participant(session, participantId); // vẫn kiểm học sinh thuộc phiên (ném FORBIDDEN nếu không)
         if (session.getStatus() != SessionStatus.ACTIVE) throw new ApiException(ErrorCode.CONFLICT, "Session is closed or expired");

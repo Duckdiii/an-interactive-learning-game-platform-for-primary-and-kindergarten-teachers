@@ -173,6 +173,8 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await page.getByLabel('Lớp học').selectOption({ label: 'Lớp Ong Vàng' })
     await page.getByLabel('Số học sinh tối đa (không bắt buộc)').fill('1')
     await page.getByRole('button', { name: 'Mở phòng', exact: true }).click()
+    await expect(page).toHaveURL(/\/presentation\//)
+    await page.goto(`/rooms/host/${gameId}`)
     const guestContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
     try {
       const guest = await guestContext.newPage()
@@ -202,7 +204,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
       await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
       const questions = guest.waitForResponse((response) => response.url().endsWith('/questions'))
       await guest.getByRole('button', { name: 'Vào chơi', exact: true }).click()
-      await expect(guest.locator('canvas').first()).toBeVisible()
+      await expect(guest.locator('.landscape-quiz-options button').first()).toBeVisible()
       const firstQuestion = (await (await questions).json()).data.questions[0]
       const correctPosition = firstQuestion.options.findIndex((option: { text: string }) => option.text === '3') + 1
       expect(correctPosition).toBeGreaterThan(0)
@@ -267,6 +269,10 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
       await page.getByLabel('Số đội').selectOption('3')
       await page.getByLabel('Cách chia đội').selectOption(strategy)
       await page.getByRole('button', { name: 'Mở phòng', exact: true }).click()
+      if (strategy !== 'MANUAL_ASSIGN') {
+        await expect(page).toHaveURL(/\/presentation\//)
+        await page.goto(`/rooms/host/${gameId}`)
+      }
       const joinPath = await page.getByRole('link', { name: 'Đường dẫn cho học sinh' }).getAttribute('href')
       const guestContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
       try {
@@ -274,7 +280,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
           const guest = await guestContext.newPage()
           await guest.goto(joinPath!, guestNavigation)
           await guest.getByLabel('Biệt danh').fill(name)
-          if (strategy === 'FREE_CHOICE') await guest.getByLabel('Chọn đội').selectOption({ label: 'Đội 1' })
+          if (strategy === 'FREE_CHOICE') await guest.getByText('Đội Thỏ').click()
           await guest.getByRole('button', { name: 'Vào phòng', exact: true }).click()
           await expect(guest.getByText('Đang đợi giáo viên bắt đầu')).toBeVisible()
           return guest
@@ -283,23 +289,23 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
         const secondGuest = await enterTeam('Cánh Cam')
         if (strategy === 'MANUAL_ASSIGN') {
           await expect(page.getByRole('button', { name: 'Bắt đầu', exact: true })).toBeDisabled()
-          await page.getByLabel('Xếp đội cho Ong Vàng').selectOption({ label: 'Đội 1' })
-          await page.getByLabel('Xếp đội cho Cánh Cam').selectOption({ label: 'Đội 1' })
+          await page.getByLabel('Xếp đội cho Ong Vàng').selectOption({ label: 'Đội Thỏ' })
+          await page.getByLabel('Xếp đội cho Cánh Cam').selectOption({ label: 'Đội Thỏ' })
         }
         if (strategy === 'FREE_CHOICE') {
-          await secondGuest.getByLabel('Đổi đội').selectOption({ label: 'Đội 3' })
-          await expect(secondGuest.getByLabel('Đổi đội').locator('option:checked')).toHaveText('Đội 3')
+          await secondGuest.getByRole('group', { name: 'Đổi đội' }).getByText('Đội Mèo').click()
+          await expect(secondGuest.getByRole('radio', { name: 'Đội Mèo' })).toBeChecked()
         }
         await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
         const board = page.getByRole('heading', { name: 'Bảng xếp hạng đội' }).locator('..')
         const teamRows = board.getByRole('listitem')
         await expect(teamRows).toHaveCount(3)
         if (strategy === 'RANDOM') await expect(board.getByText(/· 1 học sinh/)).toHaveCount(2)
-        if (strategy === 'FREE_CHOICE') await expect(board.getByText(/Đội 3 .*· 1 học sinh/)).toBeVisible()
+        if (strategy === 'FREE_CHOICE') await expect(board.getByText(/Đội Mèo .*· 1 học sinh/)).toBeVisible()
         if (strategy === 'MANUAL_ASSIGN') {
           const questions = firstGuest.waitForResponse((response) => response.url().endsWith('/questions'))
           await firstGuest.getByRole('button', { name: 'Vào chơi', exact: true }).click()
-          await expect(firstGuest.locator('canvas').first()).toBeVisible()
+          await expect(firstGuest.locator('.landscape-quiz-options button').first()).toBeVisible()
           const firstQuestion = (await (await questions).json()).data.questions[0]
           const correctPosition = firstQuestion.options.findIndex((option: { text: string }) => option.text === '3') + 1
           expect(correctPosition).toBeGreaterThan(0)
@@ -308,7 +314,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
           const { totalScore } = (await (await submitted).json()).data
           expect(totalScore).toBeGreaterThan(0)
           const average = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(totalScore / 2)
-          await expect(teamRows.first()).toHaveText(`Đội 1 · ${average} điểm trung bình · 2 học sinh`)
+          await expect(teamRows.first()).toHaveText(`Đội Thỏ · ${average} điểm trung bình · 2 học sinh`)
         }
         await page.getByRole('button', { name: 'Kết thúc phòng', exact: true }).click()
         await expect(page.getByRole('link', { name: 'Xem kết quả', exact: true })).toHaveAttribute('href', /type=TEAM/)

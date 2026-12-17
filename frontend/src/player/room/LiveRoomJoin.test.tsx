@@ -123,7 +123,7 @@ describe('LiveRoomJoin', () => {
 
     await user.type(await screen.findByLabelText('Biệt danh'), 'Ong')
     expect(screen.getByRole('button', { name: 'Vào phòng' })).toBeDisabled()
-    await user.selectOptions(screen.getByLabelText('Chọn đội'), 't1')
+    await user.click(screen.getByRole('radio', { name: 'Đội Sao' }))
     await user.click(screen.getByRole('button', { name: 'Vào phòng' }))
 
     await waitFor(() => expect(api.joinLiveRoom).toHaveBeenCalledWith('s1', { nickname: 'Ong' }, 't1'))

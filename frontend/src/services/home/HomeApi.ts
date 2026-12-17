@@ -24,7 +24,7 @@ export interface ReviewNeeded {
 }
 
 // Kết quả theo câu của một game (API-CONTRACT 2.8, `GET /games/{gameId}/insights`). Chỉ khai các trường màn hình dùng.
-export type InsightsSessionType = 'SOLO' | 'TEAM' | 'SELF'
+export type InsightsSessionType = 'SOLO' | 'TEAM' | 'DUEL' | 'SELF'
 
 export interface CommonWrong {
   // Chuỗi đã dựng sẵn ở Backend cho người đọc (đáp án sai khác hình dạng theo loại game).

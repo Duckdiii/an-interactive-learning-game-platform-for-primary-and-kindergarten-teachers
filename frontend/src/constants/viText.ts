@@ -201,6 +201,7 @@ export const viText = {
     filterAll: 'Tất cả lượt',
     filterSolo: 'Thi đấu cá nhân',
     filterTeam: 'Thi đấu theo đội',
+    filterDuel: 'Đối kháng 2 bạn',
     filterSelf: 'Chơi ở nhà',
     dateGroupLabel: 'Lọc theo khoảng ngày',
     dateFrom: 'Từ ngày',

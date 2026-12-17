@@ -58,7 +58,10 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
   // Đóng phòng đang chờ trước khi rẽ: phòng còn mở thì không sửa được game và không mở được phòng kiểu khác.
   const leave = useMutation({
     mutationFn: (_to: string) => controlLiveRoom(sessionId, 'close'),
-    onSuccess: (_result, to) => navigate(to),
+    onSuccess: (_result, to) => {
+      client.removeQueries({ queryKey: ['open-live-room'] })
+      navigate(to)
+    },
   })
   const busy = start.isPending || leave.isPending
   // Đóng phòng là xóa biệt danh và đưa các bạn ra ngoài: có người rồi thì hỏi lại.
@@ -133,17 +136,17 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
           ) : <LeaderboardDisplayView entries={entries} team={teamRoom} />
         ) : room.status === 'WAITING' ? (
           <div className="flex w-full flex-col items-center gap-3">
-            <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} />
+            <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} duel={room.sessionType === 'DUEL'} />
             {start.isError || leave.isError ? <p role="alert" className="text-lg font-bold text-amber-300">{liveRoomError(start.error ?? leave.error, 'Chưa cập nhật được phòng. Hãy thử lại.')}</p> : null}
-            <button type="button" onClick={() => start.mutate()} disabled={busy || room.participants.length === 0}
+            <button type="button" onClick={() => start.mutate()} disabled={busy || room.participants.length < (room.sessionType === 'DUEL' ? 2 : 1)}
               className="min-h-16 min-w-64 rounded-2xl bg-amber-300 px-10 text-3xl font-extrabold text-slate-950 disabled:opacity-50">
               Bắt đầu
             </button>
             {gameId ? (
               <div className="flex flex-wrap justify-center gap-3">
                 <button type="button" disabled={busy} onClick={() => closeAndGo(localPresentPath(gameId))} className={quietAction}>Chơi chung trên tivi (không cần máy học sinh)</button>
-                <button type="button" disabled={busy} onClick={() => room.participants.length || teamRoom ? navigate(roomHostPath(gameId)) : leave.mutate(roomHostPath(gameId))} className={quietAction}>
-                  {room.participants.length || teamRoom ? 'Quản lý phòng' : 'Chọn lớp hoặc chia đội'}
+                <button type="button" disabled={busy} onClick={() => room.participants.length ? navigate(roomHostPath(gameId)) : leave.mutate(roomHostPath(gameId))} className={quietAction}>
+                  {room.participants.length ? 'Quản lý phòng' : 'Đổi cấu hình'}
                 </button>
                 <button type="button" disabled={busy} onClick={() => closeAndGo(ROUTES.workspace)} className={quietAction}>Hủy phòng</button>
               </div>

@@ -176,6 +176,10 @@ public class LiveArenaService {
             throw new AccessDeniedException("Chỉ giáo viên mới được loại học sinh khỏi phiên");
         }
 
+        removeParticipant(sessionId, participantId);
+    }
+
+    public void removeParticipant(String sessionId, String participantId) {
         sessionParticipantRegistry.remove(sessionId, participantId);
 
         // Báo riêng cho học sinh bị kick (ngắt kết nối phía client)

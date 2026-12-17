@@ -217,7 +217,7 @@ Frontend ghép với `GET /sessions/{id}/questions` (đã có nội dung câu) �
 Wireframe cần thêm so với spec:
 
 1. `MyResult` thêm `topic` (cho lời nhắn phụ huynh "Bé làm đúng 4/5 câu chủ đề ...") và `streakBest` (chuỗi đúng dài nhất, dùng cho Hs-Result). Nếu không muốn thêm: Frontend tự tính chuỗi từ 2.6, `topic` lấy từ `StudentGameResponse.metadata.topic` (đã có). **Có thể bỏ yêu cầu này**, ghi để Backend biết.
-2. `GET /sessions/{id}/leaderboard?limit=5` cho học sinh: thêm tham số `limit` và khối `me` (hạng của chính participant gửi header), vì "thứ hạng từng bạn chỉ hiện trên máy bạn đó" nhưng `participantId` không được lộ cho học sinh:
+2. **Đã bỏ (2026-12-17): bảng xếp hạng có tên học sinh nên chỉ giáo viên chủ phiên đọc được; học sinh dùng `my-result`.** Đề xuất cũ: `GET /sessions/{id}/leaderboard?limit=5` cho học sinh: thêm tham số `limit` và khối `me` (hạng của chính participant gửi header), vì "thứ hạng từng bạn chỉ hiện trên máy bạn đó" nhưng `participantId` không được lộ cho học sinh:
 
 ```json
 { "success": true, "data": {

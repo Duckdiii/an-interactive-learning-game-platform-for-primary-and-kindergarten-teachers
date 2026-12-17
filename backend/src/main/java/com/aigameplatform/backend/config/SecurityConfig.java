@@ -51,7 +51,7 @@ public class SecurityConfig {
                         "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/reset-password/validate").permitAll()
                 .requestMatchers("/ws/live-arena/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/games/shared/*", "/api/sessions/*/questions",
-                        "/api/sessions/by-code/*", "/api/sessions/*/leaderboard", "/api/sessions/*/my-result").permitAll()
+                        "/api/sessions/by-code/*", "/api/sessions/*/my-result").permitAll()
                 .requestMatchers(HttpMethod.GET, "/media/uploads/*", "/media/tts/*").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/media/uploads/*", "/media/tts/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/media/upload", "/api/games/validate-text", "/api/feedback").hasAuthority("ROLE_TEACHER")

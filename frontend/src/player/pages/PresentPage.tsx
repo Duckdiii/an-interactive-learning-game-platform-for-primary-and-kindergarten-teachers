@@ -6,7 +6,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { viText } from '../../constants/viText'
 import { useGame } from '../../hooks/useGame'
 import { usePageTitle } from '../../hooks/usePageTitle'
-import { liveArenaPresentationPath, localPresentPath, ROUTES } from '../../routes/paths'
+import { liveArenaPresentationPath, localPresentPath, roomHostPath, ROUTES } from '../../routes/paths'
 import PlayerLoading from '../components/PlayerLoading'
 import { playSound } from '../../games/common/sound'
 import { isCpfGameResponse, type GameResponse } from '../../types/game-response.types'
@@ -15,7 +15,7 @@ import PresentPlay from '../present/PresentPlay'
 import { useFullscreen } from '../present/useFullscreen'
 import { usePresentKeys } from '../present/usePresentKeys'
 import { canHostRoom } from '../room/canHostRoom'
-import { findOpenLiveRoom, liveRoomError, openLiveRoom } from '../room/liveRoomApi'
+import { findOpenLiveRoom, liveRoomError } from '../room/liveRoomApi'
 import { primaryButton, quietButton } from '../present/presentStyles'
 import { PROFILES } from '../profile/profiles'
 import { resolveUiProfile } from '../profile/resolveUiProfile'
@@ -83,13 +83,13 @@ function PresentSession({ game, end, onLeave }: { game: GameResponse; end: React
 // 4xx là kết quả chắc chắn (không có game này, hoặc không phải game của cô); mạng hay máy chủ lỗi thì thử lại được.
 const isMissing = (error: unknown) => axios.isAxiosError(error) && (error.response?.status ?? 0) >= 400 && (error.response?.status ?? 0) < 500
 
-// "Trình chiếu" một game đã đăng: vào thẳng màn chờ có mã QR (dùng lại phòng đang mở, chưa có thì mở phòng cá nhân).
+// "Trình chiếu" một game đã đăng: phòng đang mở thì vào màn chờ có mã QR, chưa có thì chọn lớp, chế độ rồi mới mở phòng.
 function InviteClass({ gameId }: { gameId: string }) {
   usePlayerRootStyle(PROFILES.hocSinh)
   // Dùng query thay cho effect để StrictMode không mở hai phòng.
   const room = useQuery({
     queryKey: ['present-room', gameId],
-    queryFn: async () => (await findOpenLiveRoom(gameId)) ?? openLiveRoom(gameId, { sessionType: 'SOLO' }),
+    queryFn: () => findOpenLiveRoom(gameId),
     gcTime: 0,
     staleTime: Infinity,
     retry: false,
@@ -100,6 +100,7 @@ function InviteClass({ gameId }: { gameId: string }) {
   if (room.data) {
     return <Navigate replace to={`${liveArenaPresentationPath(room.data.sessionId)}?game=${encodeURIComponent(gameId)}`} />
   }
+  if (room.data === null) return <Navigate replace to={roomHostPath(gameId)} />
   // Mất mạng thì query đứng ở 'paused': vẫn phải có lối sang chơi chung.
   if (!room.isError && room.fetchStatus !== 'paused') return <PlayerLoading />
   return (
