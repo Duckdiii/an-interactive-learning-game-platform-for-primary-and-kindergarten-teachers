@@ -70,6 +70,6 @@ public class TeacherProfileController {
         profiles.forget(teacher.teacherId(), suggestionId);
     }
 
-    public record RememberSuggestion(@NotBlank(message = "Nhập chủ đề cần ghi nhớ")
+    public record RememberSuggestion(@NotBlank(message = "Nhập chủ đề cần lưu")
             @Size(max = 200, message = "Chủ đề tối đa 200 ký tự") String topic) { }
 }

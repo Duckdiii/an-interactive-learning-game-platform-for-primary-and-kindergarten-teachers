@@ -26,6 +26,8 @@ jobs:
       IMAGE_TAG: ${{ github.sha }}
       DEPLOY_TARGET: ${{ vars.STAGING_DEPLOY_USER }}@${{ vars.STAGING_DEPLOY_HOST }}
       REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Kho Supabase của môi trường này; web image nhúng vào lúc build để phát âm thanh/nhạc từ đó. Để trống thì phát từ file đi kèm.
+      ASSET_STORAGE_PUBLIC_URL: ${{ vars.ASSET_STORAGE_PUBLIC_URL }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -36,8 +38,15 @@ jobs:
           IMAGE_PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "IMAGE_PREFIX=$IMAGE_PREFIX" >> "$GITHUB_ENV"
           echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # Đã đặt kho mà chưa tải âm thanh lên thì web image sẽ im lặng: dừng sớm thay vì phát hành bản hỏng.
+          if [ -n "$ASSET_STORAGE_PUBLIC_URL" ]; then
+            curl -fsSI "${ASSET_STORAGE_PUBLIC_URL%/}/audio/sounds/correct.wav" > /dev/null \
+              || { echo "::error::Kho $ASSET_STORAGE_PUBLIC_URL chưa có audio/ (chạy scripts/assets/upload-audio.mjs)"; exit 1; }
+          fi
           for service in backend web; do
-            docker build -f "deploy/$service.Dockerfile" -t "$IMAGE_PREFIX-$service:$IMAGE_TAG" .
+            build_args=()
+            if [ "$service" = web ]; then build_args=(--build-arg "VITE_ASSET_STORAGE_PUBLIC_URL=$ASSET_STORAGE_PUBLIC_URL"); fi
+            docker build -f "deploy/$service.Dockerfile" "${build_args[@]}" -t "$IMAGE_PREFIX-$service:$IMAGE_TAG" .
             docker push "$IMAGE_PREFIX-$service:$IMAGE_TAG"
           done
 

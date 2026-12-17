@@ -50,6 +50,11 @@ Xem `sfx/kenney/LICENSE-Kenney.txt`. Không bắt buộc ghi công; vẫn ghi đ
 |---|---|---|
 | `fluent/` (các tệp `animal-cockroach`, `food-*`, `object-*` mới, `weather-*`, `plant-rice`, `plant-peach-blossom`, `people-*`, `clothes-coat`, `clothes-gloves`, `clothes-scarf`) | [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji), kiểu Flat (tải đúng các biểu tượng cần dùng) | MIT (xem phần Microsoft Fluent Emoji ở trên) |
 | `kenney/animals/`, `kenney/flags/`, `kenney/planets/` | [Kenney](https://kenney.nl): Animal Pack (kiểu Round outline), Flag Pack, Planets | CC0 1.0 |
+| `themes/farm/kenney/` | [Kenney, Background Elements](https://kenney.nl/assets/background-elements): nền cỏ, cây, nhà, hàng rào, mặt trời | CC0 1.0 |
+| `themes/ocean/kenney/` | [Kenney, Fish Pack](https://kenney.nl/assets/fish-pack): cá, rong biển, bong bóng, đáy cát | CC0 1.0 |
+| `themes/space/kenney/` | [Kenney, Simple Space](https://kenney.nl/assets/simple-space): tàu, vệ tinh, thiên thạch | CC0 1.0 |
+| `themes/space/starry-sky.svg` | Hình tự vẽ cho dự án (chấm sao sinh ngẫu nhiên) | Thuộc dự án; không dùng nguồn bên ngoài |
+| `themes/jungle/kenney/`, `themes/owl/kenney/` | [Kenney, Background Elements](https://kenney.nl/assets/background-elements): nền rừng, cây, trăng | CC0 1.0 |
 | `custom/` | Hình tự vẽ cho dự án (SVG), kiểu Fluent Flat đơn giản và kiểu Kenney | Thuộc dự án; không dùng nguồn bên ngoài |
 
 Ghi chú (2026-11-13): thêm biến thể phong cách cho khái niệm đã có hình: 12 con vật vào `kenney/animals/` (gấu, chó, vịt, ếch, dê, ngựa, cú, gấu trúc, chim cánh cụt, thỏ, rắn, ngựa vằn; Kenney Animal Pack, CC0 1.0) và 31 biểu tượng vào `fluent/` (con vật, trái cây, ngôi sao, bông hoa, kẹo, trái tim, xe ô tô; Microsoft Fluent Emoji kiểu Flat, MIT).
@@ -89,3 +94,5 @@ Ghi chú: ba hình hành tinh trong `kenney/planets/` là các quả cầu họa
 Hình vector nhóm tạo bằng công cụ vẽ vector AI của Figma, trong file "Trang chủ giáo viên - lớp học" (khay phấn dựng tay từ hình khối). Đã cắt nền xem trước khi đưa vào project.
 
 Dây cờ, cửa sổ, đồng hồ, chậu cây (`bunting`, `window`, `clock`, `plant`) là SVG viết riêng cho dự án (2026-12-08), không dùng nguồn bên ngoài. `notebook-green` và `notebook-coral` là bản đổi màu của `notebook`.
+
+Ghi chú (2026-12-17): ảnh đội `teams/` (thỏ, gấu trúc, mèo, sư tử, chó, gà con) lấy từ gói Kenney Cube Pets 1.0, CC0 1.0.

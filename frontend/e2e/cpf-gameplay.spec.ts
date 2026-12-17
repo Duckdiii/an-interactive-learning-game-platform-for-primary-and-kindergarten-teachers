@@ -13,6 +13,7 @@ async function openCpf(page: Page, fixtureApi: APIRequestContext, name: string, 
   await page.clock.install()
   const response = await createGame(page, fixtureApi, 'CUSTOM', `E2E CPF: ${name}${motion ? '/' + motion : ''}`, fixture.metadata.subject, fixture.metadata.gradeLevel)
   if (response.gameType !== 'CUSTOM') throw new Error('Expected CPF fixture')
+  await page.getByRole('button', { name: 'Chơi thử', exact: true }).click()
   await expect(page.locator('canvas').first()).toBeVisible()
   await page.clock.pauseAt(new Date(Date.now() + 1000))
   await page.getByRole('button', { name: 'Chơi lại từ đầu', exact: true }).click()

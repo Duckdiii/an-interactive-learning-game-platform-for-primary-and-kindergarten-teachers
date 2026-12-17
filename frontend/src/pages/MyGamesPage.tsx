@@ -71,6 +71,8 @@ export default function MyGamesPage() {
   usePageTitle(viText.myGames.title)
   const gamesQuery = useGames()
   const duplicateMutation = useDuplicateGame()
+  const [copyId, setCopyId] = useState<string | null>(null)
+  const shownCopy = useRef<string | null>(null)
   const unpublishMutation = useUnpublishGame()
   const [unpublishTarget, setUnpublishTarget] = useState<GameSummary | null>(null)
   const [unpublishError, setUnpublishError] = useState<string | null>(null)
@@ -117,6 +119,7 @@ export default function MyGamesPage() {
   const searchFilters = { q: filters.q, subject: filters.subject, grade: filters.grade, status: '' }
   const matched = filterGames(games, searchFilters)
   const filtering = hasActiveFilter(searchFilters)
+  const shownCount = view ? matched.filter((game) => shelfOf(game) === view).length : matched.length
 
   const withParams = (patch: Partial<PageFilters>) => {
     const next = new URLSearchParams(params)
@@ -145,15 +148,34 @@ export default function MyGamesPage() {
     setParams(next, { replace: true })
   }
 
+  // Đưa cô tới bản sao đúng một lần. Làm trong effect để dùng bộ lọc hiện tại, không phải bộ lọc lúc bấm.
+  useEffect(() => {
+    if (!copyId || shownCopy.current === copyId || !games.some((game) => game.gameId === copyId)) return
+    // Bản sao là bản nháp: đang xem kệ khác, hoặc kệ sắp theo tên (bị cắt trang), thì có thể không có nó.
+    if (view && (view !== 'DRAFT' || sort === 'title')) {
+      update({ status: view === 'DRAFT' ? view : '', sort: '' })
+      return
+    }
+    shownCopy.current = copyId
+    // Cô đang gõ hay đang chọn bộ lọc thì không cuộn, không giành tiêu điểm.
+    if (document.activeElement?.matches('input, select, textarea')) return
+    const card = document.getElementById(`card-${copyId}`)
+    card?.scrollIntoView?.({ block: 'center' })
+    card?.focus({ preventScroll: true })
+  })
+
   const cardActions: GameCardActions = {
     busy: duplicateMutation.isPending || unpublishMutation.isPending,
+    highlightId: copyId,
     onDuplicate: (game) => {
       setActionNotice(null)
+      setCopyId(null)
       duplicateMutation.mutate(game.gameId, {
-        onSuccess: () => {
+        onSuccess: (copy) => {
+          setCopyId(copy.gameId)
           setActionNotice({
             tone: 'success',
-            message: viText.myGames.duplicatedResult.replace('{title}', game.title),
+            message: viText.myGames.duplicatedResult.replace('{title}', game.title).replace('{copy}', 'cpf' in copy ? copy.cpf.metadata.title : copy.metadata.title),
           })
         },
         onError: (error) => {
@@ -214,7 +236,8 @@ export default function MyGamesPage() {
         actionNotice.tone === 'error' ? (
           <ErrorNotice title={viText.home.errorTitle} message={actionNotice.message} />
         ) : (
-          <p role="status" className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 text-base font-semibold text-ink">
+          // Dính trên màn hình: trang cuộn tới bản sao thì lời báo vẫn còn trong tầm mắt.
+          <p role="status" className="sticky top-[4.5rem] z-20 rounded-2xl border-2 border-brand/30 bg-brand-soft p-4 text-base font-semibold text-ink lg:top-2">
             {actionNotice.message}
           </p>
         )
@@ -298,16 +321,38 @@ export default function MyGamesPage() {
                 ))}
               </select>
             </div>
+            <div className="w-full sm:w-64">
+              <label htmlFor="filter-status" className="sr-only">
+                {viText.myGames.statusLabel}
+              </label>
+              <select
+                id="filter-status"
+                value={view}
+                onChange={(event) => update({ status: event.target.value, sort: '' })}
+                className={inputClass()}
+              >
+                <option value="">
+                  {viText.myGames.statusLabel}: {viText.myGames.allOption}
+                </option>
+                {Object.entries(SHELVES).map(([key, shelf]) => (
+                  <option key={key} value={key}>
+                    {shelf.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <p role="status" className="text-base text-ink-soft">
-            {filtering
-              ? `Hiển thị ${matched.length} trên ${games.length} trò chơi`
+            {filtering || view
+              ? `Hiển thị ${shownCount} trên ${games.length} trò chơi`
               : `${games.length} trò chơi`}
           </p>
 
           {view ? (
             <ShelfView
+              // Đổi kệ thì dựng lại, để chế độ chọn xóa không đi theo sang kệ không được xóa.
+              key={view}
               // Đổi bộ lọc hay cách sắp thì bắt đầu lại từ trang đầu của "Xem thêm" (không dùng key để ô sắp xếp giữ focus).
               resetKey={`${view}|${filters.q}|${filters.subject}|${filters.grade}|${sort}`}
               title={SHELVES[view].title}
@@ -320,7 +365,7 @@ export default function MyGamesPage() {
               onSort={(next) => update({ sort: next === defaultSort ? '' : next })}
               empty={
                 filtering ? (
-                  <NoMatch onClear={() => update({ ...EMPTY_LIST_FILTERS, status: view })} />
+                  <NoMatch onClear={() => update({ ...EMPTY_LIST_FILTERS, sort: '' })} />
                 ) : (
                   <p className="text-base font-semibold text-ink-soft">{SHELVES[view].empty}</p>
                 )
@@ -528,7 +573,7 @@ function ShelfView({
       </p>
 
       {selecting ? (
-        <div className="sticky top-2 z-10 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card">
+        <div className="sticky top-2 z-30 flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-card">
           <span className="text-base font-semibold text-ink">{viText.myGames.selectedCount.replace('{n}', String(chosen.length))}</span>
           <Button className="ml-auto" disabled={chosen.length === 0 || remove.isPending} onClick={() => setConfirming(true)}>
             {viText.myGames.deleteSelected.replace('{n}', String(chosen.length))}

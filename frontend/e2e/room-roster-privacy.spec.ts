@@ -19,6 +19,8 @@ test('PIN does not disclose class roster; teacher invite allows choosing a name'
   await page.goto('/rooms/host/' + game.gameId)
   await page.getByLabel('Lớp học').selectOption(classroomId)
   await page.getByRole('button', { name: 'Mở phòng', exact: true }).click()
+  await expect(page).toHaveURL(/\/presentation\//)
+  await page.goto('/rooms/host/' + game.gameId)
   const link = page.getByRole('link', { name: 'Đường dẫn cho học sinh' })
   await expect(link).toHaveAttribute('href', /^\/join\/\d{6}#roster=[0-9a-f]{64}$/)
   const invitation = (await link.getAttribute('href'))!
@@ -44,12 +46,19 @@ test('PIN does not disclose class roster; teacher invite allows choosing a name'
     expect(publicRoom).toMatchObject({ rosterRequired: true, students: [] })
     expect(publicRoom).not.toHaveProperty('joinUrl')
     expect((await guest.request.get(API + '/sessions/' + publicRoom.sessionId)).status()).toBe(401)
+    // Bảng xếp hạng có tên học sinh: người chưa vào phòng không đọc được.
+    expect((await guest.request.get(API + '/sessions/' + publicRoom.sessionId + '/leaderboard')).status()).toBe(401)
 
     await guest.goto(invitation)
     const names = guest.getByLabel('Chọn tên của em')
     await names.selectOption({ label: 'Bạn Hoa' })
     await guest.getByRole('button', { name: 'Vào phòng', exact: true }).click()
     await expect(guest.getByText('Đang đợi giáo viên bắt đầu')).toBeVisible()
+
+    // Giáo viên mời ra: máy bé quay về màn vào phòng và tên trong lớp được trả lại.
+    await page.getByRole('button', { name: 'Mời Bạn Hoa ra' }).click()
+    await expect(guest.getByText('Thầy cô đã mời em ra khỏi phòng. Em có thể vào lại.')).toBeVisible({ timeout: 15_000 })
+    await expect(names.getByRole('option', { name: 'Bạn Hoa', exact: true })).toBeEnabled({ timeout: 15_000 })
   } finally {
     await context.close()
   }

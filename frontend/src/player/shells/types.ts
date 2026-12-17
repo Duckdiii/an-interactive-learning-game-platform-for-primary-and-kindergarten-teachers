@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { Scene } from '../../games/common/sceneContext'
 
 /**
  * Hợp đồng giữa trang chơi và khung (SPEC mục 3). Khung chỉ lo BỐ CỤC và những gì hiện quanh vùng chơi; trang chơi (bước sau) đưa vào số liệu
@@ -22,6 +23,8 @@ export interface ShellProps {
   onPause?: () => void
   /** Nút phụ ở thanh đầu (ví dụ bật/tắt nhạc nền), đặt cạnh nút tạm dừng. */
   extraControls?: ReactNode
+  /** Lớp da riêng của màn chơi (xem kenney-scene.css). */
+  scene?: Scene
   /** Nhúng trong khung cố định (xem trước ở trình soạn thảo): cao bằng khung chứa và tự cuộn, thay vì cao bằng màn hình. */
   embedded?: boolean
   /** Vùng trò chơi: renderer chiếm toàn bộ phần còn lại của màn hình. */

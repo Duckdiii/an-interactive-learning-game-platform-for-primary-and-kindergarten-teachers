@@ -4,6 +4,7 @@ import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite
 import axiosInstance from '../api/axiosInstance'
 import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
 import { setMockScenario } from '../test/mock/mockRuntime'
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { loginAsTeacher, renderWithProviders } from '../test/renderWithApp'
 import { playTestPanelLoader } from '../components/editor/playTestPanelLoader'
 import WorkspaceEditor from './WorkspaceEditor'
@@ -81,6 +82,8 @@ describe('trình soạn thảo: Chơi thử', () => {
     const before = getMockGame(QUIZ_ID).metadata.title
 
     await openLoaded(QUIZ_ID)
+    // Mở trang đọc hồ sơ (giọng đọc mặc định) một lần; từ đây chơi thử không được đọc thêm gì.
+    vi.mocked(axiosInstance.get).mockClear()
     await user.type(titleBox(), ' (thử)')
     await user.click(playButton())
 
@@ -182,6 +185,7 @@ describe('FR-11 PlayTest narration integration', () => {
     saveMockGame(QUIZ_ID, game)
 
     await openLoaded(QUIZ_ID)
+    openQuestionSettings('audio')
 
     expect(await screen.findByRole('button', { name: /Tạo giọng đọc/ })).toBeEnabled()
   })
@@ -203,6 +207,7 @@ describe('FR-11 PlayTest narration integration', () => {
     })
 
     await openLoaded(QUIZ_ID)
+    openQuestionSettings('audio')
     const createVoice = await screen.findByRole('button', { name: /Tạo giọng đọc/ })
     await waitFor(() => expect(createVoice).toBeEnabled())
     await user.click(createVoice)

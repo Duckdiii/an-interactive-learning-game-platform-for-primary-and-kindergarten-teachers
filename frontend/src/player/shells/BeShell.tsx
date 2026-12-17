@@ -6,14 +6,14 @@ import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Bé (Mầm non, lớp 1): sao thay số, nhân vật ở góc, vùng chơi chiếm cả màn, không đồng hồ, không điểm. Không có nút tạm dừng (phím Esc vẫn chạy). */
-export default function BeShell({ title, progress, mascot, feedback, showHotkeyHint, extraControls, embedded, children }: ShellProps) {
+export default function BeShell({ title, progress, mascot, feedback, showHotkeyHint, extraControls, embedded, scene, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const { progress: icons } = theme
   const { current, total } = progress
 
   return (
-    <div data-band={band} data-play-world={theme.id} className={`relative isolate flex flex-col bg-play-page text-play-ink ${embedded ? 'h-full min-h-0 overflow-y-auto' : 'landscape-shell min-h-screen'}`}>
+    <div data-band={band} data-play-world={theme.id} data-scene={scene} className={`relative isolate flex flex-col bg-play-page text-play-ink ${embedded ? 'h-full min-h-0 overflow-y-auto' : 'landscape-shell min-h-screen'}`}>
       <PlayScenery />
 
       <header className="relative z-10 flex items-center justify-between gap-4 pb-3 play-safe-x play-safe-t">
@@ -40,7 +40,7 @@ export default function BeShell({ title, progress, mascot, feedback, showHotkeyH
       {theme.mascotAvatar ? (
         <div
           aria-hidden="true"
-          className="landscape-decoration pointer-events-none absolute bottom-3 right-3 z-20 select-none animate-mascot-idle"
+          className="landscape-decoration pointer-events-none hidden md:block absolute bottom-3 right-3 z-20 select-none animate-mascot-idle"
         >
           <img
             src={theme.mascotAvatar}

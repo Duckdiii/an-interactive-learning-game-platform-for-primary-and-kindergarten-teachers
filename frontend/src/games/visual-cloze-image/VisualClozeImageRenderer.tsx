@@ -10,7 +10,7 @@ import type { VisualClozeImageBlank, VisualClozeImageQuestion } from './visualCl
 import { getSceneScale } from './visualClozeImageLayout'
 import type { AnswerResult, StudentVisualClozeImagePlacement } from '../../types/game-student.types'
 import { useAnswerAudio } from '../common/useAnswerAudio'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import { useQuestionAudio } from '../common/useQuestionAudio'
 import CompactVisualCloze from './CompactVisualCloze'
 
@@ -31,7 +31,7 @@ export default function VisualClozeImageRenderer({ question, onSubmit }: Props) 
 }
 
 function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const palette = useGamePalette()
   const playAudio = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const activeRef = useRef(true)

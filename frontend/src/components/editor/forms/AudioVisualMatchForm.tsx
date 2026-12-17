@@ -7,7 +7,6 @@ import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import { addDistractor, canAddDistractor, canRemoveDistractor, DISTRACTOR_LIMITS, hasImage, removeDistractor, setCorrectPrompt, setDistractorPrompt } from './avmEditing'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
 import FormField from '../../ui/FormField'
 import { inputClass } from '../../ui/formStyles'
@@ -21,7 +20,7 @@ const focusLater = (id: string) => requestAnimationFrame(() => document.getEleme
 // hay trùng hình đúng). Đổi mô tả không xóa ảnh đang có của lựa chọn; chỉ nhắc (nằm trong gợi ý của ô nên trình đọc màn hình nghe được) ảnh có thể không khớp.
 // Hình sai có KHÓA ỔN ĐỊNH riêng (như VisualClozeForm). Số hình sai để chặn Thêm/Xóa tính trên danh sách khóa MỚI NHẤT (không trên props cũ): bấm Thêm hai lần
 // liền khi chưa vẽ lại không làm khóa lệch khỏi danh sách.
-export default function AudioVisualMatchForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function AudioVisualMatchForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as AudioVisualMatchQuestion
   const distractorKeys = useStableKeys(question.distractors.length)
@@ -171,7 +170,6 @@ export default function AudioVisualMatchForm({ gameType, question: raw, issues, 
             onUpdate((current) => ({ ...current, audioUrl }))
           }} />
       </FormField>
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="avm" />
     </div>
   )
 }

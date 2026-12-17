@@ -71,7 +71,7 @@ describe('PublishDialog: phiếu mời và cách chơi', () => {
 
     const link = within(card('Trình chiếu trên lớp')).getByRole('link', { name: /Chiếu lên tivi/ })
 
-    expect(link).toHaveAttribute('href', '/present/g1')
+    expect(link).toHaveAttribute('href', '/present/g1?local=1')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(link).toHaveAccessibleDescription(/Toàn màn hình/)

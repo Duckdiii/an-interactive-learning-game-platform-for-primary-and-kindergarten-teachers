@@ -15,6 +15,7 @@ import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
 import UnderstandingCard from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { composeIdea } from '../utils/understandingIdea'
 import { deduceThemeFromText } from '../utils/assetResolver'
 import FileDropZone from '../components/ui/FileDropZone'
@@ -63,6 +64,7 @@ const known = (value: string | null, allowed: ReadonlyArray<string>) =>
 
 export default function CreateGamePage() {
   usePageTitle(viText.generator.title)
+  const desktop = useIsDesktop()
   const text = viText.generator
   const [params] = useSearchParams()
   const guide = useOnboarding()
@@ -472,6 +474,18 @@ export default function CreateGamePage() {
     )
   }
 
+  const understandingCard = step === 'chat' ? (
+    <UnderstandingCard
+      key="understanding"
+      understanding={chat.understanding}
+      pending={chat.pending || creation.creating}
+      awaitingAnswer={chat.question !== null}
+      subject={lesson.subject}
+      onChange={chat.editCard}
+      onConfirm={confirmUnderstanding}
+    />
+  ) : null
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className="space-y-3">
@@ -507,7 +521,7 @@ export default function CreateGamePage() {
           <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker
             number={2}
-            label={step === 'review' ? text.stepReview : step === 'chat' ? text.stepChat : text.stepPick}
+            label={text.stepBeforeCreate}
             current={step !== 'describe' && !creation.creating}
             done={step !== 'describe' && creation.creating}
           />
@@ -517,13 +531,19 @@ export default function CreateGamePage() {
         <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
           {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
         </h1>
+        {step === 'chat' ? (
+          <Button type="button" variant="secondary" onClick={backToDescribe}>
+            {text.suggestBack}
+          </Button>
+        ) : null}
       </header>
 
       <div
         key={step}
         className={`grid items-start gap-6 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
       >
-        <div className="min-w-0 space-y-6">
+        {!desktop ? understandingCard : null}
+        <div key="step-content" className="min-w-0 space-y-6">
           {step === 'describe' ? (
             <form
               onSubmit={onSubmit}
@@ -574,6 +594,48 @@ export default function CreateGamePage() {
                   </select>
                 </FormField>
               ) : null}
+
+              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
+                  <span>{text.voiceSettingsTitle}</span>
+                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
+                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
+                    {' · '}
+                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
+                  </span>
+                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
+                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
+                    <select
+                      id="create-voice-region"
+                      value={voice.voiceRegion}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceRegions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
+                    <select
+                      id="create-voice-gender"
+                      value={voice.voiceGender}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceGenders.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
+              </details>
 
               {classrooms.data?.length ? (
                 <FormField id="create-classroom" label="Lớp học" hint="Chọn lớp để AI dùng thông tin chung của lớp khi tạo game.">
@@ -627,48 +689,6 @@ export default function CreateGamePage() {
               </div>
 
               {preparationMessage ? <p role="alert" className="text-sm font-semibold text-rose-800">{preparationMessage}</p> : null}
-
-              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
-                  <span>{text.voiceSettingsTitle}</span>
-                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
-                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
-                    {' · '}
-                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
-                  </span>
-                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
-                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
-                    <select
-                      id="create-voice-region"
-                      value={voice.voiceRegion}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceRegions.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
-                    <select
-                      id="create-voice-gender"
-                      value={voice.voiceGender}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceGenders.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </div>
-              </details>
 
               <div className="space-y-2 border-t border-line pt-4">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
@@ -808,16 +828,7 @@ export default function CreateGamePage() {
         {step === 'describe' ? (
           <IdeaSuggestions subject={lesson.subject} group={group} onPick={pickIdea} />
         ) : null}
-        {step === 'chat' ? (
-          <UnderstandingCard
-            understanding={chat.understanding}
-            pending={chat.pending || creation.creating}
-            awaitingAnswer={chat.question !== null}
-            subject={lesson.subject}
-            onChange={chat.editCard}
-            onConfirm={confirmUnderstanding}
-          />
-        ) : null}
+        {desktop ? understandingCard : null}
       </div>
     </div>
   )

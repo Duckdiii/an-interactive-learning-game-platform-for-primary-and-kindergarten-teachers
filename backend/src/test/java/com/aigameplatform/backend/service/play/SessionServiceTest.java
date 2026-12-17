@@ -168,6 +168,33 @@ class SessionServiceTest {
     }
 
     @Test
+    void duelTakesExactlyTwoPlayers() {
+        when(sessions.save(any(GameSession.class))).thenAnswer(inv -> {
+            GameSession s = inv.getArgument(0);
+            s.setId("duel-1");
+            return s;
+        });
+        assertThat(service.createSession("game-1", new CreateSessionRequest(null, SessionType.DUEL, 30, null, null, null), teacherAuth)
+                .sessionType()).isEqualTo(SessionType.DUEL);
+
+        DuelSession duel = new DuelSession();
+        duel.setId("duel-1");
+        duel.setTeacher(author);
+        duel.setGame(game);
+        duel.setStatus(SessionStatus.WAITING);
+        when(sessions.findByIdForUpdate("duel-1")).thenReturn(Optional.of(duel));
+        when(sessions.findById("duel-1")).thenReturn(Optional.of(duel));
+
+        service.joinSession("duel-1", new JoinRequest("Thỏ", null, null), null);
+        assertThatThrownBy(() -> service.startSession("duel-1", teacherAuth))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
+        service.joinSession("duel-1", new JoinRequest("Mèo", null, null), null);
+        assertThatThrownBy(() -> service.joinSession("duel-1", new JoinRequest("Gấu", null, null), null))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.FORBIDDEN));
+        assertThat(service.startSession("duel-1", teacherAuth).status()).isEqualTo(SessionStatus.ACTIVE);
+    }
+
+    @Test
     void createSessionFailsIfGameNotPublished() {
         game.setStatus(GameStatus.DRAFT);
         CreateSessionRequest req = new CreateSessionRequest(null, null, null, null, null, null);
@@ -213,6 +240,7 @@ class SessionServiceTest {
         session.setStatus(SessionStatus.WAITING);
 
         when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
         SessionControlSuccess result = service.startSession("session-1", teacherAuth);
 
@@ -242,6 +270,7 @@ class SessionServiceTest {
         session.getParticipants().add(p1);
 
         when(sessions.findById("session-team")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-team")).thenReturn(Optional.of(session));
 
         assertThatThrownBy(() -> service.startSession("session-team", teacherAuth))
                 .isInstanceOf(ApiException.class)
@@ -267,6 +296,7 @@ class SessionServiceTest {
         session.getParticipants().addAll(List.of(p1, p2));
 
         when(sessions.findById("session-random")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-random")).thenReturn(Optional.of(session));
 
         service.startSession("session-random", teacherAuth);
 
@@ -356,9 +386,7 @@ class SessionServiceTest {
                 .singleElement().extracting(ParticipantDetailDto::nickname).isNull();
         assertThat(service.getSessionResults("session-closed", teacherAuth).participants())
                 .singleElement().extracting(ParticipantResultDto::nickname).isNull();
-        assertThat(service.getLeaderboard("session-closed", "teacher-1", true).participants())
-                .singleElement().extracting(LeaderboardParticipantDto::nickname).isNull();
-        assertThat(service.getLeaderboard("session-closed", "p1", false).participants())
+        assertThat(service.getLeaderboard("session-closed", teacherAuth).participants())
                 .singleElement().extracting(LeaderboardParticipantDto::nickname).isNull();
         assertThat(service.getMyResult("session-closed", "p1").nickname()).isNull();
     }
@@ -559,32 +587,31 @@ class SessionServiceTest {
     }
 
     @Test
-    void getLeaderboardHidesParticipantIdForStudents() {
+    void getLeaderboardIsOwnerOnlyAndRemovedPlayerLosesTheSeat() {
         SoloSession session = new SoloSession();
         session.setId("session-1");
         session.setTeacher(author);
         session.setGame(game);
-        session.setStatus(SessionStatus.ACTIVE);
-
+        session.setStatus(SessionStatus.WAITING);
         Participant p = new Participant();
-        p.setId("p-secret");
+        p.setId("p-1");
         p.setStudentNickname("Hoa");
-        p.setScore(100);
         session.getParticipants().add(p);
-
         when(sessions.findById("session-1")).thenReturn(Optional.of(session));
+        when(sessions.findByIdForUpdate("session-1")).thenReturn(Optional.of(session));
 
-        // When student asks (isTeacher = false)
-        LeaderboardDto studentView = service.getLeaderboard("session-1", "p-secret", false);
-        assertThat(studentView.participants().get(0).participantId()).isNull();
+        assertThat(service.getLeaderboard("session-1", teacherAuth).participants()).hasSize(1);
+        var stranger = new AuthenticatedTeacher("teacher-2", "b@example.com", "s2");
+        assertThatThrownBy(() -> service.getLeaderboard("session-1", stranger)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> service.removeParticipant("session-1", "p-1", stranger)).isInstanceOf(ApiException.class);
 
-        // When teacher asks (isTeacher = true)
-        LeaderboardDto teacherView = service.getLeaderboard("session-1", "teacher-1", true);
-        assertThat(teacherView.participants().get(0).participantId()).isEqualTo("p-secret");
+        service.removeParticipant("session-1", "p-1", teacherAuth);
+        assertThat(session.getParticipants()).isEmpty();
+        assertThatThrownBy(() -> service.getMyResult("session-1", "p-1")).isInstanceOf(ApiException.class);
 
-        // Giáo viên khác (không sở hữu phiên) không được thấy participantId
-        LeaderboardDto otherTeacherView = service.getLeaderboard("session-1", "teacher-2", true);
-        assertThat(otherTeacherView.participants().get(0).participantId()).isNull();
+        session.setStatus(SessionStatus.ACTIVE);
+        assertThatThrownBy(() -> service.removeParticipant("session-1", "p-1", teacherAuth))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.CONFLICT));
     }
 
     @Test

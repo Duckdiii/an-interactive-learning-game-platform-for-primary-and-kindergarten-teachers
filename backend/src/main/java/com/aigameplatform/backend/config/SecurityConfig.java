@@ -48,15 +48,15 @@ public class SecurityConfig {
                 // Logout không nằm trong danh sách này: phải có access token hợp lệ.
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/register", "/api/auth/login", "/api/auth/refresh",
-                        "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                        "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/reset-password/validate").permitAll()
                 .requestMatchers("/ws/live-arena/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/games/shared/*", "/api/sessions/*/questions",
-                        "/api/sessions/by-code/*", "/api/sessions/*/leaderboard", "/api/sessions/*/my-result").permitAll()
+                        "/api/sessions/by-code/*", "/api/sessions/*/my-result").permitAll()
                 .requestMatchers(HttpMethod.GET, "/media/uploads/*", "/media/tts/*").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/media/uploads/*", "/media/tts/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/media/upload", "/api/games/validate-text", "/api/feedback").hasAuthority("ROLE_TEACHER")
                 .requestMatchers(HttpMethod.POST, "/api/games/shared/*/play", "/api/sessions/*/join",
-                        "/api/sessions/*/interactions").permitAll()
+                        "/api/sessions/*/interactions", "/api/sessions/*/questions/*/audio/*").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/api/sessions/*/my-team").permitAll()
                 .requestMatchers("/api/teacher/profile", "/api/teacher/suggestions", "/api/teacher/suggestions/**",
                         "/api/teacher/onboarding",

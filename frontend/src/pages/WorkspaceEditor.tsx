@@ -1,3 +1,4 @@
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
@@ -9,17 +10,21 @@ import type { EditorPane } from '../components/editor/EditorLayout'
 import AssistantDrawer, { AssistantLauncher } from '../components/editor/AssistantDrawer'
 import GameInfoForm from '../components/editor/GameInfoForm'
 import PublishReadiness from '../components/editor/PublishReadiness'
-import LivePreview from '../components/editor/preview/LivePreview'
+import { PresentationControls, PreviewLauncher } from '../components/editor/preview/LivePreview'
+import Dialog from '../components/ui/Dialog'
 import PlayTestBoundary from '../components/editor/PlayTestBoundary'
 import { playTestPanelLoader } from '../components/editor/playTestPanelLoader'
 import { PendingEditsContext } from '../components/editor/forms/PendingEditsContext'
 import { buttonClass } from '../components/buttonStyles'
 import RegenerateQuestionControls from '../components/editor/forms/RegenerateQuestionControls'
 import QuestionEditor from '../components/editor/forms/QuestionEditor'
+import { focusQuestionField, questionTabForField } from '../components/editor/forms/questionEditorFocus'
+import type { QuestionTab } from '../components/editor/forms/questionEditorFocus'
 import { VoiceContext } from '../components/editor/forms/VoiceContext'
 import { GameDefaultsContext } from '../components/editor/forms/GameDefaultsContext'
 import { gameDefault } from '../utils/gameDefaults'
 import type { VoiceGender } from '../services/mediaService'
+import { useTeacherProfile } from '../hooks/useTeacherProfile'
 import QuestionList from '../components/editor/QuestionList'
 import EditorTopBar from '../components/editor/EditorTopBar'
 import OnboardingSpotlight from '../components/onboarding/OnboardingSpotlight'
@@ -47,6 +52,7 @@ import { PresentationProvider } from '../player/theme/PresentationContext'
 import { isCpfGameResponse, type GameResponse } from '../types/game-response.types'
 import { parseApiError } from '../utils/apiError'
 import { gameFieldError, groupByQuestion } from '../utils/gameValidation'
+import type { ValidationIssue } from '../utils/gameValidation'
 import { summarizeQuestions } from '../utils/questionSummary'
 
 const text = viText.editor
@@ -125,6 +131,9 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   useEffect(() => unmarkNewGame(game.gameId), [game.gameId])
   const [selected, setSelected] = useState(0)
   const [pane, setPane] = useState<EditorPane>('preview')
+  const isDesktop = useIsDesktop()
+  const [questionTab, setQuestionTab] = useState<QuestionTab>('content')
+  const [readinessOpen, setReadinessOpen] = useState(false)
   const [publishIssueQuestion, setPublishIssueQuestion] = useState<string | null>(null)
   // Khung "Cài đặt chung" (chủ đề, mặc định, tạo lại cả game) mở từ chip trên thanh trên cùng; ngăn trợ lý mở từ thẻ cuối cột phải.
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -150,7 +159,10 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   const applying = pendingEdits > 0 || editor.publishing
   const pendingApi = useMemo(() => ({ begin: beginEdit, pending: applying }), [beginEdit, applying])
   // Giọng đọc đang chọn cho các lần tạo giọng đọc (FLD-12): giữ ở đây để đổi sang câu khác vẫn còn nguyên.
-  const [voice, setVoice] = useState<VoiceGender>('FEMALE')
+  // Chưa đổi tay thì theo giọng đọc mặc định trong hồ sơ.
+  const defaultVoice = useTeacherProfile().data?.voice as VoiceGender | null | undefined
+  const [voiceOverride, setVoice] = useState<VoiceGender>()
+  const voice = voiceOverride ?? defaultVoice ?? 'FEMALE'
   const language = draft.metadata.subject === 'ENGLISH' ? 'en-US' as const : 'vi-VN' as const
   const voiceApi = useMemo(() => ({ voice, setVoice, language }), [voice, language])
   // `lazy` ghi nhớ cả lần tải LỖI: muốn thử lại sau khi mạng ổn lại phải dựng `lazy` mới, nên tạo lại mỗi lần thoát khỏi màn chơi thử.
@@ -269,6 +281,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
   }
 
   const choose = (next: number) => {
+    setQuestionTab('content')
     setSelected(next)
     setRegenNotice(null)
     setPublishIssueQuestion(null)
@@ -276,10 +289,14 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
     setPane('preview')
   }
 
-  const focusQuestion = (next: number, forPublish = false) => {
+  const focusQuestion = (next: number, forPublish = false, selectedIssue?: ValidationIssue) => {
     choose(next)
+    const issue = selectedIssue ?? (forPublish ? readinessByQuestion : issuesByQuestion).get(next)?.[0]
+    const issueField = issue?.field
+    setQuestionTab(questionTabForField(issueField))
     if (forPublish) setPublishIssueQuestion(draft.questions[next]?.id ?? null)
     requestAnimationFrame(() => {
+      if (focusQuestionField(issueField, issue?.message)) return
       const panel = document.getElementById('editor-pane-preview')
       panel?.focus({ preventScroll: true })
       panel?.scrollIntoView?.({ block: 'start' })
@@ -372,12 +389,26 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           gameType={draft.gameType}
           question={draft.questions[index]}
           number={index + 1}
+          tab={questionTab}
+          onTabChange={setQuestionTab}
           issues={(publishIssueQuestion === currentQuestionId ? readinessByQuestion : issuesByQuestion).get(index) ?? []}
           onUpdate={(update) => {
             // Sửa tiếp thì thông báo "Đã khôi phục câu cũ." hết đúng nghĩa.
             setRegenNotice((notice) => (notice?.kind === 'undone' ? null : notice))
             editor.updateQuestion(index, draft.questions[index].id, update)
           }}
+          settingsAction={
+            <NarrationPreviewControl
+              key={`${game.gameId}-${draft.questions[index].id}`}
+              gameId={game.gameId}
+              questionId={draft.questions[index].id}
+              audioText={draft.questions[index].audioText}
+              subject={draft.metadata.subject}
+              onAudioReady={setQuestionNarration}
+              hasSourceAudio={hasSourceAudio(draft.questions[index].audioUrl)}
+              saved={editor.savedQuestionIds.has(draft.questions[index].id) && editor.autosave === 'saved'}
+            />
+          }
           headerAction={
             <RegenerateQuestionControls
               gameId={game.gameId}
@@ -395,24 +426,27 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         />
         </PresentationProvider>
       ) : null}
-      {current ? (
-        <NarrationPreviewControl
-          key={`${game.gameId}-${draft.questions[index].id}`}
-          gameId={game.gameId}
-          questionId={draft.questions[index].id}
-          audioText={draft.questions[index].audioText}
-          subject={draft.metadata.subject}
-          onAudioReady={setQuestionNarration}
-          hasSourceAudio={hasSourceAudio(draft.questions[index].audioUrl)}
-          saved={editor.savedQuestionIds.has(draft.questions[index].id) && editor.autosave === 'saved'}
-        />
-      ) : null}
     </div>
   )
 
+  const readiness = (
+    <PublishReadiness
+      issues={editor.readinessIssues}
+      questionCount={items.length}
+      onSelectQuestion={(next, issue) => {
+        setReadinessOpen(false)
+        focusQuestion(next, true, issue)
+      }}
+      onSelectGameInfo={(issue) => {
+        setReadinessOpen(false)
+        focusGameField(issue.field)
+      }}
+    />
+  )
   const see = (
-    <div className="space-y-6">
-      <LivePreview
+    <div className="space-y-4">
+      {isDesktop ? readiness : null}
+      <PreviewLauncher
         gameType={draft.gameType}
         question={draft.questions[index]}
         title={title}
@@ -422,18 +456,10 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         subject={draft.metadata.subject}
         topic={draft.metadata.topic}
         hasIssues={issuesByQuestion.has(index)}
+        showThumbnail={isDesktop || pane === 'see'}
         presentation={draft.metadata.presentation}
         seed={draft.metadata.title}
-        onPresentationChange={editor.setPresentation}
-      />
-      <PublishReadiness
-        issues={editor.readinessIssues}
-        questionCount={items.length}
-        onSelectQuestion={(next) => focusQuestion(next, true)}
-        onSelectGameInfo={() => {
-          const issue = editor.readinessIssues.find((item) => item.questionIndex === null)
-          focusGameField(issue?.field ?? 'metadata.title')
-        }}
+        key={currentQuestionId}
       />
       <AssistantLauncher id="assistant-launcher" open={assistantOpen} onOpen={() => setAssistantOpen(true)} />
     </div>
@@ -531,6 +557,19 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
         onViewIssues={handleSave}
         onRetry={handleSave}
         onPublish={handlePublish}
+        extraActions={
+          <RegenerateGameButton gameId={game.gameId} gameType={game.gameType}
+            disabled={applying || editor.saving || editor.dirty || Boolean(editor.pendingRestore)}
+            onPreview={(preview) => {
+              if (isCpfGameResponse(preview) || preview.updatedAt !== game.updatedAt || !deepEqual(draftRef.current, draft)) return false
+              editor.applyRegeneratedGame(toContent(preview))
+              setSelected(0)
+              setRegenNotice(null)
+              setReviseNotice('AI đã làm lại trò chơi. Bạn có thể chơi thử trước khi lưu.')
+              return true
+            }}
+          />
+        }
         onPlayTest={startPlay}
       />
       {playing ? null : assistant}
@@ -544,19 +583,10 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           onTopicChange={editor.setTopic}
           defaults={gameDefaults}
           onDefaultChange={editor.setGameDefault}
-          actions={
-          <RegenerateGameButton gameId={game.gameId} gameType={game.gameType}
-            disabled={applying || editor.saving || editor.dirty || Boolean(editor.pendingRestore)}
-            onPreview={(preview) => {
-              if (isCpfGameResponse(preview) || preview.updatedAt !== game.updatedAt || !deepEqual(draftRef.current, draft)) return false
-              editor.applyRegeneratedGame(toContent(preview))
-              setSelected(0)
-              setRegenNotice(null)
-              setReviseNotice('AI đã làm lại trò chơi. Bạn có thể chơi thử trước khi lưu.')
-              return true
-            }}
-          />
-          }
+          actions={<PresentationControls
+            gameType={draft.gameType} subject={draft.metadata.subject} title={title} topic={draft.metadata.topic}
+            seed={draft.metadata.title} presentation={draft.metadata.presentation} onPresentationChange={editor.setPresentation}
+          />}
         />
       ) : null}
 
@@ -631,7 +661,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
                       <button
                         type="button"
                         className="font-bold text-brand-strong underline"
-                        onClick={() => (issue.questionIndex === null ? focusGameField(issue.field) : focusQuestion(issue.questionIndex, true))}
+                        onClick={() => (issue.questionIndex === null ? focusGameField(issue.field) : focusQuestion(issue.questionIndex, true, issue))}
                       >
                         {issue.questionIndex === null ? publishText.fixInfo : `${publishText.fixQuestion} ${issue.questionIndex + 1}`}
                       </button>
@@ -678,6 +708,15 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
             </div>
           </section>
 
+          {!isDesktop ? <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={() => setReadinessOpen(true)}>
+            {items.length - readinessByQuestion.size + (readinessByQuestion.has(null) ? 1 : 0)}/{items.length} câu sẵn sàng · Xem tình trạng
+          </Button> : null}
+          {!isDesktop && readinessOpen ? (
+            <Dialog title="Sẵn sàng xuất bản?" hideTitle preserveScroll onEscape={() => setReadinessOpen(false)}>
+              <Button type="button" variant="secondary" className="mb-2" onClick={() => setReadinessOpen(false)}>Đóng</Button>
+              {readiness}
+            </Dialog>
+          ) : null}
           <EditorLayout
             pane={pane}
             onPaneChange={setPane}

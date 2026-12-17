@@ -1,15 +1,12 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { API, clickCanvas, dragCanvas } from './gameplay-helpers'
+import { API } from './gameplay-helpers'
 import type {
   GameDsl, GameType, QuizQuestion, MatchingQuestion, DragDropQuestion, WordScrambleQuestion,
   OrderingQuestion, SpotTheTargetQuestion, AudioVisualMatchQuestion, OddOneOutQuestion, VisualClozeQuestion,
 } from '../src/types/game-dsl.types'
 import type { AnswerResult, PlayerSession, StudentGame } from '../src/types/game-student.types'
-import { computeDragDropLayout } from '../src/games/drag-drop/dragDropLayout'
-import { getOddOneOutLayout } from '../src/games/odd-one-out/oddOneOutLayout'
-import { computeWordScrambleLayout } from '../src/games/word-scramble/wordScrambleLayout'
 
 const types: GameType[] = ['QUIZ', 'MATCHING', 'DRAG_DROP', 'AUDIO_VISUAL_MATCH', 'ORDERING',
   'MEMORY_CARD', 'SPOT_THE_TARGET', 'WORD_SCRAMBLE', 'ODD_ONE_OUT', 'VISUAL_CLOZE']
@@ -77,7 +74,6 @@ async function start(page: Page, shareCode: string) {
 // the app still submits via browser interactions and the assertions use the server verdict.
 async function answer(page: Page, teacher: GameDsl, student: StudentGame, index: number) {
   const q = teacher.questions[index]
-  const canvas = page.locator('canvas').first()
   switch (student.gameType) {
     case 'QUIZ': {
       const t = q as QuizQuestion
@@ -92,9 +88,7 @@ async function answer(page: Page, teacher: GameDsl, student: StudentGame, index:
       const items = student.questions[index].items
       const pos = items.findIndex(item => item.text === t.items.find(i => i.id === t.oddOneOutId)?.text)
       expect(pos).toBeGreaterThanOrEqual(0)
-      const layout = getOddOneOutLayout(items.length)!
-      const target = layout.positions[pos]
-      await clickCanvas(canvas, target.x + layout.itemSize / 2, target.y + layout.itemSize / 2)
+      await page.locator('[data-game-landscape="odd-one-out"] button[aria-pressed]').nth(pos).click()
       return
     }
     case 'VISUAL_CLOZE': {
@@ -110,71 +104,41 @@ async function answer(page: Page, teacher: GameDsl, student: StudentGame, index:
       const options = student.questions[index].options
       const pos = options.findIndex(option => option.visualPrompt === t.correct.visualPrompt)
       expect(pos).toBeGreaterThanOrEqual(0)
-      await clickCanvas(canvas, (800 - (options.length * 160 + (options.length - 1) * 32)) / 2 + pos * 192 + 80, 250)
+      await page.locator('[data-game-landscape="audio-visual-match"] button[aria-pressed]').nth(pos).click()
       return
     }
     case 'MATCHING': {
       const t = q as MatchingQuestion
       const { leftItems, rightItems } = student.questions[index]
-      await expect(canvas).toBeVisible()
-      const box = (await canvas.boundingBox())!
-      const height = box.height / (box.width / 800)
-      const rowHeight = Math.max(112, Math.ceil(64 / (box.width / 800)))
-      const origin = height - 40 - 96 - 32 - leftItems.length * rowHeight - (leftItems.length - 1) * 24
-      const y = (i: number) => origin + i * (rowHeight + 24) + rowHeight / 2
       for (const [i, left] of leftItems.entries()) {
         const pair = t.pairs.find(p => p.left.text === left.text)
         const target = rightItems.findIndex(item => item.text === pair?.right.text)
         expect(target).toBeGreaterThanOrEqual(0)
-        await clickCanvas(canvas, 180, y(i))
-        await clickCanvas(canvas, 620, y(target))
+        await page.locator('button[data-side="left"]').nth(i).click()
+        await page.locator('button[data-side="right"]').nth(target).click()
       }
       return
     }
     case 'DRAG_DROP': {
-      const t = q as DragDropQuestion
-      const s = student.questions[index]
-      await expect(canvas).toBeVisible()
-      const box = (await canvas.boundingBox())!
-      const counts: Record<string, number> = {}
-      const layout = () => computeDragDropLayout({
-        items: s.items, dropZones: s.dropZones, hasAudio: Boolean(s.audioUrl),
-        hasIllustration: Boolean(s.imageUrl), promptHeight: 24, minTouchPx: 64, scale: box.width / 800, zoneCounts: counts,
-      })
-      for (const item of s.items) {
-        const current = layout()
-        const start = current.trayPositions[item.id]
-        const target = t.items.find(i => i.id === item.id)?.targetZoneId
-        const zone = current.zones.find(z => z.id === target)!
-        await dragCanvas(page, canvas, { x: start.x + current.itemSize / 2, y: start.y + current.itemSize / 2 },
-          { x: zone.bounds.x + zone.bounds.width / 2, y: zone.bounds.y + zone.bounds.height / 2 })
-        counts[zone.id] = (counts[zone.id] ?? 0) + 1
+      for (const item of (q as DragDropQuestion).items) {
+        await page.locator('[data-drag-item="' + item.id + '"]').click()
+        await page.locator('[data-drag-zone="' + item.targetZoneId + '"]').click()
       }
-      const final = layout()
-      await clickCanvas(canvas, 400, final.confirmY + final.confirmHeight / 2)
+      await page.getByRole('button', { name: 'Xong rồi!' }).click()
       return
     }
     case 'WORD_SCRAMBLE': {
       const t = q as WordScrambleQuestion
-      const s = student.questions[index]
-      await expect(canvas).toBeVisible()
-      const box = (await canvas.boundingBox())!
-      const tiles = s.scrambledLetters.map((character, i) => ({ tileId: 'tile_' + i, character }))
-      const layout = computeWordScrambleLayout({
-        tiles, wordLength: tiles.length, hasAudio: Boolean(s.audioUrl),
-        hasIllustration: Boolean(s.imageUrl), promptHeight: 24, scale: box.width / 800,
-      })
+      const letters = student.questions[index].scrambledLetters
       const used = new Set<number>()
       for (const [i, character] of [...t.correctWord].entries()) {
-        const pos = tiles.findIndex((tile, n) => !used.has(n) && tile.character === character)
+        const pos = letters.findIndex((letter, n) => !used.has(n) && letter === character)
         expect(pos).toBeGreaterThanOrEqual(0)
         used.add(pos)
-        const tray = layout.trayPositions[tiles[pos].tileId]
-        const slot = layout.slotBounds[i]
-        await clickCanvas(canvas, tray.x + layout.tileSize / 2, tray.y + layout.tileSize / 2)
-        await clickCanvas(canvas, slot.x + slot.width / 2, slot.y + slot.height / 2)
+        await page.locator('[data-letter-tile="tile_' + pos + '"]').click()
+        await page.locator('[data-letter-slot="' + i + '"]').click()
       }
-      await clickCanvas(canvas, 400, layout.confirmY + layout.confirmHeight / 2)
+      await page.getByRole('button', { name: 'Xong rồi!' }).click()
       return
     }
     case 'MEMORY_CARD': {
@@ -242,7 +206,21 @@ for (const type of types) {
       const result = await graded
       expect(result.status(), await result.text()).toBe(200)
       expect((await result.json()).data as AnswerResult).toMatchObject({ status: 'CORRECT', isCorrect: true })
-      await page.getByRole('button', { name: i === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo' }).click()
+      const next = page.getByRole('button', { name: i === questions.length - 1 ? 'Xem kết quả' : 'Câu tiếp theo' })
+      if (type === 'QUIZ' && i === 0 && questions.length > 1) {
+        await expect(next).toBeVisible()
+        await page.keyboard.press('Enter')
+        const second = page.getByRole('img', { name: 'Câu 2/' + questions.length, exact: true })
+        await expect(second).toBeVisible()
+        await page.keyboard.press('Escape')
+        const pause = page.getByRole('dialog', { name: 'Tạm dừng' })
+        await expect(pause).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(pause).toBeHidden()
+        await expect(second).toBeVisible()
+      } else {
+        await next.click()
+      }
     }
     await expect(page.getByRole('button', { name: 'Chơi lại', exact: true })).toBeVisible()
     const saved = await request.get(sessionPath + '/questions', {

@@ -27,23 +27,30 @@ export const speechAvailable = () =>
 
 let releaseSpeech: (() => void) | undefined
 
-export function speakText(text: string, lang: string) {
-  if (!speechAvailable() || text.trim() === '') return
+export function speakText(text: string, lang: string): boolean {
+  if (!speechAvailable() || text.trim() === '') return false
+  const language = lang.split('-')[0].toLowerCase()
+  const voice = globalThis.speechSynthesis.getVoices().find(item =>
+    item.lang.toLowerCase().split(/[-_]/)[0] === language)
+  // The browser can silently substitute its English default when vi-VN is missing.
+  if (!voice) return false
   const release = beginNarration()
   try {
     stopSpeech()
     releaseSpeech = release
     const utterance = new SpeechSynthesisUtterance(text)
+    utterance.voice = voice
     utterance.lang = lang
     utterance.onend = utterance.onerror = () => {
       release()
       if (releaseSpeech === release) releaseSpeech = undefined
     }
     globalThis.speechSynthesis.speak(utterance)
+    return true
   } catch {
     release()
     releaseSpeech = undefined
-    // Trình duyệt không đọc được thì thôi, trẻ vẫn trả lời bằng cách đọc chữ.
+    return false
   }
 }
 

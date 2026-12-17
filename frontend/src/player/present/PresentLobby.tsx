@@ -12,6 +12,7 @@ export default function PresentLobby({ game }: { game: GameResponse }) {
   return (
     <FitToHeight centered>
       <div className="flex flex-col items-center gap-5 px-12 py-6 text-center">
+        <p className="rounded-full bg-play-primary px-6 py-2 text-3xl font-extrabold text-play-primary-ink">{text.mode}</p>
         <div className="flex flex-wrap justify-center gap-3">
           <span className={chip}>{subjectLabel(game.metadata.subject)}</span>
           <span className={chip}>{gradeLevelLabel(game.metadata.gradeLevel)}</span>
@@ -22,6 +23,7 @@ export default function PresentLobby({ game }: { game: GameResponse }) {
         </h1>
         <Mascot state="greet" className="text-8xl" />
         <p className="text-4xl font-bold text-play-ink-soft">{text.ready}</p>
+        <p className="text-2xl font-bold text-play-ink-soft">{text.modeNote}</p>
       </div>
     </FitToHeight>
   )

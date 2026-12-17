@@ -129,7 +129,7 @@ public class PlayRecorder {
             participant.setCompletedAt(LocalDateTime.now());
     }
 
-    // Đường lưu phụ thuộc loại phiên: SELF qua kho riêng (giữ nguyên hành vi cũ), SOLO/TEAM qua kho chung.
+    // Đường lưu phụ thuộc loại phiên: SELF qua kho riêng (giữ nguyên hành vi cũ), SOLO/TEAM/DUEL qua kho chung.
     public void save(GameSession session) {
         if (session instanceof SelfSession self) sessions.save(self);
         else liveSessions.save(session);

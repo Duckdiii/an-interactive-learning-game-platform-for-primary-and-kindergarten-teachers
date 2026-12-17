@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./player/landscape.css";
+@import "./player/kenney-scene.css";
 @config "../tailwind.config.js";
 
 /* Font tự host (SIL OFL 1.1, bản variable của Fontsource 5.3.0). Tách latin và vietnamese theo unicode-range: trang không có chữ có dấu

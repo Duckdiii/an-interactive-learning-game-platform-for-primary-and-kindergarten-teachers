@@ -129,6 +129,30 @@ afterEach(() => {
 })
 
 describe('tạo một game', () => {
+  it('hiện giọng đang dùng ngay dưới ý tưởng và giữ lựa chọn sau khi thu gọn', async () => {
+    const user = userEvent.setup()
+    renderFlow()
+
+    const voiceLabel = screen.getByText('Tùy chọn giọng đọc', { exact: true })
+    const panel = voiceLabel.closest('details')
+    expect(panel?.previousElementSibling).toContainElement(screen.getByLabelText('Ý tưởng bài học'))
+    expect(panel).not.toHaveAttribute('open')
+    expect(voiceLabel.closest('summary')).toHaveTextContent('Giọng nữ · Miền Bắc')
+
+    await user.click(voiceLabel)
+    expect(panel).toHaveAttribute('open')
+    await user.selectOptions(screen.getByLabelText('Giọng đọc vùng miền'), 'SOUTH')
+    await user.selectOptions(screen.getByLabelText('Giọng đọc', { exact: true }), 'MALE')
+    await user.click(voiceLabel)
+
+    expect(panel).not.toHaveAttribute('open')
+    expect(voiceLabel.closest('summary')).toHaveTextContent('Giọng nam · Miền Nam')
+    await user.click(voiceLabel)
+    expect(panel).toHaveAttribute('open')
+    expect(screen.getByLabelText('Giọng đọc vùng miền')).toHaveValue('SOUTH')
+    expect(screen.getByLabelText('Giọng đọc', { exact: true })).toHaveValue('MALE')
+  })
+
   it('điền hồ sơ và ưu tiên khối của lớp đã chọn trong yêu cầu tạo game', async () => {
     const user = userEvent.setup()
     vi.mocked(fetchTeacherProfile).mockResolvedValue({

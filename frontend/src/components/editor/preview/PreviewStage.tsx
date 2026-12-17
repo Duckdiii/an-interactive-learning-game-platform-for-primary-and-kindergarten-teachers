@@ -18,11 +18,12 @@ interface PreviewStageProps {
   title: string
   index: number
   total: number
+  embedded?: boolean
 }
 
 // Khung + renderer thật của phần chơi, nhúng vào khung thiết bị của LivePreview.
 // Không chạy đồng hồ thật: khung Học sinh hiện tĩnh số giây của câu, khung Bé không có đồng hồ.
-export default function PreviewStage({ gameType, Renderer, question, subject, title, index, total }: PreviewStageProps) {
+export default function PreviewStage({ gameType, Renderer, question, subject, title, index, total, embedded = true }: PreviewStageProps) {
   const profile = useUiProfile()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<AnswerResult | null>(null)
@@ -38,7 +39,7 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
 
   return (
     <PlayerShell
-      embedded
+      embedded={embedded}
       title={title}
       progress={{ current: index + 1, total }}
       remainingSeconds={profile.interaction.timer ? question.timeLimitSeconds : null}

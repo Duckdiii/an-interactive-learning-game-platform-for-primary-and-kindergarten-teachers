@@ -12,6 +12,9 @@ const mockedFetch = vi.mocked(fetchClassrooms)
 const mockedCreate = vi.mocked(createClassroom)
 const mockedDelete = vi.mocked(deleteClassroom)
 const optional = () => screen.getByText('Thông tin bổ sung')
+const addDialog = () => screen.getByRole('dialog', { name: 'Thêm lớp mới' })
+const addSubmit = () => within(addDialog()).getByRole('button', { name: 'Thêm lớp' })
+const openAdd = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
 
 const CLASS_1A = { classroomId: 'c1', className: 'Lớp 1A', schoolYear: '2026-2027', schoolName: 'Trường Hoa Mai' }
 
@@ -40,10 +43,23 @@ describe('Trang Lớp học', () => {
   })
 
   it('chưa có lớp thì báo trống', async () => {
+    const user = userEvent.setup()
     mockedFetch.mockResolvedValue([])
     renderWithProviders(<ClassroomsPage />)
 
     expect(await screen.findByText('Cô chưa khai báo lớp nào')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const add = screen.getByRole('button', { name: 'Thêm lớp đầu tiên' })
+    await user.click(add)
+    const name = within(addDialog()).getByRole('textbox', { name: /Tên lớp/ })
+    expect(name).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(optional().closest('summary')).toHaveFocus()
+    await user.tab()
+    expect(name).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(add).toHaveFocus()
   })
 
   it('lỗi tải danh sách hiện thông báo và nút Thử lại', async () => {
@@ -58,8 +74,9 @@ describe('Trang Lớp học', () => {
     const user = userEvent.setup()
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
+    await openAdd(user)
 
-    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+    await user.click(addSubmit())
 
     expect(screen.getByText('Cô nhập tên lớp nhé.')).toBeInTheDocument()
     expect(screen.getByLabelText(/Tên lớp/)).toHaveFocus()
@@ -71,7 +88,8 @@ describe('Trang Lớp học', () => {
     mockedCreate.mockResolvedValue({ classroomId: 'c2', className: 'Lớp 1B' })
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
-    const submit = screen.getByRole('button', { name: 'Thêm lớp' })
+    await openAdd(user)
+    const submit = addSubmit()
     expect(submit.compareDocumentPosition(optional()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByLabelText('Năm học')).not.toBeVisible()
 
@@ -87,6 +105,7 @@ describe('Trang Lớp học', () => {
     mockedCreate.mockResolvedValue({ classroomId: 'c2', className: 'Lớp 1B' })
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
+    await openAdd(user)
 
     await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
     await user.click(optional())
@@ -96,12 +115,12 @@ describe('Trang Lớp học', () => {
     await user.click(optional())
     expect(screen.getByLabelText('Năm học')).toHaveValue('2026-2027')
     await user.click(optional())
-    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+    await user.click(addSubmit())
 
     await waitFor(() =>
       expect(mockedCreate).toHaveBeenCalledWith({ className: 'Lớp 1B', schoolYear: '2026-2027', schoolName: '' }),
     )
-    await waitFor(() => expect(screen.getByLabelText(/Tên lớp/)).toHaveValue(''))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(mockedFetch.mock.calls.length).toBeGreaterThan(1)
   })
 
@@ -109,12 +128,13 @@ describe('Trang Lớp học', () => {
     const user = userEvent.setup()
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
+    await openAdd(user)
     await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
     await user.click(optional())
     const count = screen.getByLabelText('Sĩ số')
     await user.type(count, '201')
     await user.click(optional())
-    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+    await user.click(addSubmit())
 
     expect(count).toBeVisible()
     expect(count).toHaveFocus()
@@ -127,12 +147,13 @@ describe('Trang Lớp học', () => {
     mockedCreate.mockRejectedValueOnce(apiError(400, 'VALIDATION_ERROR', { 'learningProfile.knowledgeScope': 'Cô kiểm tra lại phạm vi kiến thức.' }))
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
+    await openAdd(user)
     await user.type(screen.getByLabelText(/Tên lớp/), 'Lớp 1B')
     await user.click(optional())
     const scope = screen.getByLabelText('Phạm vi kiến thức đã học')
     await user.type(scope, 'Đếm đến 10')
     await user.click(optional())
-    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+    await user.click(addSubmit())
 
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(scope).toBeVisible()
@@ -145,13 +166,14 @@ describe('Trang Lớp học', () => {
     mockedCreate.mockRejectedValue(apiError(422, 'UNSAFE_CONTENT'))
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
+    await openAdd(user)
 
     await user.type(screen.getByLabelText(/Tên lớp/), 'xyz')
     await user.click(optional())
     const school = screen.getByLabelText('Trường')
     await user.type(school, 'Nội dung mẫu')
     await user.click(optional())
-    await user.click(screen.getByRole('button', { name: 'Thêm lớp' }))
+    await user.click(addSubmit())
 
     expect(
       await screen.findByText('Nội dung chưa đạt chuẩn an toàn dành cho học sinh. Vui lòng điều chỉnh lại.'),
@@ -167,7 +189,8 @@ describe('Trang Lớp học', () => {
       .mockResolvedValueOnce(CLASS_1A)
     renderWithProviders(<ClassroomsPage />)
 
-    await user.click(await screen.findByRole('button', { name: 'Sửa lớp Lớp 1A' }))
+    await user.click(await screen.findByLabelText('Thao tác khác cho Lớp 1A'))
+    await user.click(screen.getByRole('button', { name: 'Sửa lớp Lớp 1A' }))
     expect(screen.getByLabelText(/Tên lớp/)).toHaveValue('Lớp 1A')
     await user.click(optional())
     expect(screen.getByLabelText('Trường')).toHaveValue('Trường Hoa Mai')
@@ -192,11 +215,13 @@ describe('Trang Lớp học', () => {
     renderWithProviders(<ClassroomsPage />)
     await screen.findByText('Lớp 1A')
 
+    await user.click(screen.getByLabelText('Thao tác khác cho Lớp 1A'))
     await user.click(screen.getByRole('button', { name: 'Xóa lớp Lớp 1A' }))
     expect(screen.getByText(/không bị ảnh hưởng/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Giữ lại' }))
     expect(mockedDelete).not.toHaveBeenCalled()
 
+    await user.click(screen.getByLabelText('Thao tác khác cho Lớp 1A'))
     await user.click(screen.getByRole('button', { name: 'Xóa lớp Lớp 1A' }))
     await user.click(screen.getByRole('button', { name: 'Xác nhận xóa' }))
 

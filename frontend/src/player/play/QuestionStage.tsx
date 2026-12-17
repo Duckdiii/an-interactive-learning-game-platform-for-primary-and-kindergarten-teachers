@@ -8,12 +8,15 @@ import type { PlayerApi } from '../api'
 import { feedbackRules } from '../policies/feedback'
 import { interactionRules } from '../policies/interaction'
 import { useUiProfile } from '../profile/useUiProfile'
+import { SceneContext, sceneFor } from '../../games/common/sceneContext'
+import { useTheme } from '../theme/useTheme'
 import type { AnyPlayableRenderer } from '../renderers'
 import PlayerShell from '../shells/PlayerShell'
 import Mascot from '../theme/Mascot'
 import { mascotStateFor } from '../theme/mascotState'
 import { useAutoReadPrompt } from '../audio/useAutoReadPrompt'
-import { optionsSpeechText, speakText, speechAvailable, stopSpeech, textOptionsOf } from '../audio/optionSpeech'
+import { optionsSpeechText, speakText, stopSpeech, textOptionsOf } from '../audio/optionSpeech'
+import { useQuizSpeech } from '../audio/useQuizSpeech'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
 import { useCompactLandscape } from '../../games/common/useCompactLandscape'
 import { TrackAnswerAudioContext } from '../../games/common/useAnswerAudio'
@@ -26,6 +29,7 @@ import { ConfettiEffect } from '../../games/common/ConfettiEffect'
 import { soundBus } from '../../games/common/sound'
 
 interface QuestionStageProps {
+  onHaltedChange?: (halted: boolean) => void
   gameType?: GameType
   subject?: Subject
   api: PlayerApi
@@ -56,12 +60,18 @@ interface QuestionStageProps {
  * Một câu hỏi trong khung: lo đồng hồ, đo thời gian, nộp lên máy chủ, thanh phản hồi theo kết quả chấm và nút sang câu sau. Renderer chỉ vẽ và gọi `onSubmit`.
  * Dùng với `key` theo id câu hỏi để mỗi câu có đồng hồ và trạng thái mới.
  */
-export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls }: QuestionStageProps) {
+export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls, onHaltedChange }: QuestionStageProps) {
   const profile = useUiProfile()
   const compact = useCompactLandscape()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
-  useAutoReadPrompt(question.audioUrl, autoRead && !isAudioVisual)
-  // Chỉ câu có lựa chọn bằng chữ (QUIZ) mới có nút đọc đáp án; đọc bằng giọng trình duyệt, dừng khi sang câu khác.
+  const theme = useTheme()
+  const scene = sceneFor(gameType, theme.id)
+  // Khung gọn (điện thoại xoay ngang, lớp da mới): nút phụ lên thanh đầu, không chiếm chỗ của câu hỏi.
+  const toolsInHeader = compact || scene !== undefined
+  const isQuiz = gameType === 'QUIZ'
+  const quizPrompt = isQuiz && 'questionText' in question ? question.questionText?.trim() || question.audioText : undefined
+  useAutoReadPrompt(question.audioUrl, autoRead && !isAudioVisual && !isQuiz)
+  // Chỉ câu có lựa chọn bằng chữ (QUIZ) mới có nút đọc đáp án.
   const optionTexts = gameType === 'QUIZ' ? textOptionsOf(question) : []
   const speechLang = subject === 'ENGLISH' ? 'en-US' : 'vi-VN'
   useEffect(() => stopSpeech, [])
@@ -146,11 +156,37 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const [activity, setActivity] = useState(0)
   const showHint = useHint(interaction.hintDelayMs, result === null && !submitFailed && !halted, activity)
   const rules = feedbackRules(profile.feedback)
-  const replayPrompt = useQuestionAudio(question.audioUrl, {
-    autoPlayOnMount: isAudioVisual && autoRead,
+  const [speechUnavailable, setSpeechUnavailable] = useState(false)
+  const quizFallback = useCallback((text: string) => {
+    setSpeechUnavailable(!speakText(text, speechLang))
+  }, [speechLang])
+  const promptAudio = useQuestionAudio(question.audioUrl, {
+    autoPlayOnMount: autoRead && (isAudioVisual || (isQuiz && Boolean(question.audioUrl))),
     html5: isAudioVisual,
-    ...(isAudioVisual ? { ttsText: question.audioText, ttsLanguage: subject === 'ENGLISH' ? 'en-US' : 'vi-VN' } : {}),
+    ttsText: isAudioVisual ? question.audioText : quizPrompt,
+    ttsLanguage: speechLang,
+    speechFallback: isQuiz ? quizFallback : undefined,
   })
+  const stopPrompt = promptAudio.stop
+  const { play: playQuiz, stop: stopQuiz } = useQuizSpeech(api, sessionId, question.id)
+
+  useEffect(() => {
+    onHaltedChange?.(halted)
+    if (isQuiz && halted) {
+      stopQuiz()
+      stopPrompt()
+      stopSpeech()
+    }
+    return () => onHaltedChange?.(false)
+  }, [halted, onHaltedChange, isQuiz, stopQuiz, stopPrompt])
+
+  const replayPrompt = () => {
+    setSpeechUnavailable(false)
+    stopQuiz()
+    stopSpeech()
+    if (isQuiz && !question.audioUrl) void playQuiz('prompt', promptAudio)
+    else promptAudio()
+  }
 
   usePlayerHotkeys({
     onEnter: advance,
@@ -276,10 +312,20 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   ) : null
   const questionControls = (
     <>
-      {optionTexts.length > 0 && speechAvailable() ? (
-        <PlayButton onClick={() => speakText(optionsSpeechText(optionTexts, subject === 'ENGLISH'), speechLang)}>
-          {viText.player.optionsReplay}
-        </PlayButton>
+      {isQuiz && !compact ? (
+        <button type="button" className="quiz-listen" onClick={replayPrompt}>
+          <span aria-hidden="true">🔊</span> {viText.player.questionAudioReplay}
+        </button>
+      ) : null}
+      {optionTexts.length > 0 ? (
+        <button type="button" className="quiz-listen" onClick={() => {
+          stopPrompt()
+          stopSpeech()
+          setSpeechUnavailable(false)
+          void playQuiz('options', () => quizFallback(optionsSpeechText(optionTexts, speechLang === 'en-US')))
+        }}>
+          <span aria-hidden="true">🎧</span> {viText.player.optionsReplay}
+        </button>
       ) : null}
       {gameType === 'MEMORY_CARD' && question.audioUrl ? (
         <PlayButton onClick={replayPrompt}>{viText.player.questionAudioReplay}</PlayButton>
@@ -291,23 +337,27 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     <>
       <ConfettiEffect active={Boolean(result?.isCorrect)} />
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
-      <div inert={halted}>
+      <div inert={halted} data-student-quiz={isQuiz && !toolsInHeader ? '' : undefined}>
       <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
+        scene={scene}
         showHotkeyHint onPause={() => setPaused(true)}
-        extraControls={compact ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
+        extraControls={toolsInHeader ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
         mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
-          <div className={compact ? 'hidden' : 'empty:hidden flex justify-center gap-2 mb-3'}>
-            {!compact && questionControls}
+          <div className={toolsInHeader ? 'hidden' : 'question-controls empty:hidden flex justify-center gap-2 mb-3'}>
+            {!toolsInHeader && questionControls}
           </div>
+          {speechUnavailable && <p role="status" className="text-center">{viText.player.speechUnavailable}</p>}
+          <SceneContext.Provider value={scene}>
           <TrackAnswerAudioContext.Provider value={autoAdvance ? trackAnswerAudio : undefined}>
-            <Renderer question={question} profile={profile} subject={subject} onSubmit={submit} playAudio={isAudioVisual ? replayPrompt : undefined}
+            <Renderer question={question} profile={profile} subject={subject} onSubmit={submit} playAudio={isAudioVisual || isQuiz ? replayPrompt : undefined}
               answerDisabled={
                 halted || (isAudioVisual && (remaining === 0 || result?.status === 'TIMEOUT' || result?.status === 'SKIPPED')) ||
                 (gameType === 'MEMORY_CARD' && (remaining === 0 || result !== null))
               } />
           </TrackAnswerAudioContext.Provider>
+          </SceneContext.Provider>
         </div>
       </PlayerShell>
       </div>

@@ -8,7 +8,6 @@ import { handwashingOrderingQuestion } from '../../../utils/handwashing'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import SeedToFruitTemplate from './SeedToFruitTemplate'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
@@ -26,7 +25,7 @@ const LIMITS = TYPE_LIMITS.ORDERING
 
 const focusLater = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
 
-export default function OrderingForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function OrderingForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as OrderingQuestion
   const nextNumber = useRef(firstUnusedStepNumber(question.steps))
@@ -189,13 +188,6 @@ export default function OrderingForm({ gameType, question: raw, issues, onUpdate
         </div>
       </fieldset>
 
-      <CommonFieldsForm
-        gameType={gameType}
-        question={question}
-        issues={issues}
-        onUpdate={onUpdate}
-        idPrefix="ordering"
-      />
     </div>
   )
 }

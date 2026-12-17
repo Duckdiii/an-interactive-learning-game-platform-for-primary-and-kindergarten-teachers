@@ -3,6 +3,14 @@ import { DEFAULT_THEME, THEME_RULES, THEMES } from './themes'
 import type { ThemeRule } from './themes'
 import type { Theme } from './types'
 
+// So theo chữ CÓ dấu: bỏ dấu thì "que tính" thành "chợ quê", "màu đen, đỏ" thành "đèn đỏ". \b của JS không hiểu chữ có dấu.
+const phrase = (words: string) => new RegExp(`(?<!\\p{L})(${words})(?!\\p{L})`, 'u')
+const PLACE_THEMES: ReadonlyArray<[themeId: string, phrases: RegExp]> = [
+  ['traffic', phrase('giao thông|đèn đỏ|xe cộ|sang đường|đường phố')],
+  ['market', phrase('chợ quê|đi chợ|phiên chợ|mua bán|tiền việt')],
+  ['school', phrase('trường học|lớp học|trường lớp|sân trường|đồ dùng học tập|hộp bút|thầy cô')],
+]
+
 export interface ThemeInput {
   /** Giáo viên chọn khi xuất bản (lưu ở thông tin xuất bản, không nằm trong JSON game). */
   themeId?: string | null
@@ -25,6 +33,11 @@ export function resolveTheme(input: ThemeInput): Theme {
 
   // Tự động suy luận theme bằng bộ bóc tách ngữ nghĩa NLU/NER (Chặng 1) khi đề bài có thực thể bối cảnh
   if (input.topic) {
+    // Nêu rõ nơi chốn thì ưu tiên hơn suy luận theo con vật, đồ vật trong đề.
+    const text = input.topic.normalize('NFC').toLowerCase()
+    const place = PLACE_THEMES.find(([, phrases]) => phrases.test(text))
+    if (place) return THEMES.get(place[0])!
+
     const semantics = extractSemantics(input.topic)
     const maxScore = Math.max(semantics.scores.OCEAN, semantics.scores.FARM, semantics.scores.SPACE, semantics.scores.JUNGLE)
     if (maxScore > 0) {

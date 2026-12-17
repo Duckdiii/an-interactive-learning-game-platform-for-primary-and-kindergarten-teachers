@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { gameStatusLabel, gameTypeLabel, gradeLevelLabel, subjectLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
@@ -49,8 +50,10 @@ interface EditorTopBarProps {
   onSaveDraft?: () => void
   onViewIssues: () => void
   onRetry: () => void
-  onPublish: () => void
+  /** Vắng thì không có nút Xuất bản (trò chơi tự do chưa phát hành cho lớp được). */
+  onPublish?: () => void
   onPlayTest: () => void
+  extraActions?: ReactNode
 }
 
 // Thanh trên cùng của trình soạn thảo: tên game, nhãn tự lưu (chữ + chấm, không chỉ màu; nằm trong role="status" để đọc to khi đổi) và hai nút Chơi thử / Xuất bản.
@@ -86,6 +89,7 @@ export default function EditorTopBar({
   onRetry,
   onPublish,
   onPlayTest,
+  extraActions,
 }: EditorTopBarProps) {
   const text = viText.editor.save
   const theme = subjectTheme(subject)
@@ -185,8 +189,8 @@ export default function EditorTopBar({
               onClick={onToggleSettings}
               className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-surface px-3 text-sm font-bold text-ink transition hover:border-brand/50"
             >
-              <span aria-hidden="true">⏱</span>
-              {settingsSummary}
+              <span>Thông tin trò chơi</span>
+              <span aria-hidden="true" className="hidden text-xs text-ink-soft sm:inline">{settingsSummary}</span>
               <span aria-hidden="true" className={settingsOpen ? 'rotate-180 transition' : 'transition'}>▾</span>
             </button>
           )}
@@ -212,6 +216,7 @@ export default function EditorTopBar({
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2 sm:ml-auto sm:gap-3">
+        {extraActions}
         {manualSaveRequired || showSaveDraft ? (
           <Button id="save-draft-button" type="button" onClick={onSaveDraft} disabled={saving || applying}>Lưu bản nháp</Button>
         ) : null}
@@ -219,13 +224,13 @@ export default function EditorTopBar({
           <Icon name="play" className="mr-2 h-4 w-4" />
           {viText.editor.play.button}
         </Button>
-        <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
+        {onPublish ? <Button id="publish-button" type="button" onClick={onPublish} disabled={saving || applying || manualSaveRequired}>
           {publishing ? viText.editor.publish.publishing : isPublished ? viText.editor.publish.buttonAgain : viText.editor.publish.button}
           {/* Còn lỗi cấp game (vd. tên trống) thì không hiện "2/2 sẵn sàng": nhãn đó chỉ đếm câu và sẽ mâu thuẫn với lỗi. */}
           {publishing || questionCount === 0 || !gameReady ? null : (
             <span aria-hidden="true" className="ml-2 rounded-full bg-brand-base/60 px-2 py-0.5 text-xs font-bold">{viText.editor.readyBadge(readyCount, questionCount)}</span>
           )}
-        </Button>
+        </Button> : null}
       </div>
         </>
       )}

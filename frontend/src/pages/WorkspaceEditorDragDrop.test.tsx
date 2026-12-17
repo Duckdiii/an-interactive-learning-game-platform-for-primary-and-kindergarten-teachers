@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
@@ -101,6 +102,7 @@ describe('form sửa câu DRAG_DROP (WorkspaceEditor)', () => {
     expect(itemBox(2)).toHaveValue('Con mèo')
     expect(itemZoneSelect(2)).toHaveValue('z2')
 
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Kéo mỗi con vật về đúng nơi sống')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
     expect(timingBox(/^Điểm/)).toHaveValue('10')

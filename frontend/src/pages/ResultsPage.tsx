@@ -43,6 +43,7 @@ const FILTERS: ReadonlyArray<{ value: ResultsFilter; label: string }> = [
   { value: 'ALL', label: text.filterAll },
   { value: 'SOLO', label: text.filterSolo },
   { value: 'TEAM', label: text.filterTeam },
+  { value: 'DUEL', label: text.filterDuel },
   { value: 'SELF', label: text.filterSelf },
 ]
 

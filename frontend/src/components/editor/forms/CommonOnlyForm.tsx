@@ -1,12 +1,11 @@
 import { viText } from '../../../constants/viText'
 import { summarizeQuestion } from '../../../utils/questionSummary'
 import Icon from '../../ui/Icon'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 
 // Form cho loại game CHƯA có form sửa chi tiết: sửa được các trường chung (lời đọc, mô tả hình, thời gian, điểm) còn nội dung chữ
 // của câu chỉ để ĐỌC. Thông báo nói rõ để giáo viên không tìm ô sửa không có.
-export default function CommonOnlyForm({ gameType, question, issues, onUpdate }: QuestionFormProps) {
+export default function CommonOnlyForm({ gameType, question }: QuestionFormProps) {
   const text = viText.editor.form
 
   return (
@@ -26,7 +25,6 @@ export default function CommonOnlyForm({ gameType, question, issues, onUpdate }:
         <p className="rounded-xl bg-paper px-4 py-3 text-base [overflow-wrap:anywhere]">{summarizeQuestion(gameType, question)}</p>
       </section>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="common" />
     </div>
   )
 }

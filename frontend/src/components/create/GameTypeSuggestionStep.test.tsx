@@ -95,7 +95,7 @@ describe('GameTypeSuggestionStep', () => {
     expect(onUse).toHaveBeenCalledWith('QUIZ')
   })
 
-  it('đóng mẫu khi đổi kiểu và giữ nút sửa mô tả ở trước phần chơi thử', () => {
+  it('mở mẫu trong hộp thoại, đóng lại được và giữ nút sửa mô tả ở trước phần chơi thử', () => {
     render(
       <GameTypeSuggestionStep status="success" suggestions={[mockCpfSuggestion, mockStandardSuggestion]}
         subject="MATH" context="Toán · Lớp 2" onUse={vi.fn()} onBack={vi.fn()} onRetry={vi.fn()} />
@@ -103,12 +103,12 @@ describe('GameTypeSuggestionStep', () => {
 
     const edit = screen.getByRole('button', { name: 'Sửa mô tả' })
     const open = screen.getByRole('button', { name: 'Chơi thử mẫu' })
-    expect(open).toHaveAttribute('aria-expanded', 'false')
+    expect(open).toHaveAttribute('aria-haspopup', 'dialog')
     expect(edit.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     fireEvent.click(open)
-    expect(screen.getByRole('button', { name: 'Thu gọn phần chơi thử' })).toHaveAttribute('aria-expanded', 'true')
-    fireEvent.click(screen.getByRole('radio', { name: /Trắc nghiệm/ }))
-    expect(screen.getByRole('button', { name: 'Chơi thử mẫu' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('dialog', { name: /Chơi thử mẫu/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(edit).toBeInTheDocument()
   })
 

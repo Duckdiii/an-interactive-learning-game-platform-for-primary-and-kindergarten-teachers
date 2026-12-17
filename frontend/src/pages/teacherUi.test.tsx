@@ -103,18 +103,25 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
     }
   })
 
-  it('cập nhật lời chào ngay sau khi giáo viên lưu giới tính mới trong hồ sơ', async () => {
+  it.each([
+    ['MALE', 'Nam', 'Nữ', 'thầy'],
+    ['FEMALE', 'Nữ', 'Nam', 'cô'],
+  ] as const)('lưu %s và cập nhật lời chào ngay cả sau khi tải lại Dashboard', async (value, label, previousLabel, title) => {
     loginAsTeacher('Nguyễn Minh An')
-    const updated = { ...PROFILE, gender: 'MALE' } as const
+    const initial: TeacherProfile = { ...PROFILE, gender: value === 'MALE' ? 'FEMALE' : 'MALE' }
+    const updated: TeacherProfile = { ...PROFILE, gender: value }
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(initial)
     vi.mocked(saveTeacherProfile).mockImplementationOnce(async () => {
       vi.mocked(fetchTeacherProfile).mockResolvedValue(updated)
       return updated
     })
     const user = userEvent.setup()
-    const { queryClient } = renderApp('/profile')
+    const { queryClient, unmount } = renderApp('/profile')
 
-    const gender = await screen.findByRole('combobox', { name: 'Giới tính (không bắt buộc)' }, { timeout: 15_000 })
-    expect(gender).toHaveValue('FEMALE')
+    const gender = await screen.findByRole('group', { name: 'Giới tính (không bắt buộc)' }, { timeout: 15_000 })
+    expect(within(gender).getAllByRole('radio')).toHaveLength(2)
+    expect(within(gender).getByRole('radio', { name: previousLabel })).toBeChecked()
+    const nextChoice = within(gender).getByRole('radio', { name: label })
 
     let finishPreviousRead: (profile: TeacherProfile) => void = () => {
       throw new Error('Lượt đọc hồ sơ chưa bắt đầu')
@@ -126,20 +133,43 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
       void queryClient.refetchQueries({ queryKey: ['teacherProfile', 't1'] })
     })
 
-    await user.selectOptions(gender, 'MALE')
+    await user.click(nextChoice)
     await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
     expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
     expect(saveTeacherProfile).toHaveBeenCalledWith(updated)
 
-    await act(async () => { finishPreviousRead(PROFILE) })
-    expect(gender).toHaveValue('MALE')
-    expect(screen.getAllByText('Thầy An').length).toBeGreaterThan(0)
+    await act(async () => { finishPreviousRead(initial) })
+    expect(nextChoice).toBeChecked()
 
     const navigation = screen.getByRole('navigation', { name: /^Điều hướng chính$/ })
     await user.click(within(navigation).getByRole('link', { name: 'Trang chủ' }))
 
-    expect(await waitForPage('Chào thầy An, hôm nay lớp mình học gì?')).toBeInTheDocument()
-    expect(screen.getAllByText('Thầy An').length).toBeGreaterThan(0)
+    const greeting = `Chào ${title} An, hôm nay lớp mình học gì?`
+    expect(await waitForPage(greeting)).toBeInTheDocument()
+    expect(screen.getAllByText(new RegExp(`^${title} An$`, 'i')).length).toBeGreaterThan(0)
+
+    unmount()
+    renderApp('/dashboard')
+    expect(await waitForPage(greeting)).toBeInTheDocument()
+  })
+
+  it.each([null, 'OTHER', 'PREFER_NOT_TO_SAY'] as const)('giữ giá trị hồ sơ %s nếu chưa chọn Nam hoặc Nữ', async (value) => {
+    const existing = { ...PROFILE, gender: value }
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(existing)
+    vi.mocked(saveTeacherProfile).mockResolvedValueOnce(existing)
+    const user = userEvent.setup()
+    renderApp('/profile')
+
+    const gender = await screen.findByRole('group', { name: 'Giới tính (không bắt buộc)' })
+    const choices = within(gender).getAllByRole('radio')
+    expect(choices).toHaveLength(2)
+    expect(choices[0]).toHaveAccessibleName('Nam')
+    expect(choices[1]).toHaveAccessibleName('Nữ')
+    for (const choice of choices) expect(choice).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
+    expect(saveTeacherProfile).toHaveBeenCalledWith(expect.objectContaining({ gender: undefined }))
   })
 
   it('đang ở trình soạn thảo thì mục "Trò chơi của tôi" vẫn sáng ở cả hai thanh', async () => {

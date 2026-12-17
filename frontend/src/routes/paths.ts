@@ -33,6 +33,8 @@ export const ROUTES = {
 } as const
 
 export const presentPath = (gameId: string) => `/present/${encodeURIComponent(gameId)}`
+// Chơi chung trên tivi, không mở phòng cho máy học sinh.
+export const localPresentPath = (gameId: string) => `${presentPath(gameId)}?local=1`
 export const roomHostPath = (gameId: string) => `/rooms/host/${encodeURIComponent(gameId)}`
 export const rosterAccessFromLocation = (location: string) => {
   const key = new URLSearchParams(location.split('#')[1]).get('roster')
