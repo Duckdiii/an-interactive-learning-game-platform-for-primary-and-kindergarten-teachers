@@ -2501,6 +2501,39 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /sessions/{sessionId}/questions/{questionId}/audio/{part}:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+      - name: questionId
+        in: path
+        required: true
+        schema: { type: string, pattern: '^q[1-9][0-9]{0,5}$' }
+      - name: part
+        in: path
+        required: true
+        schema: { type: string, enum: [prompt, options] }
+    post:
+      tags: [Play]
+      operationId: getQuizAudio
+      summary: Đọc câu hỏi hoặc các lựa chọn của câu Quiz trong phiên đang chơi
+      x-status: implemented
+      security:
+        - participantId: []
+      responses:
+        '200':
+          description: Âm thanh MP3 của phần đã chọn.
+          content:
+            audio/mpeg:
+              schema: { type: string, format: binary }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: Không thể tạo giọng đọc (NARRATION_UNAVAILABLE).
+
   /sessions/{sessionId}/interactions:
     parameters:
       - $ref: '#/components/parameters/SessionId'

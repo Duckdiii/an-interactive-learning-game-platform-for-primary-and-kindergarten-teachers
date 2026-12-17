@@ -8,8 +8,8 @@
 - `info`: dòng 3–26
 - `servers`: dòng 27–30
 - `tags`: dòng 31–75
-- `paths`: dòng 76–3408
-- `components`: dòng 3409–6005
+- `paths`: dòng 76–3441
+- `components`: dòng 3442–6038
 
 ## Operation
 
@@ -76,169 +76,170 @@
 | POST | `/sessions/{sessionId}/join` | joinSession | implemented | 2344–2400 |
 | PUT | `/sessions/{sessionId}/my-team` | changeMyTeam | implemented | 2405–2450 |
 | GET | `/sessions/{sessionId}/questions` | getSessionQuestions | implemented | 2455–2502 |
-| POST | `/sessions/{sessionId}/interactions` | submitInteraction | implemented | 2507–2567 |
-| GET | `/sessions/{sessionId}/leaderboard` | getLeaderboard | implemented | 2572–2606 |
-| GET | `/sessions/{sessionId}/my-result` | getMyResult | implemented | 2611–2638 |
-| GET | `/games/shared/{shareCode}` | getSharedGame | implemented | 2643–2669 |
-| POST | `/games/shared/{shareCode}/play` | playSharedGame | implemented | 2674–2712 |
-| POST | `/feedback` | submitFeedback | implemented | 2715–2750 |
-| GET | `/admin/feedback` | adminListFeedback | implemented | 2753–2789 |
-| PUT | `/admin/feedback/{feedbackId}/status` | adminUpdateFeedbackStatus | implemented | 2792–2824 |
-| GET | `/admin/teachers` | adminListTeachers | implemented | 2827–2872 |
-| POST | `/admin/teachers` | adminCreateTeacher | implemented | 2873–2910 |
-| GET | `/admin/teachers/{teacherId}` | adminGetTeacher | implemented | 2915–2933 |
-| PUT | `/admin/teachers/{teacherId}` | adminUpdateTeacher | implemented | 2934–2968 |
-| POST | `/admin/teachers/{teacherId}/lock` | adminLockTeacher | implemented | 2973–2996 |
-| POST | `/admin/teachers/{teacherId}/unlock` | adminUnlockTeacher | implemented | 3001–3020 |
-| GET | `/admin/audit-logs` | adminListAuditLogs | implemented | 3023–3085 |
-| GET | `/admin/usage` | adminGetUsage | implemented | 3088–3142 |
-| GET | `/admin/system-status` | adminGetSystemStatus | implemented | 3145–3170 |
-| GET | `/admin/budget-config` | adminGetBudgetConfig | implemented | 3173–3197 |
-| POST | `/admin/budget-config` | adminUpdateBudgetConfig | implemented | 3198–3233 |
-| GET | `/admin/ai-config` | adminGetAiConfig | implemented | 3236–3269 |
-| POST | `/admin/ai-config/versions` | adminCreateAiConfigVersion | implemented | 3272–3300 |
-| POST | `/admin/ai-config/versions/{versionId}/freeze` | adminFreezeAiConfigVersion | implemented | 3305–3335 |
-| POST | `/admin/ai-config/versions/{versionId}/activate` | adminActivateAiConfigVersion | implemented | 3340–3359 |
-| GET | `/admin/safety/blocked-words` | adminGetBlockedWords | implemented | 3362–3378 |
-| PUT | `/admin/safety/blocked-words` | adminReplaceBlockedWords | implemented | 3379–3407 |
+| POST | `/sessions/{sessionId}/questions/{questionId}/audio/{part}` | getQuizAudio | implemented | 2515–2535 |
+| POST | `/sessions/{sessionId}/interactions` | submitInteraction | implemented | 2540–2600 |
+| GET | `/sessions/{sessionId}/leaderboard` | getLeaderboard | implemented | 2605–2639 |
+| GET | `/sessions/{sessionId}/my-result` | getMyResult | implemented | 2644–2671 |
+| GET | `/games/shared/{shareCode}` | getSharedGame | implemented | 2676–2702 |
+| POST | `/games/shared/{shareCode}/play` | playSharedGame | implemented | 2707–2745 |
+| POST | `/feedback` | submitFeedback | implemented | 2748–2783 |
+| GET | `/admin/feedback` | adminListFeedback | implemented | 2786–2822 |
+| PUT | `/admin/feedback/{feedbackId}/status` | adminUpdateFeedbackStatus | implemented | 2825–2857 |
+| GET | `/admin/teachers` | adminListTeachers | implemented | 2860–2905 |
+| POST | `/admin/teachers` | adminCreateTeacher | implemented | 2906–2943 |
+| GET | `/admin/teachers/{teacherId}` | adminGetTeacher | implemented | 2948–2966 |
+| PUT | `/admin/teachers/{teacherId}` | adminUpdateTeacher | implemented | 2967–3001 |
+| POST | `/admin/teachers/{teacherId}/lock` | adminLockTeacher | implemented | 3006–3029 |
+| POST | `/admin/teachers/{teacherId}/unlock` | adminUnlockTeacher | implemented | 3034–3053 |
+| GET | `/admin/audit-logs` | adminListAuditLogs | implemented | 3056–3118 |
+| GET | `/admin/usage` | adminGetUsage | implemented | 3121–3175 |
+| GET | `/admin/system-status` | adminGetSystemStatus | implemented | 3178–3203 |
+| GET | `/admin/budget-config` | adminGetBudgetConfig | implemented | 3206–3230 |
+| POST | `/admin/budget-config` | adminUpdateBudgetConfig | implemented | 3231–3266 |
+| GET | `/admin/ai-config` | adminGetAiConfig | implemented | 3269–3302 |
+| POST | `/admin/ai-config/versions` | adminCreateAiConfigVersion | implemented | 3305–3333 |
+| POST | `/admin/ai-config/versions/{versionId}/freeze` | adminFreezeAiConfigVersion | implemented | 3338–3368 |
+| POST | `/admin/ai-config/versions/{versionId}/activate` | adminActivateAiConfigVersion | implemented | 3373–3392 |
+| GET | `/admin/safety/blocked-words` | adminGetBlockedWords | implemented | 3395–3411 |
+| PUT | `/admin/safety/blocked-words` | adminReplaceBlockedWords | implemented | 3412–3440 |
 
 ## Components
 
 | Loại | Tên | Dòng |
 |---|---|---|
-| securitySchemes | `bearerAuth` | 3411–3417 |
-| securitySchemes | `participantId` | 3418–3424 |
-| securitySchemes | `refreshCookie` | 3425–3438 |
-| parameters | `GameId` | 3441–3447 |
-| parameters | `InsightsSessionType` | 3448–3454 |
-| parameters | `InsightsFrom` | 3455–3462 |
-| parameters | `InsightsTo` | 3463–3470 |
-| parameters | `InsightsClassroom` | 3471–3477 |
-| parameters | `Page` | 3478–3485 |
-| parameters | `Size` | 3486–3493 |
-| parameters | `TeacherId` | 3494–3500 |
-| parameters | `VersionId` | 3501–3507 |
-| parameters | `SessionId` | 3508–3514 |
-| parameters | `ParticipantId` | 3515–3521 |
-| parameters | `ShareCode` | 3522–3530 |
-| parameters | `QuestionId` | 3531–3538 |
-| headers | `RetryAfter` | 3541–3545 |
-| headers | `SetRefreshCookie` | 3546–3551 |
-| headers | `ClearRefreshCookie` | 3552–3555 |
-| responses | `AuthSuccess` | 3558–3576 |
-| responses | `ValidationError` | 3577–3584 |
-| responses | `Unauthorized` | 3585–3592 |
-| responses | `GameSuccess` | 3593–3598 |
-| responses | `AdminTeacherSuccess` | 3599–3609 |
-| responses | `TeacherStatusSuccess` | 3610–3627 |
-| responses | `AiConfigVersionSuccess` | 3628–3638 |
-| responses | `BlockedWordsSuccess` | 3639–3649 |
-| responses | `SessionControlSuccess` | 3650–3667 |
-| responses | `Forbidden` | 3668–3674 |
-| responses | `NotFound` | 3675–3680 |
-| responses | `Conflict` | 3681–3688 |
-| responses | `UnprocessableContent` | 3689–3702 |
-| responses | `AiTimeout` | 3703–3710 |
-| responses | `ServiceUnavailable` | 3711–3722 |
-| responses | `RateLimited` | 3723–3731 |
-| responses | `InternalError` | 3732–3737 |
-| schemas | `ErrorCode` | 3740–3781 |
-| schemas | `ErrorBody` | 3783–3814 |
-| schemas | `ErrorResponse` | 3816–3822 |
-| schemas | `Password` | 3824–3831 |
-| schemas | `Role` | 3833–3835 |
-| schemas | `RegisterRequest` | 3837–3864 |
-| schemas | `RegisterResult` | 3866–3875 |
-| schemas | `LoginRequest` | 3877–3890 |
-| schemas | `TeacherInfo` | 3892–3908 |
-| schemas | `AuthData` | 3910–3922 |
-| schemas | `Subject` | 3924–3926 |
-| schemas | `GradeLevel` | 3928–3930 |
-| schemas | `GameType` | 3932–3948 |
-| schemas | `GameStatus` | 3950–3952 |
-| schemas | `Voice` | 3954–3965 |
-| schemas | `GenerateGameRequest` | 3967–4041 |
-| schemas | `UnderstandGameRequest` | 4043–4060 |
-| schemas | `ReviseGameRequest` | 4062–4076 |
-| schemas | `ChatTurn` | 4078–4088 |
-| schemas | `GameUnderstanding` | 4090–4142 |
-| schemas | `GameUnderstandingResponse` | 4144–4173 |
-| schemas | `GameUnderstandingResult` | 4175–4183 |
-| schemas | `GameEnvelope` | 4185–4202 |
-| schemas | `CpfGameEnvelope` | 4204–4209 |
-| schemas | `Question` | 4211–4225 |
-| schemas | `GameResponse` | 4227–4233 |
-| schemas | `CpfGameResponse` | 4235–4254 |
-| schemas | `DslGameResponse` | 4256–4337 |
-| schemas | `GameResult` | 4339–4345 |
-| schemas | `GameSummary` | 4347–4398 |
-| schemas | `CurriculumReview` | 4400–4442 |
-| schemas | `PublishResult` | 4444–4460 |
-| schemas | `SessionType` | 4462–4467 |
-| schemas | `SessionStatus` | 4469–4471 |
-| schemas | `ParticipantStatus` | 4473–4478 |
-| schemas | `InteractionStatus` | 4480–4482 |
-| schemas | `GroupingStrategy` | 4484–4486 |
-| schemas | `TeamInfo` | 4488–4501 |
-| schemas | `TeamInput` | 4503–4511 |
-| schemas | `CreateSessionRequest` | 4513–4541 |
-| schemas | `ClassroomInput` | 4543–4561 |
-| schemas | `Classroom` | 4563–4576 |
-| schemas | `ClassroomStudent` | 4578–4590 |
-| schemas | `ClassroomStudentsInput` | 4592–4609 |
-| schemas | `ClassroomLearningProfile` | 4611–4625 |
-| schemas | `FeedbackCategory` | 4627–4629 |
-| schemas | `FeedbackStatus` | 4631–4633 |
-| schemas | `FeedbackInput` | 4635–4647 |
-| schemas | `FeedbackReceipt` | 4649–4654 |
-| schemas | `FeedbackItem` | 4656–4667 |
-| schemas | `FeedbackPage` | 4669–4680 |
-| schemas | `TeacherProfileTeachingFields` | 4682–4695 |
-| schemas | `TeacherOnboardingEnvelope` | 4697–4714 |
-| schemas | `TeacherOnboardingUpdate` | 4716–4733 |
-| schemas | `TeacherProfile` | 4735–4751 |
-| schemas | `TeacherProfileUpdate` | 4753–4773 |
-| schemas | `RememberSuggestion` | 4775–4779 |
-| schemas | `SavedSuggestion` | 4781–4786 |
-| schemas | `CreateSessionResult` | 4788–4812 |
-| schemas | `SessionByCode` | 4814–4850 |
-| schemas | `JoinRequest` | 4852–4872 |
-| schemas | `JoinResult` | 4874–4892 |
-| schemas | `TeamAssignRequest` | 4894–4900 |
-| schemas | `StudentGameResponse` | 4902–4965 |
-| schemas | `StudentOddOneOutImageQuestion` | 4967–4988 |
-| schemas | `MatchingStudentItem` | 4990–5015 |
-| schemas | `MatchingStudentQuestion` | 5017–5073 |
-| schemas | `StudentVisualClozeImageQuestion` | 5075–5120 |
-| schemas | `InteractionBase` | 5122–5133 |
-| schemas | `InteractionRequest` | 5135–5283 |
-| schemas | `InteractionResult` | 5285–5322 |
-| schemas | `LeaderboardParticipant` | 5324–5342 |
-| schemas | `LeaderboardTeam` | 5344–5364 |
-| schemas | `Leaderboard` | 5366–5378 |
-| schemas | `MyResult` | 5380–5426 |
-| schemas | `SharedGameInfo` | 5428–5438 |
-| schemas | `PlayRequest` | 5440–5448 |
-| schemas | `PlayResult` | 5450–5469 |
-| schemas | `SessionListItem` | 5471–5489 |
-| schemas | `SessionDetail` | 5491–5537 |
-| schemas | `SessionResults` | 5539–5597 |
-| schemas | `QuestionInsightDetail` | 5599–5638 |
-| schemas | `ReviewNeeded` | 5640–5663 |
-| schemas | `GameInsights` | 5665–5695 |
-| schemas | `QuestionInsight` | 5697–5729 |
-| schemas | `ParticipantInteraction` | 5731–5754 |
-| schemas | `PageInfo` | 5756–5771 |
-| schemas | `TeacherAccountStatus` | 5773–5775 |
-| schemas | `AdminBudgetConfig` | 5777–5786 |
-| schemas | `AdminTeacher` | 5787–5805 |
-| schemas | `AdminCreateTeacherRequest` | 5807–5822 |
-| schemas | `AuditResult` | 5824–5826 |
-| schemas | `AuditLogEntry` | 5828–5851 |
-| schemas | `ServiceName` | 5853–5855 |
-| schemas | `ServiceUsage` | 5857–5888 |
-| schemas | `UsageReport` | 5890–5920 |
-| schemas | `SystemStatus` | 5922–5945 |
-| schemas | `AiConfigInput` | 5947–5968 |
-| schemas | `AiConfigVersion` | 5970–5995 |
-| schemas | `BlockedWords` | 5997–6004 |
+| securitySchemes | `bearerAuth` | 3444–3450 |
+| securitySchemes | `participantId` | 3451–3457 |
+| securitySchemes | `refreshCookie` | 3458–3471 |
+| parameters | `GameId` | 3474–3480 |
+| parameters | `InsightsSessionType` | 3481–3487 |
+| parameters | `InsightsFrom` | 3488–3495 |
+| parameters | `InsightsTo` | 3496–3503 |
+| parameters | `InsightsClassroom` | 3504–3510 |
+| parameters | `Page` | 3511–3518 |
+| parameters | `Size` | 3519–3526 |
+| parameters | `TeacherId` | 3527–3533 |
+| parameters | `VersionId` | 3534–3540 |
+| parameters | `SessionId` | 3541–3547 |
+| parameters | `ParticipantId` | 3548–3554 |
+| parameters | `ShareCode` | 3555–3563 |
+| parameters | `QuestionId` | 3564–3571 |
+| headers | `RetryAfter` | 3574–3578 |
+| headers | `SetRefreshCookie` | 3579–3584 |
+| headers | `ClearRefreshCookie` | 3585–3588 |
+| responses | `AuthSuccess` | 3591–3609 |
+| responses | `ValidationError` | 3610–3617 |
+| responses | `Unauthorized` | 3618–3625 |
+| responses | `GameSuccess` | 3626–3631 |
+| responses | `AdminTeacherSuccess` | 3632–3642 |
+| responses | `TeacherStatusSuccess` | 3643–3660 |
+| responses | `AiConfigVersionSuccess` | 3661–3671 |
+| responses | `BlockedWordsSuccess` | 3672–3682 |
+| responses | `SessionControlSuccess` | 3683–3700 |
+| responses | `Forbidden` | 3701–3707 |
+| responses | `NotFound` | 3708–3713 |
+| responses | `Conflict` | 3714–3721 |
+| responses | `UnprocessableContent` | 3722–3735 |
+| responses | `AiTimeout` | 3736–3743 |
+| responses | `ServiceUnavailable` | 3744–3755 |
+| responses | `RateLimited` | 3756–3764 |
+| responses | `InternalError` | 3765–3770 |
+| schemas | `ErrorCode` | 3773–3814 |
+| schemas | `ErrorBody` | 3816–3847 |
+| schemas | `ErrorResponse` | 3849–3855 |
+| schemas | `Password` | 3857–3864 |
+| schemas | `Role` | 3866–3868 |
+| schemas | `RegisterRequest` | 3870–3897 |
+| schemas | `RegisterResult` | 3899–3908 |
+| schemas | `LoginRequest` | 3910–3923 |
+| schemas | `TeacherInfo` | 3925–3941 |
+| schemas | `AuthData` | 3943–3955 |
+| schemas | `Subject` | 3957–3959 |
+| schemas | `GradeLevel` | 3961–3963 |
+| schemas | `GameType` | 3965–3981 |
+| schemas | `GameStatus` | 3983–3985 |
+| schemas | `Voice` | 3987–3998 |
+| schemas | `GenerateGameRequest` | 4000–4074 |
+| schemas | `UnderstandGameRequest` | 4076–4093 |
+| schemas | `ReviseGameRequest` | 4095–4109 |
+| schemas | `ChatTurn` | 4111–4121 |
+| schemas | `GameUnderstanding` | 4123–4175 |
+| schemas | `GameUnderstandingResponse` | 4177–4206 |
+| schemas | `GameUnderstandingResult` | 4208–4216 |
+| schemas | `GameEnvelope` | 4218–4235 |
+| schemas | `CpfGameEnvelope` | 4237–4242 |
+| schemas | `Question` | 4244–4258 |
+| schemas | `GameResponse` | 4260–4266 |
+| schemas | `CpfGameResponse` | 4268–4287 |
+| schemas | `DslGameResponse` | 4289–4370 |
+| schemas | `GameResult` | 4372–4378 |
+| schemas | `GameSummary` | 4380–4431 |
+| schemas | `CurriculumReview` | 4433–4475 |
+| schemas | `PublishResult` | 4477–4493 |
+| schemas | `SessionType` | 4495–4500 |
+| schemas | `SessionStatus` | 4502–4504 |
+| schemas | `ParticipantStatus` | 4506–4511 |
+| schemas | `InteractionStatus` | 4513–4515 |
+| schemas | `GroupingStrategy` | 4517–4519 |
+| schemas | `TeamInfo` | 4521–4534 |
+| schemas | `TeamInput` | 4536–4544 |
+| schemas | `CreateSessionRequest` | 4546–4574 |
+| schemas | `ClassroomInput` | 4576–4594 |
+| schemas | `Classroom` | 4596–4609 |
+| schemas | `ClassroomStudent` | 4611–4623 |
+| schemas | `ClassroomStudentsInput` | 4625–4642 |
+| schemas | `ClassroomLearningProfile` | 4644–4658 |
+| schemas | `FeedbackCategory` | 4660–4662 |
+| schemas | `FeedbackStatus` | 4664–4666 |
+| schemas | `FeedbackInput` | 4668–4680 |
+| schemas | `FeedbackReceipt` | 4682–4687 |
+| schemas | `FeedbackItem` | 4689–4700 |
+| schemas | `FeedbackPage` | 4702–4713 |
+| schemas | `TeacherProfileTeachingFields` | 4715–4728 |
+| schemas | `TeacherOnboardingEnvelope` | 4730–4747 |
+| schemas | `TeacherOnboardingUpdate` | 4749–4766 |
+| schemas | `TeacherProfile` | 4768–4784 |
+| schemas | `TeacherProfileUpdate` | 4786–4806 |
+| schemas | `RememberSuggestion` | 4808–4812 |
+| schemas | `SavedSuggestion` | 4814–4819 |
+| schemas | `CreateSessionResult` | 4821–4845 |
+| schemas | `SessionByCode` | 4847–4883 |
+| schemas | `JoinRequest` | 4885–4905 |
+| schemas | `JoinResult` | 4907–4925 |
+| schemas | `TeamAssignRequest` | 4927–4933 |
+| schemas | `StudentGameResponse` | 4935–4998 |
+| schemas | `StudentOddOneOutImageQuestion` | 5000–5021 |
+| schemas | `MatchingStudentItem` | 5023–5048 |
+| schemas | `MatchingStudentQuestion` | 5050–5106 |
+| schemas | `StudentVisualClozeImageQuestion` | 5108–5153 |
+| schemas | `InteractionBase` | 5155–5166 |
+| schemas | `InteractionRequest` | 5168–5316 |
+| schemas | `InteractionResult` | 5318–5355 |
+| schemas | `LeaderboardParticipant` | 5357–5375 |
+| schemas | `LeaderboardTeam` | 5377–5397 |
+| schemas | `Leaderboard` | 5399–5411 |
+| schemas | `MyResult` | 5413–5459 |
+| schemas | `SharedGameInfo` | 5461–5471 |
+| schemas | `PlayRequest` | 5473–5481 |
+| schemas | `PlayResult` | 5483–5502 |
+| schemas | `SessionListItem` | 5504–5522 |
+| schemas | `SessionDetail` | 5524–5570 |
+| schemas | `SessionResults` | 5572–5630 |
+| schemas | `QuestionInsightDetail` | 5632–5671 |
+| schemas | `ReviewNeeded` | 5673–5696 |
+| schemas | `GameInsights` | 5698–5728 |
+| schemas | `QuestionInsight` | 5730–5762 |
+| schemas | `ParticipantInteraction` | 5764–5787 |
+| schemas | `PageInfo` | 5789–5804 |
+| schemas | `TeacherAccountStatus` | 5806–5808 |
+| schemas | `AdminBudgetConfig` | 5810–5819 |
+| schemas | `AdminTeacher` | 5820–5838 |
+| schemas | `AdminCreateTeacherRequest` | 5840–5855 |
+| schemas | `AuditResult` | 5857–5859 |
+| schemas | `AuditLogEntry` | 5861–5884 |
+| schemas | `ServiceName` | 5886–5888 |
+| schemas | `ServiceUsage` | 5890–5921 |
+| schemas | `UsageReport` | 5923–5953 |
+| schemas | `SystemStatus` | 5955–5978 |
+| schemas | `AiConfigInput` | 5980–6001 |
+| schemas | `AiConfigVersion` | 6003–6028 |
+| schemas | `BlockedWords` | 6030–6037 |

@@ -3,6 +3,7 @@ package com.aigameplatform.backend.controller;
 import com.aigameplatform.backend.service.play.QuizSpeech;
 import com.aigameplatform.backend.service.play.StudentPlayService;
 import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,10 +20,13 @@ public class QuizSpeechController {
         this.speech = speech;
     }
 
-    @PostMapping(value = "/api/sessions/{sessionId}/questions/{questionId}/audio/{part}", produces = "audio/mpeg")
+    @PostMapping("/api/sessions/{sessionId}/questions/{questionId}/audio/{part}")
     public ResponseEntity<byte[]> audio(@PathVariable String sessionId, @PathVariable String questionId,
             @PathVariable String part, @RequestHeader("X-Participant-Id") String participantId) {
         var source = play.quizSpeech(sessionId, participantId, questionId, part);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(speech.audio(source));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("audio/mpeg"))
+                .cacheControl(CacheControl.noStore())
+                .body(speech.audio(source));
     }
 }

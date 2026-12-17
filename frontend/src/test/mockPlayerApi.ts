@@ -203,8 +203,16 @@ export class MockPlayerApi implements PlayerApi {
     if (code === 'MOCK00' || code === 'MOCK10' || code === 'MOCK17') {
       const game = structuredClone(this.games[0])
       if (game.gameType !== 'QUIZ') throw new Error('Expected a quiz')
+      // Chỉ bổ sung hình và lời đọc cho bản sao của người chơi, giữ nguyên dữ liệu trình soạn thảo.
+      const [apples, flowers] = game.questions
+      apples.visualPrompt = '3 quả táo đỏ trên bàn'
+      flowers.visualPrompt = '5 bông hoa'
+      flowers.imageUrl = '/assets/objects/flower.svg'
       if (code !== 'MOCK17') {
-        for (const question of game.questions) question.audioUrl = this.voice('vi-full-' + question.id)
+        for (const question of game.questions) {
+          question.audioText = question.questionText
+          question.audioUrl = this.voice('vi-full-' + question.id)
+        }
         return game
       }
       game.metadata = { ...game.metadata, subject: 'ENGLISH', title: 'Counting to ten', topic: 'Counting' }
