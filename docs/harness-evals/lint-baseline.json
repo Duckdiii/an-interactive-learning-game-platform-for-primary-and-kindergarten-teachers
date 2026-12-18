@@ -1,8 +1,1 @@
-[
-  {
-    "filename": "src/pages/CreateGamePage.tsx",
-    "code": "react(set-state-in-effect)",
-    "source": "setMode('idea')",
-    "count": 1
-  }
-]
+[]

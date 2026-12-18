@@ -48,7 +48,6 @@ class LiveArenaServiceTest {
                 sessionParticipantRegistry,
                 leaderboardRegistry,
                 scoreRepository,
-                new ScoringService(),
                 questionClock
         );
     }
@@ -70,31 +69,12 @@ class LiveArenaServiceTest {
     }
 
     @Test
-    @DisplayName("recordAnswer chấm điểm theo giờ server, câu gửi lại không cộng thêm, chưa tải đề thì không cộng")
-    void testRecordAnswerUsesServerClockAndIgnoresResubmit() {
-        String sessionId = "session-score";
-        sessionParticipantRegistry.addOrUpdate(sessionId, new ParticipantDto("p1", "Bé Lan", true));
-
-        liveArenaService.recordAnswer(sessionId, "p1", "q1", true); // chưa start: bỏ qua
-        assertThat(leaderboardRegistry.getSortedLeaderboard(sessionId)).isEmpty();
-
-        liveArenaService.startQuestionClock(sessionId, "p1");
-        liveArenaService.recordAnswer(sessionId, "p1", "q1", true);
-        liveArenaService.recordAnswer(sessionId, "p1", "q1", true); // gửi lại
-
-        List<LeaderboardRegistry.ScoreEntry> board = leaderboardRegistry.getSortedLeaderboard(sessionId);
-        assertThat(board).hasSize(1);
-        // Trả lời gần như tức thì theo đồng hồ server => gần điểm tối đa, và chỉ cộng một lần
-        assertThat(board.get(0).getTotalScore()).isBetween(990, ScoringService.BASE_POINTS);
-    }
-
-    @Test
     @DisplayName("endSessionAndPersistScores dọn cả đồng hồ câu hỏi của phiên")
     void testEndSessionClearsQuestionClock() {
-        liveArenaService.startQuestionClock("session-clock", "p1");
+        questionClock.start("session-clock", "p1");
         liveArenaService.endSessionAndPersistScores("session-clock");
 
-        assertThat(questionClock.lap("session-clock", "p1", "q1")).isEmpty();
+        assertThat(questionClock.elapsed("session-clock", "p1")).isEmpty();
     }
 
     @Test
@@ -215,17 +195,16 @@ class LiveArenaServiceTest {
     }
 
     @Test
-    @DisplayName("sau khi đóng phòng, gọi lại endSession không lưu trùng và syncScore/recordAnswer không ghi lại biệt danh")
+    @DisplayName("sau khi đóng phòng, gọi lại endSession không lưu trùng và syncScore không ghi lại biệt danh")
     void testPostCloseCallsDoNotDuplicateScoresOrResurrectNicknames() {
         String sessionId = "session-once";
         sessionParticipantRegistry.addOrUpdate(sessionId, new ParticipantDto("p1", "Bé Lan", true));
-        liveArenaService.startQuestionClock(sessionId, "p1");
+        questionClock.start(sessionId, "p1");
         liveArenaService.syncScore(sessionId, "p1", 500);
 
         liveArenaService.endSessionAndPersistScores(sessionId);
         liveArenaService.endSessionAndPersistScores(sessionId);
         liveArenaService.syncScore(sessionId, "p1", 600);
-        liveArenaService.recordAnswer(sessionId, "p1", "q2", true);
 
         verify(scoreRepository, org.mockito.Mockito.times(1)).saveAll(any());
         assertThat(leaderboardRegistry.getSortedLeaderboard(sessionId)).isEmpty();
