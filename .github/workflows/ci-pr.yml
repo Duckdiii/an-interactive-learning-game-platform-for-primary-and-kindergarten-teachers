@@ -89,7 +89,10 @@ jobs:
       # thuộc UI, games/ chỉ là renderer, không import test hay devDependency vào code chạy thật.
       - run: npm run depcruise
       # Phát hiện file chết và dependency thừa (frontend/knip.json) để ngăn AI đọc/copy nhầm mã không còn dùng.
+      # knip nạp vite.config.ts ở chế độ build để đọc setupFiles nên cần cùng biến VITE_API_BASE_URL như bước build.
       - run: npm run knip
+        env:
+          VITE_API_BASE_URL: /api
       # Chỉ trên CI: giới hạn số luồng vitest (máy chạy CI ít nhân nên nhiều luồng làm test thời gian chập chờn, xem mục Nợ và rủi ro trong "docs/wiki/Kế hoạch và việc còn lại.md").
       # Chạy cục bộ vẫn dùng mặc định của vite.config.ts.
       - run: npm run test -- --maxWorkers=2
