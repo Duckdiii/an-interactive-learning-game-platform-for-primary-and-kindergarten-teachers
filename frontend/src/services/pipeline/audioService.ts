@@ -4,6 +4,13 @@ import { audioSource } from './audioSource'
 export class AudioService {
   private cache = new Map<string, Howl>()
   private currentlyPlaying: Howl | null = null
+  private muted = false
+
+  /** Tắt/bật tiếng nhanh cho toàn bộ audio qua AudioService (ví dụ khi giáo viên đang soạn bài). */
+  setMuted(muted: boolean): void {
+    this.muted = muted
+    if (muted) this.stopCurrent()
+  }
 
   /**
    * Lấy (hoặc tạo mới nếu chưa có) Howl instance cho 1 URL, có cache để tránh tạo lại.
@@ -26,7 +33,7 @@ export class AudioService {
    * Phát audio, tự động dừng audio đang phát trước đó để tránh chồng tiếng.
    */
   play(url: string, onEnd?: () => void): void {
-    if (!url || typeof url !== 'string' || !url.trim()) return
+    if (this.muted || !url || typeof url !== 'string' || !url.trim()) return
 
     this.stopCurrent()
 

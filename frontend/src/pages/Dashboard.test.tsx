@@ -238,34 +238,63 @@ describe('Trang chủ giáo viên', () => {
     expect(ready.queryByText('Còn nháp')).toBeNull()
   })
 
-  it('"Lớp của tôi" hiện tên lớp và lối vào trang quản lý lớp', async () => {
+  it('"Lớp của tôi" hiện tên lớp bấm được và lối vào trang quản lý lớp', async () => {
     vi.mocked(fetchClassrooms).mockResolvedValue([{ classroomId: 'c1', className: 'Lớp 1A' }])
     mockedGetGames.mockResolvedValue([])
     renderDashboard()
     const classes = within(screen.getByRole('region', { name: 'Lớp của tôi' }))
 
-    expect(await classes.findByText('Lớp 1A')).toBeInTheDocument()
+    expect(await classes.findByRole('link', { name: 'Lớp 1A' })).toHaveAttribute('href', '/classrooms')
     expect(classes.getByRole('link', { name: 'Quản lý lớp' })).toHaveAttribute('href', '/classrooms')
   })
 
-  it('cây chỉ bảng chạm vào link đang được chọn rồi về ống khi rời đi', async () => {
+  it('cây chỉ bảng lia theo chuột trong toàn bộ Dashboard và quay về ống khi rời đi', async () => {
     const user = userEvent.setup()
     mockedGetGames.mockResolvedValue([])
     renderDashboard()
     const pointer = screen.getByTestId('pointer')
     expect(pointer).toHaveAttribute('data-aiming', 'false')
 
+    // Rê chuột vào nút trên bảng lớn
     await user.hover(screen.getByRole('link', { name: 'Tạo trò chơi' }))
     expect(pointer).toHaveAttribute('data-aiming', 'true')
 
-    await user.unhover(screen.getByRole('link', { name: 'Tạo trò chơi' }))
-    expect(pointer).toHaveAttribute('data-aiming', 'false')
-
-    // Bàn phím: focus thì que chỉ, và chuột lướt qua chỗ trống không kéo que đi.
-    await user.tab()
-    expect(pointer).toHaveAttribute('data-aiming', 'true')
+    // Rê sang vùng không phải nút/link (tiêu đề) hoặc sang cột phải (Bảng ghim) vẫn tiếp tục lia theo
     await user.hover(screen.getByRole('heading', { level: 1 }))
     expect(pointer).toHaveAttribute('data-aiming', 'true')
+    await user.hover(screen.getByRole('region', { name: 'Bảng ghim' }))
+    expect(pointer).toHaveAttribute('data-aiming', 'true')
+
+    // Rời khỏi giao diện Dashboard thì cây gậy quay về ống
+    await user.unhover(screen.getByRole('region', { name: 'Bảng ghim' }))
+    expect(pointer).toHaveAttribute('data-aiming', 'false')
+
+    // Bàn phím: Tab tới nút/link thì cây gậy cũng chỉ vào mục đang focus
+    await user.tab()
+    expect(pointer).toHaveAttribute('data-aiming', 'true')
+  })
+
+  it('đồng hồ, cửa sổ và chậu cây kích hoạt từ màn hình laptop (1280px) thay vì ẩn đến 1700px', () => {
+    const matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(min-width: 1280px)',
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+    const original = window.matchMedia
+    window.matchMedia = matchMedia
+    mockedGetGames.mockResolvedValue([])
+
+    try {
+      const { container } = renderDashboard()
+      expect(matchMedia).toHaveBeenCalledWith('(min-width: 1280px)')
+      const clock = container.querySelector('.classroom-clock')
+      const wallDecor = clock?.closest('[aria-hidden="true"]')
+      expect(wallDecor).toHaveClass('xl:flex')
+      expect(wallDecor?.className).not.toContain('1700px')
+    } finally {
+      window.matchMedia = original
+    }
   })
 
   it('"Sẵn sàng chiếu" và "Lớp của tôi" chỉ giữ 3 mục', async () => {

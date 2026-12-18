@@ -14,6 +14,7 @@ import IdeaSuggestions from '../components/create/IdeaSuggestions'
 import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
 import UnderstandingCard from '../components/create/UnderstandingCard'
+import type { UnderstandingPanelSize } from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
 import { useIsDesktop } from '../hooks/useIsDesktop'
 import { composeIdea } from '../utils/understandingIdea'
@@ -40,6 +41,7 @@ import { useClassrooms } from '../hooks/useClassrooms'
 import { useSavedSuggestions, useTeacherProfile } from '../hooks/useTeacherProfile'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { parseApiError } from '../utils/apiError'
+import { deferFocus, deferScrollTopAndFocus } from '../utils/deferFocus'
 import {
   IDEA_MAX_LENGTH,
   buildGenerateRequest,
@@ -93,7 +95,8 @@ export default function CreateGamePage() {
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [step, setStep] = useState<Step>('describe')
+  const [step, setStep] = useState<Step>(() => (params.get('step') === 'suggest' && initialIdea ? 'suggest' : 'describe'))
+  const [understandingSize, setUnderstandingSize] = useState<UnderstandingPanelSize>('split')
   const [mode, setMode] = useState<Mode>('idea')
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
   const [guideGameId, setGuideGameId] = useState<string | null>(null)
@@ -146,13 +149,11 @@ export default function CreateGamePage() {
       const subject = known(params.get('subject'), SUBJECT_VALUES)
       if (profile.isFetching && (!grade || !subject)) return
       deepLinkStarted.current = params
-      setMode('idea')
       lastInput.current = {
         idea: initialIdea.trim(),
         gradeLevel: grade ?? profile.data?.gradeLevel ?? '',
         subject: subject ?? profile.data?.subject ?? '',
       }
-      setStep('suggest')
       requestSuggestion(lastInput.current)
     }
   }, [params, initialIdea, profile.isFetching, profile.data, requestSuggestion])
@@ -219,7 +220,7 @@ export default function CreateGamePage() {
   const retrySuggestions = () => {
     requestSuggestions()
     // Nút "Thử lại" bị gỡ khỏi trang khi bắt đầu tải lại: đưa tiêu điểm về tiêu đề bước để không rơi về đầu trang.
-    setTimeout(() => stepHeadingRef.current?.focus({ preventScroll: true }), 0)
+    deferFocus(() => stepHeadingRef.current, { preventScroll: true })
   }
 
   const requestSuggestions = () => {
@@ -236,10 +237,7 @@ export default function CreateGamePage() {
     }
     setStep('suggest')
     requestSuggestions()
-    setTimeout(() => {
-      window.scrollTo({ top: 0 })
-      stepHeadingRef.current?.focus({ preventScroll: true })
-    }, 0)
+    deferScrollTopAndFocus(() => stepHeadingRef.current)
   }
 
   const submit = async (nextMode: Mode) => {
@@ -255,7 +253,7 @@ export default function CreateGamePage() {
     touch()
 
     if (problem || shortIdeaWithFile) {
-      setTimeout(() => document.getElementById('create-idea')?.focus(), 0)
+      deferFocus('create-idea')
       return
     }
 
@@ -267,7 +265,7 @@ export default function CreateGamePage() {
     if (file !== null) {
       if (!lesson.subject || !lesson.gradeLevel) {
         setPreparationMessage(text.needLessonForServer)
-        setTimeout(() => document.getElementById(!lesson.gradeLevel ? 'create-grade' : 'create-idea')?.focus(), 0)
+        deferFocus(!lesson.gradeLevel ? 'create-grade' : 'create-idea')
         return
       }
       const controller = new AbortController()
@@ -283,10 +281,7 @@ export default function CreateGamePage() {
         setMode('idea')
         setPreparedIdea(prepared.idea)
         setStep('review')
-        setTimeout(() => {
-          window.scrollTo({ top: 0 })
-          stepHeadingRef.current?.focus({ preventScroll: true })
-        }, 0)
+        deferScrollTopAndFocus(() => stepHeadingRef.current)
       } catch (error) {
         if (!controller.signal.aborted) setPreparationMessage(parseApiError(error, text.prepareLessonError).message)
       } finally {
@@ -298,7 +293,7 @@ export default function CreateGamePage() {
     // Trợ lý cần môn và khối để hiểu đúng bài (openapi: bắt buộc ở POST /games/understand).
     if (!lesson.subject || !lesson.gradeLevel) {
       setErrors({ idea: text.needLessonForChat })
-      setTimeout(() => document.getElementById(lesson.gradeLevel ? 'create-idea' : 'create-grade')?.focus(), 0)
+      deferFocus(lesson.gradeLevel ? 'create-idea' : 'create-grade')
       return
     }
 
@@ -308,10 +303,7 @@ export default function CreateGamePage() {
     chat.reset()
     chat.send(idea)
     setStep('chat')
-    setTimeout(() => {
-      window.scrollTo({ top: 0 })
-      stepHeadingRef.current?.focus({ preventScroll: true })
-    }, 0)
+    deferScrollTopAndFocus(() => stepHeadingRef.current)
   }
 
   // Giáo viên xác nhận thẻ: ghép thẻ thành ý tưởng rồi tạo đúng kiểu chơi đang chọn trên thẻ.
@@ -340,7 +332,7 @@ export default function CreateGamePage() {
     chat.reset()
     setStep('describe')
     touch()
-    setTimeout(() => document.getElementById('create-idea')?.focus(), 0)
+    deferFocus('create-idea')
   }
 
   const openGuidedGame = async (gameId: string) => {
@@ -374,7 +366,7 @@ export default function CreateGamePage() {
     const running = creation.create(types.map((type) => buildGenerateRequest(form, mode, type)))
 
     // Nút Tạo vừa biến mất (mất tiêu điểm): đưa tiêu điểm tới màn tiến trình để người dùng bàn phím tới ngay nút "Hủy tạo".
-    setTimeout(() => panelRef.current?.focus(), 0)
+    deferFocus(() => panelRef.current)
 
     const outcome = await running
 
@@ -391,7 +383,7 @@ export default function CreateGamePage() {
     }
 
     // Bấm lại kiểu đã lỗi không thể thử lại (không an toàn...): không có lượt chạy mới nên đưa tiêu điểm tới khối lỗi, nút không "im lặng".
-    if (outcome.status === 'partial') setTimeout(() => progressRef.current?.focus(), 0)
+    if (outcome.status === 'partial') deferFocus(() => progressRef.current)
   }
 
   const onSubmit = (event: FormEvent) => {
@@ -481,13 +473,28 @@ export default function CreateGamePage() {
       pending={chat.pending || creation.creating}
       awaitingAnswer={chat.question !== null}
       subject={lesson.subject}
+      originalIdea={idea}
+      size={understandingSize}
+      onSizeChange={setUnderstandingSize}
       onChange={chat.editCard}
       onConfirm={confirmUnderstanding}
     />
   ) : null
 
+  const chatContextBadge = [
+    lesson.subject ? subjectLabel(lesson.subject) : '',
+    lesson.gradeLevel ? gradeLevelLabel(lesson.gradeLevel) : '',
+  ].filter(Boolean).join(' · ')
+
+  const chatLayoutClass =
+    understandingSize === 'split'
+      ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:items-stretch lg:h-[min(42rem,calc(100vh-12.5rem))]'
+      : understandingSize === 'collapsed'
+        ? 'mx-auto w-full max-w-4xl grid-cols-1'
+        : 'grid-cols-1'
+
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className={`space-y-4 sm:space-y-6 ${step === 'chat' ? 'w-full' : 'mx-auto max-w-5xl'}`}>
       <header className="space-y-3">
         {step === 'describe' ? (
           <Link
@@ -528,22 +535,27 @@ export default function CreateGamePage() {
           <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker number={3} label={text.stepCompose} current={step !== 'describe' && creation.creating} done={false} />
         </ol>
-        <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
-          {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
-        </h1>
-        {step === 'chat' ? (
-          <Button type="button" variant="secondary" onClick={backToDescribe}>
-            {text.suggestBack}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
+            {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
+          </h1>
+          {step === 'chat' ? (
+            <Button type="button" variant="secondary" onClick={backToDescribe}>
+              {text.suggestBack}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <div
         key={step}
-        className={`grid items-start gap-6 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
+        className={`grid items-start gap-5 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? chatLayoutClass : ''}`}
       >
-        {!desktop ? understandingCard : null}
-        <div key="step-content" className="min-w-0 space-y-6">
+        {!desktop || (step === 'chat' && understandingSize !== 'split') ? understandingCard : null}
+        <div
+          key="step-content"
+          className={`min-w-0 ${step === 'chat' && understandingSize === 'split' ? 'lg:h-full lg:min-h-0' : 'space-y-6'} ${step === 'chat' && understandingSize === 'expanded' ? 'hidden' : ''}`}
+        >
           {step === 'describe' ? (
             <form
               onSubmit={onSubmit}
@@ -750,6 +762,7 @@ export default function CreateGamePage() {
               pending={chat.pending}
               error={chat.error}
               canSend={chat.canSend}
+              contextBadge={chatContextBadge || undefined}
               onSend={chat.send}
               onRetry={chat.retry}
             />
@@ -828,7 +841,7 @@ export default function CreateGamePage() {
         {step === 'describe' ? (
           <IdeaSuggestions subject={lesson.subject} group={group} onPick={pickIdea} />
         ) : null}
-        {desktop ? understandingCard : null}
+        {desktop && (step !== 'chat' || understandingSize === 'split') ? understandingCard : null}
       </div>
     </div>
   )

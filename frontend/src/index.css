@@ -248,9 +248,9 @@
     position: absolute;
     z-index: -1;
     top: 0.125rem;
-    left: calc((100% - 20rem) * 0.16);
-    width: 20rem;
-    height: 3rem;
+    left: calc((100% - 16rem) * 0.16);
+    width: 16rem;
+    height: 2.25rem;
     background: url('/images/classroom/bunting.svg') center / contain no-repeat;
     pointer-events: none;
   }
@@ -285,6 +285,187 @@
 }
 
 @media (min-width: 1280px) {
+  /* Tỉ lệ phòng học theo cả chiều rộng lẫn chiều cao khung nhìn (height media queries) để:
+     - Laptop 1280×700 / 1366×660 / 1536×750 vẫn nằm gọn không cuộn dọc;
+     - Màn hình cao hơn (1440×780+, 1920×940+) mở rộng bảng phấn, vở và cột phải cân đối với màn hình. */
+  .dashboard-stage {
+    --dash-decor-w: 4.5rem;
+    --dash-decor-gap: 4.75rem;
+    --dash-clock-w: 2.9rem;
+    --dash-window-w: 4.4rem;
+    --dash-plant-w: 3.25rem;
+    --dash-board-min-h: 15rem;
+    --dash-board-px: 1.5rem;
+    --dash-board-py: 1.05rem;
+    --dash-tray-h: 1.3rem;
+    --dash-title-size: 1.85rem;
+    --dash-subtitle-size: 0.92rem;
+    --dash-subtitle-mb: 0.65rem;
+    --dash-cta-min-h: 2.6rem;
+    --dash-cta-px: 1.15rem;
+    --dash-cta-font: 0.92rem;
+    --dash-topics-mt: 0.65rem;
+    --dash-topics-gap: 0.4rem;
+    --dash-topic-min-h: 2rem;
+    --dash-topic-px: 0.8rem;
+    --dash-topic-font: 0.78rem;
+    --dash-drafts-mt: 0.35rem;
+    --dash-drafts-title-size: 1.2rem;
+    --dash-book-w: 7.4rem;
+    --dash-book-label-h: 2.05rem;
+    --dash-book-title-size: 0.7rem;
+    --dash-podium-h: 3.4rem;
+    --dash-right-gap: 0.35rem;
+    --dash-cork-p: 0.5rem;
+    --dash-cork-title-size: 1.02rem;
+    --dash-note-p: 0.38rem;
+    --dash-note-pt: 0.62rem;
+    --dash-note-title-size: 0.82rem;
+    --dash-note-body-size: 0.72rem;
+    --dash-panel-px: 0.75rem;
+    --dash-panel-py: 0.36rem;
+    --dash-panel-title-size: 0.94rem;
+    --dash-item-font: 0.75rem;
+    --dash-item-py: 0.16rem;
+    --dash-present-min-h: 1.44rem;
+    --dash-present-px: 0.62rem;
+    --dash-present-font: 0.7rem;
+  }
+
+  .dashboard-stage .classroom-left-col {
+    padding-left: var(--dash-decor-gap);
+  }
+
+  .dashboard-stage .classroom-decor-col {
+    width: var(--dash-decor-w);
+  }
+
+  .dashboard-stage .classroom-decor-clock {
+    width: var(--dash-clock-w);
+  }
+
+  .dashboard-stage .classroom-decor-window {
+    width: var(--dash-window-w);
+  }
+
+  .dashboard-stage .classroom-decor-plant {
+    width: var(--dash-plant-w);
+  }
+
+  .dashboard-stage .classroom-board-surface {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: var(--dash-board-min-h);
+    padding: var(--dash-board-py) var(--dash-board-px);
+  }
+
+  .dashboard-stage .classroom-chalk-tray img {
+    max-height: var(--dash-tray-h);
+  }
+
+  .dashboard-stage .classroom-board-title {
+    font-size: var(--dash-title-size);
+  }
+
+  .dashboard-stage .classroom-board-subtitle {
+    margin-bottom: var(--dash-subtitle-mb);
+    font-size: var(--dash-subtitle-size);
+  }
+
+  .dashboard-stage .classroom-board-cta {
+    min-height: var(--dash-cta-min-h);
+    padding-inline: var(--dash-cta-px);
+    font-size: var(--dash-cta-font);
+  }
+
+  .dashboard-stage .classroom-board-topics {
+    margin-top: var(--dash-topics-mt);
+    gap: var(--dash-topics-gap);
+  }
+
+  .dashboard-stage .classroom-topic-chip {
+    min-height: var(--dash-topic-min-h);
+    padding-inline: var(--dash-topic-px);
+    font-size: var(--dash-topic-font);
+  }
+
+  .dashboard-stage .classroom-drafts-section {
+    margin-top: var(--dash-drafts-mt);
+  }
+
+  .dashboard-stage .classroom-drafts-title {
+    font-size: var(--dash-drafts-title-size);
+  }
+
+  .dashboard-stage .classroom-book-slot {
+    max-width: var(--dash-book-w);
+  }
+
+  .dashboard-stage .classroom-book-title {
+    font-size: var(--dash-book-title-size);
+  }
+
+  .dashboard-stage .classroom-book-meta {
+    height: var(--dash-book-label-h);
+  }
+
+  .dashboard-stage .classroom-podium-img {
+    height: var(--dash-podium-h);
+  }
+
+  .dashboard-stage .classroom-right-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--dash-right-gap);
+  }
+
+  .dashboard-stage .classroom-right-col > * {
+    margin-top: 0;
+  }
+
+  .dashboard-stage .classroom-cork-surface {
+    padding: var(--dash-cork-p);
+  }
+
+  .dashboard-stage .classroom-cork-title {
+    font-size: var(--dash-cork-title-size);
+  }
+
+  .dashboard-stage .classroom-sticky-note {
+    padding: var(--dash-note-pt) var(--dash-note-p) var(--dash-note-p);
+  }
+
+  .dashboard-stage .classroom-sticky-title {
+    font-size: var(--dash-note-title-size);
+  }
+
+  .dashboard-stage .classroom-sticky-body {
+    font-size: var(--dash-note-body-size);
+  }
+
+  .dashboard-stage .classroom-side-panel {
+    padding: calc(var(--dash-panel-py) + 0.15rem) var(--dash-panel-px) var(--dash-panel-py);
+  }
+
+  .dashboard-stage .classroom-side-panel-title {
+    font-size: var(--dash-panel-title-size);
+  }
+
+  .dashboard-stage .classroom-ready-item {
+    padding-block: var(--dash-item-py);
+  }
+
+  .dashboard-stage .classroom-ready-text {
+    font-size: var(--dash-item-font);
+  }
+
+  .dashboard-stage .classroom-present-btn {
+    min-height: var(--dash-present-min-h);
+    padding-inline: var(--dash-present-px);
+    font-size: var(--dash-present-font);
+  }
+
   .classroom-draft-link {
     position: relative;
     isolation: isolate;
@@ -303,11 +484,103 @@
   }
 }
 
+@media (min-width: 1280px) and (min-height: 720px) {
+  .dashboard-stage {
+    --dash-decor-w: 5.25rem;
+    --dash-decor-gap: 5.75rem;
+    --dash-clock-w: 3.35rem;
+    --dash-window-w: 5.15rem;
+    --dash-plant-w: 3.85rem;
+    --dash-board-min-h: 18.25rem;
+    --dash-board-px: 2rem;
+    --dash-board-py: 1.4rem;
+    --dash-tray-h: 1.5rem;
+    --dash-title-size: 2.15rem;
+    --dash-subtitle-size: 1.02rem;
+    --dash-subtitle-mb: 0.9rem;
+    --dash-cta-min-h: 2.9rem;
+    --dash-cta-px: 1.4rem;
+    --dash-cta-font: 1rem;
+    --dash-topics-mt: 0.9rem;
+    --dash-topics-gap: 0.5rem;
+    --dash-topic-min-h: 2.2rem;
+    --dash-topic-px: 0.9rem;
+    --dash-topic-font: 0.84rem;
+    --dash-drafts-mt: 0.55rem;
+    --dash-drafts-title-size: 1.32rem;
+    --dash-book-w: 8.4rem;
+    --dash-book-label-h: 2.25rem;
+    --dash-book-title-size: 0.76rem;
+    --dash-podium-h: 3.85rem;
+    --dash-right-gap: 0.58rem;
+    --dash-cork-p: 0.75rem;
+    --dash-cork-title-size: 1.15rem;
+    --dash-note-p: 0.56rem;
+    --dash-note-pt: 0.82rem;
+    --dash-note-title-size: 0.9rem;
+    --dash-note-body-size: 0.78rem;
+    --dash-panel-px: 0.88rem;
+    --dash-panel-py: 0.52rem;
+    --dash-panel-title-size: 1.02rem;
+    --dash-item-font: 0.82rem;
+    --dash-item-py: 0.26rem;
+    --dash-present-min-h: 1.65rem;
+    --dash-present-px: 0.72rem;
+    --dash-present-font: 0.74rem;
+  }
+}
+
+@media (min-width: 1280px) and (min-height: 860px) {
+  .dashboard-stage {
+    --dash-decor-w: 6.25rem;
+    --dash-decor-gap: 7rem;
+    --dash-clock-w: 4rem;
+    --dash-window-w: 6rem;
+    --dash-plant-w: 4.5rem;
+    --dash-board-min-h: 23rem;
+    --dash-board-px: 2.6rem;
+    --dash-board-py: 1.8rem;
+    --dash-tray-h: 1.75rem;
+    --dash-title-size: 2.75rem;
+    --dash-subtitle-size: 1.15rem;
+    --dash-subtitle-mb: 1.2rem;
+    --dash-cta-min-h: 3.35rem;
+    --dash-cta-px: 1.65rem;
+    --dash-cta-font: 1.1rem;
+    --dash-topics-mt: 1.2rem;
+    --dash-topics-gap: 0.6rem;
+    --dash-topic-min-h: 2.55rem;
+    --dash-topic-px: 1.05rem;
+    --dash-topic-font: 0.92rem;
+    --dash-drafts-mt: 0.8rem;
+    --dash-drafts-title-size: 1.5rem;
+    --dash-book-w: 9.75rem;
+    --dash-book-label-h: 2.55rem;
+    --dash-book-title-size: 0.85rem;
+    --dash-podium-h: 4.35rem;
+    --dash-right-gap: 0.85rem;
+    --dash-cork-p: 1rem;
+    --dash-cork-title-size: 1.35rem;
+    --dash-note-p: 0.78rem;
+    --dash-note-pt: 1.05rem;
+    --dash-note-title-size: 1rem;
+    --dash-note-body-size: 0.86rem;
+    --dash-panel-px: 1rem;
+    --dash-panel-py: 0.75rem;
+    --dash-panel-title-size: 1.15rem;
+    --dash-item-font: 0.9rem;
+    --dash-item-py: 0.38rem;
+    --dash-present-min-h: 1.9rem;
+    --dash-present-px: 0.85rem;
+    --dash-present-font: 0.8rem;
+  }
+}
+
 /* Chân tường ốp (::before) nằm trên, sàn gỗ nằm dưới. Rộng quá khung rồi để khung cắt bớt. */
 .classroom-floor {
   position: absolute;
   z-index: -1;
-  top: calc(100% - 3.5rem);
+  top: calc(100% - 2.25rem);
   left: 50%;
   width: 200vw;
   height: 200rem;
@@ -549,7 +822,8 @@
   }
 }
 
-/* Bản đồ hành trình (trang Kết quả): cờ trạm cần ôn phấp phới; vòng sáng dưới chân trạm khi chọn hoặc focus bàn phím. */
+/* Bản đồ hành trình & trang Kết quả: hoạt ảnh nền (mây, nắng, sóng, thỏ, rương, cờ), trạm nảy lên lần lượt,
+   vòng tiến độ và biểu đồ thanh ngang. Tắt hoàn toàn khi người dùng chọn giảm chuyển động hoặc bấm dừng nền. */
 @keyframes journey-flag {
   0%, 100% {
     transform: skewY(0deg) scaleX(1);
@@ -559,11 +833,238 @@
   }
 }
 
+@keyframes journey-cloud-drift {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes journey-sun-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-river-flow {
+  0% {
+    transform: translateX(-10px);
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(12px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes journey-trail-march {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+
+@keyframes journey-rabbit-hop {
+  0%, 72%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  77% {
+    transform: translateY(1.5px) scaleY(0.92);
+  }
+  83% {
+    transform: translateY(-7px) scaleY(1.06);
+  }
+  89% {
+    transform: translateY(0) scaleY(0.95);
+  }
+  94% {
+    transform: translateY(-4px) scaleY(1.03);
+  }
+}
+
+@keyframes journey-sparkle {
+  0%, 100% {
+    transform: scale(0.72) rotate(0deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.18) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-tree-sway {
+  0%, 100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes journey-station-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes journey-halo-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes results-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes results-ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 138);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+
+@keyframes results-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .journey-flag {
+  .journey-flag,
+  .journey-house-flag {
     animation: journey-flag 2.4s ease-in-out infinite;
     transform-box: fill-box;
     transform-origin: left center;
+  }
+
+  .journey-house-flag {
+    animation-duration: 3s;
+  }
+
+  .journey-cloud-slow {
+    animation: journey-cloud-drift 18s ease-in-out infinite;
+  }
+
+  .journey-cloud-fast {
+    animation: journey-cloud-drift 13s ease-in-out -5s infinite reverse;
+  }
+
+  .journey-sun-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sun-pulse 4.4s ease-in-out infinite;
+  }
+
+  .journey-river-wave {
+    animation: journey-river-flow 3.4s ease-in-out infinite;
+  }
+
+  .journey-trail-dots {
+    animation: journey-trail-march 2.2s linear infinite;
+  }
+
+  .journey-rabbit {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-rabbit-hop 4.6s ease-in-out infinite;
+  }
+
+  .journey-chest-sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sparkle 2.4s ease-in-out infinite;
+  }
+
+  .journey-chest-sparkle-delay {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sparkle 2.4s ease-in-out -1.2s infinite;
+  }
+
+  .journey-tree-sway {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-tree-sway 6.5s ease-in-out infinite;
+  }
+
+  .journey-station-pop {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-station-pop 420ms cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
+    animation-delay: var(--station-delay, 0ms);
+  }
+
+  .journey-station[aria-pressed="true"] .journey-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-halo-pulse 2s ease-in-out infinite;
+  }
+
+  .results-fade-up {
+    animation: results-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  .results-ring-fill {
+    animation: results-ring-fill 850ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 120ms);
+  }
+
+  .results-bar-fill {
+    transform-origin: left center;
+    animation: results-bar-fill 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  [data-results-ambient-paused] .journey-flag,
+  [data-results-ambient-paused] .journey-house-flag,
+  [data-results-ambient-paused] .journey-cloud-slow,
+  [data-results-ambient-paused] .journey-cloud-fast,
+  [data-results-ambient-paused] .journey-sun-glow,
+  [data-results-ambient-paused] .journey-river-wave,
+  [data-results-ambient-paused] .journey-trail-dots,
+  [data-results-ambient-paused] .journey-rabbit,
+  [data-results-ambient-paused] .journey-chest-sparkle,
+  [data-results-ambient-paused] .journey-chest-sparkle-delay,
+  [data-results-ambient-paused] .journey-tree-sway,
+  [data-results-ambient-paused] .journey-halo {
+    animation-play-state: paused;
   }
 }
 
@@ -591,12 +1092,16 @@
 
 .journey-station:hover .journey-board,
 .journey-station:focus-visible .journey-board {
-  transform: translateY(-3px);
+  transform: translateY(-5px);
+}
+
+.journey-station[aria-pressed="true"] .journey-board {
+  transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .journey-board {
-    transition: transform 0.15s ease-out;
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
@@ -689,6 +1194,53 @@
   animation: card-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 
+/* Trang Gửi góp ý: máy bay giấy bay nhẹ, sao nảy khi chọn, dấu tích vẽ ra khi gửi thành công. */
+@keyframes feedback-plane-float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(5px, -6px) rotate(2deg);
+  }
+}
+
+@keyframes feedback-star-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.24);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes feedback-check-draw {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-plane-float {
+    animation: feedback-plane-float 3.6s ease-in-out infinite;
+  }
+
+  .feedback-star-active {
+    animation: feedback-star-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .feedback-check-path {
+    stroke-dasharray: 36;
+    stroke-dashoffset: 0;
+    animation: feedback-check-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flip-inner {
     transition: none;
@@ -696,4 +1248,128 @@
   .card-in {
     animation: none;
   }
+}
+
+/* ============================================================================
+   Tùy chọn hiển thị dùng chung cho giáo viên (DisplayPreferencesContext)
+   ============================================================================ */
+
+/* 1. Cỡ chữ giao diện (tỉ lệ rem gốc) */
+html[data-font-scale="sm"] {
+  font-size: 93.75%;
+}
+
+html[data-font-scale="md"] {
+  font-size: 100%;
+}
+
+html[data-font-scale="lg"] {
+  font-size: 108%;
+}
+
+html[data-font-scale="xl"] {
+  font-size: 116%;
+}
+
+/* 2. Tông nền dịu mắt: Sáng rõ (ban ngày) và Dịu tối (soạn bài buổi tối) */
+html[data-surface-tone="bright"] {
+  --color-paper: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-line: #d4dce7;
+}
+
+html[data-surface-tone="dusk"] {
+  --color-paper: #192028;
+  --color-surface: #222b36;
+  --color-line: #394758;
+  --color-ink: #edf2f7;
+  --color-ink-soft: #b2c0d1;
+  --color-brand: #1fa377;
+  --color-brand-strong: #4ad0a0;
+  --color-brand-base: #126b4d;
+  --color-brand-soft: #1b3830;
+  --color-sun-soft: #3a3019;
+  --color-sun-ink: #ffe08a;
+  --color-warn-soft: #3b2919;
+  --color-warn-ink: #ffd1a3;
+  --color-math-soft: #1e2d48;
+  --color-math-ink: #9fc2ff;
+  --color-viet-soft: #3a2716;
+  --color-viet-ink: #ffca8a;
+  --color-eng-soft: #2e2246;
+  --color-eng-ink: #cbb5ff;
+  color-scheme: dark;
+}
+
+html[data-surface-tone="dusk"] .classroom-wall {
+  background-color: #1c242e;
+  background-image: linear-gradient(120deg, #222c38, #19212b 58%);
+}
+
+html[data-surface-tone="dusk"] .classroom-book-title {
+  color: #1b2333;
+}
+
+html[data-surface-tone="dusk"] .classroom-floor::before {
+  background-color: #273240;
+  border-top-color: #4b5d73;
+}
+
+html[data-surface-tone="dusk"] .classroom-floor {
+  background-color: #3d2f22;
+  border-top-color: #5d4733;
+}
+
+html[data-surface-tone="dusk"] .classroom-wall::before {
+  filter: brightness(0.85) saturate(0.85);
+}
+
+html[data-surface-tone="bright"] .classroom-wall {
+  background-color: #f4f7fb;
+  background-image: linear-gradient(120deg, #fafcff, #eef3f9 58%);
+}
+
+html[data-surface-tone="dusk"] header[data-onboarding-header] {
+  background-color: rgb(34 43 54 / 0.95);
+  border-color: var(--color-line);
+}
+
+/* 3. Chế độ máy chiếu / Tương phản cao */
+html[data-high-contrast="true"] {
+  --color-ink: #0b111e;
+  --color-ink-soft: #1f2b3d;
+  --color-line: #6b7688;
+  --color-brand: #096647;
+  --color-brand-strong: #064d35;
+}
+
+html[data-surface-tone="dusk"][data-high-contrast="true"] {
+  --color-paper: #0f141a;
+  --color-surface: #171f28;
+  --color-ink: #ffffff;
+  --color-ink-soft: #dbe5f0;
+  --color-line: #7a8fa8;
+  --color-brand-strong: #6be8bc;
+}
+
+html[data-high-contrast="true"] :is(section, article, input, textarea, select, button, a):focus-visible {
+  outline: 3px solid var(--color-brand-strong);
+  outline-offset: 2px;
+}
+
+/* 4. Dừng toàn bộ chuyển động nền đồng bộ xuyên suốt các trang */
+html[data-ambient-paused="true"] .classroom-leaves-sway,
+html[data-ambient-paused="true"] .classroom-plant-leaves,
+html[data-ambient-paused="true"] .journey-cloud-slow,
+html[data-ambient-paused="true"] .journey-cloud-fast,
+html[data-ambient-paused="true"] .journey-sun-rays,
+html[data-ambient-paused="true"] .journey-river-flow,
+html[data-ambient-paused="true"] .journey-path-dash,
+html[data-ambient-paused="true"] .journey-tree-sway,
+html[data-ambient-paused="true"] .journey-rabbit-hop,
+html[data-ambient-paused="true"] .journey-star-twinkle,
+html[data-ambient-paused="true"] .journey-flag-wave,
+html[data-ambient-paused="true"] .results-ring-pulse,
+html[data-ambient-paused="true"] .feedback-plane-float {
+  animation: none !important;
 }

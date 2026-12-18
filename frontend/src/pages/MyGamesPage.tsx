@@ -263,91 +263,137 @@ export default function MyGamesPage() {
 
       {hasData && games.length > 0 ? (
         <>
-          <div className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-surface p-3 shadow-card">
-            <div className="relative w-full sm:w-auto sm:min-w-48 sm:flex-1">
-              <label htmlFor="game-search" className="sr-only">
-                {viText.myGames.searchLabel}
-              </label>
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft">
-                <Icon name="search" />
-              </span>
-              <input
-                id="game-search"
-                type="search"
-                value={filters.q}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                  update({ q: event.target.value })
-                }}
-                placeholder={viText.myGames.searchPlaceholder}
-                autoComplete="off"
-                className={`${inputClass()} pl-12`}
-              />
-            </div>
-            <div role="group" aria-label={viText.myGames.filtersLabel} className="flex flex-wrap items-center gap-2">
-              <SubjectChip
-                subject=""
-                label={`${viText.myGames.statusAll} ${games.length}`}
-                selected={filters.subject === ''}
-                onClick={() => update({ subject: '' })}
-              />
-              {SUBJECT_VALUES.map((subject) => (
-                <SubjectChip
-                  key={subject}
-                  subject={subject}
-                  label={`${subjectLabel(subject)} ${subjectCounts[subject] ?? 0}`}
-                  selected={filters.subject === subject}
-                  onClick={() => update({ subject: filters.subject === subject ? '' : subject })}
+          <section
+            aria-label={viText.myGames.searchLabel}
+            className="rounded-card border border-line bg-surface p-3.5 shadow-card sm:p-4"
+          >
+            {/* Hàng 1: Tìm kiếm + Khối lớp + Trạng thái — cân đối 1 hàng trên laptop/desktop */}
+            <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_11.5rem_14.5rem]">
+              <div className="relative min-w-0">
+                <label htmlFor="game-search" className="sr-only">
+                  {viText.myGames.searchLabel}
+                </label>
+                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-soft">
+                  <Icon name="search" />
+                </span>
+                <input
+                  id="game-search"
+                  type="search"
+                  value={filters.q}
+                  onChange={(event) => {
+                    setSearch(event.target.value)
+                    update({ q: event.target.value })
+                  }}
+                  placeholder={viText.myGames.searchPlaceholder}
+                  autoComplete="off"
+                  className={`${inputClass()} pl-11 [&::-webkit-search-cancel-button]:hidden ${filters.q ? 'pr-10' : ''}`}
                 />
-              ))}
-            </div>
-            <div className="w-full sm:w-48">
-              <label htmlFor="filter-grade" className="sr-only">
-                {viText.myGames.gradeLabel}
-              </label>
-              <select
-                id="filter-grade"
-                value={filters.grade}
-                onChange={(event) => update({ grade: event.target.value })}
-                className={inputClass()}
-              >
-                <option value="">
-                  {viText.myGames.gradeLabel}: {viText.myGames.allOption}
-                </option>
-                {GRADE_LEVEL_VALUES.map((grade) => (
-                  <option key={grade} value={grade}>
-                    {gradeLevelLabel(grade)}
+                {filters.q ? (
+                  <button
+                    type="button"
+                    aria-label="Xóa từ khóa tìm kiếm"
+                    onClick={() => {
+                      setSearch('')
+                      update({ q: '' })
+                    }}
+                    className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-ink-soft transition hover:bg-paper hover:text-ink"
+                  >
+                    <span aria-hidden="true" className="text-base font-bold leading-none">×</span>
+                  </button>
+                ) : null}
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="filter-grade" className="sr-only">
+                  {viText.myGames.gradeLabel}
+                </label>
+                <select
+                  id="filter-grade"
+                  value={filters.grade}
+                  onChange={(event) => update({ grade: event.target.value })}
+                  className={inputClass()}
+                >
+                  <option value="">
+                    {viText.myGames.gradeLabel}: {viText.myGames.allOption}
                   </option>
-                ))}
-              </select>
-            </div>
-            <div className="w-full sm:w-64">
-              <label htmlFor="filter-status" className="sr-only">
-                {viText.myGames.statusLabel}
-              </label>
-              <select
-                id="filter-status"
-                value={view}
-                onChange={(event) => update({ status: event.target.value, sort: '' })}
-                className={inputClass()}
-              >
-                <option value="">
-                  {viText.myGames.statusLabel}: {viText.myGames.allOption}
-                </option>
-                {Object.entries(SHELVES).map(([key, shelf]) => (
-                  <option key={key} value={key}>
-                    {shelf.title}
+                  {GRADE_LEVEL_VALUES.map((grade) => (
+                    <option key={grade} value={grade}>
+                      {gradeLevelLabel(grade)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="min-w-0">
+                <label htmlFor="filter-status" className="sr-only">
+                  {viText.myGames.statusLabel}
+                </label>
+                <select
+                  id="filter-status"
+                  value={view}
+                  onChange={(event) => update({ status: event.target.value, sort: '' })}
+                  className={inputClass()}
+                >
+                  <option value="">
+                    {viText.myGames.statusLabel}: {viText.myGames.allOption}
                   </option>
-                ))}
-              </select>
+                  {Object.entries(SHELVES).map(([key, shelf]) => (
+                    <option key={key} value={key}>
+                      {shelf.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
-          </div>
 
-          <p role="status" className="text-base text-ink-soft">
-            {filtering || view
-              ? `Hiển thị ${shownCount} trên ${games.length} trò chơi`
-              : `${games.length} trò chơi`}
-          </p>
+            {/* Hàng 2: Lọc nhanh theo môn + đếm kết quả + nút Xóa lọc tại chỗ */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-line/70 pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span aria-hidden="true" className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">
+                  Môn:
+                </span>
+                <div role="group" aria-label={viText.myGames.filtersLabel} className="flex flex-wrap items-center gap-1.5">
+                  {/* Đặt số lượng trong ngoặc để tránh đọc nhầm "Toán 3" thành "Toán lớp 3". */}
+                  <SubjectChip
+                    subject=""
+                    size="sm"
+                    label={`${viText.myGames.statusAll} (${games.length})`}
+                    selected={filters.subject === ''}
+                    onClick={() => update({ subject: '' })}
+                  />
+                  {SUBJECT_VALUES.map((subject) => (
+                    <SubjectChip
+                      key={subject}
+                      subject={subject}
+                      size="sm"
+                      label={`${subjectLabel(subject)} (${subjectCounts[subject] ?? 0})`}
+                      selected={filters.subject === subject}
+                      onClick={() => update({ subject: filters.subject === subject ? '' : subject })}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <p role="status" className="text-sm font-semibold text-ink-soft">
+                  {filtering || view
+                    ? `Hiển thị ${shownCount} trên ${games.length} trò chơi`
+                    : `${games.length} trò chơi`}
+                </p>
+                {filtering || view ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('')
+                      update({ ...EMPTY_LIST_FILTERS, sort: '' })
+                    }}
+                    className="inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-paper px-3 py-1 text-xs font-extrabold text-brand-strong transition hover:border-brand/50 hover:bg-brand-soft"
+                  >
+                    <span aria-hidden="true">×</span>
+                    Xóa lọc
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </section>
 
           {view ? (
             <ShelfView

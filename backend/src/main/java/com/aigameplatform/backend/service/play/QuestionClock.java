@@ -3,10 +3,8 @@ package com.aigameplatform.backend.service.play;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
@@ -29,15 +27,6 @@ public class QuestionClock {
     public void start(String sessionId, String participantId) {
         SessionClock session = session(sessionId);
         session.participant(participantId).startIfAbsent(session.activeTime(clock));
-    }
-
-    /**
-     * Ghi nhận một câu trả lời. Trả về số ms server đo được, hoặc rỗng nếu câu này đã được tính điểm
-     * rồi (gửi lại) hoặc chưa từng có mốc bắt đầu, khi đó không được cộng điểm.
-     */
-    public Optional<Long> lap(String sessionId, String participantId, String questionId) {
-        SessionClock session = session(sessionId);
-        return session.participant(participantId).lap(questionId, session.activeTime(clock));
     }
 
     /**
@@ -97,7 +86,6 @@ public class QuestionClock {
 
     private static final class State {
         private Instant mark;
-        private final Set<String> answered = new HashSet<>();
 
         synchronized void startIfAbsent(Instant now) {
             if (mark == null) mark = now;
@@ -109,13 +97,6 @@ public class QuestionClock {
 
         synchronized void advance(Instant now) {
             if (mark != null) mark = now;
-        }
-
-        synchronized Optional<Long> lap(String questionId, Instant now) {
-            if (mark == null || !answered.add(questionId)) return Optional.empty();
-            long elapsed = Math.max(0, Duration.between(mark, now).toMillis());
-            mark = now;
-            return Optional.of(elapsed);
         }
     }
 }
