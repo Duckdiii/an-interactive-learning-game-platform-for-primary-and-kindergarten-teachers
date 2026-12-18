@@ -1,9 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
+import SettingsMenu from '../components/settings/SettingsMenu'
 import Icon from '../components/ui/Icon'
 import type { IconName } from '../components/ui/Icon'
 import { viText } from '../constants/viText'
+import DisplayPreferencesProvider from '../context/DisplayPreferencesContext'
 import { useAuth } from '../hooks/useAuth'
 import { useTeacherAddress, useTeacherProfile } from '../hooks/useTeacherProfile'
 import { ROUTES } from '../routes/paths'
@@ -26,11 +28,31 @@ const navigationItems: ReadonlyArray<{
   { label: viText.nav.createGame, to: ROUTES.createGame, end: true, icon: 'sparkles' },
 ]
 
+// 7 trang làm việc của giáo viên hiển thị nút Cài đặt dùng chung (không hiện ở trình soạn thảo toàn màn hình).
+const SETTINGS_ROUTES = new Set<string>([
+  ROUTES.dashboard,
+  ROUTES.workspace,
+  ROUTES.results,
+  ROUTES.classrooms,
+  ROUTES.teacherProfile,
+  ROUTES.feedback,
+  ROUTES.createGame,
+])
+
 export default function AppLayout() {
+  return (
+    <DisplayPreferencesProvider>
+      <AppLayoutShell />
+    </DisplayPreferencesProvider>
+  )
+}
+
+function AppLayoutShell() {
   const { user, logout } = useAuth()
   const queryClient = useQueryClient()
   const location = useLocation()
   const isDashboard = location.pathname === ROUTES.dashboard
+  const showSettings = SETTINGS_ROUTES.has(location.pathname)
   const mainRef = useRef<HTMLElement>(null)
   // Đăng xuất cũng xóa bộ nhớ đệm truy vấn (danh sách game, game đang mở): máy dùng chung không giữ dữ liệu của người trước.
   // Chặn bấm hai lần khi mạng chậm: lần thứ hai sẽ gặp 401 và kéo theo một lượt refresh vô ích.
@@ -136,6 +158,7 @@ export default function AppLayout() {
       <header data-onboarding-header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-ink/10 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
         <Brand />
         <div className="flex items-center gap-2">
+          {showSettings ? <SettingsMenu compact /> : null}
           <Avatar name={displayName} avatar={avatar} />
           <button
             type="button"
@@ -153,12 +176,18 @@ export default function AppLayout() {
         ref={mainRef}
         tabIndex={-1}
         className={[
-          'mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12',
+          'relative mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12',
+          showSettings && !isDashboard ? 'lg:pt-5' : '',
           // Trang chủ là phòng học: tường, dây cờ; overflow-clip cắt phần sàn rộng quá khung.
           // Trên laptop/desktop (xl+), căn giữa theo chiều cao màn hình với đệm gọn để toàn bộ Dashboard nằm trọn khung nhìn.
-          isDashboard ? 'classroom-wall relative isolate overflow-clip max-sm:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-4 lg:pt-9 xl:flex xl:min-h-dvh xl:flex-col xl:justify-center xl:px-7 xl:pb-2.5 xl:pt-7 2xl:px-10' : '',
+          isDashboard ? 'classroom-wall isolate overflow-clip max-sm:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-4 lg:pt-9 xl:flex xl:min-h-dvh xl:flex-col xl:justify-center xl:px-7 xl:pb-2.5 xl:pt-7 2xl:px-10' : '',
         ].join(' ')}
       >
+        {showSettings && isDashboard ? (
+          <div className="absolute right-7 top-1.5 z-50 hidden lg:block 2xl:right-10">
+            <SettingsMenu />
+          </div>
+        ) : null}
         <div
           key={location.pathname}
           className={[
@@ -167,12 +196,17 @@ export default function AppLayout() {
               ? 'w-full max-w-[1780px]'
               : // Trang chủ chia hai cột (bảng lớp và cột bên phải) nên rộng hơn các trang khác.
                 isDashboard
-                ? 'w-full max-w-[96rem]'
+                ? 'w-full max-w-[106rem]'
                 : location.pathname === ROUTES.createGame
                   ? 'w-full max-w-7xl'
                   : 'max-w-5xl',
           ].join(' ')}
         >
+          {showSettings && !isDashboard ? (
+            <div className="mb-2 hidden justify-end lg:flex">
+              <SettingsMenu />
+            </div>
+          ) : null}
           <Outlet />
         </div>
       </main>

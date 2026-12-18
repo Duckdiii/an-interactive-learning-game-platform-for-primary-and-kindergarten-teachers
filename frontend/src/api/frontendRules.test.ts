@@ -94,10 +94,11 @@ describe('luật frontend', () => {
     for (const source of ok) expect(axiosMisuses(source), source).toEqual([])
   })
 
-  it('không truy cập trực tiếp localStorage ngoài authStorage.ts và draftStorage.ts (.claude/rules/frontend.md)', () => {
+  it('không truy cập trực tiếp localStorage ngoài các module storage được phép (.claude/rules/frontend.md)', () => {
     const allowed = new Set([
       'utils/authStorage.ts',
       'utils/draftStorage.ts',
+      'utils/preferencesStorage.ts',
       'test/renderWithApp.tsx',
     ])
     const offenders = sourceFiles(SRC)

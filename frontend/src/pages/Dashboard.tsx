@@ -11,6 +11,7 @@ import { classroomArt } from '../components/classroom/textures'
 import ErrorNotice from '../components/ui/ErrorNotice'
 import { gradeLevelLabel, subjectLabel } from '../constants/labels'
 import { viText } from '../constants/viText'
+import { useDisplayPreferences } from '../context/displayPreferencesObject'
 import { sortByUpdatedDesc, useGames } from '../hooks/useGames'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useLiveSessions, useReviewNeeded } from '../hooks/useHomeData'
@@ -87,7 +88,8 @@ export default function Dashboard() {
   usePageTitle(viText.home.kicker)
   const addressee = useTeacherAddress()
   const gamesQuery = useGames()
-  const [ambientPaused, setAmbientPaused] = useState(false)
+  const { preferences } = useDisplayPreferences()
+  const ambientPaused = preferences.ambientPaused
   const openedAt = useRef<number | null>(null)
   const dashboardRef = useRef<HTMLDivElement>(null)
 
@@ -115,22 +117,22 @@ export default function Dashboard() {
   return (
     <div
       ref={dashboardRef}
-      className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(17rem,22vw,22rem)] xl:gap-5 2xl:grid-cols-[minmax(0,1fr)_clamp(19rem,22vw,24rem)] 2xl:gap-7"
+      className="dashboard-stage grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_clamp(17.5rem,23vw,23rem)] xl:gap-5 2xl:grid-cols-[minmax(0,1fr)_clamp(20rem,23vw,26rem)] 2xl:gap-7"
       data-classroom-ambient-paused={ambientPaused || undefined}
       onPointerDown={handleClassroomTouch}
       onPointerUp={handleClassroomTouch}
       onPointerCancel={handleClassroomTouch}
     >
-      <div className="relative min-w-0 xl:pl-18 2xl:pl-22">
+      <div className="classroom-left-col relative min-w-0">
       <RoomFloor />
       <WallDecor paused={ambientPaused} />
-      <PointerArea scopeRef={dashboardRef}>
+      <PointerArea scopeRef={dashboardRef} enabled={preferences.pointerStickEnabled}>
         <Board addressee={addressee} topics={topics} />
 
         <OnboardingInvitation />
-        <section aria-labelledby="drafts-title" className="mt-4 xl:mt-1.5">
-          <div className="mb-2 flex items-baseline justify-between gap-3 xl:mb-1">
-            <h2 id="drafts-title" className="font-display text-2xl font-extrabold text-ink xl:text-xl">
+        <section aria-labelledby="drafts-title" className="classroom-drafts-section mt-4">
+          <div className="mb-2 flex items-baseline justify-between gap-3 xl:mb-1.5">
+            <h2 id="drafts-title" className="classroom-drafts-title font-display text-2xl font-extrabold text-ink">
               {viText.home.draftsTitle}
             </h2>
             <Link to={`${ROUTES.workspace}?status=DRAFT`} className={textLinkClass}>
@@ -161,16 +163,16 @@ export default function Dashboard() {
               {drafts.map((game, index) => (
                 <DraftItem key={game.gameId} game={game} cover={NOTEBOOKS[index % NOTEBOOKS.length]} syncEntrance={syncNotebookEntrance} />
               ))}
-              <li className="mx-auto w-full max-w-44 xl:max-w-[7.25rem]">
+              <li className="classroom-book-slot mx-auto w-full max-w-44">
                 <Link
                   to={ROUTES.createGame}
                   aria-label={viText.home.newGameLabel}
                   className="classroom-draft-link classroom-press-target group flex flex-col items-center rounded-card font-display text-lg font-extrabold text-wood-dark xl:text-base"
                 >
-                  <img src={classroomArt('chalk-box')} alt="" className="shadow-object -mb-13 w-3/5 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none xl:-mb-8" />
+                  <img src={classroomArt('chalk-box')} alt="" className="shadow-object -mb-13 w-3/5 transition-transform group-hover:-translate-y-1 motion-reduce:transition-none xl:-mb-9" />
                   <img src={classroomArt('teacher-desk')} alt="" className="shadow-object -mb-[12.5%] w-full" />
-                  <span className="relative flex h-10 items-center xl:h-8">
-                    <span className="classroom-press rounded-full bg-surface px-4 py-1 shadow-card xl:px-3 xl:py-0.5">{viText.home.newGame}</span>
+                  <span className="classroom-book-meta relative flex h-10 items-center">
+                    <span className="classroom-press rounded-full bg-surface px-4 py-1 shadow-card xl:px-3.5 xl:py-0.5">{viText.home.newGame}</span>
                   </span>
                 </Link>
               </li>
@@ -179,19 +181,12 @@ export default function Dashboard() {
         </section>
 
         <span className={`shadow-ground hidden xl:block ${gamesQuery.data ? '-mt-7' : ''}`}>
-          <img src={classroomArt('podium')} alt="" className="block h-14 w-full" />
+          <img src={classroomArt('podium')} alt="" className="classroom-podium-img block h-14 w-full" />
         </span>
       </PointerArea>
       </div>
 
-      <div className="min-w-0 space-y-6 xl:space-y-2">
-        <button
-          type="button"
-          onClick={() => setAmbientPaused(!ambientPaused)}
-          className="absolute right-10 top-0.5 z-10 hidden min-h-11 items-center rounded-xl px-3 text-xs font-bold text-ink-soft hover:bg-surface focus-visible:outline-2 focus-visible:outline-brand-strong lg:inline-flex xl:right-7 xl:min-h-7 2xl:right-10"
-        >
-          {ambientPaused ? viText.home.resumeAmbient : viText.home.pauseAmbient}
-        </button>
+      <div className="classroom-right-col min-w-0 space-y-6">
         <PinBoard latestPublished={published[0]} gamesSettled={gamesQuery.isSuccess} />
         <ReadyToPresent games={published.slice(0, MAX_SHORTCUTS)} status={gamesQuery.status} />
         <MyClasses />
@@ -209,7 +204,7 @@ function Board({ addressee, topics }: { addressee: string; topics: ReturnType<ty
     <li key={topic.id} className={className}>
       <Link
         to={topicToCreateLink(ROUTES.createGame, topic)}
-        className="inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-chalk/50 px-4 text-sm font-extrabold text-chalk transition hover:border-chalk hover:bg-chalk/10 focus-visible:outline-2 focus-visible:outline-chalk motion-reduce:transition-none xl:min-h-8 xl:px-3 xl:text-xs"
+        className="classroom-topic-chip inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-chalk/50 px-4 text-sm font-extrabold text-chalk transition hover:border-chalk hover:bg-chalk/10 focus-visible:outline-2 focus-visible:outline-chalk motion-reduce:transition-none"
       >
         {subjectLabel(topic.subject)} · {gradeLevelLabel(topic.gradeLevel)} · {topic.title}
       </Link>
@@ -218,7 +213,7 @@ function Board({ addressee, topics }: { addressee: string; topics: ReturnType<ty
 
   return (
     <ChalkBoard labelledBy="home-title">
-      <h1 id="home-title" aria-label={greeting} className="text-balance font-display text-3xl font-extrabold leading-tight sm:text-4xl xl:text-[1.7rem]">
+      <h1 id="home-title" aria-label={greeting} className="classroom-board-title text-balance font-display text-3xl font-extrabold leading-tight sm:text-4xl">
         {greeting.split(' ').map((word, index) => (
           <span key={`${index}-${word}`} aria-hidden="true">
             {index > 0 ? ' ' : ''}
@@ -228,18 +223,18 @@ function Board({ addressee, topics }: { addressee: string; topics: ReturnType<ty
           </span>
         ))}
       </h1>
-      <p className="mb-5 mt-2 text-base font-semibold text-chalk sm:text-lg xl:mb-2.5 xl:mt-1 xl:text-sm">{viText.home.subtitle}</p>
+      <p className="classroom-board-subtitle mb-5 mt-2 text-base font-semibold text-chalk sm:text-lg xl:mt-1.5">{viText.home.subtitle}</p>
 
-      <div className="flex flex-wrap gap-3 xl:gap-2.5">
-        <ButtonLink to={ROUTES.createGame} variant="accent" size="lg" className="classroom-press-target classroom-raised-action xl:min-h-10 xl:px-4 xl:py-2 xl:text-sm">
+      <div className="flex flex-wrap gap-3 xl:gap-3">
+        <ButtonLink to={ROUTES.createGame} variant="accent" size="lg" className="classroom-board-cta classroom-press-target classroom-raised-action">
           <span className="classroom-press">{viText.home.createAction}</span>
         </ButtonLink>
-        <ButtonLink to={ROUTES.workspace} variant="secondary" size="lg" className="classroom-press-target classroom-raised-action xl:min-h-10 xl:px-4 xl:py-2 xl:text-sm">
+        <ButtonLink to={ROUTES.workspace} variant="secondary" size="lg" className="classroom-board-cta classroom-press-target classroom-raised-action">
           <span className="classroom-press">{viText.home.liveShowGame}</span>
         </ButtonLink>
       </div>
 
-      <ul id="home-topics" aria-label={viText.home.topicsLabel} className="mt-4 flex flex-wrap gap-2 sm:mt-5 xl:mt-2.5 xl:gap-1.5">
+      <ul id="home-topics" aria-label={viText.home.topicsLabel} className="classroom-board-topics mt-4 flex flex-wrap gap-2 sm:mt-5">
         {topics.slice(0, COMPACT_TOPIC_COUNT).map((topic) => topicItem(topic))}
         {topics.length > COMPACT_TOPIC_COUNT ? (
           <li className="sm:hidden">
@@ -258,7 +253,7 @@ function Board({ addressee, topics }: { addressee: string; topics: ReturnType<ty
         <li>
           <Link
             to={`${ROUTES.createGame}?random=1`}
-            className="classroom-press-target classroom-random-action inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-sun px-4 text-sm font-extrabold text-chalk transition hover:bg-sun/15 focus-visible:outline-2 focus-visible:outline-sun motion-reduce:transition-none xl:min-h-8 xl:px-3 xl:text-xs"
+            className="classroom-topic-chip classroom-press-target classroom-random-action inline-flex min-h-11 items-center rounded-full border-2 border-dashed border-sun px-4 text-sm font-extrabold text-chalk transition hover:bg-sun/15 focus-visible:outline-2 focus-visible:outline-sun motion-reduce:transition-none"
           >
             <span className="classroom-press inline-flex items-center gap-1.5">
               <span aria-hidden="true">🎲</span>
@@ -304,7 +299,7 @@ function ReviewNote({ item }: { item: ReviewNeeded }) {
 
   return (
     <StickyNote tone="pink" label={viText.home.noteKind.review} title={viText.home.reviewQuestion(item.questionText, item.gameTitle)}>
-      <p className="text-sm font-bold xl:text-xs">
+      <p className="classroom-sticky-body text-sm font-bold">
         {viText.home.reviewRate(Math.round(item.correctRate * 100))}
         {wrong ? ` · ${viText.home.reviewCommonWrong(wrong)}` : ''}
       </p>
@@ -327,7 +322,7 @@ function ReviewNote({ item }: { item: ReviewNeeded }) {
 function ResultNote({ game }: { game: GameSummary }) {
   return (
     <StickyNote tone="mint" label={viText.home.noteKind.result} title={game.title}>
-      <p className="text-sm font-bold xl:text-xs">{viText.home.resultBody}</p>
+      <p className="classroom-sticky-body text-sm font-bold">{viText.home.resultBody}</p>
       <Link to={resultsLink(game.gameId)} aria-label={`${viText.home.reviewSeeResults}: ${game.title}`} className={noteLinkClass}>
         {viText.home.reviewSeeResults}
       </Link>
@@ -349,7 +344,7 @@ function PinBoard({ latestPublished, gamesSettled }: { latestPublished: GameSumm
 
   return (
     <CorkBoard labelledBy="cork-title">
-      <h2 id="cork-title" className="mb-3 font-display text-2xl font-extrabold sm:mb-5 xl:mb-1.5 xl:text-lg">
+      <h2 id="cork-title" className="classroom-cork-title mb-3 font-display text-2xl font-extrabold sm:mb-5 xl:mb-2">
         {viText.home.corkTitle}
       </h2>
       {failed ? <ErrorNotice message={viText.home.sectionError} /> : null}
@@ -379,7 +374,7 @@ function DraftItem({
   const timeAgo = formatRelativeTime(game.updatedAt)
 
   return (
-    <li ref={syncEntrance} className="classroom-notebook mx-auto w-full max-w-44 xl:max-w-[7.25rem]">
+    <li ref={syncEntrance} className="classroom-notebook classroom-book-slot mx-auto w-full max-w-44">
       <Link
         to={`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(game.gameId)}`}
         title={game.title}
@@ -389,15 +384,15 @@ function DraftItem({
           <span className="classroom-book-cover relative block">
             <img src={classroomArt(cover)} alt="" className="shadow-object w-full" />
             <span className="absolute left-[29%] top-[33%] flex h-[30%] w-[46%] items-center justify-center overflow-hidden px-1">
-              <span className="line-clamp-3 break-words font-display text-sm font-extrabold leading-tight text-ink xl:text-[11px]">{game.title}</span>
+              <span className="classroom-book-title line-clamp-3 break-words font-display text-sm font-extrabold leading-tight text-ink">{game.title}</span>
             </span>
           </span>
         </span>
-        <span className="relative flex h-10 flex-col justify-center rounded-xl bg-surface px-2 shadow-card xl:h-8 xl:px-1.5">
-          <span className="block truncate text-xs font-bold text-ink xl:text-[11px]">
+        <span className="classroom-book-meta relative flex h-10 flex-col justify-center rounded-xl bg-surface px-2 shadow-card xl:px-2">
+          <span className="block truncate text-xs font-bold text-ink">
             {subjectLabel(game.subject)} · {gradeLevelLabel(game.gradeLevel)}
           </span>
-          {timeAgo ? <span className="block truncate text-xs font-semibold text-ink-soft xl:text-[10px]">{timeAgo}</span> : null}
+          {timeAgo ? <span className="block truncate text-xs font-semibold text-ink-soft xl:text-[11px]">{timeAgo}</span> : null}
         </span>
       </Link>
     </li>
@@ -431,15 +426,15 @@ function Panel({
   return (
     <section
       aria-labelledby={id}
-      className="relative overflow-hidden rounded-card border-2 border-wood/25 bg-surface p-4 pt-4.5 shadow-card xl:px-3 xl:pb-2 xl:pt-2.5"
+      className="classroom-side-panel relative overflow-hidden rounded-card border-2 border-wood/25 bg-surface p-4 pt-4.5 shadow-card"
     >
       <span aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${barClass}`} />
-      <div className="mb-2 flex items-center justify-between gap-2 xl:mb-1.5">
+      <div className="mb-2 flex items-center justify-between gap-2 xl:mb-2">
         <div className="flex min-w-0 items-center gap-1.5">
           <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg ${badgeClass}`}>
             {icon}
           </span>
-          <h2 id={id} className="truncate font-display text-xl font-extrabold text-ink xl:text-base">
+          <h2 id={id} className="classroom-side-panel-title truncate font-display text-xl font-extrabold text-ink">
             {title}
           </h2>
           {count && count > 0 ? (
@@ -467,11 +462,11 @@ function ReadyToPresent({ games, status }: { games: GameSummary[]; status: 'pend
       {status === 'pending' ? <div aria-hidden="true" className="h-11 animate-pulse rounded-xl bg-ink/5 motion-reduce:animate-none" /> : null}
       {status === 'error' ? <p className="text-sm font-semibold text-ink-soft">{viText.home.sectionError}</p> : null}
       {status === 'success' && games.length === 0 ? <p className="text-sm font-semibold text-ink-soft">{viText.home.readyEmpty}</p> : null}
-      <ul className="space-y-1">
+      <ul className="space-y-1.5">
         {games.map((game) => (
           <li
             key={game.gameId}
-            className="flex items-center justify-between gap-2 rounded-xl border border-line/60 bg-paper/55 px-2.5 py-1.5 transition hover:border-brand/40 hover:bg-brand-soft/35 xl:px-2 xl:py-1"
+            className="classroom-ready-item flex items-center justify-between gap-2 rounded-xl border border-line/60 bg-paper/55 px-2.5 py-1.5 transition hover:border-brand/40 hover:bg-brand-soft/35"
           >
             <span className="flex min-w-0 items-center gap-2">
               <span
@@ -479,7 +474,7 @@ function ReadyToPresent({ games, status }: { games: GameSummary[]; status: 'pend
                 title={subjectLabel(game.subject)}
                 className={`h-2.5 w-2.5 shrink-0 rounded-full ${SUBJECT_DOT[game.subject] ?? 'bg-brand'}`}
               />
-              <span title={game.title} className="min-w-0 truncate text-sm font-extrabold text-ink xl:text-xs">
+              <span title={game.title} className="classroom-ready-text min-w-0 truncate text-sm font-extrabold text-ink">
                 {game.title}
               </span>
             </span>
@@ -487,7 +482,7 @@ function ReadyToPresent({ games, status }: { games: GameSummary[]; status: 'pend
               to={presentPath(game.gameId)}
               target="_blank"
               rel="noopener noreferrer"
-              className="classroom-press-target inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white shadow-[0_2px_0_var(--color-brand-base)] transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand-strong motion-reduce:transition-none xl:min-h-6 xl:px-2.5 xl:py-0.5 xl:text-[11px]"
+              className="classroom-present-btn classroom-press-target inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white shadow-[0_2px_0_var(--color-brand-base)] transition hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-brand-strong motion-reduce:transition-none"
             >
               <span className="classroom-press inline-flex items-center gap-1">
                 <span aria-hidden="true" className="text-[9px] leading-none">▶</span>
@@ -545,7 +540,7 @@ function MyClasses() {
               <li key={classroom.classroomId}>
                 <Link
                   to={ROUTES.classrooms}
-                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-sm font-extrabold shadow-[0_1px_0_rgb(var(--shade)/0.08)] transition hover:-translate-y-0.5 motion-reduce:transition-none xl:px-2.5 xl:py-0.5 xl:text-xs ${tone.pill}`}
+                  className={`classroom-ready-text inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-sm font-extrabold shadow-[0_1px_0_rgb(var(--shade)/0.08)] transition hover:-translate-y-0.5 motion-reduce:transition-none ${tone.pill}`}
                 >
                   <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone.dot}`} />
                   {classroom.className}

@@ -40,11 +40,11 @@ export default function StickyNote({
   return (
     <li
       data-tone={tone}
-      className={`relative flex flex-col gap-2 rounded-md p-4 pt-5 shadow-[0_6px_14px_rgba(51,31,10,0.25)] motion-reduce:rotate-0 xl:gap-0.5 xl:p-2 xl:pt-3 ${style.note} ${tilt ? style.tilt : ''}`}
+      className={`classroom-sticky-note relative flex flex-col gap-2 rounded-md p-4 pt-5 shadow-[0_6px_14px_rgba(51,31,10,0.25)] motion-reduce:rotate-0 xl:gap-1 ${style.note} ${tilt ? style.tilt : ''}`}
     >
       <Pin className={style.pin} />
       <p className="text-xs font-extrabold uppercase tracking-wide xl:text-[11px]">{label}</p>
-      {title ? <p className="font-display text-lg font-extrabold leading-snug xl:text-sm xl:leading-tight">{title}</p> : null}
+      {title ? <p className="classroom-sticky-title font-display text-lg font-extrabold leading-snug xl:leading-tight">{title}</p> : null}
       {children}
     </li>
   )

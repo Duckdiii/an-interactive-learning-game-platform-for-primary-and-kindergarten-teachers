@@ -5,7 +5,7 @@ import { chalkStyle, classroomArt, frameStyle } from './textures'
 export default function ChalkBoard({ labelledBy, children }: { labelledBy: string; children: ReactNode }) {
   return (
     <section aria-labelledby={labelledBy} className="classroom-board">
-      <div className="rounded-[1.25rem] shadow-wall p-5 text-chalk sm:p-6 xl:px-5 xl:py-3.5" style={{ ...chalkStyle, ...frameStyle }}>
+      <div className="classroom-board-surface rounded-[1.25rem] shadow-wall p-5 text-chalk sm:p-6" style={{ ...chalkStyle, ...frameStyle }}>
         {children}
       </div>
       <div aria-hidden="true" className="classroom-chalk-tray relative -mt-1">

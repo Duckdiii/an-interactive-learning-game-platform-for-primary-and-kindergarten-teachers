@@ -8,9 +8,12 @@ type AimMode = 'idle' | 'cursor' | 'focus'
 // Chỉ trang trí (aria-hidden, không nhận chuột) và chỉ có trên màn hình rộng.
 export default function PointerArea({
   scopeRef,
+  enabled = true,
   children,
 }: {
   scopeRef?: RefObject<HTMLElement | null>
+  /** Cho phép giáo viên tắt cây chỉ bảng lia theo chuột trong Cài đặt. */
+  enabled?: boolean
   children: ReactNode
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -20,6 +23,15 @@ export default function PointerArea({
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
+    if (!enabled) {
+      const pointer = pointerRef.current
+      if (pointer) {
+        pointer.style.left = ''
+        pointer.style.top = ''
+        pointer.style.rotate = ''
+      }
+      return
+    }
     const fallbackScope = scopeRef?.current ?? host
     // Trong AppLayout, <main> bọc toàn bộ nền phòng học Dashboard nên lắng nghe trên <main>
     // giúp cây gậy lia theo cả vùng tường/sàn xung quanh lẫn cột phải; khi render độc lập trong test thì dùng scopeRef.
@@ -83,6 +95,11 @@ export default function PointerArea({
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === 'touch') return
+      if ((event.target as Element | null)?.closest('[role="dialog"]')) {
+        mouseInside = false
+        resetToCup()
+        return
+      }
       mouseInside = true
       const hostRect = host.getBoundingClientRect()
       pendingPoint = {
@@ -133,9 +150,9 @@ export default function PointerArea({
       scope.removeEventListener('focusin', onFocusIn)
       scope.removeEventListener('focusout', onFocusOut)
     }
-  }, [scopeRef])
+  }, [scopeRef, enabled])
 
-  const aiming = mode !== 'idle'
+  const aiming = enabled && mode !== 'idle'
 
   return (
     <div ref={hostRef} className="relative min-w-0 xl:pl-11 2xl:pl-14">
