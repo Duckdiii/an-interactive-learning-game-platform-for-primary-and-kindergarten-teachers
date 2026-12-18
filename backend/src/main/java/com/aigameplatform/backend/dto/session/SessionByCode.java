@@ -12,6 +12,7 @@ public record SessionByCode(
         SessionStatus status,
         ChoosingStrategy groupingStrategy,
         List<TeamInfo> teams,
-        List<StudentChoice> students
+        List<StudentChoice> students,
+        boolean rosterRequired
 ) {
 }

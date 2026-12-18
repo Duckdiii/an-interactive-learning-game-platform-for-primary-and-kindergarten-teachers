@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
+import OnboardingSpotlight from '../components/onboarding/OnboardingSpotlight'
+import { useOnboarding } from '../components/onboarding/onboardingContext'
 import CreateGamesProgress from '../components/create/CreateGamesProgress'
 import CreateProgressPanel from '../components/create/CreateProgressPanel'
 import GameTypeSuggestionStep from '../components/create/GameTypeSuggestionStep'
@@ -13,6 +15,7 @@ import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
 import UnderstandingCard from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
+import { useIsDesktop } from '../hooks/useIsDesktop'
 import { composeIdea } from '../utils/understandingIdea'
 import { deduceThemeFromText } from '../utils/assetResolver'
 import FileDropZone from '../components/ui/FileDropZone'
@@ -53,6 +56,7 @@ type Step = 'describe' | 'review' | 'chat' | 'suggest'
 type FieldErrors = Partial<Record<'idea' | 'file', string>>
 
 const DEFAULT_VOICE = { voiceRegion: 'NORTH', voiceGender: 'FEMALE' }
+const GUIDE_IDEA = 'Tạo 5 câu trắc nghiệm Toán lớp 1 về phép cộng trong phạm vi 10'
 
 // Gợi ý từ Trang chủ (?idea=...&grade=...&subject=...) điền sẵn ô mô tả; giá trị lạ bị bỏ qua.
 const known = (value: string | null, allowed: ReadonlyArray<string>) =>
@@ -60,8 +64,11 @@ const known = (value: string | null, allowed: ReadonlyArray<string>) =>
 
 export default function CreateGamePage() {
   usePageTitle(viText.generator.title)
+  const desktop = useIsDesktop()
   const text = viText.generator
   const [params] = useSearchParams()
+  const guide = useOnboarding()
+  const guidedCreation = guide?.active && guide.progress?.step === 'CREATE'
   const [initialIdea] = useState(() => (params.get('idea') ?? '').slice(0, IDEA_MAX_LENGTH))
   const [idea, setIdea] = useState(initialIdea)
   // Game ôn tập từ kết quả lớp: chỉ mang mã game và mã câu, Backend tự lấy số liệu (không đưa dữ liệu học sinh qua địa chỉ).
@@ -89,6 +96,7 @@ export default function CreateGamePage() {
   const [step, setStep] = useState<Step>('describe')
   const [mode, setMode] = useState<Mode>('idea')
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
+  const [guideGameId, setGuideGameId] = useState<string | null>(null)
   const [visualClozeSetupOpen, setVisualClozeSetupOpen] = useState(false)
   const [oddSetupOpen, setOddSetupOpen] = useState(false)
   const [oddOneOutMode, setOddOneOutMode] = useState<'TEXT' | 'IMAGE'>('TEXT')
@@ -335,6 +343,15 @@ export default function CreateGamePage() {
     setTimeout(() => document.getElementById('create-idea')?.focus(), 0)
   }
 
+  const openGuidedGame = async (gameId: string) => {
+    const progress = await guide?.change('CREATED', gameId)
+    const location = window.location
+    if (progress?.step === 'PLAY' && progress.gameId === gameId &&
+      location.pathname === ROUTES.createGame && new URLSearchParams(location.search).get('guide') === '1') {
+      navigate(`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(gameId)}&guide=1`)
+    }
+  }
+
   // Mỗi loại là một yêu cầu sinh game (F5 chỉ gửi một loại). Dựng từ ĐÚNG dữ liệu đã dùng để đề xuất (lastInput), không từ ô nhập hiện tại.
   // Loại đã tạo xong được useCreateGames nhớ nên bấm lại cũng không tạo trùng.
   const createSelected = async (types: ReadonlyArray<string>) => {
@@ -363,7 +380,11 @@ export default function CreateGamePage() {
 
     if (outcome.status === 'done') {
       // Một game thì vào thẳng trình soạn thảo; nhiều game thì về "Trò chơi của tôi" kèm thông báo (các game có dấu "Mới").
-      if (outcome.games.length === 1) navigate(`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(outcome.games[0].gameId)}`)
+      if (outcome.games.length === 1 && guidedCreation && guide) {
+        const gameId = outcome.games[0].gameId
+        setGuideGameId(gameId)
+        await openGuidedGame(gameId)
+      } else if (outcome.games.length === 1) navigate(`${ROUTES.workspaceEditor}?gameId=${encodeURIComponent(outcome.games[0].gameId)}`)
       else navigate(ROUTES.workspace, { state: { created: outcome.games.length } })
 
       return
@@ -404,6 +425,67 @@ export default function CreateGamePage() {
     )
   }
 
+  if (guide?.loading) return <p role="status">Đang tải hướng dẫn…</p>
+
+  if (guidedCreation && guide) {
+    const submitGuide = async (event: FormEvent) => {
+      event.preventDefault()
+      if (guide.pending) return
+      if (guideGameId) {
+        await openGuidedGame(guideGameId)
+        return
+      }
+      if (!hasValidIdea(idea)) {
+        setErrors({ idea: text.errorNeedIdea })
+        return
+      }
+      lastInput.current = { idea: idea.trim(), subject: 'MATH', gradeLevel: 'GRADE_1' }
+      setSelectedTypes(['QUIZ'])
+      await createSelected(['QUIZ'])
+    }
+
+    return (
+      <div className="mx-auto max-w-2xl space-y-4">
+        <h1 className="text-2xl font-extrabold">Tạo trò chơi đầu tiên</h1>
+        <form id="onboarding-create-target" onSubmit={(event) => void submitGuide(event)}
+          className="space-y-3 rounded-card border border-line bg-surface p-3 shadow-card sm:p-5">
+          <FormField id="onboarding-idea" label="Mô tả trò chơi" error={ideaError}>
+            <textarea id="onboarding-idea" value={idea} disabled={Boolean(guideGameId)} rows={2}
+              maxLength={IDEA_MAX_LENGTH} className={textareaClass(Boolean(ideaError))}
+              aria-invalid={Boolean(ideaError)} aria-describedby={describedBy('onboarding-idea', { error: Boolean(ideaError) })}
+              onChange={(event) => { setIdea(event.target.value); setErrors({}) }} />
+          </FormField>
+          <p className="text-sm text-ink-soft">Trắc nghiệm · Toán · Lớp 1</p>
+          {guide.error && guideGameId ? <p role="alert" className="text-sm text-rose-800">Đã tạo trò chơi. Hãy thử lưu lại tiến độ hướng dẫn.</p> : null}
+          {creation.failures.QUIZ ? <p role="alert" className="text-sm text-rose-800">{creation.failures.QUIZ.message}</p> : null}
+          {creation.canceled ? <p role="status" className="text-sm text-ink-soft">Đã hủy tạo trò chơi. Bạn có thể thử lại.</p> : null}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" disabled={Boolean(guideGameId)}
+              onClick={() => { setIdea(GUIDE_IDEA); setErrors({}) }}>Dùng ví dụ</Button>
+            <Button type="submit" disabled={guide.pending}>
+              {guideGameId ? 'Thử lưu tiến độ' : 'Tạo trò chơi'}
+            </Button>
+          </div>
+        </form>
+        <OnboardingSpotlight key="create" targetId="onboarding-create-target" title="Bước 1/3 · Tạo trò chơi"
+          description="Nhập một chủ đề Toán lớp 1 hoặc chọn Dùng ví dụ. Sau đó bấm Tạo trò chơi để mở bản nháp."
+          onLeave={guide.leave} />
+      </div>
+    )
+  }
+
+  const understandingCard = step === 'chat' ? (
+    <UnderstandingCard
+      key="understanding"
+      understanding={chat.understanding}
+      pending={chat.pending || creation.creating}
+      awaitingAnswer={chat.question !== null}
+      subject={lesson.subject}
+      onChange={chat.editCard}
+      onConfirm={confirmUnderstanding}
+    />
+  ) : null
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className="space-y-3">
@@ -439,7 +521,7 @@ export default function CreateGamePage() {
           <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker
             number={2}
-            label={step === 'review' ? text.stepReview : step === 'chat' ? text.stepChat : text.stepPick}
+            label={text.stepBeforeCreate}
             current={step !== 'describe' && !creation.creating}
             done={step !== 'describe' && creation.creating}
           />
@@ -449,13 +531,19 @@ export default function CreateGamePage() {
         <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
           {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
         </h1>
+        {step === 'chat' ? (
+          <Button type="button" variant="secondary" onClick={backToDescribe}>
+            {text.suggestBack}
+          </Button>
+        ) : null}
       </header>
 
       <div
         key={step}
         className={`grid items-start gap-6 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
       >
-        <div className="min-w-0 space-y-6">
+        {!desktop ? understandingCard : null}
+        <div key="step-content" className="min-w-0 space-y-6">
           {step === 'describe' ? (
             <form
               onSubmit={onSubmit}
@@ -491,7 +579,7 @@ export default function CreateGamePage() {
               </FormField>
 
               {savedTopics.data?.length ? (
-                <FormField id="create-saved-topic" label="Dùng gợi ý đã ghi nhớ">
+                <FormField id="create-saved-topic" label="Dùng chủ đề đã lưu">
                   <select id="create-saved-topic" className={inputClass()} value=""
                     onChange={(event) => {
                       const topic = savedTopics.data?.find((item) => item.id === event.target.value)?.topic
@@ -506,6 +594,48 @@ export default function CreateGamePage() {
                   </select>
                 </FormField>
               ) : null}
+
+              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
+                  <span>{text.voiceSettingsTitle}</span>
+                  <span className="ml-auto text-right text-sm font-semibold text-ink-soft">
+                    {text.voiceGenders.find(([value]) => value === voice.voiceGender)?.[1]}
+                    {' · '}
+                    {text.voiceRegions.find(([value]) => value === voice.voiceRegion)?.[1]}
+                  </span>
+                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
+                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
+                    <select
+                      id="create-voice-region"
+                      value={voice.voiceRegion}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceRegions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
+                    <select
+                      id="create-voice-gender"
+                      value={voice.voiceGender}
+                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
+                      className={inputClass()}
+                    >
+                      {text.voiceGenders.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
+              </details>
 
               {classrooms.data?.length ? (
                 <FormField id="create-classroom" label="Lớp học" hint="Chọn lớp để AI dùng thông tin chung của lớp khi tạo game.">
@@ -586,42 +716,6 @@ export default function CreateGamePage() {
                 </p>
               </div>
 
-              <details className="group rounded-2xl border-2 border-ink/10 px-4 py-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-base font-bold">
-                  {text.advancedTitle}
-                  <Icon name="chevronDown" className="h-5 w-5 transition group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="grid gap-5 pb-4 pt-2 sm:grid-cols-2">
-                  <FormField id="create-voice-region" label={text.voiceRegionLabel}>
-                    <select
-                      id="create-voice-region"
-                      value={voice.voiceRegion}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceRegion: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceRegions.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                  <FormField id="create-voice-gender" label={text.voiceGenderLabel}>
-                    <select
-                      id="create-voice-gender"
-                      value={voice.voiceGender}
-                      onChange={(event) => setVoiceOverride((current) => ({ ...current, voiceGender: event.target.value }))}
-                      className={inputClass()}
-                    >
-                      {text.voiceGenders.map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </div>
-              </details>
             </form>
           ) : step === 'review' ? (
             <section aria-labelledby="create-step-title" className="space-y-4 rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4 sm:p-6">
@@ -734,16 +828,7 @@ export default function CreateGamePage() {
         {step === 'describe' ? (
           <IdeaSuggestions subject={lesson.subject} group={group} onPick={pickIdea} />
         ) : null}
-        {step === 'chat' ? (
-          <UnderstandingCard
-            understanding={chat.understanding}
-            pending={chat.pending || creation.creating}
-            awaitingAnswer={chat.question !== null}
-            subject={lesson.subject}
-            onChange={chat.editCard}
-            onConfirm={confirmUnderstanding}
-          />
-        ) : null}
+        {desktop ? understandingCard : null}
       </div>
     </div>
   )

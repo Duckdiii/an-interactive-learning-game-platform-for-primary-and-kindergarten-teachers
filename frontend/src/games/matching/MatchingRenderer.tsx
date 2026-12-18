@@ -19,6 +19,7 @@ import { useQuestionAudio } from '../common/useQuestionAudio'
 import SceneBackground, { QuestionPanel } from '../common/SceneBackground'
 import { prefersReducedMotion, useAnimationTime, useReducedMotionPreference } from '../common/useAnimationTime'
 import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import MatchingLandscape from './MatchingLandscape'
 import MatchingCard, { type MatchingCardState } from './MatchingCard'
 import MatchingConfirmButton from './MatchingConfirmButton'
@@ -89,6 +90,8 @@ export default function MatchingRenderer(props: MatchingRendererProps) {
 
 function MatchingBoard(props: MatchingRendererProps) {
   const { question } = props
+  const domLayout = useDomLayout()
+  // Riêng màn thấp xoay ngang mới tắt tự nộp; lớp da chủ đề trên màn rộng vẫn tự nộp như bản khung vẽ.
   const compact = useCompactLandscape()
   const usedCompact = useRef(compact)
   useEffect(() => {
@@ -321,7 +324,7 @@ function MatchingBoard(props: MatchingRendererProps) {
         : result ? 'Đã chấm bài' : `${state.links.length} / ${pairCount} cặp đã nối`} />
   ) : null
 
-  if (compact && props.mode !== 'review') {
+  if (domLayout && props.mode !== 'review') {
     return <MatchingLandscape view={view} state={state} result={result} progress={gardenProgress}
       heading={headingText} imageUrl={illustration?.src} onReplay={question.audioUrl ? playAudio : undefined}
       disabled={!interactive} linkColors={LINK_COLORS} correctColor={CORRECT_COLOR} wrongColor={WRONG_COLOR}

@@ -66,6 +66,8 @@ Làm theo thứ tự này. Khóa SSH mở được toàn bộ máy (kể cả `.
    | `DEPLOY_USER` | `azureuser` |
    | `DOMAIN` | tên miền, không kèm `https://` |
 
+4. Âm thanh/nhạc phát từ kho Supabase của từng môi trường. Tải lên bằng `node --env-file=backend/.env.<môi trường> scripts/assets/upload-audio.mjs` (thêm `--library <thư mục tài nguyên gốc>` để tải cả thư viện), rồi ở Settings → **Environments** → `production` (và `staging`) → **Environment variables** thêm `ASSET_STORAGE_PUBLIC_URL` = `https://<PROJECT_REF>.supabase.co/storage/v1/object/public/game-assets` của môi trường đó, cùng giá trị trong `.env` của backend. Workflow nhúng giá trị này vào web image lúc build; để trống thì web phát từ file đi kèm. Đổi giá trị thì phải build lại web image.
+
 ## 5. Deploy
 
 Đưa thay đổi vào `main` qua PR, rồi fast-forward `production`:
@@ -78,6 +80,33 @@ Workflow `deploy` build image, chạy lại trên server và kiểm tra `https:/
 
 Xem log trên server: `docker logs -f aigame-backend-1`.
 
+## 6. Môi trường Staging (nhánh `main`)
+
+Luồng phát hành đầy đủ gồm hai môi trường tách biệt hoàn toàn (mỗi môi trường có máy ảo Azure riêng, cơ sở dữ liệu Supabase riêng và cặp khóa SSH riêng):
+
+- **`main`** → workflow `.github/workflows/deploy-staging.yml` tự động triển khai lên **Staging** (`aigame-staging.indonesiacentral.cloudapp.azure.com`).
+- **`production`** → workflow `.github/workflows/deploy.yml` tự động triển khai lên **Production** (`aigame-tlcn.indonesiacentral.cloudapp.azure.com`).
+
+Thiết lập Staging (tương tự mục 2–4 nhưng độc lập hoàn toàn với Production):
+
+1. Tạo một project Supabase riêng cho Staging (ví dụ `aigame-staging`, tắt Data API, dùng Session Pooler cổng 5432).
+2. Tạo khóa SSH riêng cho Staging (để nhánh `main` không thể truy cập máy Production):
+   `ssh-keygen -t ed25519 -f ~/.ssh/aigame-staging -C aigame-staging`
+3. Tạo máy ảo Staging trong cùng resource group `aigame-rg` (vùng `indonesiacentral`):
+   ```bash
+   az vm create --resource-group aigame-rg --name aigame-staging --location indonesiacentral \
+     --image Canonical:ubuntu-24_04-lts:server:latest --size Standard_B2als_v2 \
+     --admin-username azureuser --ssh-key-values "<nội dung ~/.ssh/aigame-staging.pub>" \
+     --storage-sku StandardSSD_LRS --public-ip-sku Standard --public-ip-address-dns-name aigame-staging
+   az vm open-port --resource-group aigame-rg --name aigame-staging --port 80,443 --priority 900
+   ```
+   Cài Docker, tạo swap 2 GB, thư mục `~/aigame` và tệp `~/aigame/.env` (trỏ vào `DOMAIN=aigame-staging.indonesiacentral.cloudapp.azure.com` và database Supabase Staging) giống mục 3.
+4. Trên GitHub:
+   - Settings → **Environments** → tạo môi trường `staging`, giới hạn **Deployment branches and tags** chỉ cho nhánh `main`, thêm hai environment secret: `DEPLOY_SSH_KEY` (khóa riêng `~/.ssh/aigame-staging`) và `DEPLOY_KNOWN_HOSTS` (kết quả `ssh-keyscan aigame-staging.indonesiacentral.cloudapp.azure.com`).
+   - Settings → Secrets and variables → Actions → **Variables** (cấp repository): thêm `STAGING_DEPLOY_HOST=aigame-staging.indonesiacentral.cloudapp.azure.com`, `STAGING_DEPLOY_USER=azureuser`, `STAGING_DOMAIN=aigame-staging.indonesiacentral.cloudapp.azure.com`.
+
+Khi không cần demo, có thể tắt tạm máy Staging để tiết kiệm credit bằng `az vm deallocate -g aigame-rg -n aigame-staging`.
+
 ## Chạy thử ở máy
 
 Đặt `DOMAIN=localhost` trong `deploy/.env` (Caddy tự ký chứng chỉ, trình duyệt sẽ cảnh báo), rồi:
@@ -88,6 +117,5 @@ docker compose -f deploy/compose.yml up -d --build
 
 ## Chưa có
 
-- Môi trường staging (cần database riêng và thêm RAM hoặc thêm máy).
-- Sao lưu volume `media`.
-- Theo dõi uptime: đăng ký một dịch vụ ping `https://<DOMAIN>/` để lấy số liệu cho báo cáo.
+- Sao lưu tự động volume `media`.
+- Theo dõi uptime tự động định kỳ từ bên ngoài (UptimeRobot / Azure Monitor alert).

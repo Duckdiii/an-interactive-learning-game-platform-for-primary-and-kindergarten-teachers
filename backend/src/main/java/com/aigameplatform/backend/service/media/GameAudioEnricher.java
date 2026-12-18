@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.media;
 
+import com.aigameplatform.backend.dto.media.SpeechRegion;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 
 import com.aigameplatform.backend.entity.question.QuestionGame;
@@ -28,10 +29,10 @@ public class GameAudioEnricher {
      * Sinh âm thanh đọc câu hỏi và đính kèm audioUrl vào entity QuestionGame.
      */
     public void enrichWithAudio(QuestionGame question) {
-        enrichWithAudio(question, null);
+        enrichWithAudio(question, null, null);
     }
 
-    private void enrichWithAudio(QuestionGame question, SpeechVoice voice) {
+    private void enrichWithAudio(QuestionGame question, SpeechVoice voice, SpeechRegion region) {
         if (question == null) return;
 
         String textToSpeak = question.getAudioText();
@@ -47,8 +48,15 @@ public class GameAudioEnricher {
         }
 
         try {
-            byte[] audioBytes = voice == null ? ttsService.synthesizeSpeech(textToSpeak, "vi-VN")
-                    : ttsService.synthesizeSpeech(textToSpeak, "vi-VN", voice);
+            byte[] audioBytes;
+            if (region != null) {
+                audioBytes = ttsService.synthesizeSpeech(textToSpeak, "vi-VN",
+                        voice == null ? SpeechVoice.FEMALE : voice, region);
+            } else if (voice != null) {
+                audioBytes = ttsService.synthesizeSpeech(textToSpeak, "vi-VN", voice);
+            } else {
+                audioBytes = ttsService.synthesizeSpeech(textToSpeak, "vi-VN");
+            }
             if (audioBytes != null && audioBytes.length > 0) {
                 String fileName = "tts/" + UUID.randomUUID() + ".mp3";
                 String audioUrl = mediaStorageService.upload(fileName, audioBytes, "audio/mpeg");
@@ -64,14 +72,18 @@ public class GameAudioEnricher {
      * Chạy song song sinh audio cho toàn bộ danh sách câu hỏi của một game bằng CompletableFuture.
      */
     public void enrichAllQuestionsWithAudio(List<? extends QuestionGame> questions) {
-        enrichAllQuestionsWithAudio(questions, null);
+        enrichAllQuestionsWithAudio(questions, null, null);
     }
 
     public void enrichAllQuestionsWithAudio(List<? extends QuestionGame> questions, SpeechVoice voice) {
+        enrichAllQuestionsWithAudio(questions, voice, null);
+    }
+
+    public void enrichAllQuestionsWithAudio(List<? extends QuestionGame> questions, SpeechVoice voice, SpeechRegion region) {
         if (questions == null || questions.isEmpty()) return;
 
         List<CompletableFuture<Void>> futures = questions.stream()
-                .map(q -> CompletableFuture.runAsync(() -> enrichWithAudio(q, voice)))
+                .map(q -> CompletableFuture.runAsync(() -> enrichWithAudio(q, voice, region)))
                 .toList();
 
         CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();

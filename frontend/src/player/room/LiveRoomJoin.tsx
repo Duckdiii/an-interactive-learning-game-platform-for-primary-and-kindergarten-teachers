@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import axios from 'axios'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../routes/paths'
@@ -17,20 +18,22 @@ import { resolveTheme } from '../theme/resolveTheme'
 import { ThemeProvider } from '../theme/ThemeContext'
 import { changeLiveTeam, findLiveRoom, getLiveResult, joinLiveRoom, liveRoomError } from './liveRoomApi'
 import { roomDisplayName } from './roomDisplayName'
+import TeamPicker from './TeamPicker'
 
 const button = 'min-h-12 rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink disabled:opacity-50'
 
-export default function LiveRoomJoin({ pin }: { pin: string }) {
+export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; rosterAccess?: string }) {
   const storageKey = `room:${pin}`
   const [nickname, setNickname] = useState('')
   const [studentId, setStudentId] = useState('')
   const [teamId, setTeamId] = useState('')
+  const [removed, setRemoved] = useState(false)
   const [joined, setJoined] = useState<StoredSession | null>(() => loadSession(storageKey))
   const [opened, setOpened] = useState<{ game: StudentGame; session: PlayerSession; progress: StoredProgress }>()
   const [connectionLost, setConnectionLost] = useState(() => !navigator.onLine)
   const query = useQuery({
-    queryKey: ['live-room-pin', pin],
-    queryFn: () => findLiveRoom(pin),
+    queryKey: ['live-room-pin', pin, rosterAccess],
+    queryFn: () => rosterAccess ? findLiveRoom(pin, rosterAccess) : findLiveRoom(pin),
     refetchInterval: (entry) => joined && entry.state.data?.status !== 'CLOSED' ? 3000 : false,
     retry: false,
   })
@@ -53,7 +56,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const participant = joined && room && joined.sessionId === room.sessionId
     ? (closed ? { ...joined, nickname: '' } : joined)
     : null
-  const tvName = participant && room?.sessionType === 'SOLO'
+  const tvName = participant && (room?.sessionType === 'SOLO' || room?.sessionType === 'DUEL')
     ? <p className="py-2 text-center text-sm">Mã của em trên TV <strong>{roomDisplayName(participant.participantId)}</strong></p>
     : null
   const choosesTeam = room?.groupingStrategy === 'FREE_CHOICE'
@@ -68,13 +71,38 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
     queryFn: () => getLiveResult(participant!.sessionId, participant!.participantId),
     enabled: Boolean(closed && participant),
   })
+  // Giáo viên mời ra thì lượt vào bị xóa: my-result trả 404, đưa bé về màn vào phòng.
+  useQuery({
+    queryKey: ['live-room-member', participant?.sessionId, participant?.participantId],
+    queryFn: async () => {
+      try {
+        return await getLiveResult(participant!.sessionId, participant!.participantId)
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.response?.status === 404) {
+          clearSession(storageKey)
+          setJoined(null)
+          setStudentId('')
+          setRemoved(true)
+          // Hết lượt vào thì by-code ngừng poll: tải lại một lần để tên trong lớp hết bị khóa.
+          void refetch()
+        }
+        throw error
+      }
+    },
+    enabled: Boolean(participant && !closed && !opened),
+    refetchInterval: 3000,
+    retry: false,
+  })
   const profile = opened ? resolveUiProfile({ gradeLevel: opened.game.metadata.gradeLevel }) : PROFILES.hocSinh
   usePlayerRootStyle(profile)
   const join = useMutation({
-    mutationFn: (who: { nickname: string } | { studentId: string }) => joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined),
+    mutationFn: (who: { nickname: string } | { studentId: string }) => rosterAccess
+      ? joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined, rosterAccess)
+      : joinLiveRoom(room!.sessionId, who, choosesTeam ? teamId : undefined),
     onSuccess: (session) => {
       saveSession(storageKey, session)
       setJoined(session)
+      setRemoved(false)
       void query.refetch()
     },
   })
@@ -101,6 +129,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
   const connectionMessage = 'Kết nối bị gián đoạn. Đang kết nối lại…'
   const pauseMessage = 'Phòng đang tạm dừng. Hãy đợi giáo viên tiếp tục.'
   const roster = room?.students ?? []
+  const needsInvitation = room?.rosterRequired && !roster.length
   const identified = roster.length ? studentId !== '' : nickname.trim() !== ''
   const joinError = liveRoomError(join.error, 'Chưa vào được phòng. Hãy thử lại.')
 
@@ -150,7 +179,11 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
         {closed && result.isError ? (
           <p role="alert">Chưa tải được kết quả. <button type="button" className="underline" onClick={() => void result.refetch()}>Thử lại</button></p>
         ) : null}
-        {room && !closed && !participant ? (
+        {removed && !participant && !closed ? <p role="alert">Thầy cô đã mời em ra khỏi phòng. Em có thể vào lại.</p> : null}
+        {room && !closed && !participant && needsInvitation ? (
+          <p role="status">Hãy quét mã QR hoặc mở đường dẫn do giáo viên cung cấp để chọn tên và vào lớp.</p>
+        ) : null}
+        {room && !closed && !participant && !needsInvitation ? (
           <form className="grid gap-3 rounded-2xl border border-play-outline bg-play-surface p-5 shadow-sm" onSubmit={(event) => {
             event.preventDefault()
             if (identified && (!choosesTeam || teamId) && !join.isPending && !disconnected) join.mutate(roster.length ? { studentId } : { nickname: nickname.trim() })
@@ -177,13 +210,7 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
               </>
             )}
             {choosesTeam ? (
-              <>
-                <label htmlFor="live-room-team" className="font-bold">Chọn đội</label>
-                <select id="live-room-team" className={button} value={teamId} onChange={(event) => setTeamId(event.target.value)} required>
-                  <option value="" disabled>Chọn một đội</option>
-                  {room.teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
-                </select>
-              </>
+              <TeamPicker legend="Chọn đội" teams={room.teams} value={teamId} onPick={setTeamId} />
             ) : null}
             {join.isError ? <p role="alert">{joinError}</p> : null}
             <button type="submit" className={button} disabled={disconnected || join.isPending || !identified || (choosesTeam && !teamId)}>Vào phòng</button>
@@ -194,12 +221,8 @@ export default function LiveRoomJoin({ pin }: { pin: string }) {
         {participant && room?.status === 'WAITING' ? <p role="status">Đang đợi giáo viên bắt đầu</p> : null}
         {participant && room?.status === 'WAITING' && choosesTeam ? (
           <>
-            <label htmlFor="live-room-my-team" className="font-bold">Đổi đội</label>
-            <select id="live-room-my-team" className={button} value={teamId} disabled={disconnected || changeTeam.isPending}
-              onChange={(event) => changeTeam.mutate(event.target.value)}>
-              <option value="" disabled>Chọn một đội</option>
-              {room.teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
-            </select>
+            <TeamPicker legend="Đổi đội" teams={room.teams} value={teamId} disabled={disconnected}
+              onPick={(next) => { if (!changeTeam.isPending) changeTeam.mutate(next) }} />
             {changeTeam.isError ? <p role="alert">{liveRoomError(changeTeam.error, 'Chưa đổi được đội. Hãy thử lại.')}</p> : null}
           </>
         ) : null}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import { useCompactLandscape } from '../../games/common/useCompactLandscape'
+import { useDomLayout } from '../../games/common/useDomLayout'
 import { useQuestionAudio } from '../../games/common/useQuestionAudio'
 import { schoolbagAssets } from '../../utils/schoolbag'
 import { handwashingAssets } from '../../utils/handwashing'
@@ -17,7 +17,7 @@ import type { PlayableRendererProps } from './types'
  * - Nút "Xong rồi!" để nộp bài và nhận phản hồi chấm điểm trực quan
  */
 export default function OrderingPlayable({ question, profile, onSubmit }: PlayableRendererProps<'ORDERING'>) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const replay = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const [items, setItems] = useState(() => [...question.steps])
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)

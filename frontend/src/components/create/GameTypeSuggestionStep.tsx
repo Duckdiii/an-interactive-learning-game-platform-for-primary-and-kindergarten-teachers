@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { gameTypeLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
+import { useIsDesktop } from '../../hooks/useIsDesktop'
 import type { GameTypeSuggestion } from '../../types/game-suggestion.types'
 import { TOP_FIT_SCORE } from '../../services/gameTypeSuggestionService'
 import Button from '../Button'
 import GameTypePreview from './GameTypePreview'
+import Dialog from '../ui/Dialog'
 import ErrorNotice from '../ui/ErrorNotice'
 import GameTypeCover from '../ui/GameTypeCover'
 
@@ -22,7 +25,7 @@ interface GameTypeSuggestionStepProps {
 }
 
 const text = viText.generator
-// Mỗi lần hiện 3 thẻ như wireframe; còn đề xuất thì "Đề xuất kiểu khác" lật sang 3 thẻ tiếp theo (không gọi lại AI).
+// Mỗi lần hiện 3 thẻ như wireframe; còn đề xuất thì "Xem kiểu khác" lật sang 3 thẻ tiếp theo (không gọi lại AI).
 const PAGE_SIZE = 3
 
 // Màn F5: AI đề xuất kiểu chơi kèm lý do, thẻ đầu (điểm đủ cao) là "Phù hợp nhất". Tiêu đề bước nằm ở trang (h1).
@@ -38,10 +41,24 @@ export default function GameTypeSuggestionStep({
 }: GameTypeSuggestionStepProps) {
   const [page, setPage] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
+  const desktop = useIsDesktop()
   const pageCount = Math.ceil(suggestions.length / PAGE_SIZE)
   const shown = suggestions.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE)
   // Chưa chọn (hoặc kiểu đã chọn không còn trong trang này) thì xem kiểu đầu trang.
   const selected = shown.find((suggestion) => suggestion.type === picked) ?? shown[0]
+  const selectedLabel = selected ? selected.title || gameTypeLabel(selected.type) : ''
+  const useAction = selected ? (
+    <Button
+      type="button"
+      variant={selected === suggestions[0] && selected.fitScore >= TOP_FIT_SCORE ? 'primary' : 'secondary'}
+      fullWidth={!desktop}
+      className={desktop ? 'ml-auto' : undefined}
+      aria-label={`${text.suggestUse}: ${selectedLabel}`}
+      onClick={() => onUse(selected.type)}
+    >
+      {text.suggestUse}
+    </Button>
+  ) : null
 
   return (
     <section aria-label={text.suggestPick} className="space-y-6">
@@ -71,9 +88,24 @@ export default function GameTypeSuggestionStep({
         </div>
       ) : null}
 
+      <div role="group" aria-label="Thao tác chọn kiểu chơi" className="sticky top-[4.5rem] z-10 flex flex-wrap items-center gap-2 rounded-xl bg-paper p-2 text-base font-bold text-ink-soft lg:top-0">
+        {pageCount > 1 ? (
+          <Button type="button" variant="secondary" onClick={() => {
+              setPage((page + 1) % pageCount)
+              setPicked(null)
+            }}>
+            {text.suggestMore}
+          </Button>
+        ) : null}
+        <Button type="button" variant="secondary" onClick={onBack}>
+          {text.suggestBack}
+        </Button>
+        {desktop ? useAction : null}
+      </div>
+
       {shown.length > 0 ? (
         <div className="page-in grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-          <fieldset className="min-w-0 space-y-3 lg:sticky lg:top-4">
+          <fieldset className="min-w-0 space-y-3 lg:sticky lg:top-20">
             <legend className="sr-only">{text.suggestPick}</legend>
             {shown.map((suggestion) => {
               const best = suggestion === suggestions[0] && suggestion.fitScore >= TOP_FIT_SCORE
@@ -107,31 +139,34 @@ export default function GameTypeSuggestionStep({
             })}
           </fieldset>
 
-          {selected ? <SuggestionDetail suggestion={selected} subject={subject} onUse={onUse} best={selected === suggestions[0] && selected.fitScore >= TOP_FIT_SCORE} /> : null}
+          {selected ? (
+            <SuggestionDetail
+              key={`${selected.type}:${desktop}`}
+              suggestion={selected}
+              label={selectedLabel}
+              subject={subject}
+              desktop={desktop}
+              action={desktop ? null : useAction}
+            />
+          ) : null}
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 text-base font-bold text-ink-soft">
-        {status === 'success' && suggestions.length > 0 ? <span>{text.suggestNotHappy}</span> : null}
-        {pageCount > 1 ? (
-          <Button type="button" variant="secondary" onClick={() => {
-              setPage((page + 1) % pageCount)
-              setPicked(null)
-            }}>
-            {text.suggestMore}
-          </Button>
-        ) : null}
-        <Button type="button" variant="secondary" onClick={onBack}>
-          {text.suggestBack}
-        </Button>
-      </div>
     </section>
   )
 }
 
 // Khung bên phải: kiểu đang chọn kèm lý do, cách chơi và câu mẫu chơi thử ngay (kiểu chưa có câu mẫu thì hiện hình minh họa).
-function SuggestionDetail({ suggestion, subject, best, onUse }: { suggestion: GameTypeSuggestion; subject: string; best: boolean; onUse: (type: string) => void }) {
-  const label = suggestion.title || gameTypeLabel(suggestion.type)
+function SuggestionDetail({ suggestion, label, subject, desktop, action }: {
+  suggestion: GameTypeSuggestion
+  label: string
+  subject: string
+  desktop: boolean
+  action: ReactNode
+}) {
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const preview = <GameTypePreview gameType={suggestion.type} label={label} subject={subject} />
+  const closePreview = () => setPreviewOpen(false)
 
   return (
     <article aria-label={label} className="min-w-0 space-y-4 overflow-hidden rounded-card bg-surface p-5 shadow-card">
@@ -144,10 +179,37 @@ function SuggestionDetail({ suggestion, subject, best, onUse }: { suggestion: Ga
           <span className="rounded-xl bg-purple-600 px-2.5 py-1 text-xs font-black text-white shadow-xs">🎮 Tương tác Vận động</span>
         )}
       </div>
-      <Button type="button" variant={best ? 'primary' : 'secondary'} fullWidth aria-label={`${text.suggestUse}: ${label}`} onClick={() => onUse(suggestion.type)}>
-        {text.suggestUse}
-      </Button>
-      <GameTypePreview gameType={suggestion.type} label={label} subject={subject} />
+      {action}
+      {desktop ? (
+        <div role="region" aria-label="Chơi thử kiểu đang chọn" tabIndex={0}
+          className="max-h-[45dvh] overflow-auto rounded-2xl focus-visible:outline-2 focus-visible:outline-brand">
+          {preview}
+        </div>
+      ) : (
+        <>
+          <Button type="button" variant="secondary" aria-haspopup="dialog" onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true })
+            setPreviewOpen(true)
+          }}>
+            Chơi thử mẫu
+          </Button>
+          {previewOpen ? (
+            <Dialog title={`Chơi thử mẫu: ${label}`} fullScreen onEscape={closePreview}>
+              <Button type="button" variant="secondary" className="my-3 self-end" onClick={closePreview}>
+                Đóng
+              </Button>
+              <div
+                role="region"
+                aria-label="Chơi thử kiểu đang chọn"
+                tabIndex={0}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                {preview}
+              </div>
+            </Dialog>
+          ) : null}
+        </>
+      )}
       <p className="text-base font-semibold leading-7 text-ink">{suggestion.reason}</p>
       <p className="self-start rounded-xl bg-paper px-3 py-1.5 text-sm font-bold text-ink-soft">
         {text.suggestHowToPlay}: {suggestion.description}

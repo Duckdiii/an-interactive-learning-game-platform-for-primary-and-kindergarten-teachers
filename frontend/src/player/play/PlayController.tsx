@@ -73,7 +73,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [nicknameError, setNicknameError] = useState<string | null>(null)
   const [autoRead, setAutoRead] = useState(profile.audio.autoReadPrompt || info.gameType === 'AUDIO_VISUAL_MATCH')
   const [tapPending, setTapPending] = useState(false)
-  const music = useBackgroundMusic(state.phase === 'playing')
+  const [musicPaused, setMusicPaused] = useState(false)
+  const music = useBackgroundMusic(state.phase === 'playing' && !musicPaused)
   const previousPhase = useRef(state.phase)
   useEffect(() => {
     if (previousPhase.current === 'playing' && state.phase === 'finished') playOrchardCue('finish')
@@ -262,6 +263,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
         <>
         {blocksForRotation ? <RotatePrompt onStayPortrait={() => setStayPortrait(true)} /> : null}
         <QuestionStage
+          onHaltedChange={setMusicPaused}
           extraControls={<MusicToggle on={music.on} onToggle={music.toggle} />}
           gameType={info.gameType}
           subject={info.metadata.subject}

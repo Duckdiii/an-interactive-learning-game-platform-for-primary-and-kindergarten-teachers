@@ -83,3 +83,42 @@ describe('LiveRoomHost (NFR-02 xóa biệt danh khi đóng phòng)', () => {
     expect(screen.getByRole('link', { name: 'Xem kết quả' })).toBeInTheDocument()
   })
 })
+
+describe('LiveRoomHost: mở phòng từ màn cấu hình', () => {
+  beforeEach(() => {
+    mocks.useClassrooms.mockReset().mockReturnValue({ data: [], isPending: false, isError: false, refetch: vi.fn() })
+    mocks.findOpenLiveRoom.mockReset().mockResolvedValue(null)
+  })
+  const open = async (mode: 'TEAM' | 'DUEL') => {
+    mocks.openLiveRoom.mockReset().mockResolvedValue({ sessionId: 's9', accessCode: '123456', status: 'WAITING', sessionType: mode })
+    const user = userEvent.setup()
+    renderWithProviders(
+      <Routes>
+        <Route path="/rooms/host/g1" element={<LiveRoomHost game={GAME} />} />
+        <Route path="/presentation/:sessionId" element={<p>màn chờ có mã QR</p>} />
+      </Routes>,
+      '/rooms/host/g1',
+    )
+    const button = await screen.findByRole('button', { name: 'Mở phòng' })
+    await waitFor(() => expect(button).toBeEnabled())
+    // Gõ số tối đa trước khi đổi chế độ: đội và đối kháng không được gửi số này.
+    await user.type(screen.getByLabelText('Số học sinh tối đa (không bắt buộc)'), '30')
+    await user.selectOptions(screen.getByLabelText('Chế độ chơi'), mode)
+    await user.click(button)
+    expect(await screen.findByText('màn chờ có mã QR')).toBeInTheDocument()
+  }
+
+  it('chơi nhóm: gửi đội con vật cho bé tự chọn rồi chiếu mã QR', async () => {
+    await open('TEAM')
+    expect(mocks.openLiveRoom).toHaveBeenCalledWith('g1', expect.objectContaining({
+      sessionType: 'TEAM', groupingStrategy: 'FREE_CHOICE',
+      teams: [expect.objectContaining({ teamName: 'Đội Thỏ' }), expect.objectContaining({ teamName: 'Đội Gấu Trúc' })],
+    }))
+  })
+
+  it('đối kháng: không gửi số tối đa', async () => {
+    await open('DUEL')
+    expect(mocks.openLiveRoom).toHaveBeenCalledWith('g1', { sessionType: 'DUEL', classroomId: undefined })
+    expect(mocks.openLiveRoom.mock.calls[0][1]).not.toHaveProperty('maxParticipants')
+  })
+})

@@ -34,7 +34,7 @@ async function submitRegister() {
 
   // Nhập thẳng giá trị (không gõ từng ký tự) để test nhanh và không phụ thuộc tốc độ máy.
   fillField('Họ và tên', 'Nguyễn Văn An')
-  fillField('Email', 'giaovien@example.com')
+  fillField('Email', 'giaovien@gmail.com')
   fillField('Mật khẩu', 'mat-khau-dai-du')
   fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
   await user.click(screen.getByLabelText(/Chính sách bảo vệ dữ liệu cá nhân/i))
@@ -101,7 +101,7 @@ describe('Đăng ký: thông báo lỗi', () => {
   })
 
   it('đăng ký thành công chuyển sang trang đăng nhập', async () => {
-    mockedRegister.mockResolvedValue({ id: 't1', email: 'giaovien@example.com' })
+    mockedRegister.mockResolvedValue({ id: 't1', email: 'giaovien@gmail.com' })
     await submitRegister()
 
     expect(await screen.findByText('Trang đăng nhập')).toBeInTheDocument()
@@ -118,7 +118,7 @@ describe('Đăng ký: thông báo lỗi', () => {
     )
 
     fillField('Họ và tên', 'Nguyễn Văn An')
-    fillField('Email', 'giaovien@example.com')
+    fillField('Email', 'giaovien@gmail.com')
     fillField('Mật khẩu', 'mat-khau-dai-du')
     fillField('Nhập lại mật khẩu', 'mat-khau-dai-du')
     await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }))

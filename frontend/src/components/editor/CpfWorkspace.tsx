@@ -1,146 +1,271 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTeacherIdentity } from '../../hooks/useTeacherIdentity'
 import { viText } from '../../constants/viText'
-import CpfRenderer from '../../games/cpf/CpfRenderer'
+import { gameQueryKey } from '../../hooks/useGame'
+import { AUTOSAVE_DELAY_MS, type AutosaveStatus } from '../../hooks/useGameEditor'
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard'
-import { ROUTES } from '../../routes/paths'
 import { saveCpfGame } from '../../services/reviseService'
+import type { CpfGame } from '../../types/cpf-game.types'
 import { isCpfGameResponse, type CpfGameResponse } from '../../types/game-response.types'
 import { parseApiError } from '../../utils/apiError'
 import Button from '../Button'
-import ButtonLink from '../ButtonLink'
+import AssistantDrawer, { AssistantLauncher } from './AssistantDrawer'
+import { CpfGameSettings, CpfRoundForm } from './CpfContentForm'
+import { draftProblem, moveRound, roundProblem } from './cpfDraft'
+import CpfPlayPanel from './CpfPlayPanel'
+import CpfPreviewCard from './CpfPreviewCard'
+import EditorLayout, { type EditorPane } from './EditorLayout'
+import EditorTopBar from './EditorTopBar'
+import QuestionList from './QuestionList'
 import RegenerateGameButton from './RegenerateGameButton'
 import ReviseChatPanel from './ReviseChatPanel'
 
+const text = viText.editor
 const reviseText = viText.reviseChat
 
 /**
- * Trình xem game ngoài danh mục (`gameType` CUSTOM, CPF v2.0.0): giáo viên chơi thử bản xem trước. Chưa có form sửa nội dung CPF;
- * sửa bằng trò chuyện: AI trả bản sửa, giáo viên chơi thử bản đó rồi chọn giữ (lưu) hoặc bỏ.
+ * Trình sửa game ngoài danh mục (`gameType` CUSTOM, CPF v2.0.0), cùng bố cục và cách lưu với trình sửa 10 loại game:
+ * sửa tay và AI chat thì tự lưu; "Tạo lại toàn bộ" thì xem trước rồi mới bấm "Lưu bản nháp".
  */
 export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
-  // Đổi key để chơi lại từ đầu mà không giữ trạng thái màn cũ.
-  const [run, setRun] = useState(0)
-  const [revised, setRevised] = useState<CpfGameResponse | null>(null)
-  const previewPending = useRef(false)
-  const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [focused, setFocused] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const openPreview = useRef<HTMLButtonElement>(null)
-  const closePreview = useRef<HTMLButtonElement>(null)
   const queryClient = useQueryClient()
-  const shown = revised ?? game
-  const { cpf } = shown
-  useUnsavedChangesGuard(Boolean(revised), viText.editor.save.leaveConfirm)
+  const owner = useTeacherIdentity().cacheOwner ?? ''
+  // Bản đang sửa chưa lên máy chủ; null là đang khớp bản đã lưu.
+  const [draft, setDraft] = useState<CpfGame | null>(null)
+  const [manual, setManual] = useState(false)
+  // Bản trước khi AI áp, để hoàn tác một bước; sửa tay tiếp thì bỏ.
+  const [undo, setUndo] = useState<CpfGame | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string[]>([])
+  const [notice, setNotice] = useState<string | null>(null)
+  const [selected, setSelected] = useState(0)
+  const [pane, setPane] = useState<EditorPane>('preview')
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  // Đếm số lần nội dung đổi (sửa tay, áp AI, hoàn tác): AI chat trả lời sau đó thì không áp, kẻo đè mất.
+  const edits = useRef(0)
+  const editsWhenSent = useRef(0)
 
-  useLayoutEffect(() => {
-    const preview = dialog.current
-    const opener = openPreview.current
-    if (!preview) return
-    if (!focused) {
-      preview.setAttribute('open', '')
-      return
-    }
-    preview.removeAttribute('open')
-    if (preview.showModal) preview.showModal()
-    else preview.setAttribute('open', '')
-    closePreview.current?.focus()
-    return () => {
-      if (preview.close) preview.close()
-      else preview.removeAttribute('open')
-      opener?.focus()
-    }
-  }, [focused])
+  const cpf = draft ?? game.cpf
+  const index = Math.min(selected, cpf.content.rounds.length - 1)
+  const problem = draftProblem(cpf)
+  const title = cpf.metadata.title.trim() || text.untitled
+  useUnsavedChangesGuard(draft !== null, text.save.leaveConfirm)
 
-  const keep = async () => {
-    if (!revised) return
+  const change = (next: CpfGame) => {
+    edits.current += 1
+    setDraft(next)
+    setUndo(null)
+    setSaveError([])
+    setNotice(null)
+  }
+
+  // "Xem lỗi" / "Chơi thử" khi còn lỗi: chuyển tới câu lỗi; lỗi ở phần chung thì mở khung thông tin.
+  const showProblem = () => {
+    const bad = cpf.content.rounds.findIndex((_, i) => roundProblem(cpf, i))
+    if (bad >= 0) setSelected(bad)
+    else setSettingsOpen(true)
+    setPane('preview')
+  }
+
+  const save = async () => {
+    if (!draft) return
+    if (draftProblem(draft)) return showProblem()
+    const sent = draft
     setSaving(true)
+    setSaveError([])
     try {
-      await saveCpfGame(game.gameId, revised.cpf)
+      const response = await saveCpfGame(game.gameId, sent)
+      // Ghi ngay bản máy chủ trả về: tải lại có lỗi thì form cũng không quay về bản cũ.
+      queryClient.setQueryData(gameQueryKey(owner, game.gameId), response)
       // Làm mới cả game đang mở và danh sách (tên game có thể đã đổi).
-      await Promise.all([queryClient.invalidateQueries({ queryKey: ['game'] }), queryClient.invalidateQueries({ queryKey: ['games'] })])
-      previewPending.current = false
-      setRevised(null)
-      setNotice(viText.reviseChat.kept)
+      await queryClient.invalidateQueries({ queryKey: ['games'] })
+      // Gõ thêm trong lúc chờ thì giữ lại để lưu lượt sau.
+      setDraft((current) => (current === sent ? null : current))
+      setManual(false)
     } catch (error) {
-      setNotice(parseApiError(error, viText.reviseChat.errorFallback).message)
+      const parsed = parseApiError(error, 'Chưa lưu được trò chơi.')
+      setSaveError([parsed.message, ...Object.values(parsed.fieldErrors)])
     } finally {
       setSaving(false)
     }
   }
 
+  const saveLatest = useRef(save)
+  useEffect(() => { saveLatest.current = save })
+  const autosaveHeld = !draft || manual || Boolean(problem) || saving || saveError.length > 0
+  useEffect(() => {
+    if (autosaveHeld) return
+    const timer = setTimeout(() => void saveLatest.current(), AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [draft, autosaveHeld])
+
+  // Rời trang (kể cả nút Back) trong lúc chờ tự lưu: lưu ngay. Bản AI chờ bấm Lưu và bản còn lỗi thì không gửi.
+  const leaving = useRef<CpfGame | null>(null)
+  useEffect(() => { leaving.current = draft && !manual && !problem ? draft : null })
+  useEffect(() => () => {
+    if (!leaving.current) return
+    void saveCpfGame(game.gameId, leaving.current)
+      .then((response) => queryClient.setQueryData(gameQueryKey(owner, game.gameId), response))
+      .catch(() => {})
+  }, [game.gameId, owner, queryClient])
+
+  const discardAi = () => {
+    edits.current += 1
+    setDraft(null)
+    setManual(false)
+    setUndo(null)
+    setSaveError([])
+    setNotice(reviseText.undone)
+  }
+
+  const autosave: AutosaveStatus =
+    saving ? 'saving'
+      : saveError.length ? 'error'
+        : !draft ? 'saved'
+          : problem ? 'blocked'
+            : manual ? 'manualSave' : 'pending'
+
+  const applyAi = (next: CpfGame, needsSave: boolean) => {
+    edits.current += 1
+    setUndo(cpf)
+    setDraft(next)
+    setManual(needsSave)
+    setSaveError([])
+    setSelected(0)
+  }
+
+  const items = cpf.content.rounds.map((round, i) => ({ summary: round.prompt, hasIssue: Boolean(roundProblem(cpf, i)) }))
+
   return (
-    <div className="space-y-6">
-      <div inert={focused} className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-bold text-ink-soft">Trò chơi tự do · {cpf.content.rounds.length} màn</p>
-          <h1 className="text-3xl font-extrabold sm:text-4xl">{cpf.metadata.title}</h1>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button ref={openPreview} type="button" className="min-h-11 rounded-xl bg-brand px-4 font-bold text-white"
-            onClick={() => setFocused(true)}>
-            Chơi thử toàn màn hình
-          </button>
-          <RegenerateGameButton gameId={game.gameId} gameType="CUSTOM" disabled={saving || Boolean(revised)}
+    <div className="space-y-4 sm:space-y-6">
+      <EditorTopBar
+        title={title}
+        titleValue={cpf.metadata.title}
+        titleError={cpf.metadata.title.trim() ? undefined : 'Tên trò chơi còn trống.'}
+        onTitleChange={(value) => change({ ...cpf, metadata: { ...cpf.metadata, title: value.slice(0, 100) } })}
+        settingsSummary="lời dặn, hình, chuyển động"
+        settingsOpen={settingsOpen}
+        settingsId="game-settings"
+        onToggleSettings={() => setSettingsOpen((open) => !open)}
+        readyCount={0}
+        subject={cpf.metadata.subject}
+        gradeLevel={cpf.metadata.gradeLevel}
+        gameType="CUSTOM"
+        questionCount={items.length}
+        gameStatus={game.status}
+        isPublished={game.status === 'PUBLISHED'}
+        autosave={autosave}
+        issueCount={items.filter((item) => item.hasIssue).length || 1}
+        applying={false}
+        publishing={false}
+        saving={saving}
+        playing={playing}
+        canRetry
+        manualSaveRequired={manual && draft !== null}
+        onSaveDraft={() => void save()}
+        onViewIssues={showProblem}
+        onRetry={() => void save()}
+        onPlayTest={() => (problem ? showProblem() : setPlaying(true))}
+        extraActions={
+          <RegenerateGameButton gameId={game.gameId} gameType="CUSTOM" disabled={saving || draft !== null}
             onPreview={(preview) => {
-              if (!isCpfGameResponse(preview) || previewPending.current) return false
-              previewPending.current = true
-              setRevised(preview)
-              setNotice(null)
-              setRun((n) => n + 1)
+              if (!isCpfGameResponse(preview)) return false
+              applyAi(preview.cpf, true)
+              setNotice('AI đã làm lại trò chơi. Bạn có thể chơi thử trước khi lưu.')
               return true
             }}
           />
-          <Button type="button" variant="secondary" onClick={() => setRun((n) => n + 1)}>
-            Chơi lại từ đầu
-          </Button>
-          <ButtonLink to={ROUTES.workspace} variant="secondary">
-            Về danh sách game
-          </ButtonLink>
-        </div>
-      </div>
-      {revised ? <p className="rounded-xl bg-sun-soft px-4 py-3 text-base font-semibold">{reviseText.cpfPreviewing}</p> : null}
-      <dialog ref={dialog} className={focused ? 'cpf-focus' : 'relative m-0 w-full max-w-none overflow-hidden rounded-card bg-surface p-2 shadow-card sm:p-4'}
-        aria-label={cpf.metadata.title} onCancel={(event) => { event.preventDefault(); setFocused(false) }}>
-        <CpfRenderer key={`${run}-${revised ? 'revised' : 'saved'}`} mode="preview" game={cpf}
-          viewportControls={focused ? (
-            <button ref={closePreview} type="button" className="cpf-focus-close" onClick={() => setFocused(false)}>
-              Thoát chơi thử
-            </button>
-          ) : undefined} />
-        {focused ? <p role="status" className="cpf-focus-rotate">Xoay ngang điện thoại để chơi nhé!</p> : null}
-      </dialog>
-      <div inert={focused}>
-      <ReviseChatPanel
-        gameId={game.gameId}
-        blockedReason={revised ? reviseText.cpfDecideFirst : null}
-        onRevised={(next) => {
-          if (!isCpfGameResponse(next) || previewPending.current) return reviseText.errorFallback
-          previewPending.current = true
-          setRevised(next)
-          setNotice(null)
-          return reviseText.cpfApplied
-        }}
-        actions={
-          <>
-            {revised ? (
-              <div className="flex flex-wrap gap-3">
-                <Button type="button" onClick={() => void keep()} disabled={saving}>
-                  {saving ? reviseText.cpfSaving : 'Lưu bản nháp'}
-                </Button>
-                <Button type="button" variant="secondary" disabled={saving} onClick={() => { previewPending.current = false; setRevised(null) }}>
-                  {reviseText.cpfDiscard}
-                </Button>
-              </div>
-            ) : null}
-            <p role="status" className="text-sm text-ink-soft">
-              {notice}
-            </p>
-          </>
         }
       />
-      </div>
+
+      <AssistantDrawer open={assistantOpen && !playing} returnFocusId="assistant-launcher" onClose={() => setAssistantOpen(false)}>
+        <ReviseChatPanel
+          gameId={game.gameId}
+          // AI sửa từ bản đã lưu trên máy chủ: bản đang sửa phải hợp lệ và lưu xong đã.
+          blockedReason={problem ? reviseText.fixFirst : draft || saving ? reviseText.waitSave : null}
+          onSending={() => { editsWhenSent.current = edits.current }}
+          onRevised={(revised) => {
+            if (!isCpfGameResponse(revised)) return reviseText.errorFallback
+            if (edits.current !== editsWhenSent.current) {
+              setNotice(reviseText.editedMeanwhile)
+              return reviseText.editedMeanwhile
+            }
+            applyAi(revised.cpf, false)
+            setNotice(reviseText.applied)
+          }}
+          actions={
+            <>
+              {undo ? (
+                <Button type="button" variant="secondary" disabled={saving}
+                  onClick={() => {
+                    // Bản AI chưa lưu thì bỏ là xong; đã lưu rồi thì đưa bản cũ vào để tự lưu lại.
+                    edits.current += 1
+                    setDraft(manual ? null : undo)
+                    setManual(false)
+                    setSaveError([])
+                    setUndo(null)
+                    setNotice(reviseText.undone)
+                  }}>
+                  {reviseText.undo}
+                </Button>
+              ) : null}
+              <p role="status" className="text-sm text-ink-soft">{notice}</p>
+            </>
+          }
+        />
+      </AssistantDrawer>
+
+      {settingsOpen && !playing ? <CpfGameSettings id="game-settings" game={cpf} onChange={change} /> : null}
+
+      {playing ? (
+        <CpfPlayPanel game={cpf} onExit={() => {
+          setPlaying(false)
+          requestAnimationFrame(() => document.getElementById('play-test-button')?.focus())
+        }} />
+      ) : (
+        <>
+          {/* Ngăn trợ lý thường đang đóng: lời báo và cách bỏ bản AI chưa lưu phải nằm trên trang. */}
+          {manual && draft ? (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-4">
+              <p className="text-base font-bold">{reviseText.cpfPreviewing}</p>
+              <Button type="button" variant="secondary" disabled={saving} onClick={discardAi}>{reviseText.cpfDiscard}</Button>
+            </div>
+          ) : null}
+
+          {saveError.length || (draft && problem) ? (
+            <ul role="alert" className="rounded-xl bg-sun-soft px-4 py-3 text-base font-semibold">
+              {(saveError.length ? saveError : [problem]).map((line, i) => <li key={i}>{line}</li>)}
+            </ul>
+          ) : null}
+
+          <section id="question-strip" aria-labelledby="question-strip-title" className="flex flex-col gap-2 rounded-card bg-surface p-3 shadow-card sm:gap-4 sm:p-5 lg:flex-row lg:items-start">
+            <div className="shrink-0 lg:w-36 lg:pt-2">
+              <h2 id="question-strip-title" className="font-display text-lg font-extrabold">{text.stripTitle}</h2>
+              <p className="text-sm text-ink-soft">{text.stripHint(items.length)}</p>
+            </div>
+            <div className="min-w-0 flex-1">
+              <QuestionList items={items} selectedIndex={index}
+                onSelect={(next) => { setSelected(next); setPane('preview') }}
+                onMove={saving ? undefined : (from, to) => { change(moveRound(cpf, from, to)); setSelected(to) }} />
+            </div>
+          </section>
+
+          <EditorLayout
+            pane={pane}
+            onPaneChange={setPane}
+            preview={<CpfRoundForm key={cpf.content.rounds[index].id} game={cpf} index={index} onChange={change} />}
+            see={
+              <div className="space-y-4">
+                <CpfPreviewCard game={cpf} index={index} />
+                <AssistantLauncher id="assistant-launcher" open={assistantOpen} onOpen={() => setAssistantOpen(true)} />
+              </div>
+            }
+          />
+        </>
+      )}
     </div>
   )
 }

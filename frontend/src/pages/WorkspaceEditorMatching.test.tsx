@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,6 +93,7 @@ describe('form sửa câu MATCHING', () => {
     expect(sideBox(0, 'phải', 'Chữ')).toHaveValue('ao')
     expect(sideBox(2, 'phải', 'Chữ')).toHaveValue('ấm')
     expect(sideBox(0, 'trái', 'Mô tả hình ảnh')).toHaveValue('')
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Nối chữ cái với hình')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
     expect(timingBox(/^Điểm/)).toHaveValue('10')
@@ -396,6 +398,7 @@ describe('các trường chung: thời gian, lời đọc, mô tả hình ảnh'
     const user = userEvent.setup()
 
     await openLoaded('mock-game-5')
+    openQuestionSettings()
     const time = timingBox(/Thời gian trả lời/)
 
     await user.clear(time)
@@ -408,6 +411,7 @@ describe('các trường chung: thời gian, lời đọc, mô tả hình ảnh'
 
   it('lời đọc là TÙY CHỌN ở loại thường: xóa hết thì bỏ hẳn trường và vẫn lưu được', async () => {
     await openLoaded('mock-game-5')
+    openQuestionSettings('audio')
     const audio = screen.getByRole('textbox', { name: /^Lời đọc/ })
 
     fireEvent.change(audio, { target: { value: '' } })
@@ -420,6 +424,7 @@ describe('các trường chung: thời gian, lời đọc, mô tả hình ảnh'
 
   it('AUDIO_VISUAL_MATCH: lời đọc là BẮT BUỘC (có dấu sao), xóa thì báo lỗi ngay', async () => {
     await openLoaded('mock-game-4')
+    openQuestionSettings('audio')
     const audio = screen.getByRole('textbox', { name: /^Lời đọc/ })
 
     fireEvent.change(audio, { target: { value: '' } })
@@ -431,6 +436,7 @@ describe('các trường chung: thời gian, lời đọc, mô tả hình ảnh'
 
   it.each(['mock-game-7', 'mock-game-10'])('%s: mô tả hình ảnh là BẮT BUỘC, xóa thì báo lỗi ngay', async (gameId) => {
     await openLoaded(gameId)
+    openQuestionSettings('image')
     const visual = screen.getByRole('textbox', { name: /^Mô tả hình ảnh/ })
 
     fireEvent.change(visual, { target: { value: '' } })

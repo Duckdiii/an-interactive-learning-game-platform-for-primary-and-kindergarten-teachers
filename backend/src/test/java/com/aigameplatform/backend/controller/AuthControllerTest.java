@@ -30,6 +30,8 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,7 +46,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class AuthControllerTest {
 
     private static final String VALID_REGISTER =
-            "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":true}";
+            "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@GMAIL.COM\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":true}";
 
     @Mock
     private AuthService authService;
@@ -110,7 +112,7 @@ class AuthControllerTest {
 
     @Test
     void registerReturns201WithEnvelope() throws Exception {
-        when(authService.register(any())).thenReturn(new RegisterResponse("teacher-1", "a@school.edu.vn"));
+        when(authService.register(any())).thenReturn(new RegisterResponse("teacher-1", "a@gmail.com"));
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(VALID_REGISTER))
                 .andExpect(status().isCreated())
@@ -119,10 +121,25 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.error").doesNotExist());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"gmail.co", "gmail.com.evil.test", "outlook.com"})
+    void registerAndForgotPasswordRejectNonGmailDomains(String domain) throws Exception {
+        String email = "teacher@" + domain;
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REGISTER.replace("a@GMAIL.COM", email)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details.email").value("Chỉ chấp nhận địa chỉ email @gmail.com"));
+        mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.details.email").value("Chỉ chấp nhận địa chỉ email @gmail.com"));
+        verifyNoInteractions(authService, passwordResetService);
+    }
+
     @Test
     void registerAcceptsSchoolAtTheLengthLimit() throws Exception {
         String school = "a".repeat(255);
-        when(authService.register(any())).thenReturn(new RegisterResponse("teacher-1", "a@school.edu.vn"));
+        when(authService.register(any())).thenReturn(new RegisterResponse("teacher-1", "a@gmail.com"));
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registerBodyWithSchool(school)))
@@ -146,7 +163,7 @@ class AuthControllerTest {
 
     @Test
     void registerWithWeakPasswordReturnsValidationError() throws Exception {
-        String body = "{\"fullName\":\"A\",\"email\":\"a@school.edu.vn\",\"password\":\"weak\",\"acceptedPolicy\":true}";
+        String body = "{\"fullName\":\"A\",\"email\":\"a@gmail.com\",\"password\":\"weak\",\"acceptedPolicy\":true}";
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -165,7 +182,7 @@ class AuthControllerTest {
 
     @Test
     void registerRejectsWhenAcceptedPolicyIsFalse() throws Exception {
-        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":false}";
+        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@gmail.com\",\"password\":\"Abcdef1!\",\"acceptedPolicy\":false}";
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -176,7 +193,7 @@ class AuthControllerTest {
 
     @Test
     void registerRejectsWhenAcceptedPolicyIsMissing() throws Exception {
-        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@school.edu.vn\",\"password\":\"Abcdef1!\"}";
+        String body = "{\"fullName\":\"Nguyễn Văn A\",\"email\":\"a@gmail.com\",\"password\":\"Abcdef1!\"}";
 
         mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -274,10 +291,10 @@ class AuthControllerTest {
 
     @Test
     void forgotPasswordReturns200WithTheGenericMessage() throws Exception {
-        when(passwordResetService.forgotPassword("lan@school.edu.vn")).thenReturn("Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.");
+        when(passwordResetService.forgotPassword("lan@gmail.com")).thenReturn("Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi.");
 
         mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"lan@school.edu.vn\"}"))
+                        .content("{\"email\":\"lan@gmail.com\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.message").value("Nếu email tồn tại, liên kết đặt lại mật khẩu đã được gửi."));
@@ -297,7 +314,7 @@ class AuthControllerTest {
         when(passwordResetService.forgotPassword(any())).thenThrow(new RateLimitedException("Bạn đã yêu cầu quá nhiều lần.", 1800));
 
         mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"lan@school.edu.vn\"}"))
+                        .content("{\"email\":\"lan@gmail.com\"}"))
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "1800"))
                 .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
@@ -309,6 +326,17 @@ class AuthControllerTest {
                         .content("{\"token\":\"raw-token\",\"newPassword\":\"NewPass1!\"}"))
                 .andExpect(status().isNoContent());
         verify(passwordResetService).resetPassword("raw-token", "NewPass1!");
+    }
+
+    @Test
+    void passwordResetTokenValidationRejectsBlankAndOversizedTokensBeforeCallingTheService() throws Exception {
+        for (String token : new String[] {" ", "x".repeat(129)}) {
+            mockMvc.perform(post("/api/auth/reset-password/validate").contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"token\":\"" + token + "\"}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        }
+        verifyNoInteractions(passwordResetService);
     }
 
     @Test

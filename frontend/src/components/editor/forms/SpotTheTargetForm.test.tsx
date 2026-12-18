@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { QuestionDsl, SpotTheTargetQuestion } from '../../../types/game-dsl.types'
+import CommonFieldsForm from './CommonFieldsForm'
 import SpotTheTargetForm from './SpotTheTargetForm'
 
 const createInitialQuestion = (): SpotTheTargetQuestion => ({
@@ -17,7 +18,12 @@ describe('SpotTheTargetForm', () => {
   it('gắn tranh Chợ quê và yêu cầu đặt lại vùng mục tiêu trên tranh mới', () => {
     function Harness() {
       const [question, setQuestion] = useState<QuestionDsl>(createInitialQuestion())
-      return <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+      return (
+        <>
+          <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+          <CommonFieldsForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} idPrefix="spot-target" />
+        </>
+      )
     }
 
     render(<Harness />)
@@ -41,7 +47,12 @@ describe('SpotTheTargetForm', () => {
     const imageUrl = '/assets/custom/market-v1/produce-stall.svg'
     function Harness() {
       const [question, setQuestion] = useState<QuestionDsl>({ ...createInitialQuestion(), imageUrl })
-      return <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+      return (
+        <>
+          <SpotTheTargetForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} />
+          <CommonFieldsForm gameType="SPOT_THE_TARGET" question={question} issues={[]} onUpdate={setQuestion} idPrefix="spot-target" />
+        </>
+      )
     }
 
     render(<Harness />)

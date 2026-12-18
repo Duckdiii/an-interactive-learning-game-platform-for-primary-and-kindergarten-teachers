@@ -1,31 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useClassrooms } from '../../hooks/useClassrooms'
-import { liveArenaPresentationPath, ROUTES, roomJoinPath } from '../../routes/paths'
+import { liveArenaPresentationPath, localPresentPath, ROUTES, roomJoinPath } from '../../routes/paths'
 import type { GameResponse } from '../../types/game-response.types'
 import { PROFILES } from '../profile/profiles'
 import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 import {
   assignLiveTeam, controlLiveRoom, findLiveRoom, findOpenLiveRoom, getLiveRoom, getLiveTeamLeaderboard,
   liveRoomError, openLiveRoom, type GroupingStrategy, type LiveRoomType, type OpenLiveRoom, type RoomAction,
+  removeLiveParticipant,
 } from './liveRoomApi'
+import { ANIMAL_TEAMS } from './teams'
 
 const actionClass = 'inline-flex min-h-12 items-center justify-center rounded-xl bg-play-primary px-5 font-bold text-play-primary-ink disabled:opacity-50'
 const fieldClass = 'min-h-12 rounded-xl border border-play-outline bg-white px-3'
 const teamCounts = [2, 3, 4, 5, 6]
+const classroomKey = (sessionId: string) => `room-classroom:${sessionId}`
 const averageFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 })
 
 export default function LiveRoomHost({ game }: { game: GameResponse }) {
   usePlayerRootStyle(PROFILES.hocSinh)
   const [classroomId, setClassroomId] = useState('')
   const [sessionType, setSessionType] = useState<LiveRoomType>('SOLO')
-  const [groupingStrategy, setGroupingStrategy] = useState<GroupingStrategy>('RANDOM')
+  const [groupingStrategy, setGroupingStrategy] = useState<GroupingStrategy>('FREE_CHOICE')
   const [teamCount, setTeamCount] = useState(2)
   const [capacity, setCapacity] = useState('')
   const [room, setRoom] = useState<OpenLiveRoom>()
   const classrooms = useClassrooms()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const lookup = useQuery({
     queryKey: ['open-live-room', game.gameId],
     queryFn: () => findOpenLiveRoom(game.gameId),
@@ -33,9 +37,19 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
   })
   const open = useMutation({
     mutationFn: () => openLiveRoom(game.gameId, sessionType === 'TEAM'
-      ? { sessionType, classroomId: classroomId || undefined, groupingStrategy, teams: Array.from({ length: teamCount }, (_, index) => ({ teamName: `Đội ${index + 1}` })) }
-      : { sessionType, classroomId: classroomId || undefined, maxParticipants: capacity ? Number(capacity) : undefined }),
-    onSuccess: setRoom,
+      ? { sessionType, classroomId: classroomId || undefined, groupingStrategy, teams: ANIMAL_TEAMS.slice(0, teamCount).map(({ teamName, teamColor }) => ({ teamName, teamColor })) }
+      : sessionType === 'DUEL'
+        ? { sessionType, classroomId: classroomId || undefined }
+        : { sessionType, classroomId: classroomId || undefined, maxParticipants: capacity ? Number(capacity) : undefined }),
+    // Mở xong thì chiếu mã QR ngay; riêng giáo viên tự xếp đội thì ở lại trang này để xếp.
+    onSuccess: (opened) => {
+      // Cache còn giữ «chưa có phòng»; không cập nhật thì quay lại trang này sẽ thấy form trống.
+      queryClient.setQueryData(['open-live-room', game.gameId], opened)
+      // Rời trang để chiếu mã QR nên nhớ lớp theo phòng, để «Xem kết quả» vẫn lọc đúng lớp.
+      if (classroomId) sessionStorage.setItem(classroomKey(opened.sessionId), classroomId)
+      if (opened.sessionType === 'TEAM' && groupingStrategy === 'MANUAL_ASSIGN') return setRoom(opened)
+      navigate(`${liveArenaPresentationPath(opened.sessionId)}?game=${encodeURIComponent(game.gameId)}`)
+    },
     onError: () => void lookup.refetch(),
   })
   const current = room ?? lookup.data
@@ -72,12 +86,18 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
   })
   const currentStrategy = teamSettings.data?.groupingStrategy
   const hasUnassigned = detail.data?.participants.some((student) => !student.teamId)
-  const canStart = !isTeam || Boolean(detail.data && currentStrategy && (currentStrategy === 'RANDOM' || !hasUnassigned))
+  const canStart = current?.sessionType === 'DUEL'
+    ? detail.data?.participants.length === 2
+    : !isTeam || Boolean(detail.data && currentStrategy && (currentStrategy === 'RANDOM' || !hasUnassigned))
   const leaderboard = useQuery({
     queryKey: ['live-team-leaderboard', current?.sessionId],
     queryFn: () => getLiveTeamLeaderboard(current!.sessionId),
     enabled: isTeam && status !== 'WAITING',
     refetchInterval: status === 'CLOSED' ? false : 3000,
+  })
+  const remove = useMutation({
+    mutationFn: (participantId: string) => removeLiveParticipant(current!.sessionId, participantId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: detailKey }),
   })
   const assign = useMutation({
     mutationFn: ({ participantId, teamId }: { participantId: string; teamId: string }) => assignLiveTeam(current!.sessionId, participantId, teamId),
@@ -85,7 +105,8 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
   })
   const canOpen = lookup.isSuccess && !classrooms.isPending && !classrooms.isError && !open.isPending
   const resultsQuery = new URLSearchParams({ gameId: game.gameId, type: current?.sessionType ?? 'SOLO' })
-  if (room && classroomId) resultsQuery.set('classroomId', classroomId)
+  const roomClassroom = current && sessionStorage.getItem(classroomKey(current.sessionId))
+  if (roomClassroom) resultsQuery.set('classroomId', roomClassroom)
 
   return (
     <main className="min-h-dvh bg-play-page p-4 text-play-ink sm:p-6">
@@ -105,6 +126,7 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
               onChange={(event) => setSessionType(event.target.value as LiveRoomType)}>
               <option value="SOLO">Cá nhân</option>
               <option value="TEAM">Thi đấu nhóm</option>
+              <option value="DUEL">Đối kháng 2 bạn</option>
             </select>
             {sessionType === 'TEAM' ? (
               <>
@@ -116,11 +138,13 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
                 <label htmlFor="live-room-grouping" className="font-bold">Cách chia đội</label>
                 <select id="live-room-grouping" className={fieldClass} value={groupingStrategy} disabled={open.isPending}
                   onChange={(event) => setGroupingStrategy(event.target.value as GroupingStrategy)}>
+                  <option value="FREE_CHOICE">Học sinh tự chọn</option>
                   <option value="RANDOM">Ngẫu nhiên</option>
                   <option value="MANUAL_ASSIGN">Giáo viên xếp đội</option>
-                  <option value="FREE_CHOICE">Học sinh tự chọn</option>
                 </select>
               </>
+            ) : sessionType === 'DUEL' ? (
+              <p>Chỉ 2 bạn vào được phòng.</p>
             ) : (
               <>
                 <label htmlFor="live-room-capacity" className="font-bold">Số học sinh tối đa (không bắt buộc)</label>
@@ -133,15 +157,17 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
             ) : null}
             {open.isError ? <p role="alert">Chưa mở được phòng. Hãy kiểm tra lớp đã chọn và thử lại.</p> : null}
             <button type="submit" className={actionClass} disabled={!canOpen}>{open.isPending ? 'Đang mở phòng…' : 'Mở phòng'}</button>
+            <Link className="inline-flex min-h-12 items-center justify-center underline" to={localPresentPath(game.gameId)}>Chơi chung trên tivi (không cần máy học sinh)</Link>
           </form>
         ) : (
           <section className="space-y-4" aria-label="Phòng chơi">
             <p>Mã PIN <strong className="ml-2 text-3xl tracking-widest">{current.accessCode}</strong></p>
             <Link className={actionClass} to={liveArenaPresentationPath(current.sessionId)} target="_blank" rel="noopener noreferrer">Mở màn TV</Link>
-            {status !== 'CLOSED' ? <Link className="underline" to={roomJoinPath(current.accessCode)} target="_blank" rel="noopener noreferrer">Đường dẫn cho học sinh</Link> : null}
+            {status !== 'CLOSED' && (current.joinUrl || detail.data) ? <Link className="underline" to={roomJoinPath(current.accessCode, detail.data?.joinUrl ?? current.joinUrl)} target="_blank" rel="noopener noreferrer">Đường dẫn cho học sinh</Link> : null}
             <p role="status">{status === 'WAITING' ? 'Đang chờ học sinh' : status === 'CLOSED' ? 'Phòng đã kết thúc' : status === 'PAUSED' ? 'Phòng đang tạm dừng' : 'Đang chơi'}</p>
             {detail.isError ? <p role="alert">Chưa tải được phòng. Hãy thử lại.</p> : null}
             {control.isError ? <p role="alert">{liveRoomError(control.error, 'Chưa cập nhật được phòng. Hãy thử lại.')}</p> : null}
+            {remove.isError ? <p role="alert">{liveRoomError(remove.error, 'Chưa mời ra được. Hãy thử lại.')}</p> : null}
             {assign.isError ? <p role="alert">{liveRoomError(assign.error, 'Chưa xếp được đội. Hãy thử lại.')}</p> : null}
             {teamSettings.isError && status === 'WAITING' ? (
               <p role="alert">Chưa tải được cách chia đội. <button type="button" onClick={() => void teamSettings.refetch()}>Thử lại</button></p>
@@ -166,6 +192,12 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
                             {detail.data?.teams.map((team) => <option key={team.teamId} value={team.teamId}>{team.teamName}</option>)}
                           </select>
                         ) : null}
+                        {status === 'WAITING' ? (
+                          <button type="button" className="min-h-11 px-2 font-bold underline" aria-label={`Mời ${label} ra`}
+                            disabled={remove.isPending || control.isPending} onClick={() => remove.mutate(student.participantId)}>
+                            Mời ra
+                          </button>
+                        ) : null}
                       </li>
                     )
                   })}
@@ -186,7 +218,7 @@ export default function LiveRoomHost({ game }: { game: GameResponse }) {
             ) : null}
             {leaderboard.isError ? <p role="alert">Chưa tải được bảng xếp hạng đội. <button type="button" onClick={() => void leaderboard.refetch()}>Thử lại</button></p> : null}
             <div className="flex flex-wrap gap-3">
-              {status === 'WAITING' ? <button type="button" className={actionClass} disabled={!canStart || control.isPending || assign.isPending} onClick={() => control.mutate('start')}>Bắt đầu</button> : null}
+              {status === 'WAITING' ? <button type="button" className={actionClass} disabled={!canStart || control.isPending || assign.isPending || remove.isPending} onClick={() => control.mutate('start')}>Bắt đầu</button> : null}
               {status === 'ACTIVE' ? <button type="button" className={actionClass} disabled={control.isPending} onClick={() => control.mutate('pause')}>Tạm dừng</button> : null}
               {status === 'PAUSED' ? <button type="button" className={actionClass} disabled={control.isPending} onClick={() => control.mutate('resume')}>Tiếp tục</button> : null}
               {status !== 'CLOSED' ? <button type="button" className={actionClass} disabled={control.isPending} onClick={() => control.mutate('close')}>Kết thúc phòng</button> : null}

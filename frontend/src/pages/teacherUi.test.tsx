@@ -1,12 +1,19 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getGames } from '../api/gamesApi'
+import { fetchTeacherProfile, saveTeacherProfile } from '../api/teacherProfileApi'
+import type { TeacherProfile } from '../api/teacherProfileApi'
 import App from '../App'
 import LoadingSpinner from '../components/LoadingSpinner'
 import { loginAsTeacher, makeGame, renderWithProviders } from '../test/renderWithApp'
 
 vi.mock('../api/gamesApi', () => ({ getGames: vi.fn() }))
+vi.mock('../api/teacherProfileApi', () => ({
+  fetchTeacherProfile: vi.fn(),
+  fetchSavedSuggestions: vi.fn().mockResolvedValue([]),
+  saveTeacherProfile: vi.fn(),
+}))
 vi.mock('../api/authApi', () => ({ logoutTeacher: vi.fn().mockResolvedValue(undefined) }))
 // Sandbox Canvas (chỉ có ở bản dev) kéo theo react-konva, không cần cho test giao diện giáo viên.
 vi.mock('./dev/CanvasSandbox', () => ({ default: () => null }))
@@ -16,6 +23,7 @@ const ENGLISH_UI_TEXT =
   /Teacher Console|Teacher workspace|Teacher access|Sign out|Signed in|Workspace|Dashboard|Drafts|Published|Shared|Editor|Library|Placeholder|Welcome back|Page not found|Back to|Create workspace|Open editor|Loading|Frontend skeleton|\bLogin\b|\bRegister\b|\bAdd\b/
 
 const mockedGetGames = vi.mocked(getGames)
+const PROFILE: TeacherProfile = { gender: 'FEMALE', school: null, textbook: null, voice: null, subject: null, gradeLevel: null }
 
 const renderApp = (path: string) => renderWithProviders(<App />, path)
 
@@ -27,6 +35,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
   beforeEach(() => {
     loginAsTeacher()
     mockedGetGames.mockResolvedValue([makeGame(1)])
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(PROFILE)
   })
   afterEach(() => {
     localStorage.clear()
@@ -34,7 +43,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
   })
 
   it.each([
-    ['/login', 'Chào cô quay lại!'],
+    ['/login', 'Chào mừng thầy cô trở lại!'],
     ['/register', 'Tạo tài khoản giáo viên'],
     ['/dashboard', /Chào cô/],
     ['/games/new', 'Hôm nay cô muốn dạy gì?'],
@@ -65,9 +74,9 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
     await waitFor(() => expect(document.title).toBe(`${title} · AI Game Platform`))
   })
 
-  it('cả thanh bên (máy tính) và thanh dưới (điện thoại) đều có mục Hồ sơ của tôi trong 6 mục', async () => {
-    renderApp('/workspace')
-    await waitForPage('Kệ trò chơi của cô')
+  it('cả thanh bên (máy tính) và thanh dưới (điện thoại) đều có mục Hồ sơ của tôi và Gửi góp ý', async () => {
+    renderApp('/feedback')
+    await waitForPage('Gửi góp ý')
 
     for (const name of ['Điều hướng chính', 'Điều hướng chính (thanh dưới)']) {
       const nav = screen.getByRole('navigation', { name })
@@ -79,6 +88,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
         'Kết quả',
         'Lớp học',
         'Hồ sơ của tôi',
+        'Gửi góp ý',
         'Tạo game mới',
       ])
       expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -87,9 +97,79 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
         '/results',
         '/classrooms',
         '/profile',
+        '/feedback',
         '/games/new',
       ])
     }
+  })
+
+  it.each([
+    ['MALE', 'Nam', 'Nữ', 'thầy'],
+    ['FEMALE', 'Nữ', 'Nam', 'cô'],
+  ] as const)('lưu %s và cập nhật lời chào ngay cả sau khi tải lại Dashboard', async (value, label, previousLabel, title) => {
+    loginAsTeacher('Nguyễn Minh An')
+    const initial: TeacherProfile = { ...PROFILE, gender: value === 'MALE' ? 'FEMALE' : 'MALE' }
+    const updated: TeacherProfile = { ...PROFILE, gender: value }
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(initial)
+    vi.mocked(saveTeacherProfile).mockImplementationOnce(async () => {
+      vi.mocked(fetchTeacherProfile).mockResolvedValue(updated)
+      return updated
+    })
+    const user = userEvent.setup()
+    const { queryClient, unmount } = renderApp('/profile')
+
+    const gender = await screen.findByRole('group', { name: 'Giới tính (không bắt buộc)' }, { timeout: 15_000 })
+    expect(within(gender).getAllByRole('radio')).toHaveLength(2)
+    expect(within(gender).getByRole('radio', { name: previousLabel })).toBeChecked()
+    const nextChoice = within(gender).getByRole('radio', { name: label })
+
+    let finishPreviousRead: (profile: TeacherProfile) => void = () => {
+      throw new Error('Lượt đọc hồ sơ chưa bắt đầu')
+    }
+    vi.mocked(fetchTeacherProfile).mockImplementationOnce(() => new Promise((resolve) => {
+      finishPreviousRead = resolve
+    }))
+    act(() => {
+      void queryClient.refetchQueries({ queryKey: ['teacherProfile', 't1'] })
+    })
+
+    await user.click(nextChoice)
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
+    expect(saveTeacherProfile).toHaveBeenCalledWith(updated)
+
+    await act(async () => { finishPreviousRead(initial) })
+    expect(nextChoice).toBeChecked()
+
+    const navigation = screen.getByRole('navigation', { name: /^Điều hướng chính$/ })
+    await user.click(within(navigation).getByRole('link', { name: 'Trang chủ' }))
+
+    const greeting = `Chào ${title} An, hôm nay lớp mình học gì?`
+    expect(await waitForPage(greeting)).toBeInTheDocument()
+    expect(screen.getAllByText(new RegExp(`^${title} An$`, 'i')).length).toBeGreaterThan(0)
+
+    unmount()
+    renderApp('/dashboard')
+    expect(await waitForPage(greeting)).toBeInTheDocument()
+  })
+
+  it.each([null, 'OTHER', 'PREFER_NOT_TO_SAY'] as const)('giữ giá trị hồ sơ %s nếu chưa chọn Nam hoặc Nữ', async (value) => {
+    const existing = { ...PROFILE, gender: value }
+    vi.mocked(fetchTeacherProfile).mockResolvedValue(existing)
+    vi.mocked(saveTeacherProfile).mockResolvedValueOnce(existing)
+    const user = userEvent.setup()
+    renderApp('/profile')
+
+    const gender = await screen.findByRole('group', { name: 'Giới tính (không bắt buộc)' })
+    const choices = within(gender).getAllByRole('radio')
+    expect(choices).toHaveLength(2)
+    expect(choices[0]).toHaveAccessibleName('Nam')
+    expect(choices[1]).toHaveAccessibleName('Nữ')
+    for (const choice of choices) expect(choice).not.toBeChecked()
+
+    await user.click(screen.getByRole('button', { name: 'Lưu hồ sơ' }))
+    expect(await screen.findByText('Đã lưu hồ sơ.')).toBeInTheDocument()
+    expect(saveTeacherProfile).toHaveBeenCalledWith(expect.objectContaining({ gender: undefined }))
   })
 
   it('đang ở trình soạn thảo thì mục "Trò chơi của tôi" vẫn sáng ở cả hai thanh', async () => {
@@ -114,7 +194,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0])
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chào cô quay lại!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chào mừng thầy cô trở lại!' })).toBeInTheDocument()
     expect(localStorage.getItem('accessToken')).toBeNull()
   })
 
@@ -122,7 +202,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
     localStorage.clear()
     renderApp('/workspace')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Chào cô quay lại!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Chào mừng thầy cô trở lại!' })).toBeInTheDocument()
   })
 
   it('có liên kết "Bỏ qua điều hướng" trỏ tới nội dung chính và nằm trước mọi liên kết khác', async () => {
@@ -180,7 +260,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
   it('placeholder và tên trợ năng cũng bằng tiếng Việt', async () => {
     localStorage.clear()
     renderApp('/login')
-    await waitForPage('Chào cô quay lại!')
+    await waitForPage('Chào mừng thầy cô trở lại!')
 
     expect(screen.getByPlaceholderText('giaovien@example.com')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Nhập mật khẩu')).toBeInTheDocument()
@@ -191,7 +271,7 @@ describe('giao diện giáo viên bằng tiếng Việt', () => {
   it('trang đăng nhập có đúng một h1 và là tiêu đề của biểu mẫu', async () => {
     localStorage.clear()
     renderApp('/login')
-    await waitForPage('Chào cô quay lại!')
+    await waitForPage('Chào mừng thầy cô trở lại!')
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })

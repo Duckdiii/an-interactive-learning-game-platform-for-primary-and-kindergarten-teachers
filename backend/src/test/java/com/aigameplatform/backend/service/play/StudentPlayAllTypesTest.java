@@ -120,6 +120,23 @@ class StudentPlayAllTypesTest {
     }
 
     @Test
+    void duelPlayerGetsTheQuestionsOfTheLiveSession() throws Exception {
+        GameContentStrategyRegistry strategies = strategies();
+        Fixture fixture = fixture(GameType.QUIZ, FIXTURES.get(GameType.QUIZ), strategies);
+        var duel = new com.aigameplatform.backend.entity.session.DuelSession();
+        duel.setId(SESSION_ID);
+        duel.setGame(fixture.session().getGame());
+        duel.setStatus(com.aigameplatform.backend.entity.enums.SessionStatus.ACTIVE);
+        duel.setStudentOptionSalt(SESSION_SALT);
+        duel.getParticipants().add(fixture.session().getParticipants().getFirst());
+        GameSessionRepository liveSessions = mock(GameSessionRepository.class);
+        when(liveSessions.findById(SESSION_ID)).thenReturn(Optional.of(duel));
+        StudentPlayService service = StudentPlayTestSupport.service(mock(), mock(), liveSessions, mock(), strategies, MAPPER);
+
+        assertThat(service.questions(SESSION_ID, PARTICIPANT_ID).path("questions").size()).isPositive();
+    }
+
+    @Test
     void myResultReturnsPersistedCountsForOwnerEvenAfterExpiryAndRejectsOtherParticipants() throws Exception {
         GameContentStrategyRegistry strategies = strategies();
         Fixture fixture = fixture(GameType.QUIZ, FIXTURES.get(GameType.QUIZ), strategies);

@@ -15,7 +15,7 @@ export default function PlayScenery() {
   }
 
   return theme.bgUrl ? (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+    <div aria-hidden="true" className="play-scenery pointer-events-none absolute inset-0 z-0 overflow-hidden">
       <div className="h-full w-full bg-cover bg-center opacity-35 animate-subtle-drift"
         style={{ backgroundImage: `url(${theme.bgUrl})` }} />
     </div>

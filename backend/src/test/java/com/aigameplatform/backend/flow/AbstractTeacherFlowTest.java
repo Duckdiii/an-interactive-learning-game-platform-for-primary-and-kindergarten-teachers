@@ -98,7 +98,7 @@ abstract class AbstractTeacherFlowTest {
 
     /** Đăng ký giáo viên mới rồi đăng nhập; trả access token. */
     String registerAndLogin() throws Exception {
-        String email = "flow-" + UUID.randomUUID() + "@example.test";
+        String email = "flow-" + UUID.randomUUID() + "@gmail.com";
         String password = "Flow-test-1";
         Call register = call("register", "POST", "/api/auth/register", null,
                 """

@@ -23,7 +23,7 @@ import {
 } from './dragDropLayout'
 import { resolveAssetUrl } from '../../utils/assetResolver'
 import { schoolbagDragScene } from '../../utils/schoolbag'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import DragDropLandscape from './DragDropLandscape'
 import { canSubmit, createDragDropState, dragDropReducer } from './dragDropReducer'
 import type { DragDropAnswerResult, DragDropDisplayItem, DragDropRendererProps, Point } from './dragDropTypes'
@@ -36,7 +36,7 @@ function ItemIllustration({ url, x, y, size }: { url: string; x: number; y: numb
 
 export default function DragDropRenderer(props: DragDropRendererProps) {
   const { question, mode, disabled } = props
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const schoolbag = question.imageUrl === schoolbagDragScene && question.dropZones.length === 2
   const tableId = schoolbag ? question.dropZones[1].id : undefined
   const palette = useGamePalette()

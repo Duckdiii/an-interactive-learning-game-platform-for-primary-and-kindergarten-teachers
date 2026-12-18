@@ -1,40 +1,18 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
-const API = 'http://localhost:18080/api'
-
-async function login(page: Page) {
-  const id = `${Date.now()}-${crypto.randomUUID()}`
-  const email = `play-${id}@example.test`
-  const password = `Play-${id}-Aa1!`
-  const registered = await page.request.post(`${API}/auth/register`, { data: { fullName: 'Gameplay fixture', email, password, acceptedPolicy: true } })
-  expect(registered.status()).toBe(201)
-  await page.goto('/login')
-  await page.getByPlaceholder('giaovien@example.com').fill(email)
-  await page.getByPlaceholder('Nhập mật khẩu').fill(password)
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
-  return page.evaluate(() => localStorage.getItem('accessToken'))
-}
-
-async function generate(page: Page, token: string | null, custom = false) {
-  const headers = { Authorization: `Bearer ${token}` }
-  const response = await page.request.post(`${API}/games/generate`, { headers, data: {
-    gameType: custom ? 'CUSTOM' : 'QUIZ', subject: custom ? 'VIETNAMESE' : 'MATH',
-    gradeLevel: custom ? 'GRADE_2' : 'GRADE_1', idea: custom ? 'Nhận biết từ ghép' : 'Đếm con vật từ 1 đến 5',
-  } })
-  expect(response.status()).toBe(200)
-  const game = (await response.json()).data
-  if (!custom) {
-    const { gameId, status: _status, updatedAt: _updatedAt, ...body } = game
-    body.metadata.presentation = { world: 'farm', carrier: 'balloon', layout: 'row' }
-    expect((await page.request.put(`${API}/games/${gameId}`, { headers, data: body })).status()).toBe(200)
-  }
-  await page.goto(`/workspace/editor?gameId=${game.gameId}`)
-  return game
-}
+import { createGame } from './gameplay-helpers'
 
 // shortcut: coordinates target the fixed ROW fixture, not arbitrary moving layouts; update with the layout contract.
 async function quizOption(canvas: Locator, index: number, count: number) {
+  expect(index).toBeGreaterThanOrEqual(0)
+  await expect(canvas).toBeVisible()
+  // Retry remounts ResponsiveStage at its design width before ResizeObserver scales it.
+  // Measure only after the canvas fits its container.
+  await expect.poll(() => canvas.evaluate((element) => {
+    const container = element.closest('.konvajs-content')?.parentElement
+    if (!container) return false
+    return Math.abs(element.getBoundingClientRect().width - Math.min(800, container.clientWidth)) < 1
+  })).toBe(true)
   const box = await canvas.boundingBox()
   expect(box).not.toBeNull()
   const scale = box!.width / 800
@@ -44,10 +22,11 @@ async function quizOption(canvas: Locator, index: number, count: number) {
 }
 
 for (const width of [360, 768, 1280]) {
-  test(`QUIZ feedback, retry, completion and restart at ${width}px`, async ({ page }) => {
+  test(`QUIZ feedback, retry, completion and restart at ${width}px`, async ({ page, request }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width, height: 1000 })
-    const token = await login(page)
-    const game = await generate(page, token)
+    const game = await createGame(page, request, 'QUIZ', 'Đếm con vật từ 1 đến 5')
+    if (game.gameType !== 'QUIZ') throw new Error('Expected Quiz fixture')
     await page.getByRole('button', { name: 'Chơi thử', exact: true }).click()
     const panel = page.getByRole('region', { name: 'Màn chơi thử' })
     await expect(panel.getByText('Câu 1 trên 2', { exact: true })).toBeVisible()
@@ -71,11 +50,12 @@ for (const width of [360, 768, 1280]) {
   })
 }
 
-test('CPF real generation/save/load, pointer gameplay, completion and restart', async ({ page }) => {
+test('CPF real generation/save/load, pointer gameplay, completion and restart', async ({ page, request }) => {
   await page.setViewportSize({ width: 1280, height: 1000 })
-  const token = await login(page)
-  const game = await generate(page, token, true)
+  const game = await createGame(page, request, 'CUSTOM', 'Nhận biết từ ghép', 'VIETNAMESE', 'GRADE_2')
+  if (game.gameType !== 'CUSTOM') throw new Error('Expected CPF fixture')
   expect(game.cpf.content.rounds).toHaveLength(2)
+  await page.getByRole('button', { name: 'Chơi thử', exact: true }).click()
   await expect(page.getByText('Màn 1: Từ nào là từ ghép?', { exact: true })).toBeAttached()
   const canvas = page.locator('canvas').first()
   // The static ROW fixture has three centers at x=245/640/1035 and y=415 on a 1280x720 stage.

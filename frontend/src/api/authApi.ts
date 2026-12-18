@@ -1,4 +1,7 @@
-import axiosInstance from './axiosInstance'
+import axiosInstance, {
+  isRefreshCredentialFailure,
+  refreshAuthSession,
+} from './axiosInstance'
 import type { ApiSuccessResponse } from '../types/api'
 import type { AuthUser } from '../types/auth'
 
@@ -50,6 +53,13 @@ export async function logoutTeacher() {
   await axiosInstance.post('/auth/logout', undefined, { timeout: LOGOUT_TIMEOUT_MS })
 }
 
+// Khôi phục access token trong RAM từ cookie HttpOnly refresh_token khi tải lại trang.
+export function refreshTeacherSession() {
+  return refreshAuthSession()
+}
+
+export { isRefreshCredentialFailure }
+
 // Phản hồi luôn giống nhau dù email có tồn tại hay không (Backend chống dò tài khoản).
 export async function requestPasswordReset(email: string) {
   const response = await axiosInstance.post<ApiSuccessResponse<{ message: string }>>(
@@ -58,6 +68,10 @@ export async function requestPasswordReset(email: string) {
   )
 
   return response.data.data.message
+}
+
+export async function validatePasswordResetToken(token: string, signal: AbortSignal) {
+  await axiosInstance.post('/auth/reset-password/validate', { token }, { signal })
 }
 
 // Thành công: Backend trả 204 và đăng xuất mọi phiên cũ của tài khoản.

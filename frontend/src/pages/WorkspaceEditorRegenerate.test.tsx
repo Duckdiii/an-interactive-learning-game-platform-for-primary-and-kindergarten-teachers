@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -179,6 +180,7 @@ describe('thành công và hoàn tác', () => {
     expect(within(notice()).getByRole('button', { name: 'Hoàn tác' })).toBeInTheDocument()
     expect(within(notice()).getByText(/vừa được AI làm lại. Bạn có thể hoàn tác/)).toBeInTheDocument()
 
+    openQuestionSettings()
     fireEvent.change(timingBox(/^Điểm/), { target: { value: '55' } })
     fireEvent.blur(timingBox(/^Điểm/))
     await waitFor(() => expect(within(notice()).queryByRole('button', { name: 'Hoàn tác' })).not.toBeInTheDocument())
@@ -382,6 +384,7 @@ describe('các nhánh khác', () => {
     const user = userEvent.setup()
 
     await openEditor()
+    openQuestionSettings()
     fireEvent.change(timingBox(/^Điểm/), { target: { value: '47' } })
     fireEvent.blur(timingBox(/^Điểm/))
     await waitFor(() => expect(listButtons()[0].textContent).toContain('47 điểm'), SLOW)
@@ -474,6 +477,7 @@ describe('các nhánh khác', () => {
     await user.click(within(notice()).getByRole('button', { name: 'Hoàn tác' }))
     expect(within(notice()).getByText('Đã khôi phục câu cũ.')).toBeInTheDocument()
 
+    openQuestionSettings()
     fireEvent.change(timingBox(/^Điểm/), { target: { value: '63' } })
     fireEvent.blur(timingBox(/^Điểm/))
 

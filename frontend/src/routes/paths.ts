@@ -4,6 +4,8 @@ export const ROUTES = {
   results: '/results',
   classrooms: '/classrooms',
   teacherProfile: '/profile',
+  feedback: '/feedback',
+  adminFeedback: '/admin/feedback',
   login: '/login',
   register: '/register',
   // Quên/đặt lại mật khẩu (UC-15 luồng 2a); trang đặt lại nhận ?token=... từ liên kết trong email.
@@ -31,8 +33,19 @@ export const ROUTES = {
 } as const
 
 export const presentPath = (gameId: string) => `/present/${encodeURIComponent(gameId)}`
+// Chơi chung trên tivi, không mở phòng cho máy học sinh.
+export const localPresentPath = (gameId: string) => `${presentPath(gameId)}?local=1`
 export const roomHostPath = (gameId: string) => `/rooms/host/${encodeURIComponent(gameId)}`
-export const roomJoinPath = (pin: string) => `/join/${encodeURIComponent(pin)}`
+export const rosterAccessFromLocation = (location: string) => {
+  const key = new URLSearchParams(location.split('#')[1]).get('roster')
+  return key && /^[0-9a-f]{64}$/.test(key) ? key : undefined
+}
+
+export const roomJoinPath = (pin: string, invitation?: string | null) => {
+  const path = `/join/${encodeURIComponent(pin)}`
+  const access = invitation ? rosterAccessFromLocation(invitation) : undefined
+  return access ? `${path}#roster=${access}` : path
+}
 export const liveArenaPresentationPath = (sessionId: string) =>
   `/presentation/${encodeURIComponent(sessionId)}`
 export const liveArenaTeacherControlPath = (sessionId: string) =>

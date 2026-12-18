@@ -6,7 +6,6 @@ import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
 import {
@@ -20,7 +19,7 @@ const OFFSETS: Record<string, readonly [number, number] | undefined> = {
   Enter: [0, 0], ArrowLeft: [-0.02, 0], ArrowRight: [0.02, 0], ArrowUp: [0, -0.02], ArrowDown: [0, 0.02],
 }
 
-export default function SpotTheTargetForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function SpotTheTargetForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const keyboardHintId = useId()
   const text = viText.editor.form
   const question = raw as SpotTheTargetQuestion
@@ -90,6 +89,7 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
         {/* Khung ảnh tương tác */}
         <div
           ref={imageContainerRef}
+          id="spot-target-canvas"
           data-testid="spot-target-canvas-box"
           tabIndex={0}
           role="region"
@@ -108,7 +108,7 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
           ) : (
             <div className="p-4 text-center text-ink-soft">
               <Icon name="file" className="mx-auto h-8 w-8 mb-2 opacity-60" />
-              <p className="text-sm">Chưa có ảnh nền. Hãy nhập mô tả hoặc tải ảnh ở phần thông tin chung bên dưới.</p>
+              <p className="text-sm">Chưa có ảnh nền. Hãy nhập mô tả hoặc tải ảnh trong Thiết lập câu → Hình ảnh minh họa câu hỏi.</p>
             </div>
           )}
 
@@ -176,13 +176,6 @@ export default function SpotTheTargetForm({ gameType, question: raw, issues, onU
         </div>
       </fieldset>
 
-      <CommonFieldsForm
-        gameType={gameType}
-        question={question}
-        issues={issues}
-        onUpdate={onUpdate}
-        idPrefix="spot-target"
-      />
     </div>
   )
 }

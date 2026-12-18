@@ -20,4 +20,18 @@ public class AsyncConfig {
         executor.setThreadNamePrefix("async-");
         return executor;
     }
+
+    /**
+     * Executor riêng có giới hạn cho luồng SSE của {@code POST /api/games/generate} (NFR-01), tách khỏi
+     * {@code taskExecutor} của email để một đợt sinh game không chặn tác vụ nền khác.
+     */
+    @Bean(name = "gameGenerationSseExecutor")
+    ThreadPoolTaskExecutor gameGenerationSseExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(4);
+        executor.setMaxPoolSize(8);
+        executor.setQueueCapacity(16);
+        executor.setThreadNamePrefix("gen-sse-");
+        return executor;
+    }
 }

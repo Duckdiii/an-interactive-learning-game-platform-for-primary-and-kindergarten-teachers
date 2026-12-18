@@ -2,6 +2,7 @@ package com.aigameplatform.backend.service.game;
 
 import com.aigameplatform.backend.dto.request.GenerateGameRequest;
 import com.aigameplatform.backend.dto.request.RegenerateGameRequest;
+import com.aigameplatform.backend.dto.media.SpeechRegion;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
 import com.aigameplatform.backend.dto.request.ReviseGameRequest;
 import com.aigameplatform.backend.dto.response.GameSummaryResponse;
@@ -127,7 +128,14 @@ public class GameService {
      * transaction ngắn (của repository, hoặc của {@code saveWithGame} khi lưu kèm bản đối chiếu chương trình).
      */
     public ObjectNode generate(String teacherId, GenerateGameRequest request) {
+        return generate(teacherId, request, GenerationProgressListener.NOOP);
+    }
+
+    public ObjectNode generate(String teacherId, GenerateGameRequest request, GenerationProgressListener progressListener) {
+        GenerationProgressListener listener = progressListener == null ? GenerationProgressListener.NOOP : progressListener;
         requireTeacher(teacherId);
+        SpeechVoice voiceGender = parseVoiceGender(request.voice());
+        SpeechRegion voiceRegion = parseVoiceRegion(request.voice());
         requireBudgetAvailable();
         // Chỉ giới hạn theo cửa sổ (không một lượt mỗi lần): trang tạo game gửi tối đa 3 lệnh generate song song, mỗi lệnh một loại.
         rateLimiter.acquireWindow("generate:" + teacherId, GENERATE_LIMIT_PER_MINUTE);
@@ -140,9 +148,15 @@ public class GameService {
                         .map(GenerateGameRequest.OptionImage::visualPrompt).toArray(String[]::new);
         gameInputGuard.requireSafe(idea, null, visualPrompts);
 
+        listener.onProgress(GenerationProgressStep.ANALYZING, 10);
         GameContentHandler handler = handlerFor(type);
-        GameContentHandler.GeneratedContent content = context == null
-                ? handler.generate(type, idea, request) : handler.generate(type, idea, request, context);
+        GameContentHandler.GeneratedContent content;
+        if (listener == GenerationProgressListener.NOOP) {
+            content = context == null
+                    ? handler.generate(type, idea, request) : handler.generate(type, idea, request, context);
+        } else {
+            content = handler.generate(type, idea, request, context, listener);
+        }
 
         Game game = new Game();
         game.setAuthor(teachers.getReferenceById(teacherId));
@@ -157,13 +171,14 @@ public class GameService {
         game.setSchemaVersion(content.schemaVersion());
         game.setStatus(GameStatus.DRAFT);
         // Sinh giọng đọc TTS cho câu hỏi; lỗi dịch vụ ngoài không làm hỏng luồng tạo game (enricher tự nuốt lỗi).
+        listener.onProgress(GenerationProgressStep.GENERATING_AUDIO, 82);
         GameAudioEnricher enricher = audioEnrichers != null ? audioEnrichers.getIfAvailable() : null;
         if (enricher != null) {
-            String gender = request.voice() == null ? "" : request.voice().path("gender").asString("");
-            if ("MALE".equals(gender)) {
-                enricher.enrichAllQuestionsWithAudio(content.questions(), SpeechVoice.MALE);
-            } else if ("FEMALE".equals(gender)) {
-                enricher.enrichAllQuestionsWithAudio(content.questions(), SpeechVoice.FEMALE);
+            if (voiceRegion != null) {
+                enricher.enrichAllQuestionsWithAudio(
+                        content.questions(), voiceGender != null ? voiceGender : SpeechVoice.FEMALE, voiceRegion);
+            } else if (voiceGender != null) {
+                enricher.enrichAllQuestionsWithAudio(content.questions(), voiceGender);
             } else {
                 enricher.enrichAllQuestionsWithAudio(content.questions());
             }
@@ -171,9 +186,36 @@ public class GameService {
         game.replaceQuestions(content.questions());
         game.setQuestionNum(content.questions().size());
         // Có kết quả đối chiếu chương trình (game DSL) thì lưu game và bản đối chiếu trong cùng một transaction.
+        listener.onProgress(GenerationProgressStep.SAVING, 95);
         Game saved = content.curriculum() == null ? games.saveAndFlush(game)
                 : curriculumReviews.saveWithGame(game, content.curriculum(), teacherId);
         return toResponse(saved);
+    }
+
+    private static SpeechVoice parseVoiceGender(JsonNode voice) {
+        if (voice == null || voice.isNull() || !voice.has("gender") || voice.get("gender").isNull()) {
+            return null;
+        }
+        String raw = voice.path("gender").asString("").trim();
+        if (raw.isEmpty()) return null;
+        try {
+            return SpeechVoice.valueOf(raw);
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Giới tính giọng đọc phải là MALE hoặc FEMALE");
+        }
+    }
+
+    private static SpeechRegion parseVoiceRegion(JsonNode voice) {
+        if (voice == null || voice.isNull() || !voice.has("region") || voice.get("region").isNull()) {
+            return null;
+        }
+        String raw = voice.path("region").asString("").trim();
+        if (raw.isEmpty()) return null;
+        try {
+            return SpeechRegion.valueOf(raw);
+        } catch (IllegalArgumentException ex) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Vùng giọng đọc phải là NORTH, CENTRAL hoặc SOUTH");
+        }
     }
 
     /** GET /games: game của giáo viên, mới sửa trước. Bộ lọc nào null thì bỏ qua. */

@@ -3,11 +3,10 @@ import Dialog from '../../components/ui/Dialog'
 import { viText } from '../../constants/viText'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import type { RoomParticipant } from './RoomClient'
+import { DOT_COLORS } from './dotColors'
 
 const text = viText.room.lobby
 const VISIBLE_NAMES = 12
-export const DOT_COLORS =['bg-play-dot-yellow', 'bg-play-dot-pink', 'bg-play-dot-blue', 'bg-play-dot-green', 'bg-play-dot-orange', 'bg-play-dot-purple']
-
 export interface RoomInfo {
   title: string
   /** Ví dụ "Toán · Lớp 2 · 10 câu". */

@@ -3,6 +3,8 @@
  * Zero external audio asset dependencies, instantaneous response, zero network latency.
  */
 
+import { audioSource } from './audioSource'
+
 // Âm thanh Kenney "Interface Sounds" (CC0, xem public/assets/LICENSES.md).
 const SAMPLES = {
   pop: '/assets/sfx/kenney/tap.ogg',
@@ -18,7 +20,7 @@ class SoundBusEngine {
   /** Phát file âm thanh; trình duyệt không phát được OGG (Safari cũ) hoặc phát lỗi thì gọi âm tổng hợp `fallback`. */
   private playSample(url: string, fallback: () => void): void {
     if (typeof Audio === 'undefined') return fallback()
-    const audio = new Audio(url)
+    const audio = new Audio(audioSource(url))
     if (!audio.canPlayType('audio/ogg; codecs="vorbis"')) return fallback()
     audio.volume = 0.6
     const played = audio.play()

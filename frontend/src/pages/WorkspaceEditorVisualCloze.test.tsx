@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,6 +91,7 @@ describe('form sửa câu VISUAL_CLOZE', () => {
     expect(distractorRows()).toHaveLength(2)
     expect(distractorBox(0)).toHaveValue('chạy')
     expect(distractorBox(1)).toHaveValue('bay')
+    openQuestionSettings('image', 'audio')
     expect(promptBox()).toHaveValue('a cat sleeping on a sofa')
     // Dấu * cạnh nhãn: mô tả hình là bắt buộc ở loại này (ô lời đọc thì không).
     expect(document.querySelector(`label[for="${promptBox().id}"]`)?.textContent).toContain('*')

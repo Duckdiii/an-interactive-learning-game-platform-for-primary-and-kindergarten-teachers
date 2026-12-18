@@ -8,11 +8,38 @@ const guestNavigation = { waitUntil: 'domcontentloaded', timeout: 20_000 } as co
 // Mật khẩu sinh mỗi lần chạy, theo quy tắc đăng ký (8–72 ký tự, hoa, thường, số, ký tự đặc biệt); không lưu ở đâu.
 function newTeacher() {
   const id = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}`
-  return { name: 'Giao vien E2E', email: `e2e-${id}@example.test`, password: `E2e-${id}-Aa1!` }
+  return { name: 'Giao vien E2E', email: `e2e-${id}@gmail.com`, password: `E2e-${id}-Aa1!` }
+}
+
+// Access token chỉ giữ trong RAM của ứng dụng (không lưu localStorage), nên E2E bắt từ phản hồi /auth/login.
+const pageTokens = new WeakMap<Page, string>()
+
+function getToken(page: Page): string {
+  const token = pageTokens.get(page)
+  if (!token) throw new Error('Expected captured access token after login')
+  return token
+}
+
+async function loginAndCaptureToken(page: Page, email: string, password: string) {
+  await page.getByPlaceholder('giaovien@example.com').fill(email)
+  await page.getByPlaceholder('Nhập mật khẩu').fill(password)
+  const [loginResponse] = await Promise.all([
+    page.waitForResponse(
+      (res) => res.url().endsWith('/auth/login') && res.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Đăng nhập', exact: true }).click(),
+  ])
+  expect(loginResponse.status(), await loginResponse.text()).toBe(200)
+  const token = ((await loginResponse.json()).data?.accessToken ?? '') as string
+  expect(token).not.toBe('')
+  await expect(page).toHaveURL(/\/dashboard$/)
+  expect(await page.evaluate(() => localStorage.getItem('accessToken'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('auth_user'))).toBeNull()
+  pageTokens.set(page, token)
 }
 
 async function api(page: Page, path: string) {
-  const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+  const token = getToken(page)
   const response = await page.request.get(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } })
   return { status: response.status(), body: await response.json() }
 }
@@ -24,7 +51,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   await test.step('đăng ký rồi đăng nhập', async () => {
     await page.goto('/register')
     await page.getByPlaceholder('Nguyễn Văn An').fill(teacher.name)
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
+    await page.getByPlaceholder('giaovien@gmail.com').fill(teacher.email)
     await page.getByLabel('Mật khẩu', { exact: true }).fill(teacher.password)
     await page.getByPlaceholder('Nhập lại mật khẩu').fill(teacher.password)
     await page.getByLabel(/Chính sách bảo vệ dữ liệu cá nhân/i).check()
@@ -32,10 +59,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await expect(page).toHaveURL(/\/login$/)
     await expect(page.getByText('Đăng ký thành công, mời đăng nhập')).toBeVisible()
 
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
-    await page.getByPlaceholder('Nhập mật khẩu').fill(teacher.password)
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await loginAndCaptureToken(page, teacher.email, teacher.password)
   })
 
   let gameId = ''
@@ -45,6 +69,14 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await expect(page).toHaveURL(/\/games\/new/)
     await page.getByLabel('Ý tưởng bài học').fill('Bé đếm số con vật từ 1 đến 5')
     await page.getByRole('button', { name: 'Mầm non', exact: true }).click()
+    const reviewStep = page.getByRole('list', { name: 'Các bước tạo trò chơi' }).getByText('Xem lại trước khi tạo')
+    await expect(reviewStep).toBeVisible()
+    await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
+    await expect(reviewStep.locator('..')).toHaveAttribute('aria-current', 'step')
+    await expect(page.getByRole('button', { name: 'Đúng rồi, tạo game' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Sửa mô tả', exact: true }).click()
+    await expect(page.getByLabel('Ý tưởng bài học')).toHaveValue('Bé đếm số con vật từ 1 đến 5')
+    await expect(page.getByRole('button', { name: 'Mầm non', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
     await expect(page.getByRole('button', { name: 'Trắc nghiệm', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Đúng rồi, tạo game' }).click()
@@ -106,6 +138,11 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
   })
   await test.step('tải ảnh thật, tự lưu URL và mở lại ảnh', async () => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2gAAAABJRU5ErkJggg==', 'base64')
+    const openImageSection = async () => {
+      await page.getByRole('tab', { name: 'Thiết lập câu' }).click()
+      await page.getByText('Hình ảnh minh họa câu hỏi').click()
+    }
+    await openImageSection()
     await page.getByLabel('Tải ảnh lên').setInputFiles({ name: 'illustration.png', mimeType: 'image/png', buffer: png })
     await page.getByRole('button', { name: 'Xác nhận tải lên' }).click()
     const readImage = async () => (await api(page, `/games/${gameId}`)).body.data.questions[0].imageUrl
@@ -115,12 +152,13 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     expect(downloaded.ok()).toBe(true)
     expect(downloaded.headers()['content-type']).toBe('image/png')
     await page.reload()
+    await openImageSection()
     const uploaded = page.locator(`img[src="${url}"]`).first()
     await expect(uploaded).toBeVisible()
     await expect.poll(() => uploaded.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
   })
   await test.step('SOLO giữ câu và điểm qua tạm dừng, mất mạng và đóng phòng', async () => {
-    const token = await page.evaluate(() => localStorage.getItem('accessToken'))
+    const token = getToken(page)
     const headers = { Authorization: `Bearer ${token}` }
     const publish = await page.request.post(`${API}/games/${gameId}/publish`, { headers })
     expect(publish.ok(), await publish.text()).toBe(true)
@@ -135,6 +173,8 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
     await page.getByLabel('Lớp học').selectOption({ label: 'Lớp Ong Vàng' })
     await page.getByLabel('Số học sinh tối đa (không bắt buộc)').fill('1')
     await page.getByRole('button', { name: 'Mở phòng', exact: true }).click()
+    await expect(page).toHaveURL(/\/presentation\//)
+    await page.goto(`/rooms/host/${gameId}`)
     const guestContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
     try {
       const guest = await guestContext.newPage()
@@ -164,7 +204,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
       await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
       const questions = guest.waitForResponse((response) => response.url().endsWith('/questions'))
       await guest.getByRole('button', { name: 'Vào chơi', exact: true }).click()
-      await expect(guest.locator('canvas').first()).toBeVisible()
+      await expect(guest.locator('.landscape-quiz-options button').first()).toBeVisible()
       const firstQuestion = (await (await questions).json()).data.questions[0]
       const correctPosition = firstQuestion.options.findIndex((option: { text: string }) => option.text === '3') + 1
       expect(correctPosition).toBeGreaterThan(0)
@@ -229,6 +269,10 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
       await page.getByLabel('Số đội').selectOption('3')
       await page.getByLabel('Cách chia đội').selectOption(strategy)
       await page.getByRole('button', { name: 'Mở phòng', exact: true }).click()
+      if (strategy !== 'MANUAL_ASSIGN') {
+        await expect(page).toHaveURL(/\/presentation\//)
+        await page.goto(`/rooms/host/${gameId}`)
+      }
       const joinPath = await page.getByRole('link', { name: 'Đường dẫn cho học sinh' }).getAttribute('href')
       const guestContext = await browser.newContext({ baseURL: new URL(page.url()).origin })
       try {
@@ -236,7 +280,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
           const guest = await guestContext.newPage()
           await guest.goto(joinPath!, guestNavigation)
           await guest.getByLabel('Biệt danh').fill(name)
-          if (strategy === 'FREE_CHOICE') await guest.getByLabel('Chọn đội').selectOption({ label: 'Đội 1' })
+          if (strategy === 'FREE_CHOICE') await guest.getByText('Đội Thỏ').click()
           await guest.getByRole('button', { name: 'Vào phòng', exact: true }).click()
           await expect(guest.getByText('Đang đợi giáo viên bắt đầu')).toBeVisible()
           return guest
@@ -245,23 +289,23 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
         const secondGuest = await enterTeam('Cánh Cam')
         if (strategy === 'MANUAL_ASSIGN') {
           await expect(page.getByRole('button', { name: 'Bắt đầu', exact: true })).toBeDisabled()
-          await page.getByLabel('Xếp đội cho Ong Vàng').selectOption({ label: 'Đội 1' })
-          await page.getByLabel('Xếp đội cho Cánh Cam').selectOption({ label: 'Đội 1' })
+          await page.getByLabel('Xếp đội cho Ong Vàng').selectOption({ label: 'Đội Thỏ' })
+          await page.getByLabel('Xếp đội cho Cánh Cam').selectOption({ label: 'Đội Thỏ' })
         }
         if (strategy === 'FREE_CHOICE') {
-          await secondGuest.getByLabel('Đổi đội').selectOption({ label: 'Đội 3' })
-          await expect(secondGuest.getByLabel('Đổi đội').locator('option:checked')).toHaveText('Đội 3')
+          await secondGuest.getByRole('group', { name: 'Đổi đội' }).getByText('Đội Mèo').click()
+          await expect(secondGuest.getByRole('radio', { name: 'Đội Mèo' })).toBeChecked()
         }
         await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click()
         const board = page.getByRole('heading', { name: 'Bảng xếp hạng đội' }).locator('..')
         const teamRows = board.getByRole('listitem')
         await expect(teamRows).toHaveCount(3)
         if (strategy === 'RANDOM') await expect(board.getByText(/· 1 học sinh/)).toHaveCount(2)
-        if (strategy === 'FREE_CHOICE') await expect(board.getByText(/Đội 3 .*· 1 học sinh/)).toBeVisible()
+        if (strategy === 'FREE_CHOICE') await expect(board.getByText(/Đội Mèo .*· 1 học sinh/)).toBeVisible()
         if (strategy === 'MANUAL_ASSIGN') {
           const questions = firstGuest.waitForResponse((response) => response.url().endsWith('/questions'))
           await firstGuest.getByRole('button', { name: 'Vào chơi', exact: true }).click()
-          await expect(firstGuest.locator('canvas').first()).toBeVisible()
+          await expect(firstGuest.locator('.landscape-quiz-options button').first()).toBeVisible()
           const firstQuestion = (await (await questions).json()).data.questions[0]
           const correctPosition = firstQuestion.options.findIndex((option: { text: string }) => option.text === '3') + 1
           expect(correctPosition).toBeGreaterThan(0)
@@ -270,7 +314,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
           const { totalScore } = (await (await submitted).json()).data
           expect(totalScore).toBeGreaterThan(0)
           const average = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(totalScore / 2)
-          await expect(teamRows.first()).toHaveText(`Đội 1 · ${average} điểm trung bình · 2 học sinh`)
+          await expect(teamRows.first()).toHaveText(`Đội Thỏ · ${average} điểm trung bình · 2 học sinh`)
         }
         await page.getByRole('button', { name: 'Kết thúc phòng', exact: true }).click()
         await expect(page.getByRole('link', { name: 'Xem kết quả', exact: true })).toHaveAttribute('href', /type=TEAM/)
@@ -297,39 +341,62 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await page.getByLabel(/Chính sách bảo vệ dữ liệu cá nhân/i).check()
     await page.getByRole('button', { name: 'Tạo tài khoản', exact: true }).click()
     await expect(page).toHaveURL(/\/login$/)
-    await page.getByPlaceholder('giaovien@example.com').fill(teacher.email)
-    await page.getByPlaceholder('Nhập mật khẩu').fill(teacher.password)
-    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-    await expect(page).toHaveURL(/\/dashboard$/)
+    await loginAndCaptureToken(page, teacher.email, teacher.password)
   })
 
   await test.step('lưu hồ sơ, sửa thông tin lớp và ghi nhớ chủ đề', async () => {
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
+    const name = teacher.name + ' Hoa Mai'
+    const personal = page.getByRole('tabpanel', { name: 'Thông tin cá nhân' })
+    await expect(personal.getByLabel('Email đăng nhập')).toHaveValue(teacher.email)
+    await personal.getByLabel('Họ và tên').fill(name)
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 16
+      canvas.height = 16
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Không tạo được ảnh thử')
+      context.fillStyle = '#305B88'
+      context.fillRect(0, 0, 16, 16)
+      return canvas.toDataURL('image/png').split(',')[1]
+    })
+    await personal.locator('input[type=file]').setInputFiles({
+      name: 'avatar.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+    })
+    await expect(personal.getByRole('img', { name: 'Ảnh đại diện' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Thông tin giảng dạy' }).click()
     const profile = page.getByRole('region', { name: 'Thông tin giảng dạy' })
     await expect(profile.getByLabel('Trường')).toHaveValue(school)
-    await profile.getByLabel('Bộ sách giáo khoa').fill('Cánh diều')
+    await expect(profile.getByLabel('Bộ sách giáo khoa')).toHaveCount(0)
     await profile.getByLabel('Môn đang dạy').selectOption('MATH')
     await profile.getByLabel('Khối đang dạy').selectOption('KINDERGARTEN')
     await profile.getByLabel('Giọng đọc mặc định').selectOption('MALE')
-    await profile.getByRole('button', { name: 'Lưu hồ sơ' }).click()
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click()
     await expect(page.getByText('Đã lưu hồ sơ.', { exact: true })).toBeVisible()
 
-    const add = page.getByRole('region', { name: 'Thêm lớp mới' })
+    await page.reload()
+    await expect(personal.getByLabel('Họ và tên')).toHaveValue(name)
+    await expect(personal.getByRole('img', { name: 'Ảnh đại diện' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Lớp học' }).click()
+    await page.getByRole('button', { name: 'Thêm lớp đầu tiên' }).click()
+    const add = page.getByRole('dialog', { name: 'Thêm lớp mới' })
     await add.getByRole('textbox', { name: /Tên lớp/ }).fill('Lớp 1A')
     await add.getByText('Thông tin bổ sung', { exact: true }).click()
     await add.getByLabel('Khối lớp').selectOption('GRADE_1')
     await add.getByText('Thông tin bổ sung', { exact: true }).click()
     await add.getByRole('button', { name: 'Thêm lớp', exact: true }).click()
+    await page.getByLabel('Thao tác khác cho Lớp 1A').click()
     await page.getByRole('button', { name: 'Sửa lớp Lớp 1A' }).click()
-    const edit = page.getByRole('region', { name: 'Sửa lớp học' })
+    const edit = page.getByRole('dialog', { name: 'Sửa lớp học' })
     await edit.getByText('Thông tin bổ sung', { exact: true }).click()
     await edit.getByLabel('Sĩ số').fill('24')
     await edit.getByLabel('Phạm vi kiến thức đã học').fill('Đếm đến 5')
     await edit.getByRole('button', { name: 'Lưu lớp' }).click()
     await expect(page.getByText('Lớp 1 · 24 học sinh')).toBeVisible()
 
-    await page.getByLabel('Chủ đề muốn ghi nhớ').fill(topic)
-    await page.getByRole('button', { name: 'Ghi nhớ chủ đề' }).click()
+    await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
+    await page.getByLabel('Chủ đề muốn lưu').fill(topic)
+    await page.getByRole('button', { name: 'Lưu chủ đề' }).click()
     await expect(page.getByText(topic, { exact: true })).toBeVisible()
   })
 
@@ -343,7 +410,7 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
     await expect(page.getByRole('button', { name: 'Mầm non', pressed: true })).toBeVisible()
     await page.getByLabel('Lớp học', { exact: true }).selectOption(classroom.classroomId)
     await expect(page.getByRole('button', { name: 'Lớp 1', pressed: true })).toBeVisible()
-    await page.getByLabel('Dùng gợi ý đã ghi nhớ').selectOption({ label: topic })
+    await page.getByLabel('Dùng chủ đề đã lưu').selectOption({ label: topic })
     await expect(page.getByLabel('Ý tưởng bài học')).toHaveValue(topic)
     await page.getByRole('button', { name: 'Để AI soạn giúp' }).click()
     const generated = page.waitForResponse((response) =>
@@ -359,11 +426,17 @@ test('UC-16 lưu hồ sơ, sửa lớp và dùng thông tin lớp khi tạo game
 
   await test.step('xóa hồ sơ và gợi ý, giữ thông tin đăng ký, lớp và game', async () => {
     await page.getByRole('link', { name: 'Hồ sơ của tôi' }).click()
-    await page.getByRole('button', { name: 'Xóa hồ sơ', exact: true }).click()
+    await page.getByRole('tab', { name: 'Thông tin giảng dạy' }).click()
+    await page.getByRole('button', { name: 'Xóa thông tin hồ sơ', exact: true }).click()
     await page.getByRole('button', { name: 'Xác nhận xóa hồ sơ' }).click()
-    await expect(page.getByText('Đã xóa hồ sơ giảng dạy.')).toBeVisible()
+    await expect(page.getByText('Đã xóa thông tin hồ sơ.')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Thông tin giảng dạy' }).getByLabel('Trường')).toHaveValue(school)
-    await expect(page.getByText('Chưa có chủ đề nào được ghi nhớ.')).toBeVisible()
+    await page.getByRole('tab', { name: 'Thông tin cá nhân' }).click()
+    await expect(page.getByRole('img', { name: 'Ảnh đại diện' })).toHaveCount(0)
+    await expect(page.getByLabel('Họ và tên')).toHaveValue(teacher.name + ' Hoa Mai')
+    await page.getByRole('tab', { name: 'Chủ đề đã lưu' }).click()
+    await expect(page.getByText('Chưa có chủ đề nào được lưu.')).toBeVisible()
+    await page.getByRole('tab', { name: 'Lớp học' }).click()
     await expect(page.getByText('Lớp 1A', { exact: true })).toBeVisible()
     expect((await api(page, '/games')).body.data).toHaveLength(1)
   })

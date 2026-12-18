@@ -37,7 +37,7 @@ class RegisterRequestValidationTest {
 
     @Test
     void acceptsValidRequest() {
-        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@school.edu.vn", "Abcdef1!", true))).isEmpty();
+        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@gmail.com", "Abcdef1!", true))).isEmpty();
     }
 
     @ParameterizedTest
@@ -50,7 +50,7 @@ class RegisterRequestValidationTest {
             "Abcdef1!Abcdef1!Abcdef1!Abcdef1!Abcdef1!Abcdef1!Abcdef1!Abcdef1!Abcdef1!x" // 73 ký tự
     })
     void rejectsWeakPasswords(String password) {
-        assertThat(invalidFields(new RegisterRequest("A", "a@school.edu.vn", password, true))).containsExactly("password");
+        assertThat(invalidFields(new RegisterRequest("A", "a@gmail.com", password, true))).containsExactly("password");
     }
 
     @Test
@@ -58,7 +58,7 @@ class RegisterRequestValidationTest {
         String password = "Abcdef1!" + "x".repeat(64);
 
         assertThat(password).hasSize(72);
-        assertThat(invalidFields(new RegisterRequest("A", "a@school.edu.vn", password, true))).isEmpty();
+        assertThat(invalidFields(new RegisterRequest("A", "a@gmail.com", password, true))).isEmpty();
     }
 
     @Test
@@ -68,7 +68,7 @@ class RegisterRequestValidationTest {
 
         assertThat(password).hasSize(72);
         assertThat(password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length).isGreaterThan(72);
-        assertThat(invalidFields(new RegisterRequest("A", "a@school.edu.vn", password, true))).containsExactly("password");
+        assertThat(invalidFields(new RegisterRequest("A", "a@gmail.com", password, true))).containsExactly("password");
     }
 
     @Test
@@ -79,9 +79,9 @@ class RegisterRequestValidationTest {
 
     @Test
     void rejectsWhenPolicyIsNotAcceptedOrMissing() {
-        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@school.edu.vn", "Abcdef1!", null, false)))
+        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@gmail.com", "Abcdef1!", null, false)))
                 .containsExactly("acceptedPolicy");
-        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@school.edu.vn", "Abcdef1!", null, null)))
+        assertThat(invalidFields(new RegisterRequest("Nguyễn Văn A", "a@gmail.com", "Abcdef1!", null, null)))
                 .containsExactly("acceptedPolicy");
     }
 }

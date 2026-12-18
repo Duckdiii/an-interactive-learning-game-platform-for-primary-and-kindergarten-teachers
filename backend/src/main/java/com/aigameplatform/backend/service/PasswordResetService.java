@@ -12,6 +12,7 @@ import com.aigameplatform.backend.service.mail.PasswordResetMailer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -69,12 +70,17 @@ public class PasswordResetService {
         return ACCEPTED_MESSAGE;
     }
 
+    @Transactional(readOnly = true)
+    public void validateResetToken(String rawToken) {
+        var candidate = resetTokenRepository.findOneByTokenHash(tokenCodec.hash(rawToken));
+        requireUsableToken(candidate, LocalDateTime.now(clock));
+    }
+
     @Transactional
     public void resetPassword(String rawToken, String newPassword) {
+        var candidate = resetTokenRepository.findByTokenHash(tokenCodec.hash(rawToken));
         LocalDateTime now = LocalDateTime.now(clock);
-        PasswordResetToken token = resetTokenRepository.findByTokenHash(tokenCodec.hash(rawToken))
-                .filter(candidate -> candidate.isUsable(now))
-                .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR, INVALID_LINK_MESSAGE));
+        PasswordResetToken token = requireUsableToken(candidate, now);
 
         Teacher teacher = token.getTeacher();
         teacher.setPasswordHash(passwordEncoder.encode(newPassword));
@@ -82,6 +88,11 @@ public class PasswordResetService {
         token.markUsed(now);
         resetTokenRepository.markAllUnusedAsUsed(teacher.getId(), now);
         revokeAllSessions(teacher.getId(), now);
+    }
+
+    private static PasswordResetToken requireUsableToken(Optional<PasswordResetToken> candidate, LocalDateTime now) {
+        return candidate.filter(token -> token.isUsable(now))
+                .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR, INVALID_LINK_MESSAGE));
     }
 
     // Khóa từng family như refresh()/logout() rồi mới thu hồi: một refresh() đang xoay vòng đúng lúc này giữ khóa

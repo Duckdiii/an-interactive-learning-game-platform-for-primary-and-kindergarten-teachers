@@ -63,7 +63,7 @@ export default function CompactQuiz({
           ${denseText ? 'col-span-full row-start-1 py-1' : 'py-2'}`}>
           <p className={`min-w-0 font-extrabold leading-[1.24] [overflow-wrap:anywhere]
             ${denseText ? 'text-[clamp(15px,4.6dvh,19px)]' : 'text-[clamp(1.25rem,5.9dvh,2rem)]'}`}>{prompt}</p>
-          {onListen && <button type="button" className="landscape-tile min-h-11 shrink-0 px-2 text-sm font-bold" onClick={onListen}>Đọc lại</button>}
+          {onListen && <button type="button" className="landscape-tile min-h-11 shrink-0 px-2 text-sm font-bold" onClick={onListen} aria-label="Nghe lại câu hỏi"><span aria-hidden="true">🔊</span> Nghe lại</button>}
         </div>
         <div
           className={`landscape-quiz-options grid min-h-0 items-stretch ${denseText ? 'row-start-2 gap-1.5' : 'gap-2'}`}

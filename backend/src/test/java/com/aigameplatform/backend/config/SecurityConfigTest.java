@@ -13,10 +13,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.aigameplatform.backend.controller.AuthController;
+import com.aigameplatform.backend.controller.AdminFeedbackController;
+import com.aigameplatform.backend.controller.UserFeedbackController;
+import com.aigameplatform.backend.service.feedback.UserFeedbackService;
 import com.aigameplatform.backend.controller.MediaController;
+import com.aigameplatform.backend.controller.TeacherOnboardingController;
 import com.aigameplatform.backend.controller.TeacherProfileController;
+import com.aigameplatform.backend.dto.profile.OnboardingState;
+import com.aigameplatform.backend.dto.profile.OnboardingUpdate;
 import com.aigameplatform.backend.dto.profile.TeacherProfileInput;
+import com.aigameplatform.backend.service.profile.TeacherOnboardingService;
 import com.aigameplatform.backend.service.profile.TeacherProfileService;
+import com.aigameplatform.backend.entity.TeacherOnboarding.Step;
 import com.aigameplatform.backend.dto.response.AuthResponse;
 import com.aigameplatform.backend.dto.response.TeacherInfo;
 import com.aigameplatform.backend.entity.enums.UserRole;
@@ -47,7 +55,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest({AuthController.class, MediaController.class, TeacherProfileController.class})
+@WebMvcTest({AuthController.class, MediaController.class, TeacherProfileController.class, TeacherOnboardingController.class,
+        UserFeedbackController.class, AdminFeedbackController.class})
 @Import({SecurityConfig.class, ClockConfig.class, JwtService.class, RefreshCookieFactory.class,
         RestSecurityErrorHandler.class, GlobalExceptionHandler.class, TeacherAccessAuthenticator.class})
 @TestPropertySource(properties = {
@@ -86,6 +95,9 @@ class SecurityConfigTest {
 
     @MockitoBean
     private TeacherProfileService profiles;
+
+    @MockitoBean
+    private TeacherOnboardingService onboarding;
 
     @BeforeEach
     void activeAccounts() {
@@ -130,6 +142,86 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/teacher/profile").header(HttpHeaders.AUTHORIZATION, "Bearer " + validAccessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.school").value("Hoa Mai"));
+    }
+
+    @Test
+    void teacherOnboardingRequiresTeacherRoleAndUsesTokenIdentity() throws Exception {
+        String endpoint = "/api/teacher/onboarding";
+        String admin = new JwtService(SECRET, 15, Clock.systemUTC())
+                .generateAccessToken("admin-1", "admin@school.edu.vn", "session-admin", "ROLE_ADMIN");
+        String teacher = "Bearer " + validAccessToken();
+        when(onboarding.get("teacher-1")).thenReturn(new OnboardingState(Step.CREATE, null, true, false));
+        when(onboarding.update("teacher-1", new OnboardingUpdate(OnboardingUpdate.Action.START, null)))
+                .thenReturn(new OnboardingState(Step.CREATE, null, false, false));
+
+        mockMvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"START\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(endpoint).header(HttpHeaders.AUTHORIZATION, teacher))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.step").value("CREATE"))
+                .andExpect(jsonPath("$.data.gameId").hasJsonPath())
+                .andExpect(jsonPath("$.data.showInvitation").value(true));
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, teacher)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"START\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.showInvitation").value(false));
+        mockMvc.perform(post(endpoint).header(HttpHeaders.AUTHORIZATION, teacher)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void teacherProfileRejectsAnUnknownGender() throws Exception {
+        mockMvc.perform(post("/api/teacher/profile")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + validAccessToken())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"gender\":\"INVALID\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+    }
+
+    @MockitoBean UserFeedbackService feedback;
+
+    @Test
+    void feedbackSeparatesTeacherSubmissionFromAdminReview() throws Exception {
+        String admin = new JwtService(SECRET, 15, Clock.systemUTC())
+                .generateAccessToken("admin-1", "admin@school.edu.vn", "session-admin", "ROLE_ADMIN");
+        String teacherAuth = "Bearer " + validAccessToken();
+        String adminAuth = "Bearer " + admin;
+        String statusPath = "/api/admin/feedback/550e8400-e29b-41d4-a716-446655440000/status";
+        String valid = """
+                {"requestId":"550e8400-e29b-41d4-a716-446655440000","category":"BUG","message":"Không lưu được"}
+                """;
+        var json = org.springframework.http.MediaType.APPLICATION_JSON;
+        mockMvc.perform(post("/api/feedback").contentType(json).content(valid))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, adminAuth).contentType(json).content(valid))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/feedback").header(HttpHeaders.AUTHORIZATION, teacherAuth))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(statusPath)
+                        .header(HttpHeaders.AUTHORIZATION, teacherAuth).contentType(json).content("{\"status\":\"RESOLVED\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, teacherAuth).contentType(json)
+                        .content(valid.replace("Không lưu được", "  ")))
+                .andExpect(status().isBadRequest());
+        for (String malformed : java.util.List.of(
+                valid.replace("Không lưu được", "Lỗi\" , \"rating\":3.9, \"extra\":\"x"),
+                valid.replace("\"BUG\"", "1"),
+                valid.replace("Không lưu được", "Lỗi\\u0000"))) {
+            mockMvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, teacherAuth)
+                            .contentType(json).content(malformed))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(get("/api/admin/feedback").header(HttpHeaders.AUTHORIZATION, adminAuth))
+                .andExpect(status().isOk());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(statusPath)
+                        .header(HttpHeaders.AUTHORIZATION, adminAuth).contentType(json).content("{\"status\":\"RESOLVED\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/feedback").header(HttpHeaders.AUTHORIZATION, teacherAuth).contentType(json).content(valid))
+                .andExpect(status().isOk());
     }
 
     private static String validAccessToken() {
@@ -206,10 +298,10 @@ class SecurityConfigTest {
 
     @Test
     void forgotPasswordIsPublic() throws Exception {
-        when(passwordResetService.forgotPassword("a@school.edu.vn")).thenReturn("ok");
+        when(passwordResetService.forgotPassword("a@gmail.com")).thenReturn("ok");
 
         mockMvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"a@school.edu.vn\"}"))
+                        .content("{\"email\":\"a@gmail.com\"}"))
                 .andExpect(status().isOk());
     }
 

@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -84,6 +85,7 @@ describe('form sửa câu ODD_ONE_OUT', () => {
     expect(itemBox(2)).toHaveValue('Hình vuông')
     expect(oddRadio(2)).toBeChecked()
     expect(oddRadio(0)).not.toBeChecked()
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Con hãy chọn hình khác loại')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
   })

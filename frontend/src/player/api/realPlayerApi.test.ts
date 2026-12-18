@@ -13,6 +13,16 @@ describe('RealPlayerApi', () => {
     sessionStorage.setItem('player:session:abc123', JSON.stringify({ sessionId: 'session-1', participantId: 'participant-1', nickname: 'Mia' }))
   })
 
+  it('requests only the session question and audio part, with participant authentication', async () => {
+    const clip = new Blob(['mp3'], { type: 'audio/mpeg' })
+    calls.post.mockResolvedValue({ data: clip })
+    const signal = new AbortController().signal
+    await expect(new RealPlayerApi().getQuizAudio('session-1', 'q1', 'options', signal)).resolves.toBe(clip)
+    expect(calls.post).toHaveBeenCalledWith('/sessions/session-1/questions/q1/audio/options', null, {
+      headers: { 'X-Participant-Id': 'participant-1' }, responseType: 'blob', signal, timeout: PLAYER_REQUEST_TIMEOUT_MS,
+    })
+  })
+
   it('unwraps public game information and creates a SELF session', async () => {
     calls.get.mockResolvedValue({ data: { success: true, data: { gameTitle: 'Animals' } } })
     calls.post.mockResolvedValue({ data: { success: true, data: { sessionId: 'session-1' } } })

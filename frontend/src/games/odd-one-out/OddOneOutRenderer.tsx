@@ -1,11 +1,11 @@
-import confetti from 'canvas-confetti'
+import { fireConfetti } from '../common/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Layer } from 'react-konva'
 import { viText } from '../../constants/viText'
 import type { AnswerResult, StudentOddOneOutQuestion } from '../../types/game-student.types'
 import OptionImage from '../audio-visual-match/OptionImage'
 import CompactImageChoices from '../audio-visual-match/CompactImageChoices'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import { getOddOneOutLayout } from './oddOneOutLayout'
@@ -20,7 +20,7 @@ export default function OddOneOutRenderer(props: Props) {
 }
 
 function ImageQuestion({ question, onSubmit }: Props) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const active = useRef(true)
   const locked = useRef(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -53,7 +53,7 @@ function ImageQuestion({ question, onSubmit }: Props) {
       setResult(answer)
       if (answer.isCorrect) {
         // A failed visual/audio effect must not invalidate an already graded answer.
-        try { void confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })?.catch(() => {}) } catch { /* Effect unavailable. */ }
+        try { void fireConfetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })?.catch(() => {}) } catch { /* Effect unavailable. */ }
       }
       playFeedback(answer.isCorrect)
     } catch {

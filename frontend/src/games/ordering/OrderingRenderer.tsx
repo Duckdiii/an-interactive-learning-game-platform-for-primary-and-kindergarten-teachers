@@ -3,7 +3,7 @@ import { Group, Image as KonvaImage, Layer, Rect } from 'react-konva'
 import Text from '../common/CanvasText'
 import { useCanvasFont } from '../common/useCanvasFont'
 import useImage from 'use-image'
-import confetti from 'canvas-confetti'
+import { fireConfetti } from '../common/confetti'
 import { viText } from '../../constants/viText'
 import ConfirmButton from '../common/ConfirmButton'
 import { measureWrappedTextHeight } from '../common/measureText'
@@ -244,7 +244,7 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
     const orderedStepIds = getOrderedStepIds(state.slotAssignments, rawSteps.length)
 
     try {
-      confetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } })
+      fireConfetti({ particleCount: 75, spread: 70, origin: { y: 0.6 } })
     } catch {
       // Fallback
     }
@@ -274,7 +274,7 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
   }, [state.slotAssignments, state.locked, state.submitting, state.stepSlots, rawSteps, mode, props, showFeedback, disabled])
 
   // Lắc nhẹ khi thả sai
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     if (!state.shakingStepId) return
     const interval = setInterval(() => setNow(Date.now()), 16)

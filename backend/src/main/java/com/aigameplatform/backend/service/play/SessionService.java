@@ -38,6 +38,8 @@ public class SessionService {
 
     private final ClassroomService classroomService;
     private final SessionRoster roster;
+    private static final int DUEL_SIZE = 2;
+
     private final GameSessionRepository sessions;
     private final GameRepository games;
     private final TeacherRepository teachers;
@@ -148,6 +150,8 @@ public class SessionService {
             }
             teamSession.setTeams(teamList);
             session = teamSession;
+        } else if (type == SessionType.DUEL) {
+            session = new DuelSession();
         } else {
             SoloSession soloSession = new SoloSession();
             if (req != null && req.maxParticipants() != null) {
@@ -176,8 +180,13 @@ public class SessionService {
             }
         }
 
-        String joinUrl = joinBaseUrl + "?pin=" + accessCode;
-        return new CreateSessionResult(saved.getId(), type, accessCode, joinUrl, SessionStatus.WAITING, teamInfos);
+        return new CreateSessionResult(saved.getId(), type, accessCode, joinUrl(saved), SessionStatus.WAITING, teamInfos);
+    }
+
+    private String joinUrl(GameSession session) {
+        String url = joinBaseUrl + "?pin=" + session.getAccessCode();
+        String rosterKey = roster.requiresAccess(session) ? roster.accessKey(session) : null;
+        return rosterKey == null ? url : url + "#roster=" + rosterKey;
     }
 
     @Transactional(readOnly = true)
@@ -196,6 +205,7 @@ public class SessionService {
                     if (sessionType == null) return true;
                     if (sessionType == SessionType.SOLO) return s instanceof SoloSession;
                     if (sessionType == SessionType.TEAM) return s instanceof TeamSession;
+                    if (sessionType == SessionType.DUEL) return s instanceof DuelSession;
                     if (sessionType == SessionType.SELF) return s instanceof SelfSession;
                     return true;
                 })
@@ -212,13 +222,18 @@ public class SessionService {
 
     @Transactional
     public SessionControlSuccess startSession(String sessionId, AuthenticatedTeacher teacher) {
-        GameSession session = getAuthorizedSession(sessionId, teacher);
+        // Khóa dòng phiên như join và mời ra: số người không đổi giữa lúc kiểm và lúc bắt đầu.
+        GameSession session = getAuthorizedSessionForUpdate(sessionId, teacher);
 
         if (session.getStatus() == SessionStatus.ACTIVE) {
             return new SessionControlSuccess(sessionId, SessionStatus.ACTIVE);
         }
         if (session.getStatus() != SessionStatus.WAITING) {
             throw new ApiException(ErrorCode.CONFLICT, "Chỉ có thể bắt đầu phiên đang ở trạng thái WAITING");
+        }
+
+        if (session instanceof DuelSession && session.getParticipants().size() != DUEL_SIZE) {
+            throw new ApiException(ErrorCode.CONFLICT, "Phòng đối kháng cần đủ " + DUEL_SIZE + " bạn mới bắt đầu được");
         }
 
         if (session instanceof TeamSession ts) {
@@ -365,7 +380,8 @@ public class SessionService {
                 session.getAccessCode(),
                 session.getCreatedAt() != null ? session.getCreatedAt().toString() : null,
                 participantDtos,
-                teamInfos);
+                teamInfos,
+                session.getStatus() == SessionStatus.CLOSED ? null : joinUrl(session));
     }
 
     @Transactional(readOnly = true)
@@ -470,7 +486,7 @@ public class SessionService {
     }
 
     @Transactional(readOnly = true)
-    public SessionByCode getSessionByCode(String accessCode) {
+    public SessionByCode getSessionByCode(String accessCode, String rosterKey) {
         if (accessCode == null || !accessCode.matches("^[0-9]{6}$")) {
             throw new ApiException(ErrorCode.NOT_FOUND, "Mã PIN không hợp lệ hoặc không tồn tại");
         }
@@ -490,6 +506,8 @@ public class SessionService {
             }
         }
 
+        boolean rosterRequired = roster.requiresAccess(session);
+        boolean canReadRoster = rosterRequired && roster.permitsAccess(session, rosterKey);
         return new SessionByCode(
                 session.getId(),
                 session.getGame().getTitle(),
@@ -497,11 +515,12 @@ public class SessionService {
                 session.getStatus(),
                 strategy,
                 teamInfos,
-                roster.choicesOf(session));
+                canReadRoster ? roster.choicesOf(session) : List.of(),
+                rosterRequired);
     }
 
     @Transactional
-    public JoinResult joinSession(String sessionId, JoinRequest req) {
+    public JoinResult joinSession(String sessionId, JoinRequest req, String rosterKey) {
         boolean choosesStudent = req != null && req.studentId() != null && !req.studentId().isBlank();
         // Chọn tên trong danh sách lớp thì không cần biệt danh gõ tay; ngược lại giữ nguyên các kiểm tra biệt danh.
         String typedNickname = null;
@@ -522,6 +541,10 @@ public class SessionService {
             throw new ApiException(ErrorCode.CONFLICT, "Phiên chơi đã kết thúc, không thể tham gia");
         }
 
+        if ((choosesStudent || roster.requiresAccess(session)) && !roster.permitsAccess(session, rosterKey)) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Hãy quét mã QR hoặc mở đường dẫn do giáo viên cung cấp để vào lớp");
+        }
+
         // Phiên có danh sách lớp: bắt buộc chọn tên trong danh sách, tên đã có người vào bị khóa.
         ClassroomStudent student = roster.pick(session, req == null ? null : req.studentId());
         String nickname = student != null ? student.getDisplayName() : typedNickname;
@@ -536,6 +559,10 @@ public class SessionService {
             if (session.getParticipants().size() >= solo.getMaxParticipants()) {
                 throw new ApiException(ErrorCode.FORBIDDEN, "Phòng chơi đã đủ số lượng học sinh tối đa (" + solo.getMaxParticipants() + ")");
             }
+        }
+
+        if (session instanceof DuelSession && session.getParticipants().size() >= DUEL_SIZE) {
+            throw new ApiException(ErrorCode.FORBIDDEN, "Phòng đối kháng đã đủ " + DUEL_SIZE + " bạn");
         }
 
         Participant participant = new Participant();
@@ -616,13 +643,11 @@ public class SessionService {
     }
 
     @Transactional(readOnly = true)
-    public LeaderboardDto getLeaderboard(String sessionId, String requesterId, boolean isTeacher) {
-        GameSession session = sessions.findById(sessionId)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi"));
+    public LeaderboardDto getLeaderboard(String sessionId, AuthenticatedTeacher teacher) {
+        // Bảng có tên học sinh nên chỉ giáo viên chủ phiên đọc được.
+        GameSession session = verifySessionOwnership(sessions.findById(sessionId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi")), teacher);
 
-        // participantId là credential của học sinh: chỉ giáo viên sở hữu phiên được thấy (không phải mọi tài khoản giáo viên).
-        isTeacher = isTeacher && session instanceof TeacherSession owned && owned.getTeacher() != null
-                && owned.getTeacher().getId().equals(requesterId);
         List<LeaderboardRegistry.ScoreEntry> liveEntries = session.getStatus() == SessionStatus.CLOSED
                 ? List.of()
                 : leaderboardRegistry.getSortedLeaderboard(sessionId);
@@ -631,17 +656,15 @@ public class SessionService {
         if (!liveEntries.isEmpty()) {
             for (int i = 0; i < liveEntries.size(); i++) {
                 LeaderboardRegistry.ScoreEntry entry = liveEntries.get(i);
-                String pid = isTeacher ? entry.getParticipantId() : null;
-                participants.add(new LeaderboardParticipantDto(i + 1, entry.getParticipantName(), entry.getTotalScore(), null, pid));
+                participants.add(new LeaderboardParticipantDto(i + 1, entry.getParticipantName(), entry.getTotalScore(), null, entry.getParticipantId()));
             }
         } else {
             List<Participant> sorted = new ArrayList<>(session.getParticipants());
             sorted.sort(Comparator.comparingInt(Participant::getScore).reversed());
             for (int i = 0; i < sorted.size(); i++) {
                 Participant p = sorted.get(i);
-                String pid = isTeacher ? p.getId() : null;
-                String teamId = p.getTeam() != null ? p.getTeam().getId() : null;
-                participants.add(new LeaderboardParticipantDto(i + 1, visibleNickname(session, p), p.getScore(), teamId, pid));
+                                String teamId = p.getTeam() != null ? p.getTeam().getId() : null;
+                participants.add(new LeaderboardParticipantDto(i + 1, visibleNickname(session, p), p.getScore(), teamId, p.getId()));
             }
         }
 
@@ -663,6 +686,20 @@ public class SessionService {
         }
 
         return new LeaderboardDto(participants, teams);
+    }
+
+    /** Giáo viên mời một người ra khỏi phòng đang chờ: xóa hẳn nên chỗ được trả lại và participantId cũ hết dùng được. */
+    @Transactional
+    public void removeParticipant(String sessionId, String participantId, AuthenticatedTeacher teacher) {
+        GameSession session = verifySessionOwnership(sessions.findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phiên chơi")), teacher);
+        if (session.getStatus() != SessionStatus.WAITING) {
+            throw new ApiException(ErrorCode.CONFLICT, "Chỉ mời ra được khi phòng đang chờ bắt đầu");
+        }
+        if (!session.getParticipants().removeIf(p -> p.getId().equals(participantId))) {
+            throw new ApiException(ErrorCode.NOT_FOUND, "Học sinh không thuộc phiên chơi này");
+        }
+        liveArenaService.removeParticipant(sessionId, participantId);
     }
 
     @Transactional(readOnly = true)
@@ -799,6 +836,7 @@ public class SessionService {
     static SessionType resolveSessionType(GameSession session) {
         if (session instanceof SoloSession) return SessionType.SOLO;
         if (session instanceof TeamSession) return SessionType.TEAM;
+        if (session instanceof DuelSession) return SessionType.DUEL;
         if (session instanceof SelfSession) return SessionType.SELF;
         return SessionType.SOLO;
     }

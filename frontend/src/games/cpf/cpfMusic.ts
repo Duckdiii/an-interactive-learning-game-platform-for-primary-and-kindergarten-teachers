@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Howl } from 'howler'
+import { audioSource } from '../../services/pipeline/audioSource'
 
 /** Nhạc nền nhỏ để không lấn giọng đọc đề; khi đang đọc đề thì nhỏ hơn nữa. */
 export const CPF_MUSIC_VOLUME = 0.25
@@ -16,7 +17,7 @@ export function useCpfMusic(url: string | undefined, initiallyOn: boolean) {
 
   useEffect(() => {
     if (!url) return
-    const howl = new Howl({ src: [url], loop: true, html5: true, volume: CPF_MUSIC_VOLUME })
+    const howl = new Howl({ src: [audioSource(url)], loop: true, html5: true, volume: CPF_MUSIC_VOLUME })
     // Trẻ có thể đã tắt nhạc trước lúc mở khóa (chính lần chạm đầu là nút nhạc).
     howl.on('playerror', () => howl.once('unlock', () => {
       if (onRef.current && !howl.playing()) howl.play()

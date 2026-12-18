@@ -108,9 +108,17 @@ describe('GameCard', () => {
     expect(screen.queryByText(/Mã chơi/)).toBeNull()
   })
 
+  it('bản nháp đã có "Soạn tiếp" thì menu không lặp "Sửa"', async () => {
+    const user = userEvent.setup()
+    renderCard({ status: 'DRAFT' })
+
+    await openMenu(user)
+    expect(screen.queryByRole('link', { name: 'Sửa' })).toBeNull()
+  })
+
   it('menu "…": mở có aria-expanded, Esc đóng và trả focus về nút', async () => {
     const user = userEvent.setup()
-    renderCard()
+    renderCard({ status: 'PUBLISHED' })
     const more = screen.getByRole('button', { name: 'Thêm thao tác cho Đếm số đến 10' })
     expect(more).toHaveAttribute('aria-controls', 'more-g/1')
     expect(more).toHaveAttribute('aria-expanded', 'false')
@@ -126,7 +134,7 @@ describe('GameCard', () => {
 
   it('menu đóng khi bấm ra ngoài và khi chọn mục', async () => {
     const user = userEvent.setup()
-    renderCard()
+    renderCard({ status: 'PUBLISHED' })
 
     await openMenu(user)
     await user.click(document.body)

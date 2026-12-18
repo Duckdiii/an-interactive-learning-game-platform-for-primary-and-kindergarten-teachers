@@ -108,3 +108,16 @@ describe('ảnh nhân vật của theme', () => {
     expect(THEMES.get('owl')?.mascotAvatar).toBe('/assets/fluent/animal-owl.svg')
   })
 })
+
+it('chủ đề nêu rõ nơi chốn thì dùng cảnh nơi chốn đó', () => {
+  expect(resolveTheme({ topic: 'Đồ dùng học tập trong hộp bút', subject: 'MATH' }).id).toBe('school')
+  expect(resolveTheme({ topic: 'An toàn giao thông: đèn đỏ thì dừng' }).id).toBe('traffic')
+  expect(resolveTheme({ topic: 'Bé theo mẹ đi chợ mua rau' }).id).toBe('market')
+  expect(resolveTheme({ topic: 'Đếm con chó và con mèo', subject: 'MATH' }).id).not.toBe('market')
+})
+
+it('câu thường ngày gần giống cụm nơi chốn khi bỏ dấu thì không đổi cảnh', () => {
+  const places = ['school', 'traffic', 'market']
+  for (const topic of ['Bé cho que tính vào hộp', 'Đầu tiên viết chữ a', 'Bé đi cho gà ăn', 'Hoa ban: mùa ban nở', 'Em thấy có mấy con cá', 'Màu đen, đỏ, vàng', 'Đi đến đó bằng tàu vũ trụ'])
+    expect(places, topic).not.toContain(resolveTheme({ topic }).id)
+})

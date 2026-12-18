@@ -7,6 +7,7 @@ import com.aigameplatform.backend.entity.enums.SessionType;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.service.classroom.SessionRoster;
 import com.aigameplatform.backend.service.play.PinLookupRateLimiter;
 import com.aigameplatform.backend.service.play.SessionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,7 +31,7 @@ public class SessionController {
         this.sessionService = sessionService;
     }
 
-    // 1. Giáo viên tạo phiên Live Arena (SOLO hoặc TEAM)
+    // 1. Giáo viên tạo phiên Live Arena (SOLO, TEAM hoặc DUEL)
     @PostMapping("/api/games/{gameId}/sessions")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CreateSessionResult> createSession(
@@ -119,11 +120,13 @@ public class SessionController {
 
     // 11. Tra phiên bằng mã PIN (học sinh, public)
     @GetMapping("/api/sessions/by-code/{accessCode}")
-    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode, HttpServletRequest request) {
+    public ApiResponse<SessionByCode> getSessionByCode(@PathVariable String accessCode,
+            @RequestHeader(name = SessionRoster.ACCESS_HEADER, required = false) String rosterKey,
+            HttpServletRequest request) {
         String caller = request.getRemoteAddr();
         pinLookupLimiter.check(caller);
         try {
-            return ApiResponse.ok(sessionService.getSessionByCode(accessCode));
+            return ApiResponse.ok(sessionService.getSessionByCode(accessCode, rosterKey));
         } catch (ApiException e) {
             if (e.getErrorCode() == ErrorCode.NOT_FOUND) pinLookupLimiter.recordMiss(caller);
             throw e;
@@ -135,8 +138,9 @@ public class SessionController {
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<JoinResult> joinSession(
             @PathVariable String sessionId,
-            @Valid @RequestBody JoinRequest req) {
-        return ApiResponse.ok(sessionService.joinSession(sessionId, req));
+            @Valid @RequestBody JoinRequest req,
+            @RequestHeader(name = SessionRoster.ACCESS_HEADER, required = false) String rosterKey) {
+        return ApiResponse.ok(sessionService.joinSession(sessionId, req, rosterKey));
     }
 
     // 13. Học sinh tự đổi đội (FREE_CHOICE)
@@ -150,15 +154,22 @@ public class SessionController {
         return ApiResponse.ok(sessionService.changeMyTeam(sessionId, pid, req));
     }
 
-    // 14. Bảng xếp hạng (giáo viên hoặc học sinh)
+    // 14. Bảng xếp hạng (chỉ giáo viên chủ phiên)
     @GetMapping("/api/sessions/{sessionId}/leaderboard")
     public ApiResponse<LeaderboardDto> getLeaderboard(
             @PathVariable String sessionId,
-            @RequestHeader(name = "X-Participant-Id", required = false) String participantIdHeader,
             @AuthenticationPrincipal AuthenticatedTeacher teacher) {
-        boolean isTeacher = teacher != null;
-        String requesterId = isTeacher ? teacher.teacherId() : participantIdHeader;
-        return ApiResponse.ok(sessionService.getLeaderboard(sessionId, requesterId, isTeacher));
+        return ApiResponse.ok(sessionService.getLeaderboard(sessionId, teacher));
+    }
+
+    // Giáo viên mời một người ra khỏi phòng đang chờ
+    @DeleteMapping("/api/sessions/{sessionId}/participants/{participantId}")
+    public ApiResponse<Void> removeParticipant(
+            @PathVariable String sessionId,
+            @PathVariable String participantId,
+            @AuthenticationPrincipal AuthenticatedTeacher teacher) {
+        sessionService.removeParticipant(sessionId, participantId, teacher);
+        return ApiResponse.ok(null);
     }
 
     // 15. Kết quả lượt chơi của chính mình

@@ -45,14 +45,14 @@ interface QuestionProps {
   paused: boolean
   needsRotation: boolean
   onStayPortrait: () => void
+  renderer: ReturnType<typeof getPlayableRenderer>
 }
 
-function Question({ client, game, question, remainingMs, paused, needsRotation, onStayPortrait }: QuestionProps) {
+function Question({ client, game, question, remainingMs, paused, needsRotation, onStayPortrait, renderer: Renderer }: QuestionProps) {
   const seconds = useRoomSeconds(question, remainingMs, paused)
   const [answered, setAnswered] = useState(false)
   const [failed, setFailed] = useState(false)
   const content = game.questions.find((item) => item.id === question.questionId)
-  const Renderer = getPlayableRenderer(game.gameType)
 
   if (!content || !Renderer) return <Centered><h1 className="text-2xl font-extrabold">{text.unsupported}</h1></Centered>
 
@@ -182,7 +182,7 @@ export default function RoomStudentScreen({ client, nickname, game }: RoomStuden
         <PresentationProvider presentation={resolvePresentation(game.metadata.presentation, roomTheme.id, game.metadata.title)}>
         {view === 'wait' ? <Wait nickname={nickname} count={state.participantCount} /> : null}
         {view === 'question' && question ? (
-          <Question key={question.questionId} client={client} game={game} question={question} remainingMs={state.remainingMs}
+          <Question key={question.questionId} renderer={getPlayableRenderer(game.gameType)} client={client} game={game} question={question} remainingMs={state.remainingMs}
             paused={state.status === 'PAUSED'} needsRotation={portraitPhone && touchDevice && !stayPortrait}
             onStayPortrait={() => setStayPortrait(true)} />
         ) : null}

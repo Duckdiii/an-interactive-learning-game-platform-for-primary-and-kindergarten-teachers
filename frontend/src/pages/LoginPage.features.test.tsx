@@ -39,7 +39,7 @@ describe('Đăng nhập: giao diện và cờ khả năng', () => {
 
   it('có đúng một h1 là lời chào', () => {
     renderPage()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Chào cô quay lại!')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Chào mừng thầy cô trở lại!')
   })
 
   it('ghi rõ trang chỉ dành cho giáo viên, bé vào bằng mã QR hoặc mã lớp', () => {

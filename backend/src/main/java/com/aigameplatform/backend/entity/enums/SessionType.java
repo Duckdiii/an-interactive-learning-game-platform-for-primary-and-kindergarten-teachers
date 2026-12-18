@@ -1,5 +1,5 @@
 package com.aigameplatform.backend.entity.enums;
 
 public enum SessionType {
-    SOLO, TEAM, SELF
+    SOLO, TEAM, DUEL, SELF
 }

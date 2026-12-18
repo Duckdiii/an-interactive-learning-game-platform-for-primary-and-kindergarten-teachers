@@ -3,6 +3,7 @@ package com.aigameplatform.backend.config;
 import com.aigameplatform.backend.security.JwtAuthenticationFilter;
 import com.aigameplatform.backend.security.RestSecurityErrorHandler;
 import com.aigameplatform.backend.security.TeacherAccessAuthenticator;
+import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,8 @@ public class SecurityConfig {
             .sessionManagement(session ->
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Dispatch nội bộ khi SseEmitter hoàn tất/timeout: request ban đầu đã qua xác thực JWT ở DispatcherType.REQUEST.
+                .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 // Swagger UI và spec sinh từ code; tắt hẳn bằng SWAGGER_ENABLED=false khi triển khai.
                 .requestMatchers(HttpMethod.GET,
@@ -45,17 +48,18 @@ public class SecurityConfig {
                 // Logout không nằm trong danh sách này: phải có access token hợp lệ.
                 .requestMatchers(HttpMethod.POST,
                         "/api/auth/register", "/api/auth/login", "/api/auth/refresh",
-                        "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                        "/api/auth/forgot-password", "/api/auth/reset-password", "/api/auth/reset-password/validate").permitAll()
                 .requestMatchers("/ws/live-arena/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/games/shared/*", "/api/sessions/*/questions",
-                        "/api/sessions/by-code/*", "/api/sessions/*/leaderboard", "/api/sessions/*/my-result").permitAll()
+                        "/api/sessions/by-code/*", "/api/sessions/*/my-result").permitAll()
                 .requestMatchers(HttpMethod.GET, "/media/uploads/*", "/media/tts/*").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/media/uploads/*", "/media/tts/*").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/media/upload", "/api/games/validate-text").hasAuthority("ROLE_TEACHER")
+                .requestMatchers(HttpMethod.POST, "/api/media/upload", "/api/games/validate-text", "/api/feedback").hasAuthority("ROLE_TEACHER")
                 .requestMatchers(HttpMethod.POST, "/api/games/shared/*/play", "/api/sessions/*/join",
-                        "/api/sessions/*/interactions").permitAll()
+                        "/api/sessions/*/interactions", "/api/sessions/*/questions/*/audio/*").permitAll()
                 .requestMatchers(HttpMethod.PUT, "/api/sessions/*/my-team").permitAll()
                 .requestMatchers("/api/teacher/profile", "/api/teacher/suggestions", "/api/teacher/suggestions/**",
+                        "/api/teacher/onboarding",
                         "/api/classrooms", "/api/classrooms/**").hasAuthority("ROLE_TEACHER")
                 .requestMatchers("/api/admin/**").hasAuthority("ROLE_ADMIN")
                 .anyRequest().authenticated())
@@ -76,7 +80,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(Arrays.asList(allowedOrigins));
         config.setAllowedMethods(List.of("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Participant-Id"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Participant-Id", "X-Roster-Access"));
         config.setAllowCredentials(true);
 
         CorsConfiguration publicMedia = new CorsConfiguration();

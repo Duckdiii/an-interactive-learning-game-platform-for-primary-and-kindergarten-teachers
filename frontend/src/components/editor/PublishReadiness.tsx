@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useId } from 'react'
 import { viText } from '../../constants/viText'
 import type { ValidationIssue } from '../../utils/gameValidation'
 
@@ -6,32 +7,27 @@ interface PublishReadinessProps {
   // Lỗi của bản đang soạn theo luật XUẤT BẢN (chặt hơn lưu).
   issues: ReadonlyArray<ValidationIssue>
   questionCount: number
-  onSelectQuestion: (index: number) => void
-  onSelectGameInfo: () => void
+  onSelectQuestion: (index: number, issue: ValidationIssue) => void
+  onSelectGameInfo: (issue: ValidationIssue) => void
 }
 
 const text = viText.editor.readiness
 
-// Khối "Sẵn sàng xuất bản?" ở cột phải: câu nào đạt, câu nào còn lỗi (mỗi câu một dòng, lỗi đầu tiên), bấm để tới đúng chỗ cần sửa.
+// Khối "Sẵn sàng xuất bản?" ở cột phải: câu nào đạt, câu nào còn lỗi, bấm để tới đúng chỗ cần sửa.
 // Câu báo lỗi của validateGame đã có tiền tố "Câu N: " / "Trò chơi: " nên hiện nguyên văn.
 export default function PublishReadiness({ issues, questionCount, onSelectQuestion, onSelectGameInfo }: PublishReadinessProps) {
-  const firstByQuestion = new Map<number, ValidationIssue>()
-  const gameIssue = issues.find((issue) => issue.questionIndex === null)
-
-  for (const issue of issues) {
-    if (issue.questionIndex !== null && !firstByQuestion.has(issue.questionIndex)) firstByQuestion.set(issue.questionIndex, issue)
-  }
-
-  const okNumbers = Array.from({ length: questionCount }, (_, index) => index).filter((index) => !firstByQuestion.has(index)).map((index) => index + 1)
-  const problems = [...firstByQuestion.entries()].sort(([a], [b]) => a - b)
+  const titleId = useId()
+  const incomplete = new Set(issues.map((issue) => issue.questionIndex))
+  const okNumbers = Array.from({ length: questionCount }, (_, index) => index).filter((index) => !incomplete.has(index)).map((index) => index + 1)
+  const problems = [...issues].sort((a, b) => (a.questionIndex ?? -1) - (b.questionIndex ?? -1))
   const ready = issues.length === 0 && questionCount > 0
 
   return (
-    <section aria-labelledby="readiness-title" className="space-y-3 rounded-card bg-surface p-5 shadow-card">
-      <h2 id="readiness-title" className="font-display text-xl font-extrabold">
+    <section aria-labelledby={titleId} className="space-y-3 rounded-card bg-surface p-4 shadow-card">
+      <h2 id={titleId} className="font-display text-lg font-extrabold">
         {text.title}
       </h2>
-      <ul className="space-y-2 text-base">
+      <ul className="max-h-56 space-y-2 overflow-y-auto text-sm">
         {questionCount === 0 ? (
           <Row mark="!" tone="warn">
             {text.noQuestions}
@@ -46,16 +42,9 @@ export default function PublishReadiness({ issues, questionCount, onSelectQuesti
             {text.someReady.replace('{list}', okNumbers.join(', '))}
           </Row>
         ) : null}
-        {gameIssue ? (
-          <Row mark="!" tone="warn">
-            <button type="button" onClick={onSelectGameInfo} className="min-h-11 text-left underline">
-              {gameIssue.message}
-            </button>
-          </Row>
-        ) : null}
-        {problems.map(([index, issue]) => (
-          <Row key={index} mark="!" tone="warn">
-            <button type="button" onClick={() => onSelectQuestion(index)} className="min-h-11 text-left underline">
+        {problems.map((issue) => (
+          <Row key={`${issue.questionIndex}-${issue.field}-${issue.code}-${issue.message}`} mark="!" tone="warn">
+            <button type="button" onClick={() => issue.questionIndex === null ? onSelectGameInfo(issue) : onSelectQuestion(issue.questionIndex, issue)} className="min-h-11 text-left underline">
               {issue.message}
             </button>
           </Row>

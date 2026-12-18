@@ -4,7 +4,6 @@ import { TYPE_LIMITS } from '../../../utils/questionSpecs'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 import { fieldMessage } from './issueText'
 import { canReshuffle, reshuffle, seededRandom, setCorrectWord } from './scrambleEditing'
@@ -17,7 +16,7 @@ const newSeed = () => Math.floor(Math.random() * 4294967296)
 // Form sửa câu WORD_SCRAMBLE: giáo viên chỉ nhập TỪ ĐÁP ÁN (2 đến 10 chữ, không khoảng trắng); các chữ đã xáo được tạo tự động từ từ đó (luôn là hoán vị hợp lệ và khác
 // thứ tự gốc) nên không thể lệch với từ. Đổi từ thì xáo lại; nút "Xáo lại" đổi cách xáo. Chữ đã xáo chỉ để xem (không sửa từng chữ). Dùng được bằng bàn phím và ở màn
 // hình hẹp (một cột).
-export default function WordScrambleForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function WordScrambleForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as WordScrambleQuestion
   const wordError = fieldMessage(issues, 'correctWord')
@@ -86,7 +85,6 @@ export default function WordScrambleForm({ gameType, question: raw, issues, onUp
         </div>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="scramble" />
     </div>
   )
 }

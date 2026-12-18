@@ -131,7 +131,7 @@ class SessionControllerTest {
 
     @Test
     void getSessionDetailReturns200() throws Exception {
-        var detail = new SessionDetail("s1", "g1", "Toán 1", "Tiết 1", SessionType.SOLO, SessionStatus.WAITING, "123456", "2026-11-20", List.of(), List.of());
+        var detail = new SessionDetail("s1", "g1", "Toán 1", "Tiết 1", SessionType.SOLO, SessionStatus.WAITING, "123456", "2026-11-20", List.of(), List.of(), null);
         when(sessionService.getSession(eq("s1"), eq(teacher))).thenReturn(detail);
 
         mockMvc.perform(get("/api/sessions/s1"))
@@ -165,8 +165,8 @@ class SessionControllerTest {
 
     @Test
     void getSessionByCodeReturns200() throws Exception {
-        var byCode = new SessionByCode("s1", "Toán 1", SessionType.SOLO, SessionStatus.WAITING, null, List.of(), List.of());
-        when(sessionService.getSessionByCode(eq("123456"))).thenReturn(byCode);
+        var byCode = new SessionByCode("s1", "Toán 1", SessionType.SOLO, SessionStatus.WAITING, null, List.of(), List.of(), false);
+        when(sessionService.getSessionByCode("123456", null)).thenReturn(byCode);
 
         mockMvc.perform(get("/api/sessions/by-code/123456"))
                 .andExpect(status().isOk())
@@ -176,7 +176,7 @@ class SessionControllerTest {
 
     @Test
     void unknownPinCountsAsAMissForRateLimiting() throws Exception {
-        when(sessionService.getSessionByCode("999999")).thenThrow(new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phòng chơi"));
+        when(sessionService.getSessionByCode("999999", null)).thenThrow(new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy phòng chơi"));
 
         mockMvc.perform(get("/api/sessions/by-code/999999")).andExpect(status().isNotFound());
 
@@ -189,13 +189,13 @@ class SessionControllerTest {
 
         mockMvc.perform(get("/api/sessions/by-code/123456")).andExpect(status().isTooManyRequests());
 
-        verify(sessionService, never()).getSessionByCode(any());
+        verify(sessionService, never()).getSessionByCode(any(), any());
     }
 
     @Test
     void joinSessionReturns201() throws Exception {
         var joinRes = new JoinResult("p1", "Bé Bông", SessionStatus.WAITING, null);
-        when(sessionService.joinSession(eq("s1"), any())).thenReturn(joinRes);
+        when(sessionService.joinSession(eq("s1"), any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(joinRes);
 
         mockMvc.perform(post("/api/sessions/s1/join")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -222,7 +222,7 @@ class SessionControllerTest {
     void getLeaderboardReturns200() throws Exception {
         var participant = new LeaderboardParticipantDto(1, "Hoa", 1500, null, null);
         var lb = new LeaderboardDto(List.of(participant), List.of());
-        when(sessionService.getLeaderboard(eq("s1"), any(), any(Boolean.class))).thenReturn(lb);
+        when(sessionService.getLeaderboard(eq("s1"), any())).thenReturn(lb);
 
         mockMvc.perform(get("/api/sessions/s1/leaderboard"))
                 .andExpect(status().isOk())

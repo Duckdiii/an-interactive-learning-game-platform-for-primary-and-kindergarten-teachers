@@ -274,6 +274,11 @@ describe('DragDropRenderer compact landscape', () => {
       </ThemeProvider>)
 
       fireEvent.click(screen.getByRole('button', { name: 'Cá' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Trên cạn' }))
+      const fish = screen.getByRole('button', { name: 'Cá, đã đặt vào Trên cạn' })
+      expect(fish).not.toHaveClass('landscape-correct')
+      fireEvent.click(fish) // lấy cá ra khỏi vùng sai
+      fireEvent.click(screen.getByRole('button', { name: 'Cá' }))
       fireEvent.click(screen.getByRole('button', { name: 'Dưới nước' }))
       expect(screen.getByRole('button', { name: 'Cá, đã đặt vào Dưới nước' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Xong rồi!' })).toBeDisabled()
@@ -283,8 +288,11 @@ describe('DragDropRenderer compact landscape', () => {
       expect(screen.getByText('2 / 2 đã đặt')).toBeInTheDocument()
       expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(0)
 
-      fireEvent.click(screen.getByRole('button', { name: 'Xong rồi!' }))
+      const submit = screen.getByRole('button', { name: 'Xong rồi!' })
+      fireEvent.pointerUp(submit, { button: 0, pointerType: 'touch' })
+      fireEvent.click(submit, { detail: 1 })
       expect(screen.getByText('2 / 2 vật đúng')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cá, đã đặt vào Dưới nước' })).toHaveClass('landscape-correct')
       expect(document.querySelectorAll('[data-orchard-progress] [data-earned]')).toHaveLength(2)
       expect(onAnswered).toHaveBeenCalledExactlyOnceWith([
         { itemId: 'fish', zoneId: 'water' },

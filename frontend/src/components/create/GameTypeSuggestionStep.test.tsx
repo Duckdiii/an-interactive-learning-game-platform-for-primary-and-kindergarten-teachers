@@ -95,6 +95,23 @@ describe('GameTypeSuggestionStep', () => {
     expect(onUse).toHaveBeenCalledWith('QUIZ')
   })
 
+  it('mở mẫu trong hộp thoại, đóng lại được và giữ nút sửa mô tả ở trước phần chơi thử', () => {
+    render(
+      <GameTypeSuggestionStep status="success" suggestions={[mockCpfSuggestion, mockStandardSuggestion]}
+        subject="MATH" context="Toán · Lớp 2" onUse={vi.fn()} onBack={vi.fn()} onRetry={vi.fn()} />
+    )
+
+    const edit = screen.getByRole('button', { name: 'Sửa mô tả' })
+    const open = screen.getByRole('button', { name: 'Chơi thử mẫu' })
+    expect(open).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(edit.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(open)
+    expect(screen.getByRole('dialog', { name: /Chơi thử mẫu/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(edit).toBeInTheDocument()
+  })
+
   it('kiểu chơi thường (không phải CPF) không có huy hiệu vận động', () => {
     render(
       <GameTypeSuggestionStep status="success" suggestions={[mockStandardSuggestion]} subject="MATH" context="Toán · Lớp 2" onUse={vi.fn()} onBack={vi.fn()} onRetry={vi.fn()} />

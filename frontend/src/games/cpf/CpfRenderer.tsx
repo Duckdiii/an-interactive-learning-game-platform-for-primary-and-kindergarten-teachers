@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type Konva from 'konva'
 import { Circle, Group, Image as KonvaImage, Layer, Line, Rect, Star, Text } from 'react-konva'
 import useImage from 'use-image'
@@ -16,6 +16,7 @@ import { useReducedMotionPreference } from '../common/useAnimationTime'
 import { wiggle as gentleWiggle } from '../common/motion'
 import { assetUrl, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
 import { useCpfMusic } from './cpfMusic'
+import { DEFAULT_FRAME, WORLD_FRAMES } from './palette'
 import { playObjectSound, stopObjectSound } from './cpfObjectSound'
 import {
   applyCheck,
@@ -43,6 +44,7 @@ export type CpfRendererProps =
   | { mode: 'play'; game: CpfStudentGame; onAnswered: CpfGrader; onFinished?: (results: CpfRoundResult[]) => void }
   | { mode: 'review'; game: CpfGame; roundIndex?: number }
 
+const LABEL_OVERHANG = 24
 const REVEAL_MS = 1500
 const EFFECT_MS = 800
 const IMPACT_MS = 180
@@ -81,6 +83,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const viewportControls = props.mode === 'preview' ? props.viewportControls : undefined
   const fitted = viewportControls !== undefined
   const font = useCanvasFont()
+  const frame = WORLD_FRAMES[game.world.backgroundId] ?? DEFAULT_FRAME
   const reducedMotion = useReducedMotionPreference()
   // Nhạc nền: chơi thật thì bật sẵn; xem trước trong trình sửa thì tắt sẵn (giáo viên tự bật); xem lại thì không có nhạc.
   const music = useCpfMusic(mode === 'review' ? undefined : (assetUrl(musicIdFor(game.world)) ?? undefined), mode === 'play')
@@ -420,7 +423,10 @@ export default function CpfRenderer(props: CpfRendererProps) {
     const interactive = fitted
       ? instancesRef.current.filter((item) => item.choiceId || entities.get(item.entityId)?.control || tapTargets.has(item.entityId))
       : instancesRef.current
-    const inst = instanceAt(interactive, p.x, p.y, fitted ? 64 / (e.target.getStage()?.scaleX() || 1) : undefined)
+    const minSize = fitted ? 64 / (e.target.getStage()?.scaleX() || 1) : undefined
+    // Nhãn chữ treo dưới vật (LabelBadge): chạm vào phần nhãn thò ra ngoài vẫn là chạm vào vật.
+    const inst = instanceAt(interactive, p.x, p.y, minSize)
+      ?? instanceAt(interactive.filter((item) => (item.label?.length ?? 0) > 3), p.x, p.y - LABEL_OVERHANG, minSize)
     const control = inst && entities.get(inst.entityId)?.control
     // TAP_MOVE: chạm vào đâu thì nhân vật chạy tới đó; chạm vào vật lựa chọn thì nhân vật đuổi theo và chỉ chấm vật đó.
     if (walkerId && control !== 'DRAG_X' && control !== 'DRAG_FREE' && control !== 'AIM_SHOOT') {
@@ -522,7 +528,8 @@ export default function CpfRenderer(props: CpfRendererProps) {
   }
 
   return (
-    <div className={fitted ? 'cpf-landscape-renderer relative' : 'relative'}>
+    <div className={fitted ? 'cpf-landscape-renderer relative' : 'relative'}
+      style={{ '--cpf-board': frame.board, '--cpf-rim': frame.rim } as CSSProperties}>
       {fitted ? (
         <header className="cpf-landscape-hud">
           <div className="cpf-landscape-caption">
@@ -551,6 +558,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
                 wiggle={reducedMotion ? undefined : effectsRef.current.find((e) => (e.name === 'IMPACT' || e.name === 'WIGGLE') && e.key === inst.key)}
                 now={now}
                 font={font}
+                rim={frame.rim}
               />
             ) : null,
           )}
@@ -579,6 +587,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
             mascotId={game.world.mascotId}
             font={font}
             musicOn={music.available ? music.on : undefined}
+            frame={frame}
           /> : null}
         </Layer>
       </ResponsiveStage>
@@ -607,7 +616,7 @@ function Background({ assetId }: { assetId: string }) {
   )
 }
 
-function Sprite({ inst, isChoice, glow, done, wiggle, now, font }: {
+function Sprite({ inst, isChoice, glow, done, wiggle, now, font, rim }: {
   inst: CpfInstance
   isChoice: boolean
   glow: boolean
@@ -615,6 +624,7 @@ function Sprite({ inst, isChoice, glow, done, wiggle, now, font }: {
   wiggle?: Effect
   now: number
   font: string
+  rim: string
 }) {
   const [image] = useImage(assetUrl(inst.assetId) ?? '')
   // Lắc nhẹ khi sai (không rung mạnh, docs mục 3.6).
@@ -627,22 +637,23 @@ function Sprite({ inst, isChoice, glow, done, wiggle, now, font }: {
       ) : (
         <Rect width={inst.w} height={inst.h} cornerRadius={20} fill={fallbackColor(inst.assetId)} stroke={DEFAULT_PALETTE.ink} strokeWidth={3} />
       )}
-      {isChoice && inst.label ? <LabelBadge label={inst.label} itemWidth={inst.w} itemHeight={inst.h} font={font} /> : null}
+      {isChoice && inst.label ? <LabelBadge label={inst.label} itemY={inst.y} itemWidth={inst.w} itemHeight={inst.h} font={font} rim={rim} /> : null}
     </Group>
   )
 }
 
 /** Nhãn lựa chọn trên nền trắng viền đậm: đọc rõ trên mọi màu hình (chạy thật, chữ trắng trên táo đỏ khó đọc). */
-function LabelBadge({ label, itemWidth, itemHeight, font }: { label: string; itemWidth: number; itemHeight: number; font: string }) {
+function LabelBadge({ label, itemY, itemWidth, itemHeight, font, rim }: { label: string; itemY: number; itemWidth: number; itemHeight: number; font: string; rim: string }) {
   const short = label.length <= 3
   const fontSize = label.length > 6 ? 26 : 36
   // Ước lượng bề rộng chữ (~0,62 cỡ chữ mỗi ký tự, chữ đậm): ô 64 cố định cắt mất "bàn" thành "b…" khi chạy thật.
   const width = Math.max(short ? 64 : itemWidth + 40, Math.ceil(label.length * fontSize * 0.62) + 28)
   const height = short ? 56 : 48
   return (
-    <Group x={(itemWidth - width) / 2} y={(itemHeight - height) / 2} listening={false}>
+    // Nhãn ngắn (số) nằm giữa vật như biển số; nhãn chữ treo ở mép dưới để không che hình.
+    <Group x={(itemWidth - width) / 2} y={short ? (itemHeight - height) / 2 : Math.min(itemHeight - LABEL_OVERHANG, CPF_STAGE_HEIGHT - 3 - itemY - height)} listening={false}>
       <Rect width={width} height={height} cornerRadius={height / 2} fill={DEFAULT_PALETTE.surface} opacity={0.95}
-        stroke={DEFAULT_PALETTE.ink} strokeWidth={3} />
+        stroke={rim} strokeWidth={5} />
       <Text text={label} width={width} height={height} align="center" verticalAlign="middle" fontSize={fontSize}
         fontFamily={font} fontStyle="bold" fill={DEFAULT_PALETTE.ink} wrap="none" ellipsis />
     </Group>
@@ -677,8 +688,8 @@ function EffectShape({ effect, now, reducedMotion }: { effect: Effect; now: numb
   return null
 }
 
-function Hud({ prompt, roundLabel, score, mascotId, font, musicOn }: {
-  prompt: string; roundLabel: string; score: number; mascotId?: string; font: string; musicOn?: boolean
+function Hud({ prompt, roundLabel, score, mascotId, font, musicOn, frame }: {
+  prompt: string; roundLabel: string; score: number; mascotId?: string; font: string; musicOn?: boolean; frame: { board: string; rim: string }
 }) {
   const [mascot] = useImage(assetUrl(mascotId) ?? '')
   const promptSize = useMemo(
@@ -689,9 +700,10 @@ function Hud({ prompt, roundLabel, score, mascotId, font, musicOn }: {
   return (
     <Group>
       {/* Nền HUD đặc: vật STREAM xếp hàng ngay sau HUD không được lộ ra. */}
-      <Rect width={CPF_STAGE_WIDTH} height={CPF_HUD_HEIGHT} fill={DEFAULT_PALETTE.surface} />
+      <Rect width={CPF_STAGE_WIDTH} height={CPF_HUD_HEIGHT} fill={frame.board} />
+      <Rect y={CPF_HUD_HEIGHT - 8} width={CPF_STAGE_WIDTH} height={8} fill={frame.rim} />
       {/* Nút nghe lại câu hỏi, chạm bao nhiêu lần cũng được (vùng chạm ≥ 64px). */}
-      <Circle x={HUD_AUDIO.x + HUD_AUDIO.size / 2} y={HUD_AUDIO.y + HUD_AUDIO.size / 2} radius={HUD_AUDIO.size / 2} fill={DEFAULT_PALETTE.primary} />
+      <Circle x={HUD_AUDIO.x + HUD_AUDIO.size / 2} y={HUD_AUDIO.y + HUD_AUDIO.size / 2} radius={HUD_AUDIO.size / 2} fill={frame.rim} />
       <Text x={HUD_AUDIO.x} y={HUD_AUDIO.y + 18} width={HUD_AUDIO.size} align="center" text="🔊" fontSize={34} listening={false} />
       <Text x={CPF_PROMPT_BOX.x} y={CPF_PROMPT_BOX.y} width={CPF_PROMPT_BOX.width} height={CPF_PROMPT_BOX.height} text={prompt} fontSize={promptSize} fontFamily={font} fontStyle="bold"
         fill={DEFAULT_PALETTE.ink} verticalAlign="middle" wrap="word" ellipsis listening={false} />
@@ -699,7 +711,7 @@ function Hud({ prompt, roundLabel, score, mascotId, font, musicOn }: {
       {musicOn === undefined ? null : (
         <>
           <Circle x={CPF_MUSIC_BUTTON.x + CPF_MUSIC_BUTTON.size / 2} y={CPF_MUSIC_BUTTON.y + CPF_MUSIC_BUTTON.size / 2} radius={CPF_MUSIC_BUTTON.size / 2}
-            fill={musicOn ? DEFAULT_PALETTE.primary : DEFAULT_PALETTE.disabledFill} />
+            fill={musicOn ? frame.rim : DEFAULT_PALETTE.disabledFill} />
           <Text x={CPF_MUSIC_BUTTON.x} y={CPF_MUSIC_BUTTON.y + 18} width={CPF_MUSIC_BUTTON.size} align="center" text={musicOn ? '🎵' : '🔇'} fontSize={34}
             listening={false} />
         </>

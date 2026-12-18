@@ -4,12 +4,11 @@ import type { MemoryCardQuestion, MemoryPair } from '../../../types/game-dsl.typ
 import { QUESTION_LIMITS, TYPE_LIMITS } from '../../../utils/questionSpecs'
 import { resolveAssetUrl } from '../../../utils/assetResolver'
 import { cardStyleOf } from '../../../utils/presentation'
-import { usePresentation } from '../../../player/theme/PresentationContext'
+import { usePresentation } from '../../../player/theme/usePresentation'
 import MemoryCardFaces from '../../../player/renderers/MemoryCardFaces'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import { firstUnusedPairNumber } from './matchingEditing'
@@ -25,7 +24,7 @@ const idPrefix = (pairId: string) => `memory-${pairId}`
 // Form sửa câu MEMORY_CARD: 2 đến 8 cặp thẻ (giới hạn DSL), mỗi cặp là HAI thẻ giống nhau nên chỉ có một mặt thẻ: CHỮ hoặc MÔ TẢ HÌNH (cần ít nhất
 // một), không trùng với cặp khác. Cùng cách làm với MatchingForm: bản vá áp lên câu HIỆN HÀNH, cặp nhận diện bằng MÃ CẶP (vừa là `key` vừa là cách
 // bản vá tìm lại cặp), mã mới tăng dần và không dùng lại trong phiên. Dùng được hoàn toàn bằng bàn phím và ở màn hình hẹp (một cột).
-export default function MemoryCardForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function MemoryCardForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as MemoryCardQuestion
   const nextNumber = useRef(firstUnusedPairNumber(question.pairs))
@@ -129,7 +128,6 @@ export default function MemoryCardForm({ gameType, question: raw, issues, onUpda
         </div>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="memory" />
     </div>
   )
 }

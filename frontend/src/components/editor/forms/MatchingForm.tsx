@@ -6,7 +6,6 @@ import { resolveAssetUrl } from '../../../utils/assetResolver'
 import Button from '../../Button'
 import Icon from '../../ui/Icon'
 import CheckedTextField from './CheckedTextField'
-import CommonFieldsForm from './CommonFieldsForm'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import { addPair, canAddPair, canRemovePair, firstUnusedPairNumber, removePairById, setSideFieldById } from './matchingEditing'
@@ -22,7 +21,7 @@ const focusLater = (id: string) => requestAnimationFrame(() => document.getEleme
 // 3 đến 6 cặp, không trùng nhau. Mọi thay đổi là một bản vá áp lên câu HIỆN HÀNH; cặp nhận diện bằng MÃ CẶP (`pairId`), vừa là `key`
 // (chữ gõ dở đi theo đúng cặp) vừa là cách bản vá tìm lại cặp; mã mới tăng dần và không dùng lại trong phiên, nên bản vá về muộn
 // của cặp đã xóa không rơi nhầm vào cặp mới.
-export default function MatchingForm({ gameType, question: raw, issues, onUpdate }: QuestionFormProps) {
+export default function MatchingForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as MatchingQuestion
   const nextNumber = useRef(firstUnusedPairNumber(question.pairs))
@@ -195,7 +194,6 @@ export default function MatchingForm({ gameType, question: raw, issues, onUpdate
         </p>
       </fieldset>
 
-      <CommonFieldsForm gameType={gameType} question={question} issues={issues} onUpdate={onUpdate} idPrefix="matching" />
     </div>
   )
 }

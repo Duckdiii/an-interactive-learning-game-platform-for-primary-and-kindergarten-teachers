@@ -1,4 +1,4 @@
-import confetti from 'canvas-confetti'
+import { fireConfetti } from '../common/confetti'
 import { useEffect, useRef, useState } from 'react'
 import { Layer } from 'react-konva'
 import Text from '../common/CanvasText'
@@ -9,7 +9,7 @@ import { useQuestionAudio } from '../common/useQuestionAudio'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import OptionImage from './OptionImage'
 import CompactImageChoices from './CompactImageChoices'
-import { useCompactLandscape } from '../common/useCompactLandscape'
+import { useDomLayout } from '../common/useDomLayout'
 
 interface AudioVisualMatchRendererProps {
   question: StudentAudioVisualMatchQuestion
@@ -24,7 +24,7 @@ const OPTION_SIZE = 160
 const OPTION_GAP = 32
 
 export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio, ttsLanguage = 'vi-VN', answerDisabled = false }: AudioVisualMatchRendererProps) {
-  const compact = useCompactLandscape()
+  const compact = useDomLayout()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [result, setResult] = useState<AnswerResult | null>(null)
   const [pending, setPending] = useState(false)
@@ -54,7 +54,7 @@ export default function AudioVisualMatchRenderer({ question, onSubmit, playAudio
       if (verdict.status === 'TIMEOUT' || verdict.status === 'SKIPPED') {
         setSelectedId(null)
       } else if (verdict.isCorrect) {
-        confetti({ particleCount: 40, spread: 50, origin: { y: 0.6 }, disableForReducedMotion: true })
+        fireConfetti({ particleCount: 40, spread: 50, origin: { y: 0.6 } })
       }
       if (verdict.status === 'CORRECT' || verdict.status === 'INCORRECT') playFeedback(verdict.isCorrect)
     } catch {

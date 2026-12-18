@@ -11,12 +11,13 @@ interface WordScrambleLandscapeProps {
   state: WordScrambleState
   disabled: boolean
   onTile: (tile: string) => void
+  onPlace: (tile: string, index: number) => void
   onSlot: (index: number) => void
   onSubmit: () => void
 }
 
 export default function WordScrambleLandscape({
-  prompt, imageUrl, onReplay, tiles, state, disabled, onTile, onSlot, onSubmit,
+  prompt, imageUrl, onReplay, tiles, state, disabled, onTile, onPlace, onSlot, onSubmit,
 }: WordScrambleLandscapeProps) {
   const dense = tiles.length > 6
   const locked = state.locked || state.submitting || disabled
@@ -49,7 +50,7 @@ export default function WordScrambleLandscape({
             const tile = tiles.find((candidate) => candidate.tileId === tileId)
             return (
               <button type="button" key={index} data-letter-slot={index} aria-label={`Ô ${index + 1}${tile ? `: ${tile.character}` : ''}`}
-                className={`landscape-tile min-h-16 min-w-16 rounded-xl border-2 text-2xl font-black ${tile ? 'landscape-correct landscape-pop' : 'border-dashed opacity-80'}`}
+                className={`landscape-tile min-h-16 min-w-16 rounded-xl border-2 text-2xl font-black ${!tile ? 'border-dashed opacity-80' : !state.result ? 'landscape-pop' : state.result.isCorrect ? 'landscape-correct' : 'landscape-wrong'}`}
                 disabled={locked} onClick={() => onSlot(index)}>
                 {tile?.character ?? <span aria-hidden="true">·</span>}
               </button>
@@ -59,7 +60,13 @@ export default function WordScrambleLandscape({
         <div role="group" aria-label="Khay chữ cái" className="grid min-w-0 gap-1" style={grid}>
           {tiles.map((tile) => (
             <button type="button" key={tile.tileId} data-letter-tile={tile.tileId} aria-pressed={state.selectedTileId === tile.tileId}
-              className={`landscape-tile min-h-16 min-w-16 rounded-xl border-2 text-2xl font-black ${state.selectedTileId === tile.tileId ? 'ring-2 ring-amber-300' : ''} ${state.slots.includes(tile.tileId) ? 'invisible' : ''}`}
+              // Kéo chữ thả vào ô (chuột hoặc ngón tay); chạm chữ rồi chạm ô vẫn dùng được.
+              onPointerUp={(event) => {
+                const slot = document.elementFromPoint?.(event.clientX, event.clientY)?.closest<HTMLElement>('[data-letter-slot]')
+                if (slot && !locked) onPlace(tile.tileId, Number(slot.dataset.letterSlot))
+              }}
+              onPointerDown={(event) => event.currentTarget.setPointerCapture?.(event.pointerId)}
+              className={`landscape-tile touch-none min-h-16 min-w-16 rounded-xl border-2 text-2xl font-black ${state.selectedTileId === tile.tileId ? 'ring-2 ring-amber-300' : ''} ${state.slots.includes(tile.tileId) ? 'invisible' : ''}`}
               disabled={locked || state.slots.includes(tile.tileId)} onClick={() => onTile(tile.tileId)}>
               {tile.character}
             </button>

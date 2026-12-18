@@ -12,13 +12,14 @@ import ErrorNotice from '../components/ui/ErrorNotice'
 import { gradeLevelLabel, subjectLabel } from '../constants/labels'
 import { viText } from '../constants/viText'
 import { sortByUpdatedDesc, useGames } from '../hooks/useGames'
-import { useAuth } from '../hooks/useAuth'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useLiveSessions, useReviewNeeded } from '../hooks/useHomeData'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useTeacherAddress } from '../hooks/useTeacherProfile'
 import { ROUTES, presentPath } from '../routes/paths'
 import type { LiveSession, ReviewNeeded } from '../services/home'
 import type { GameSummary } from '../types/game-summary.types'
+import OnboardingInvitation from '../components/onboarding/OnboardingInvitation'
 import { parseApiError } from '../utils/apiError'
 import { reviewSeedParams } from '../utils/generateRequest'
 import { resultsLink } from '../utils/insights'
@@ -29,7 +30,7 @@ import { suggestTopics, topicToCreateLink } from '../utils/topicSuggestions'
 const RECENT_DRAFTS = 3
 // Bảng ghim chỉ giữ vài tờ để cô nhìn một lượt là thấy việc cần làm.
 const MAX_NOTES = 3
-// "Sẵn sàng chiếu" và "Lớp của cô" chỉ là lối tắt, xem đủ ở trang riêng.
+// "Sẵn sàng chiếu" và "Lớp của tôi" chỉ là lối tắt, xem đủ ở trang riêng.
 const MAX_SHORTCUTS = 3
 const COMPACT_TOPIC_COUNT = 2
 const CLASSROOM_ENTRANCE_MS = 920
@@ -70,7 +71,7 @@ function handleClassroomTouch(event: PointerEvent<HTMLDivElement>) {
 
 export default function Dashboard() {
   usePageTitle(viText.home.kicker)
-  const { user } = useAuth()
+  const addressee = useTeacherAddress()
   const gamesQuery = useGames()
   const [ambientPaused, setAmbientPaused] = useState(false)
   const openedAt = useRef<number | null>(null)
@@ -94,7 +95,6 @@ export default function Dashboard() {
   const topics = useMemo(() => suggestTopics(sorted), [sorted])
   const drafts = sorted.filter((game) => game.status === 'DRAFT').slice(0, RECENT_DRAFTS)
   const published = sorted.filter((game) => game.status === 'PUBLISHED')
-  const firstName = user?.fullName?.trim().split(/\s+/).pop()
 
   // Trái: bảng, bục giảng và cây chỉ. Phải: bảng ghim và hai lối tắt. Hẹp hơn xl thì xếp chồng.
   return (
@@ -109,8 +109,9 @@ export default function Dashboard() {
       <RoomFloor />
       <WallDecor paused={ambientPaused} />
       <PointerArea>
-        <Board firstName={firstName} topics={topics} />
+        <Board addressee={addressee} topics={topics} />
 
+        <OnboardingInvitation />
         <section aria-labelledby="drafts-title" className="mt-4">
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <h2 id="drafts-title" className="font-display text-2xl font-extrabold text-ink">
@@ -183,10 +184,11 @@ export default function Dashboard() {
   )
 }
 
-// Việc tạo game nằm ở trang riêng (/games/new); bảng phấn chỉ chào và đưa cô tới đó.
-function Board({ firstName, topics }: { firstName: string | undefined; topics: ReturnType<typeof suggestTopics> }) {
+// Bảng phấn chào giáo viên và dẫn tới trang tạo game.
+function Board({ addressee, topics }: { addressee: string; topics: ReturnType<typeof suggestTopics> }) {
   const [showAllTopics, setShowAllTopics] = useState(false)
-  const greeting = `${viText.home.greeting}${firstName ? ` ${firstName}` : ''}, ${viText.home.greetingQuestion}`
+  const salutation = addressee ? `${viText.home.greeting} ${addressee}` : viText.home.greetingGeneric
+  const greeting = `${salutation}, ${viText.home.greetingQuestion}`
   const topicItem = (topic: (typeof topics)[number], className?: string) => (
     <li key={topic.id} className={className}>
       <Link

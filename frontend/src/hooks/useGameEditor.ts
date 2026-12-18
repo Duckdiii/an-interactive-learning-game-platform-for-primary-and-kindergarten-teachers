@@ -29,6 +29,7 @@ export type AutosaveStatus = 'saved' | 'pending' | 'saving' | 'blocked' | 'error
 interface GameEditorOptions {
   // Còn chữ gõ chưa vào bản nháp: hoãn tự lưu để không lưu bản cũ.
   paused?: boolean
+  onManualSaveSuccess?: () => void
 }
 
 // Đã đăng xuất (ở tab này hoặc tab khác) thì tuyệt đối không ghi sao lưu: dọn dẹp khi rời trang vẫn chạy sau khi đăng xuất đã xóa
@@ -54,7 +55,7 @@ export type ApplyRegeneratedResult = { ok: true } | { ok: false; reason: 'stale'
 
 // Toàn bộ logic của một phiên soạn thảo (trạng thái bản nháp, kiểm tra trước khi lưu, lưu, sao lưu và khôi phục) để trang chỉ
 // còn lo bố cục. Lưu thất bại KHÔNG bao giờ động tới bản đang soạn.
-export function useGameEditor(game: GameResponse, { paused = false }: GameEditorOptions = {}) {
+export function useGameEditor(game: GameResponse, { paused = false, onManualSaveSuccess }: GameEditorOptions = {}) {
   // `owner` là MÃ giáo viên dùng cho sao lưu (chưa có mã thì không sao lưu); `queryOwner` chỉ để đặt khóa bộ nhớ đệm.
   const { teacherId: owner, cacheOwner } = useTeacherIdentity()
   const queryOwner = cacheOwner ?? ''
@@ -77,17 +78,18 @@ export function useGameEditor(game: GameResponse, { paused = false }: GameEditor
   const [conflictHold, setConflictHold] = useState(false)
 
   const mutation = useMutation({
-    mutationFn: ({ snapshot }: { snapshot: GameDsl; manualSave?: ReadonlySet<string> | null }) => updateGame(game.gameId, snapshot),
+    mutationFn: ({ snapshot }: { snapshot: GameDsl; manualSave?: ReadonlySet<string> | null; fromButton?: boolean }) => updateGame(game.gameId, snapshot),
     onError: (error) => {
       if (parseApiError(error, '').code === 'CONFLICT') setConflictHold(true)
     },
-    onSuccess: (response, { snapshot, manualSave }) => {
+    onSuccess: (response, { snapshot, manualSave, fromButton }) => {
       setConflictHold(false)
       dispatch({ type: 'saved', snapshot, manualSave })
       setBaseUpdatedAt(response.updatedAt)
       clearDraft(owner, game.gameId)
       setAttempted(false)
       queryClient.setQueryData(gameQueryKey(queryOwner, game.gameId), response)
+      if (fromButton) onManualSaveSuccess?.()
       // Danh sách "Trò chơi của tôi" có ngày cập nhật và tên: làm mới để khớp bản vừa lưu.
       void queryClient.invalidateQueries({ queryKey: gamesQueryKey(queryOwner) })
     },
@@ -110,6 +112,7 @@ export function useGameEditor(game: GameResponse, { paused = false }: GameEditor
       clearDraft(owner, game.gameId)
       setPublishAttempted(false)
       setPublishResult(result)
+      onManualSaveSuccess?.()
       // Chưa biết mốc thật của máy chủ: tạm dùng giờ máy để bản sao lưu sau đó không bị coi là cũ hơn bản vừa xuất bản; lấy lại được thì thay bằng mốc thật.
       setBaseUpdatedAt(new Date().toISOString())
       // Kết quả xuất bản không có `updatedAt`: đặt trạng thái ngay để tiêu đề đổi tức thì, rồi lấy bản thật để mốc thời gian khớp máy chủ.
@@ -250,7 +253,7 @@ export function useGameEditor(game: GameResponse, { paused = false }: GameEditor
 
     // Gửi bản đã cắt khoảng trắng hai đầu; bản đang soạn cũng được cắt để không còn "chưa lưu" chỉ vì dấu cách thừa.
     dispatch({ type: 'normalize' })
-    mutation.mutate({ snapshot: trimContent(state.draft), manualSave: state.manualSave })
+    mutation.mutate({ snapshot: trimContent(state.draft), manualSave: state.manualSave, fromButton: true })
 
     return []
   }

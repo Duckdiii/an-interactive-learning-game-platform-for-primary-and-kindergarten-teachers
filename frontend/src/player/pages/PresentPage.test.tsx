@@ -10,6 +10,13 @@ import { loginAsTeacher, renderWithProviders } from '../../test/renderWithApp'
 import type { GameResponse } from '../../types/game-response.types'
 import { playSound } from '../../games/common/sound'
 import PresentPage from './PresentPage'
+import { findOpenLiveRoom, openLiveRoom } from '../room/liveRoomApi'
+
+vi.mock('../room/liveRoomApi', async (original) => ({
+  ...(await original<typeof import('../room/liveRoomApi')>()),
+  findOpenLiveRoom: vi.fn(),
+  openLiveRoom: vi.fn(),
+}))
 
 vi.mock('../../services/gameService', async (original) => ({
   ...(await original<typeof import('../../services/gameService')>()),
@@ -40,7 +47,7 @@ const renderPage = () =>
     <Routes>
       <Route path="/present/:gameId" element={<PresentPage />} />
     </Routes>,
-    '/present/g1',
+    '/present/g1?local=1',
   )
 
 beforeEach(() => loginAsTeacher())
@@ -51,6 +58,34 @@ afterEach(() => {
 })
 
 describe('PresentPage', () => {
+  const openRoute = () => renderWithProviders(
+    <Routes>
+      <Route path="/present/:gameId" element={<PresentPage />} />
+      <Route path="/presentation/:sessionId" element={<p>màn chờ có mã QR</p>} />
+      <Route path="/rooms/host/:gameId" element={<p>màn chọn lớp và chế độ</p>} />
+    </Routes>,
+    '/present/g1',
+  )
+  const room = { sessionId: 's1', accessCode: '482913', status: 'WAITING', sessionType: 'SOLO' } as const
+
+  it('game đã đăng chưa có phòng: sang màn chọn lớp và chế độ, chưa mở phòng', async () => {
+    mockedGetGame.mockResolvedValue({ ...buildMockGameContents()[0], gameId: 'g1', status: 'PUBLISHED' } as GameResponse)
+    vi.mocked(findOpenLiveRoom).mockResolvedValue(null)
+    openRoute()
+
+    expect(await screen.findByText('màn chọn lớp và chế độ')).toBeInTheDocument()
+    expect(openLiveRoom).not.toHaveBeenCalled()
+  })
+
+  it('đang có phòng mở thì dùng lại, không mở thêm', async () => {
+    mockedGetGame.mockResolvedValue({ ...buildMockGameContents()[0], gameId: 'g1', status: 'PUBLISHED' } as GameResponse)
+    vi.mocked(findOpenLiveRoom).mockResolvedValue({ ...room })
+    openRoute()
+
+    expect(await screen.findByText('màn chờ có mã QR')).toBeInTheDocument()
+    expect(openLiveRoom).not.toHaveBeenCalled()
+  })
+
   it('mở game trong khung trình chiếu, có thanh điều khiển của giáo viên', async () => {
     const content = buildMockGameContents()[0]
     mockedGetGame.mockResolvedValue({ ...content, gameId: 'g1', status: 'PUBLISHED' } as GameResponse)
@@ -71,6 +106,7 @@ describe('PresentPage', () => {
 
     expect(await screen.findByText('Cả lớp sẵn sàng chưa nào?')).toBeInTheDocument()
     expect(screen.getByText(`${content.questions.length} câu`)).toBeInTheDocument()
+    expect(screen.getByText('Chơi chung trên tivi')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /chào/i })).toBeInTheDocument()
     expect(screen.getByText('Phím Space để bắt đầu')).toBeInTheDocument()
 

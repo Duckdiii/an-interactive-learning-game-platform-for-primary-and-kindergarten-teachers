@@ -1,3 +1,4 @@
+import { openQuestionSettings } from '../test/editorQuestionSettings'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getMockGame, resetMockGames, saveMockGame } from '../test/mock/mockGames'
@@ -86,6 +87,7 @@ describe('form sửa câu ORDERING (WorkspaceEditor)', () => {
     expect(stepBox(0)).toHaveValue('7')
     expect(stepBox(1)).toHaveValue('2')
     expect(stepBox(2)).toHaveValue('5')
+    openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Xếp các số từ bé đến lớn')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
     expect(timingBox(/^Điểm/)).toHaveValue('10')
