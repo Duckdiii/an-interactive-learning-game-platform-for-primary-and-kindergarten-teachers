@@ -5,7 +5,7 @@ function WallClock() {
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    const wide = window.matchMedia?.('(min-width: 1700px)')
+    const wide = window.matchMedia?.('(min-width: 1280px)')
     if (!wide) return
 
     let nextTick: number | undefined
@@ -43,13 +43,13 @@ function WallClock() {
 }
 
 // Đồ trang trí phòng học: chỉ để nhìn (aria-hidden, không nhận chuột). Muốn đổi chủ đề thì thay hình ở đây.
-// Đồng hồ, cửa sổ, chậu cây cần một dải tường trống nên chỉ hiện trên màn thật rộng.
+// Đồng hồ, cửa sổ, chậu cây hiện từ màn hình laptop (xl: 1280px+) để nhất quán ở mức zoom 100% lẫn khi thu nhỏ.
 export function WallDecor({ paused }: { paused: boolean }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 flex-col items-center min-[1700px]:flex">
-      <span className="mr-2 block aspect-square w-14 self-end">{paused ? null : <WallClock />}</span>
-      <img src={classroomArt('window')} alt="" className="shadow-object mt-6 w-24" />
-      <span className="shadow-ground mt-auto mr-3 block w-16">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-16 flex-col items-center xl:flex 2xl:w-20">
+      <span className="mr-1 block aspect-square w-11 self-end 2xl:mr-2 2xl:w-12">{paused ? null : <WallClock />}</span>
+      <img src={classroomArt('window')} alt="" className="shadow-object mt-3 w-16 2xl:mt-4 2xl:w-20" />
+      <span className="shadow-ground mt-auto mr-2 block w-12 2xl:w-14">
         <svg viewBox="0 0 160 216" className="shadow-object block w-full">
           <g className="classroom-plant-leaves">
             <use href={`${classroomArt('plant')}#plant-leaves`} />

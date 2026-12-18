@@ -248,9 +248,9 @@
     position: absolute;
     z-index: -1;
     top: 0.125rem;
-    left: calc((100% - 20rem) * 0.16);
-    width: 20rem;
-    height: 3rem;
+    left: calc((100% - 16rem) * 0.16);
+    width: 16rem;
+    height: 2.25rem;
     background: url('/images/classroom/bunting.svg') center / contain no-repeat;
     pointer-events: none;
   }
@@ -307,7 +307,7 @@
 .classroom-floor {
   position: absolute;
   z-index: -1;
-  top: calc(100% - 3.5rem);
+  top: calc(100% - 2.25rem);
   left: 50%;
   width: 200vw;
   height: 200rem;
@@ -549,7 +549,8 @@
   }
 }
 
-/* Bản đồ hành trình (trang Kết quả): cờ trạm cần ôn phấp phới; vòng sáng dưới chân trạm khi chọn hoặc focus bàn phím. */
+/* Bản đồ hành trình & trang Kết quả: hoạt ảnh nền (mây, nắng, sóng, thỏ, rương, cờ), trạm nảy lên lần lượt,
+   vòng tiến độ và biểu đồ thanh ngang. Tắt hoàn toàn khi người dùng chọn giảm chuyển động hoặc bấm dừng nền. */
 @keyframes journey-flag {
   0%, 100% {
     transform: skewY(0deg) scaleX(1);
@@ -559,11 +560,238 @@
   }
 }
 
+@keyframes journey-cloud-drift {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(26px);
+  }
+}
+
+@keyframes journey-sun-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-river-flow {
+  0% {
+    transform: translateX(-10px);
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(12px);
+    opacity: 0.4;
+  }
+}
+
+@keyframes journey-trail-march {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+
+@keyframes journey-rabbit-hop {
+  0%, 72%, 100% {
+    transform: translateY(0) scaleY(1);
+  }
+  77% {
+    transform: translateY(1.5px) scaleY(0.92);
+  }
+  83% {
+    transform: translateY(-7px) scaleY(1.06);
+  }
+  89% {
+    transform: translateY(0) scaleY(0.95);
+  }
+  94% {
+    transform: translateY(-4px) scaleY(1.03);
+  }
+}
+
+@keyframes journey-sparkle {
+  0%, 100% {
+    transform: scale(0.72) rotate(0deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.18) rotate(18deg);
+    opacity: 1;
+  }
+}
+
+@keyframes journey-tree-sway {
+  0%, 100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes journey-station-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes journey-halo-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes results-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes results-ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 138);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset, 0);
+  }
+}
+
+@keyframes results-bar-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .journey-flag {
+  .journey-flag,
+  .journey-house-flag {
     animation: journey-flag 2.4s ease-in-out infinite;
     transform-box: fill-box;
     transform-origin: left center;
+  }
+
+  .journey-house-flag {
+    animation-duration: 3s;
+  }
+
+  .journey-cloud-slow {
+    animation: journey-cloud-drift 18s ease-in-out infinite;
+  }
+
+  .journey-cloud-fast {
+    animation: journey-cloud-drift 13s ease-in-out -5s infinite reverse;
+  }
+
+  .journey-sun-glow {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sun-pulse 4.4s ease-in-out infinite;
+  }
+
+  .journey-river-wave {
+    animation: journey-river-flow 3.4s ease-in-out infinite;
+  }
+
+  .journey-trail-dots {
+    animation: journey-trail-march 2.2s linear infinite;
+  }
+
+  .journey-rabbit {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-rabbit-hop 4.6s ease-in-out infinite;
+  }
+
+  .journey-chest-sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sparkle 2.4s ease-in-out infinite;
+  }
+
+  .journey-chest-sparkle-delay {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-sparkle 2.4s ease-in-out -1.2s infinite;
+  }
+
+  .journey-tree-sway {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-tree-sway 6.5s ease-in-out infinite;
+  }
+
+  .journey-station-pop {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: journey-station-pop 420ms cubic-bezier(0.34, 1.45, 0.64, 1) backwards;
+    animation-delay: var(--station-delay, 0ms);
+  }
+
+  .journey-station[aria-pressed="true"] .journey-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: journey-halo-pulse 2s ease-in-out infinite;
+  }
+
+  .results-fade-up {
+    animation: results-fade-up 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  .results-ring-fill {
+    animation: results-ring-fill 850ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 120ms);
+  }
+
+  .results-bar-fill {
+    transform-origin: left center;
+    animation: results-bar-fill 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: var(--stagger-delay, 0ms);
+  }
+
+  [data-results-ambient-paused] .journey-flag,
+  [data-results-ambient-paused] .journey-house-flag,
+  [data-results-ambient-paused] .journey-cloud-slow,
+  [data-results-ambient-paused] .journey-cloud-fast,
+  [data-results-ambient-paused] .journey-sun-glow,
+  [data-results-ambient-paused] .journey-river-wave,
+  [data-results-ambient-paused] .journey-trail-dots,
+  [data-results-ambient-paused] .journey-rabbit,
+  [data-results-ambient-paused] .journey-chest-sparkle,
+  [data-results-ambient-paused] .journey-chest-sparkle-delay,
+  [data-results-ambient-paused] .journey-tree-sway,
+  [data-results-ambient-paused] .journey-halo {
+    animation-play-state: paused;
   }
 }
 
@@ -591,12 +819,16 @@
 
 .journey-station:hover .journey-board,
 .journey-station:focus-visible .journey-board {
-  transform: translateY(-3px);
+  transform: translateY(-5px);
+}
+
+.journey-station[aria-pressed="true"] .journey-board {
+  transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .journey-board {
-    transition: transform 0.15s ease-out;
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 }
 
@@ -687,6 +919,53 @@
 
 .card-in {
   animation: card-in 380ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+/* Trang Gửi góp ý: máy bay giấy bay nhẹ, sao nảy khi chọn, dấu tích vẽ ra khi gửi thành công. */
+@keyframes feedback-plane-float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(5px, -6px) rotate(2deg);
+  }
+}
+
+@keyframes feedback-star-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.24);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes feedback-check-draw {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-plane-float {
+    animation: feedback-plane-float 3.6s ease-in-out infinite;
+  }
+
+  .feedback-star-active {
+    animation: feedback-star-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .feedback-check-path {
+    stroke-dasharray: 36;
+    stroke-dashoffset: 0;
+    animation: feedback-check-draw 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

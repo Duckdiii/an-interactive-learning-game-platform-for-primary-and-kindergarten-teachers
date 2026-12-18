@@ -14,6 +14,7 @@ import IdeaSuggestions from '../components/create/IdeaSuggestions'
 import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
 import UnderstandingCard from '../components/create/UnderstandingCard'
+import type { UnderstandingPanelSize } from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
 import { useIsDesktop } from '../hooks/useIsDesktop'
 import { composeIdea } from '../utils/understandingIdea'
@@ -95,6 +96,7 @@ export default function CreateGamePage() {
   const [fileError, setFileError] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [step, setStep] = useState<Step>(() => (params.get('step') === 'suggest' && initialIdea ? 'suggest' : 'describe'))
+  const [understandingSize, setUnderstandingSize] = useState<UnderstandingPanelSize>('split')
   const [mode, setMode] = useState<Mode>('idea')
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
   const [guideGameId, setGuideGameId] = useState<string | null>(null)
@@ -471,13 +473,28 @@ export default function CreateGamePage() {
       pending={chat.pending || creation.creating}
       awaitingAnswer={chat.question !== null}
       subject={lesson.subject}
+      originalIdea={idea}
+      size={understandingSize}
+      onSizeChange={setUnderstandingSize}
       onChange={chat.editCard}
       onConfirm={confirmUnderstanding}
     />
   ) : null
 
+  const chatContextBadge = [
+    lesson.subject ? subjectLabel(lesson.subject) : '',
+    lesson.gradeLevel ? gradeLevelLabel(lesson.gradeLevel) : '',
+  ].filter(Boolean).join(' · ')
+
+  const chatLayoutClass =
+    understandingSize === 'split'
+      ? 'lg:grid-cols-[minmax(0,1.18fr)_minmax(0,1fr)] lg:items-stretch lg:h-[min(42rem,calc(100vh-12.5rem))]'
+      : understandingSize === 'collapsed'
+        ? 'mx-auto w-full max-w-4xl grid-cols-1'
+        : 'grid-cols-1'
+
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className={`space-y-4 sm:space-y-6 ${step === 'chat' ? 'w-full' : 'mx-auto max-w-5xl'}`}>
       <header className="space-y-3">
         {step === 'describe' ? (
           <Link
@@ -518,22 +535,27 @@ export default function CreateGamePage() {
           <li aria-hidden="true" className="hidden h-0.5 w-6 bg-ink/20 sm:block" />
           <StepMarker number={3} label={text.stepCompose} current={step !== 'describe' && creation.creating} done={false} />
         </ol>
-        <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
-          {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
-        </h1>
-        {step === 'chat' ? (
-          <Button type="button" variant="secondary" onClick={backToDescribe}>
-            {text.suggestBack}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 id="create-step-title" ref={stepHeadingRef} tabIndex={-1} className="font-display text-3xl font-extrabold outline-none sm:text-4xl">
+            {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
+          </h1>
+          {step === 'chat' ? (
+            <Button type="button" variant="secondary" onClick={backToDescribe}>
+              {text.suggestBack}
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <div
         key={step}
-        className={`grid items-start gap-6 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}`}
+        className={`grid items-start gap-5 ${step !== 'describe' ? 'page-in' : ''} ${step === 'describe' ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : step === 'chat' ? chatLayoutClass : ''}`}
       >
-        {!desktop ? understandingCard : null}
-        <div key="step-content" className="min-w-0 space-y-6">
+        {!desktop || (step === 'chat' && understandingSize !== 'split') ? understandingCard : null}
+        <div
+          key="step-content"
+          className={`min-w-0 ${step === 'chat' && understandingSize === 'split' ? 'lg:h-full lg:min-h-0' : 'space-y-6'} ${step === 'chat' && understandingSize === 'expanded' ? 'hidden' : ''}`}
+        >
           {step === 'describe' ? (
             <form
               onSubmit={onSubmit}
@@ -740,6 +762,7 @@ export default function CreateGamePage() {
               pending={chat.pending}
               error={chat.error}
               canSend={chat.canSend}
+              contextBadge={chatContextBadge || undefined}
               onSend={chat.send}
               onRetry={chat.retry}
             />
@@ -818,7 +841,7 @@ export default function CreateGamePage() {
         {step === 'describe' ? (
           <IdeaSuggestions subject={lesson.subject} group={group} onPick={pickIdea} />
         ) : null}
-        {desktop ? understandingCard : null}
+        {desktop && (step !== 'chat' || understandingSize === 'split') ? understandingCard : null}
       </div>
     </div>
   )

@@ -410,6 +410,22 @@ describe('Trang Kết quả', () => {
       expect(screen.queryByRole('region', { name: 'Chi tiết câu 4' })).toBeNull()
     })
 
+    it('nút dừng/bật chuyển động nền gắn đúng trạng thái lên bản đồ hành trình', async () => {
+      const user = userEvent.setup()
+      renderResults('/results?gameId=g1')
+      await screen.findByText('26')
+
+      const mapSvg = screen.getByRole('group', { name: /Bản đồ hành trình/ })
+      const mapHost = mapSvg.parentElement
+      expect(mapHost).not.toHaveAttribute('data-results-ambient-paused')
+
+      await user.click(screen.getByRole('button', { name: 'Dừng chuyển động nền' }))
+      expect(mapHost).toHaveAttribute('data-results-ambient-paused', 'true')
+
+      await user.click(screen.getByRole('button', { name: 'Bật chuyển động nền' }))
+      expect(mapHost).not.toHaveAttribute('data-results-ambient-paused')
+    })
+
     it('câu không có đề (Backend trả "Câu N"): tiêu đề chi tiết không lặp lại "Câu N: Câu N"', async () => {
       const user = userEvent.setup()
       useInsights(
