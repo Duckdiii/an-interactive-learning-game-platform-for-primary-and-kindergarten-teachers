@@ -177,13 +177,13 @@ function AppLayoutShell() {
         tabIndex={-1}
         className={[
           'relative mx-auto w-full min-w-0 max-w-6xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-6 outline-none sm:px-6 sm:pb-28 sm:pt-8 lg:mx-0 lg:max-w-none lg:px-10 lg:pb-12',
-          showSettings && !isDashboard ? 'lg:pt-5' : '',
+          showSettings && !isDashboard ? 'lg:pt-12 2xl:pt-8' : '',
           // Trang chủ là phòng học: tường, dây cờ; overflow-clip cắt phần sàn rộng quá khung.
           // Trên laptop/desktop (xl+), căn giữa theo chiều cao màn hình với đệm gọn để toàn bộ Dashboard nằm trọn khung nhìn.
           isDashboard ? 'classroom-wall isolate overflow-clip max-sm:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-6 lg:pb-4 lg:pt-9 xl:flex xl:min-h-dvh xl:flex-col xl:justify-center xl:px-7 xl:pb-2.5 xl:pt-7 2xl:px-10' : '',
         ].join(' ')}
       >
-        {showSettings && isDashboard ? (
+        {showSettings ? (
           <div className="absolute right-7 top-1.5 z-50 hidden lg:block 2xl:right-10">
             <SettingsMenu />
           </div>
@@ -202,11 +202,6 @@ function AppLayoutShell() {
                   : 'max-w-5xl',
           ].join(' ')}
         >
-          {showSettings && !isDashboard ? (
-            <div className="mb-2 hidden justify-end lg:flex">
-              <SettingsMenu />
-            </div>
-          ) : null}
           <Outlet />
         </div>
       </main>
