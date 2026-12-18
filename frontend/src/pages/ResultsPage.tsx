@@ -14,6 +14,7 @@ import SubjectChip from '../components/ui/SubjectChip'
 import { MIXED_TILES } from '../components/ui/tileSets'
 import { gameTypeLabel, gradeLevelLabel } from '../constants/labels'
 import { viText } from '../constants/viText'
+import { useDisplayPreferences } from '../context/displayPreferencesObject'
 import { sortByUpdatedDesc, useGames } from '../hooks/useGames'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useGameInsights, useQuestionInsights } from '../hooks/useHomeData'
@@ -461,7 +462,8 @@ const LEGEND = [
 
 function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter, range }: InsightsProps) {
   const selected = insights.questions.find((question) => question.questionId === selectedQuestionId)
-  const [ambientPaused, setAmbientPaused] = useState(false)
+  const { preferences } = useDisplayPreferences()
+  const ambientPaused = preferences.ambientPaused
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | SVGElement>(null)
 
@@ -599,23 +601,14 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
             </h2>
             <p className="text-base font-semibold text-ink-soft">{text.mapHint}</p>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
-              {LEGEND.map((item) => (
-                <li key={item.label} className="flex items-center gap-2">
-                  <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
-                  {item.label}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => setAmbientPaused(!ambientPaused)}
-              className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold text-ink-soft transition hover:border-brand/50 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand-strong"
-            >
-              {ambientPaused ? viText.home.resumeAmbient : viText.home.pauseAmbient}
-            </button>
-          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
+            {LEGEND.map((item) => (
+              <li key={item.label} className="flex items-center gap-2">
+                <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
+                {item.label}
+              </li>
+            ))}
+          </ul>
           <JourneyMap
             questions={insights.questions}
             completionRate={insights.completionRate}

@@ -46,10 +46,10 @@ function WallClock() {
 // Đồng hồ, cửa sổ, chậu cây hiện từ màn hình laptop (xl: 1280px+) để nhất quán ở mức zoom 100% lẫn khi thu nhỏ.
 export function WallDecor({ paused }: { paused: boolean }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 hidden w-16 flex-col items-center xl:flex 2xl:w-20">
-      <span className="mr-1 block aspect-square w-11 self-end 2xl:mr-2 2xl:w-12">{paused ? null : <WallClock />}</span>
-      <img src={classroomArt('window')} alt="" className="shadow-object mt-3 w-16 2xl:mt-4 2xl:w-20" />
-      <span className="shadow-ground mt-auto mr-2 block w-12 2xl:w-14">
+    <div aria-hidden="true" className="classroom-decor-col pointer-events-none absolute inset-y-0 left-0 hidden w-16 flex-col items-center xl:flex">
+      <span className="classroom-decor-clock mr-1 block aspect-square w-11 self-end 2xl:mr-2">{paused ? null : <WallClock />}</span>
+      <img src={classroomArt('window')} alt="" className="classroom-decor-window shadow-object mt-3 w-16 2xl:mt-4" />
+      <span className="classroom-decor-plant shadow-ground mt-auto mr-2 block w-12">
         <svg viewBox="0 0 160 216" className="shadow-object block w-full">
           <g className="classroom-plant-leaves">
             <use href={`${classroomArt('plant')}#plant-leaves`} />

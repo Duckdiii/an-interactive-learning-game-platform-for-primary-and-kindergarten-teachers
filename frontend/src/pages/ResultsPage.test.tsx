@@ -2,6 +2,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import SettingsMenu from '../components/settings/SettingsMenu'
+import DisplayPreferencesProvider from '../context/DisplayPreferencesContext'
 import { fetchClassrooms } from '../api/classroomsApi'
 import { getGames } from '../api/gamesApi'
 import { getHomeApi } from '../services/home'
@@ -410,19 +412,29 @@ describe('Trang Kết quả', () => {
       expect(screen.queryByRole('region', { name: 'Chi tiết câu 4' })).toBeNull()
     })
 
-    it('nút dừng/bật chuyển động nền gắn đúng trạng thái lên bản đồ hành trình', async () => {
+    it('tắt/bật chuyển động nền trong Cài đặt gắn đúng trạng thái lên bản đồ hành trình', async () => {
       const user = userEvent.setup()
-      renderResults('/results?gameId=g1')
+      window.localStorage.removeItem('aigame_display_preferences_v1')
+      renderWithProviders(
+        <DisplayPreferencesProvider>
+          <SettingsMenu />
+          <Routes>
+            <Route path="/results" element={<ResultsPage />} />
+          </Routes>
+        </DisplayPreferencesProvider>,
+        '/results?gameId=g1',
+      )
       await screen.findByText('26')
 
       const mapSvg = screen.getByRole('group', { name: /Bản đồ hành trình/ })
       const mapHost = mapSvg.parentElement
       expect(mapHost).not.toHaveAttribute('data-results-ambient-paused')
 
-      await user.click(screen.getByRole('button', { name: 'Dừng chuyển động nền' }))
+      await user.click(screen.getByRole('button', { name: 'Cài đặt' }))
+      await user.click(screen.getByRole('switch', { name: 'Chuyển động nền' }))
       expect(mapHost).toHaveAttribute('data-results-ambient-paused', 'true')
 
-      await user.click(screen.getByRole('button', { name: 'Bật chuyển động nền' }))
+      await user.click(screen.getByRole('switch', { name: 'Chuyển động nền' }))
       expect(mapHost).not.toHaveAttribute('data-results-ambient-paused')
     })
 
