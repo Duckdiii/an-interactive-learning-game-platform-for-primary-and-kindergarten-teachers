@@ -13,10 +13,12 @@ export function RoundTree(props: At) {
     <g transform={at(props)}>
       <ellipse cx="30" cy="76" rx="17" ry="3.5" fill="#000" fillOpacity=".12" />
       <rect x="26" y="48" width="8" height="28" rx="3" fill="#8a5a2b" />
-      <circle cx="30" cy="32" r="24" fill="#4f9a3a" />
-      <circle cx="21" cy="25" r="14" fill="#6bb54f" />
-      <circle cx="39" cy="39" r="12" fill="#3f8530" />
-      <circle cx="18" cy="21" r="4" fill="#8fcf6a" />
+      <g className="journey-tree-sway">
+        <circle cx="30" cy="32" r="24" fill="#4f9a3a" />
+        <circle cx="21" cy="25" r="14" fill="#6bb54f" />
+        <circle cx="39" cy="39" r="12" fill="#3f8530" />
+        <circle cx="18" cy="21" r="4" fill="#8fcf6a" />
+      </g>
     </g>
   )
 }
@@ -26,9 +28,11 @@ export function Pine(props: At) {
     <g transform={at(props)}>
       <ellipse cx="22" cy="80" rx="14" ry="3" fill="#000" fillOpacity=".12" />
       <rect x="18" y="60" width="8" height="20" rx="2" fill="#7a4e26" />
-      <polygon points="22,22 42,62 2,62" fill="#2f7a44" />
-      <polygon points="22,4 38,40 6,40" fill="#3b8f50" />
-      <polygon points="22,4 30,22 22,20" fill="#5aae6a" />
+      <g className="journey-tree-sway">
+        <polygon points="22,22 42,62 2,62" fill="#2f7a44" />
+        <polygon points="22,4 38,40 6,40" fill="#3b8f50" />
+        <polygon points="22,4 30,22 22,20" fill="#5aae6a" />
+      </g>
     </g>
   )
 }
@@ -69,13 +73,15 @@ export function Rock(props: At) {
   )
 }
 
-export function Cloud(props: At) {
+export function Cloud({ x, y, variant = 'slow' }: At & { variant?: 'slow' | 'fast' }) {
   return (
-    <g transform={at(props)} fill="#fff">
-      <ellipse cx="48" cy="30" rx="44" ry="10" />
-      <circle cx="34" cy="22" r="14" />
-      <circle cx="56" cy="16" r="16" />
-      <circle cx="72" cy="26" r="10" />
+    <g transform={at({ x, y })} fill="#fff">
+      <g className={variant === 'fast' ? 'journey-cloud-fast' : 'journey-cloud-slow'}>
+        <ellipse cx="48" cy="30" rx="44" ry="10" />
+        <circle cx="34" cy="22" r="14" />
+        <circle cx="56" cy="16" r="16" />
+        <circle cx="72" cy="26" r="10" />
+      </g>
     </g>
   )
 }
@@ -83,7 +89,7 @@ export function Cloud(props: At) {
 export function Sun(props: At) {
   return (
     <g transform={at(props)}>
-      <circle cx="32" cy="32" r="30" fill="#fde7a8" />
+      <circle className="journey-sun-glow" cx="32" cy="32" r="30" fill="#fde7a8" />
       <circle cx="32" cy="32" r="20" fill="#f6c445" />
     </g>
   )
@@ -100,7 +106,7 @@ export function House(props: At) {
       <rect x="20" y="44" width="12" height="11" rx="2" fill="#b5d4f4" stroke="#c98a4a" strokeWidth="1.5" />
       <rect x="55" y="44" width="10" height="11" rx="2" fill="#b5d4f4" stroke="#c98a4a" strokeWidth="1.5" />
       <line x1="42" y1="8" x2="42" y2="-2" stroke="#7a4e26" strokeWidth="2" />
-      <path d="M42 -2 L54 2 L42 6 Z" fill="#2f9e6e" />
+      <path className="journey-house-flag" d="M42 -2 L54 2 L42 6 Z" fill="#2f9e6e" />
     </g>
   )
 }
@@ -116,8 +122,8 @@ export function Chest(props: At) {
       <rect x="12" y="30" width="64" height="38" rx="5" fill="#b8742a" stroke="#7d4a19" strokeWidth="2.5" />
       <rect x="12" y="38" width="64" height="6" fill="#7d4a19" />
       <rect x="38" y="36" width="12" height="14" rx="2" fill="#f6c445" stroke="#7d4a19" strokeWidth="2" />
-      <path d="M8 14 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" fill="#fff3b0" />
-      <path d="M78 8 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#fff3b0" />
+      <path className="journey-chest-sparkle" d="M8 14 l3 -7 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 z" fill="#fff3b0" />
+      <path className="journey-chest-sparkle-delay" d="M78 8 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#fff3b0" />
     </g>
   )
 }
@@ -126,14 +132,16 @@ export function Rabbit(props: At) {
   return (
     <g transform={at(props)}>
       <ellipse cx="20" cy="37" rx="14" ry="2.5" fill="#000" fillOpacity=".1" />
-      <ellipse cx="22" cy="28" rx="12" ry="9" fill="#f7f4ee" />
-      <circle cx="12" cy="20" r="7" fill="#f7f4ee" />
-      <ellipse cx="9" cy="8" rx="2.6" ry="8" fill="#f7f4ee" />
-      <ellipse cx="15" cy="8" rx="2.6" ry="8" fill="#f7f4ee" />
-      <ellipse cx="9" cy="9" rx="1.2" ry="5" fill="#f4c0d1" />
-      <ellipse cx="15" cy="9" rx="1.2" ry="5" fill="#f4c0d1" />
-      <circle cx="10" cy="19" r="1.3" fill="#2c2c2a" />
-      <circle cx="34" cy="27" r="3" fill="#fff" />
+      <g className="journey-rabbit">
+        <ellipse cx="22" cy="28" rx="12" ry="9" fill="#f7f4ee" />
+        <circle cx="12" cy="20" r="7" fill="#f7f4ee" />
+        <ellipse cx="9" cy="8" rx="2.6" ry="8" fill="#f7f4ee" />
+        <ellipse cx="15" cy="8" rx="2.6" ry="8" fill="#f7f4ee" />
+        <ellipse cx="9" cy="9" rx="1.2" ry="5" fill="#f4c0d1" />
+        <ellipse cx="15" cy="9" rx="1.2" ry="5" fill="#f4c0d1" />
+        <circle cx="10" cy="19" r="1.3" fill="#2c2c2a" />
+        <circle cx="34" cy="27" r="3" fill="#fff" />
+      </g>
     </g>
   )
 }
@@ -159,6 +167,7 @@ export function River({ y }: { y: number }) {
         fill="var(--color-journey-river)"
       />
       <path
+        className="journey-river-wave"
         d="M60 284 q14 -4 28 0 M300 290 q14 -4 28 0 M520 284 q14 -4 28 0"
         stroke="#fff"
         strokeOpacity=".7"

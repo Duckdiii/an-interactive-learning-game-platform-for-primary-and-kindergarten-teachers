@@ -8,9 +8,11 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "depcruise": "depcruise src --config .dependency-cruiser.cjs",
+    "knip": "knip",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "capture:ui": "node scripts/capture-ui-evidence.mjs"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.5.0",
@@ -44,6 +46,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "dependency-cruiser": "^18.7.2",
     "jsdom": "^29.1.1",
+    "knip": "^6.56.2",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
     "vite": "^8.4.4",

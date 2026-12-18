@@ -85,7 +85,7 @@ Người viết không tự xác nhận code của mình: code do phiên chính 
 
 Subagent chỉ biết `CLAUDE.md`, file agent, git status và bản giao việc: không thấy hội thoại, không thấy auto memory. Vì vậy **không giao** việc ghi `ai-usage-log.md` hay quyết định thiết kế; quy tắc nào subagent cần biết thì phải ghi ở một trong các nơi đó.
 
-Mô tả từng agent nằm trong `.claude/agents/`, khi nào chạy xem bảng định tuyến. `canvas-ux-checker` và `mutation-checker` chỉ chạy khi người dùng yêu cầu rõ (tốn usage); các agent còn lại tự chạy theo bảng định tuyến. Agent có quyền ghi (`backend-implementer`, `frontend-implementer`, `test-writer`, `doc-syncer`) luôn chạy trong worktree riêng, không commit.
+Mô tả từng agent nằm trong `.claude/agents/`, khi nào chạy xem bảng định tuyến. Các agent chỉ chạy theo bảng định tuyến; agent có quyền ghi (`backend-implementer`, `frontend-implementer`, `test-writer`, `doc-syncer`) luôn chạy trong worktree riêng, không commit.
 
 Agent mới hoặc file agent được sửa phải ghi rõ bước đọc đúng file trong `.claude/rules/`, không dựa vào việc tự nạp, vì chưa xác nhận rule có tự nạp cho subagent.
 
@@ -112,13 +112,11 @@ Bảng chỉ còn agent cho việc cần phán đoán; luật nào đã có scri
 | `security/`, `config/SecurityConfig`, controller/endpoint mới, WebSocket, đăng nhập/token ở frontend, trước khi triển khai | `security-auditor` |
 | `service/generation`, prompt, `schema/game-ai-output`, `dto/dsl/ai` | `ai-prompt-evaluator` (offline) |
 | `ai-usage-log.md` | `log-auditor` (đối chiếu với git: SHA có thật, Phạm vi khớp `git show --stat`; định dạng đã do checker) |
-| Thêm file nhị phân/lớn, sửa `.gitignore`, hoặc máy chưa cài gitleaks | `pre-commit-checker` (file lớn bất thường, file lọt `.gitignore`; script chưa kiểm) |
-| `frontend/src/games/**` (renderer mới hoặc đổi bố cục) | `canvas-ux-checker` và `mutation-checker` NẾU người dùng yêu cầu |
 | Bắt đầu một tính năng cần hiểu code hiện có | `codebase-explorer` (có thể chạy song song nhiều câu hỏi) |
 | Sắp sửa field DSL/endpoint/entity/game type và cần biết đụng tới đâu | `impact-analyzer`, rồi lập kế hoạch |
 | Code đã xong, tài liệu có thể lỗi thời (`x-status`, mô tả, bảng agent) | `doc-syncer`, sau đó `contract-guardian` |
 | Đã đủ điều kiện giao cài đặt (xem đầu mục Subagent) | `backend-implementer` / `frontend-implementer` |
-| Mutant sống sót hoặc module thiếu test | `test-writer`, sau đó `mutation-checker` nếu người dùng yêu cầu |
+| Mutant sống sót (PIT) hoặc module thiếu test | `test-writer` |
 | PR đã có review của bot/người | `pr-triage` |
 
 Chỉ chạy agent đúng với phần đã đổi; thay đổi chỉ trong `*.md` hay docs không cần `test-verifier`.
@@ -154,5 +152,5 @@ Mỗi lần sửa như vậy, thêm một dòng vào `docs/corrections.md` (lỗ
 - Backend: build thử bằng `./mvnw clean install -DskipTests` (hoặc chạy test nếu có DB thật) trước khi báo xong.
 - Frontend: chạy `npm run build` (type-check + build) và/hoặc mở thử bằng dev server trước khi báo xong.
 - Đổi giao diện (thứ người dùng nhìn thấy): gửi kèm ảnh chụp app đang chạy đúng màn đã sửa, kể cả khi test đã xanh; cách mở từng game ở `docs/KIEM-GAME-UI.md`. Không chụp được thì nói rõ màn nào chưa kiểm bằng mắt.
-- Chạy song song các agent theo bảng định tuyến; đợi tất cả xong rồi mới sửa theo kết quả, sau đó chạy lại `test-verifier`. Khi commit, hook tự chạy `check-config.mjs` và gitleaks trên phần đã stage (script không tham số chỉ đọc phần đã stage, chưa stage thì im lặng); chỉ gọi `pre-commit-checker` trong các trường hợp ở bảng định tuyến. Khi sửa `ai-usage-log.md`, chạy checker log rồi `log-auditor`.
+- Chạy song song các agent theo bảng định tuyến; đợi tất cả xong rồi mới sửa theo kết quả, sau đó chạy lại `test-verifier`. Khi commit, hook tự chạy `check-config.mjs` và gitleaks trên phần đã stage (script không tham số chỉ đọc phần đã stage, chưa stage thì im lặng). Khi sửa `ai-usage-log.md`, chạy checker log rồi `log-auditor`.
 - Cuối mỗi tác vụ có làm việc thật (sửa file, chạy agent, dùng trình duyệt...), chạy `node scripts/tool-usage/summarize.mjs --current` và dán dòng kết quả "Công cụ đã dùng: Skill ... · MCP ... · Subagent ... · Tool ..." vào câu báo cáo cuối. Số liệu đọc từ transcript, không tự khai từ trí nhớ; có thể thiếu vài lệnh gọi cuối cùng vì transcript ghi chậm (nêu rõ nếu thấy lệch). Không dùng skill nào thì ghi `Skill: (không)`. Câu hỏi chỉ trò chuyện thì không cần dòng này.

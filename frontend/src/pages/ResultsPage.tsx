@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Button from '../components/Button'
 import ButtonLink from '../components/ButtonLink'
@@ -118,6 +118,49 @@ function GamePicker() {
   )
 }
 
+const SUBJECT_BORDER: Record<string, string> = {
+  MATH: 'border-l-math-mark',
+  VIETNAMESE: 'border-l-viet-mark',
+  ENGLISH: 'border-l-eng-mark',
+}
+
+function rateStrokeColor(percent: number) {
+  if (percent >= 75) return 'var(--color-journey-good)'
+  if (percent >= 55) return 'var(--color-journey-fair)'
+  return 'var(--color-journey-review)'
+}
+
+function ProgressRing({ percent, delayMs }: { percent: number; delayMs: number }) {
+  const radius = 19
+  const circumference = 2 * Math.PI * radius
+  const clamped = Math.max(0, Math.min(100, percent))
+  const offset = circumference * (1 - clamped / 100)
+  const style = {
+    '--ring-circumference': `${circumference.toFixed(1)}`,
+    '--ring-offset': `${offset.toFixed(1)}`,
+    '--stagger-delay': `${delayMs}ms`,
+  } as CSSProperties
+
+  return (
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0 -rotate-90">
+      <circle cx="24" cy="24" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.12" strokeWidth="5.5" />
+      <circle
+        cx="24"
+        cy="24"
+        r={radius}
+        fill="none"
+        stroke={rateStrokeColor(clamped)}
+        strokeWidth="5.5"
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        className="results-ring-fill"
+        style={style}
+      />
+    </svg>
+  )
+}
+
 // playCount không tính lượt tự luyện ở nhà, nên mục thứ hai gọi là "khác" chứ không phải "chưa chơi".
 function PickerSection({ title, games }: { title: string; games: ReadonlyArray<GameSummary> }) {
   if (games.length === 0) return null
@@ -126,19 +169,29 @@ function PickerSection({ title, games }: { title: string; games: ReadonlyArray<G
     <section aria-label={title} className="space-y-3">
       <h2 className="font-display text-xl font-extrabold">{title}</h2>
       <ul className="grid gap-3 md:grid-cols-2">
-        {games.map((game) => (
-          <li key={game.gameId}>
+        {games.map((game, index) => (
+          <li
+            key={game.gameId}
+            className="results-fade-up"
+            style={{ '--stagger-delay': `${Math.min(index, 8) * 55}ms` } as CSSProperties}
+          >
             <Link
               to={resultsLink(game.gameId)}
-              className="flex min-h-16 flex-col gap-1 rounded-card border border-line/60 bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+              className={`group flex min-h-16 flex-col gap-1.5 rounded-card border border-l-4 border-line/70 ${SUBJECT_BORDER[game.subject] ?? 'border-l-brand'} bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-brand/50 hover:shadow-card-hover motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
             >
-              <span className="font-display text-lg font-extrabold">{game.title}</span>
+              <div className="flex items-start justify-between gap-2">
+                <span className="font-display text-lg font-extrabold text-ink group-hover:text-brand-strong">{game.title}</span>
+                <span aria-hidden="true" className="mt-0.5 shrink-0 font-bold text-ink-soft transition-transform duration-200 group-hover:translate-x-1 group-hover:text-brand-strong motion-reduce:transition-none">
+                  →
+                </span>
+              </div>
               <span className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink-soft">
                 <SubjectChip subject={game.subject} />
                 {gradeLevelLabel(game.gradeLevel)} · {gameTypeLabel(game.gameType)}
               </span>
               {game.playCount && game.lastPlayedAt ? (
-                <span className="text-sm font-bold text-brand-strong">
+                <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-extrabold text-brand-strong">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />
                   {text.pickerPlayed(game.playCount, formatRelativeTime(game.lastPlayedAt))}
                 </span>
               ) : null}
@@ -408,6 +461,7 @@ const LEGEND = [
 
 function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter, range }: InsightsProps) {
   const selected = insights.questions.find((question) => question.questionId === selectedQuestionId)
+  const [ambientPaused, setAmbientPaused] = useState(false)
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLElement | SVGElement>(null)
 
@@ -428,11 +482,53 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
     detailHeading.current?.scrollIntoView?.({ block: 'start' })
   }
 
-  const stats = [
-    { value: `${toPercent(insights.correctRate)}%`, label: text.statCorrect },
-    { value: `${toPercent(insights.completionRate)}%`, label: text.statCompletion },
-    { value: String(insights.playCount), label: text.statPlays },
-    { value: formatDecimalVi(insights.avgAttemptsPerQuestion), label: text.statAttempts },
+  const correctPercent = toPercent(insights.correctRate)
+  const completionPercent = toPercent(insights.completionRate)
+
+  const stats: ReadonlyArray<{
+    value: string
+    label: string
+    percent?: number
+    toneClass: string
+    icon?: ReactNode
+  }> = [
+    {
+      value: `${correctPercent}%`,
+      label: text.statCorrect,
+      percent: correctPercent,
+      toneClass: 'border-journey-good/25 bg-brand-soft/45 text-brand-strong',
+    },
+    {
+      value: `${completionPercent}%`,
+      label: text.statCompletion,
+      percent: completionPercent,
+      toneClass: 'border-journey-fair/35 bg-sun-soft/55 text-sun-ink',
+    },
+    {
+      value: String(insights.playCount),
+      label: text.statPlays,
+      toneClass: 'border-math-mark/25 bg-math-soft/55 text-math-ink',
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19c0-2.8 2.5-4.5 5.5-4.5s5.5 1.7 5.5 4.5" />
+          <circle cx="17" cy="9" r="2.2" />
+          <path d="M16.5 14c2 .2 4 1.5 4 4" />
+        </svg>
+      ),
+    },
+    {
+      value: formatDecimalVi(insights.avgAttemptsPerQuestion),
+      label: text.statAttempts,
+      toneClass: 'border-eng-mark/25 bg-eng-soft/55 text-eng-ink',
+      icon: (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+        </svg>
+      ),
+    },
   ]
 
   return (
@@ -442,11 +538,24 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
           <h2 id="results-summary" className="font-display text-xl font-extrabold">
             {text.summaryTitle}
           </h2>
-          <dl className="mt-3 grid flex-1 grid-cols-2 gap-2 sm:gap-3 lg:auto-rows-fr">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex min-w-0 flex-col-reverse justify-end rounded-2xl bg-journey-sky/60 p-3 lg:justify-center">
-                <dt className="text-sm font-bold text-ink-soft">{stat.label}</dt>
-                <dd className="font-display text-2xl font-extrabold sm:text-3xl">{stat.value}</dd>
+          <dl className="mt-3 grid flex-1 grid-cols-2 gap-2.5 sm:gap-3 lg:auto-rows-fr">
+            {stats.map((stat, index) => (
+              <div
+                key={stat.label}
+                style={{ '--stagger-delay': `${index * 80}ms` } as CSSProperties}
+                className={`results-fade-up flex min-w-0 items-center justify-between gap-2 rounded-2xl border p-3 transition duration-200 hover:-translate-y-0.5 hover:shadow-card motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${stat.toneClass}`}
+              >
+                <div className="flex min-w-0 flex-col-reverse">
+                  <dt className="text-xs font-bold text-ink-soft sm:text-sm">{stat.label}</dt>
+                  <dd className="font-display text-2xl font-extrabold text-ink sm:text-3xl">{stat.value}</dd>
+                </div>
+                {stat.percent !== undefined ? (
+                  <ProgressRing percent={stat.percent} delayMs={140 + index * 90} />
+                ) : (
+                  <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface/80 shadow-xs">
+                    {stat.icon}
+                  </span>
+                )}
               </div>
             ))}
           </dl>
@@ -466,7 +575,7 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
           id="results-question-panel"
           aria-labelledby="results-selected"
           padding="sm"
-          className={`min-w-0 lg:col-start-2 lg:row-start-1 ${selected?.needsReview ? 'ring-1 ring-journey-review' : ''}`}
+          className={`min-w-0 transition-shadow duration-200 lg:col-start-2 lg:row-start-1 ${selected?.needsReview ? 'ring-2 ring-journey-review/80' : selected ? 'ring-2 ring-brand/40' : ''}`}
         >
           <h2
             ref={detailHeading}
@@ -477,7 +586,7 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
             {text.selectedTitle}
           </h2>
           {selected ? (
-            <QuestionDetail gameId={game.gameId} question={selected} filter={filter} range={range} onClose={closeQuestion} />
+            <QuestionDetail key={selected.questionId} gameId={game.gameId} question={selected} filter={filter} range={range} onClose={closeQuestion} />
           ) : (
             <p className="mt-2 text-base font-semibold text-ink-soft">{text.detailHint}</p>
           )}
@@ -490,18 +599,28 @@ function Insights({ insights, game, selectedQuestionId, onSelectQuestion, filter
             </h2>
             <p className="text-base font-semibold text-ink-soft">{text.mapHint}</p>
           </div>
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
-            {LEGEND.map((item) => (
-              <li key={item.label} className="flex items-center gap-2">
-                <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
-                {item.label}
-              </li>
-            ))}
-          </ul>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
+              {LEGEND.map((item) => (
+                <li key={item.label} className="flex items-center gap-2">
+                  <span aria-hidden="true" className={`size-3 rounded-full ${item.color}`} />
+                  {item.label}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => setAmbientPaused(!ambientPaused)}
+              className="inline-flex min-h-9 items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-bold text-ink-soft transition hover:border-brand/50 hover:text-brand-strong focus-visible:outline-2 focus-visible:outline-brand-strong"
+            >
+              {ambientPaused ? viText.home.resumeAmbient : viText.home.pauseAmbient}
+            </button>
+          </div>
           <JourneyMap
             questions={insights.questions}
             completionRate={insights.completionRate}
             selectedId={selectedQuestionId}
+            ambientPaused={ambientPaused}
             onSelect={openQuestion}
           />
         </section>
@@ -526,9 +645,18 @@ function QuestionDetail({
   const query = useQuestionInsights(gameId, question.questionId, filter, range)
   const detail = query.data
   const { commonWrong } = question
+  const correctPercent = toPercent(question.correctRate)
+  const distribution = detail?.distribution ?? []
+  const totalDistribution = detail
+    ? Math.max(
+        detail.answeredCount ?? 0,
+        distribution.reduce((sum, item) => sum + item.count, 0) + (detail.otherCount ?? 0) + (detail.noAnswerCount ?? 0),
+        1,
+      )
+    : 1
 
   return (
-    <section aria-label={text.detailTitle(question.order)} className="mt-2 [overflow-wrap:anywhere]">
+    <section aria-label={text.detailTitle(question.order)} className="results-fade-up mt-2 [overflow-wrap:anywhere]">
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-display text-xl font-extrabold">
           {text.detailTitle(question.order)}
@@ -543,36 +671,71 @@ function QuestionDetail({
       {query.isError ? <p role="alert" className="font-bold">{text.detailError}</p> : null}
       {detail ? (
         <>
-          {detail.needsReview ? <p className="mt-1 text-base font-extrabold text-warn-ink">{text.detailNeedsReview}</p> : null}
-          <p className="mt-1 text-base font-bold text-ink-soft">
-            {text.detailRate(toPercent(question.correctRate))} ·{' '}
+          {detail.needsReview ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-warn-soft px-3 py-1 text-sm font-extrabold text-warn-ink">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-journey-review" />
+              {text.detailNeedsReview}
+            </p>
+          ) : null}
+          <p className="mt-2 text-base font-bold text-ink-soft">
+            {text.detailRate(correctPercent)} ·{' '}
             {text.detailAttempts(formatDecimalVi(question.avgAttempts))}
           </p>
+          <div aria-hidden="true" className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-ink/10">
+            <div
+              className="results-bar-fill h-full rounded-full"
+              style={{
+                width: `${Math.max(4, correctPercent)}%`,
+                backgroundColor: rateStrokeColor(correctPercent),
+              }}
+            />
+          </div>
           {commonWrong.length > 0 ? (
             <>
               <h4 className="mt-3 text-base font-extrabold">{text.detailCommonWrong}</h4>
               <ul className="mt-1 space-y-1">
                 {commonWrong.map(({ label, count }) => (
-                  <li key={label}>{label} · {text.detailCount(count)}</li>
+                  <li key={label} className="rounded-xl bg-warn-soft/70 px-3 py-1.5 text-sm font-bold text-warn-ink">
+                    {label} · {text.detailCount(count)}
+                  </li>
                 ))}
               </ul>
             </>
           ) : null}
           <h4 className="mt-3 text-base font-extrabold">{text.detailDistribution}</h4>
-          {detail.distribution.length === 0 ? (
+          {distribution.length === 0 ? (
             <p className="mt-1 text-base text-ink-soft">{text.detailEmpty}</p>
           ) : (
-            <ul className="mt-1 space-y-1">
-              {detail.distribution.map((share) => (
-                <li key={`${share.label}|${share.correct}`} className="flex flex-wrap items-center gap-2 text-base font-bold">
-                  <span className={share.correct ? 'text-brand-strong' : ''}>{share.label}</span>
-                  {share.correct ? <span className="text-sm text-brand-strong">({text.detailCorrectTag})</span> : null}
-                  <span className="text-ink-soft">{text.detailCount(share.count)}</span>
-                </li>
-              ))}
+            <ul className="mt-2 space-y-2">
+              {distribution.map((share, index) => {
+                const shareWidth = Math.max(6, Math.round((share.count / totalDistribution) * 100))
+                return (
+                  <li
+                    key={`${share.label}|${share.correct}`}
+                    className={`rounded-xl border px-3 py-2 ${share.correct ? 'border-brand/30 bg-brand-soft/45' : 'border-line/70 bg-paper/70'}`}
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm font-bold">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className={share.correct ? 'text-brand-strong' : 'text-ink'}>{share.label}</span>
+                        {share.correct ? <span className="text-xs font-extrabold text-brand-strong">({text.detailCorrectTag})</span> : null}
+                      </span>
+                      <span className="shrink-0 text-xs font-extrabold text-ink-soft">{text.detailCount(share.count)}</span>
+                    </div>
+                    <div aria-hidden="true" className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-ink/8">
+                      <div
+                        className={`results-bar-fill h-full rounded-full ${share.correct ? 'bg-journey-good' : 'bg-journey-fair'}`}
+                        style={{
+                          width: `${shareWidth}%`,
+                          '--stagger-delay': `${index * 70}ms`,
+                        } as CSSProperties}
+                      />
+                    </div>
+                  </li>
+                )
+              })}
             </ul>
           )}
-          {detail.otherCount > 0 ? <p className="mt-1 text-sm font-semibold text-ink-soft">{text.detailOther(detail.otherCount)}</p> : null}
+          {detail.otherCount > 0 ? <p className="mt-2 text-sm font-semibold text-ink-soft">{text.detailOther(detail.otherCount)}</p> : null}
           {detail.noAnswerCount > 0 ? <p className="text-sm font-semibold text-ink-soft">{text.detailNoAnswer(detail.noAnswerCount)}</p> : null}
         </>
       ) : null}
@@ -609,11 +772,16 @@ function ReviewCard({
       {review.length > 0 ? (
         <>
           <ul className="mt-2 space-y-2">
-            {shown.map((question) => {
+            {shown.map((question, index) => {
               const wrong = question.commonWrong[0]?.label
+              const rate = toPercent(question.correctRate)
 
               return (
-                <li key={question.questionId}>
+                <li
+                  key={question.questionId}
+                  className="results-fade-up"
+                  style={{ '--stagger-delay': `${120 + index * 70}ms` } as CSSProperties}
+                >
                   <button
                     type="button"
                     aria-controls="results-question-panel"
@@ -621,16 +789,26 @@ function ReviewCard({
                     aria-label={`${text.detailOpen(question.order)}: ${question.text}`}
                     aria-describedby={`results-review-summary-${question.order}`}
                     onClick={(event) => onOpen(question.questionId, event.currentTarget)}
-                    className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-sun/50 bg-surface px-3 py-2 text-left text-ink hover:border-brand focus-visible:outline-2 aria-expanded:border-brand"
+                    className="group flex min-h-12 w-full items-center gap-3 rounded-xl border border-sun/50 bg-surface px-3 py-2 text-left text-ink transition duration-200 hover:-translate-y-0.5 hover:border-brand hover:shadow-xs focus-visible:outline-2 aria-expanded:border-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                   >
                     <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <span className="block font-bold">{text.reviewQuestion(question.order, question.text)}</span>
                       <span id={`results-review-summary-${question.order}`} className="block text-sm font-semibold text-warn-ink">
-                        {text.reviewRate(toPercent(question.correctRate))}
+                        {text.reviewRate(rate)}
                         {wrong ? ` ${text.reviewCommonWrong(wrong)}` : ''}
                       </span>
+                      <span aria-hidden="true" className="mt-1.5 block h-1.5 w-full overflow-hidden rounded-full bg-warn-soft">
+                        <span
+                          className="results-bar-fill block h-full rounded-full"
+                          style={{
+                            width: `${Math.max(6, rate)}%`,
+                            backgroundColor: rateStrokeColor(rate),
+                            '--stagger-delay': `${200 + index * 80}ms`,
+                          } as CSSProperties}
+                        />
+                      </span>
                     </span>
-                    <Icon name="chevronDown" className="h-5 w-5 -rotate-90 shrink-0 text-brand-strong" />
+                    <Icon name="chevronDown" className="h-5 w-5 -rotate-90 shrink-0 text-brand-strong transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                   </button>
                 </li>
               )

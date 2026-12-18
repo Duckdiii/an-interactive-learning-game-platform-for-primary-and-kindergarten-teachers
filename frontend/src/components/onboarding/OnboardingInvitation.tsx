@@ -42,8 +42,8 @@ export default function OnboardingInvitation() {
   }
 
   return (
-    <div className="mt-2">
-      <button type="button" className="min-h-11 font-bold underline" disabled={guide.pending}
+    <div className="mt-2 xl:mt-1">
+      <button type="button" className="min-h-11 font-bold underline xl:min-h-7 xl:text-sm" disabled={guide.pending}
         onClick={() => progress ? void begin() : guide.reload()}>Hướng dẫn sử dụng</button>
       {guide.error ? <p role="alert" className="text-sm text-rose-800">Chưa tải được hướng dẫn. Hãy thử lại.</p> : null}
     </div>

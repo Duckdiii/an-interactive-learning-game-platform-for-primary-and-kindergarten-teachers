@@ -102,7 +102,7 @@ export function stepsFor(root, group, base) {
   if (group === 'all' || group === 'backend') steps.push({ id: 'backend', command: mvnw,
     args: ['--batch-mode', 'test'], cwd: join(root, 'backend'), requiresDocker: true });
   if (group === 'all' || group === 'frontend') {
-    for (const name of ['lint', 'depcruise', 'test', 'build']) steps.push({ id: 'frontend-' + name,
+    for (const name of ['lint', 'depcruise', 'knip', 'test', 'build']) steps.push({ id: 'frontend-' + name,
       command: npm, args: ['run', name, ...(name === 'test' ? ['--', '--maxWorkers=2'] : [])], cwd: join(root, 'frontend') });
     steps.push({ id: 'lint-debt', command: process.execPath, args: ['scripts/harness/check-lint-baseline.mjs'], cwd: root });
   }
@@ -146,7 +146,7 @@ export function main(args = process.argv.slice(2)) {
   const steps = stepsFor(root, group, base);
   const results = runSteps(steps, step => {
     const missing = message => ({ status: null, error: { code: 'ENOENT', message } });
-    const bins = { 'frontend-lint': ['oxlint'], 'frontend-depcruise': ['depcruise'], 'frontend-test': ['vitest'],
+    const bins = { 'frontend-lint': ['oxlint'], 'frontend-depcruise': ['depcruise'], 'frontend-knip': ['knip'], 'frontend-test': ['vitest'],
       'frontend-build': ['tsc', 'vite'], 'lint-debt': ['oxlint'], browser: ['playwright'] }[step.id] ?? [];
     for (const bin of bins) if (!existsSync(join(root, 'frontend/node_modules/.bin', bin + (process.platform === 'win32' ? '.cmd' : '')))) {
       return missing(`Missing ${bin}; run npm ci in frontend`);

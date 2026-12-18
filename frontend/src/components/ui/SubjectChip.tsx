@@ -8,6 +8,7 @@ interface SubjectChipProps {
   selected?: boolean
   // Có onClick thì chip là nút bật/tắt, không có thì chỉ là nhãn.
   onClick?: () => void
+  size?: 'md' | 'sm'
   className?: string
 }
 
@@ -16,21 +17,24 @@ export default function SubjectChip({
   label = subjectLabel(subject),
   selected = false,
   onClick,
+  size = 'md',
   className = '',
 }: SubjectChipProps) {
   const theme = subjectTheme(subject)
-  const base = `inline-flex items-center rounded-full border-2 px-3 py-1 text-sm font-bold ${theme.chipBorder}`
+  const base = `inline-flex items-center rounded-full border-2 font-bold ${theme.chipBorder}`
 
   if (!onClick) {
-    return <span className={`${base} ${theme.chip} ${className}`}>{label}</span>
+    return <span className={`${base} px-3 py-1 text-sm ${theme.chip} ${className}`}>{label}</span>
   }
+
+  const sizeClass = size === 'sm' ? 'min-h-9 px-3 py-1 text-sm' : 'min-h-11 px-4 py-1 text-sm'
 
   return (
     <button
       type="button"
       aria-pressed={selected}
       onClick={onClick}
-      className={`${base} min-h-11 px-4 transition ${selected ? theme.chipSelected : theme.chip} ${className}`}
+      className={`${base} ${sizeClass} transition ${selected ? theme.chipSelected : theme.chip} ${className}`}
     >
       {label}
     </button>
