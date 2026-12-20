@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-21 — Gộp đường dẫn âm thanh vào danh mục mà đổi cả âm thanh nghe được
+- Lỗi: khi chuyển đường dẫn sang `soundCatalog`, tôi đổi hai đường dẫn không tồn tại của Ordering sang `.wav` có thật để qua phép kiểm "file có thật". Việc đó thêm âm thứ hai chồng lên SoundBus, ca sai thành âm "thử lại" kép, trái quy ước âm sai nhẹ nhàng.
+- Phát hiện nhờ: agent `reviewer` đọc `playSound`.
+- Nguyên nhân gốc: một việc "chuyển dữ liệu, giữ hành vi" bị trộn với việc sửa hành vi để thỏa test mới.
+- Cách chặn: tầng 3 (quy tắc). Refactor chuyển dữ liệu phải giữ nguyên hành vi nghe được; chỗ nào test mới đỏ vì đường dẫn sai thì đưa ra như một phát hiện riêng, không tự đổi âm thanh. Chưa viết được kiểm tra máy cho "âm nghe được không đổi".
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-21 — Thêm hình phụ vào hàm tra cứu dùng chung mà không kiểm người gọi
 - Lỗi: cho `GameAssetCatalog.find()`, `urlOf()`, `findByUrl()` tra cả hình phụ (nền, ô ghép...); các nơi coi `find` là "hình có nghĩa" (AssetMeaningGameValidator, ConceptGraph, GameAssetBinder, OddOneOutRule) sẽ chấp nhận nhầm id phụ, validator còn báo lỗi sai.
 - Phát hiện nhờ: `backend-architect-reviewer` grep mọi chỗ gọi, `reviewer` đồng ý.

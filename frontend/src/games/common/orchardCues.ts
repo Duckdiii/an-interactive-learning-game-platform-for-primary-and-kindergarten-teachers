@@ -1,5 +1,6 @@
 import { playSound } from './sound'
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 
 export function playOrchardCue(cue: 'paper' | 'basket' | 'wood' | 'retry' | 'finish') {
-  playSound(`/sounds/orchard/${cue}.wav`)
+  playSound(feedbackSound(`orchard-${cue}`))
 }

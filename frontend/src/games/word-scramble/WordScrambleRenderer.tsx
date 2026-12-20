@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Group, Layer, Line, Rect } from 'react-konva'
 import Text from '../common/CanvasText'
@@ -146,7 +147,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
       )
 
       if (targetSlotIndex !== -1) {
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'PLACE_TILE', tileId, slotIndex: targetSlotIndex })
       } else {
         // Rơi ra ngoài slot: nếu chữ này đang trong slot thì trả về khay
@@ -161,7 +162,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   const handleTileTap = useCallback(
     (tileId: string) => {
       if (state.locked || disabled) return
-      playSound('/sounds/pair-matched.wav')
+      playSound(feedbackSound('pair-matched'))
       dispatch({ type: 'SELECT_TILE', tileId })
     },
     [state.locked, disabled],
@@ -174,11 +175,11 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
 
       if (state.selectedTileId) {
         // Đang chọn chữ -> đặt vào ô; ô đã có chữ thì chữ cũ về khay.
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'PLACE_TILE', tileId: state.selectedTileId, slotIndex })
       } else if (currentTileId) {
         // Không chọn chữ nào mà bấm ô đã có chữ -> trả chữ về khay
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'RETURN_TILE', tileId: currentTileId })
       }
     },
@@ -217,7 +218,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
     return <WordScrambleLandscape prompt={promptText} imageUrl={illustration.image?.src}
       onReplay={question.audioUrl ? playAudio : undefined} tiles={tiles} state={state}
       disabled={Boolean(disabled)} onTile={handleTileTap} onSlot={handleSlotTap}
-      onPlace={(tileId, slotIndex) => { playSound('/sounds/pair-matched.wav'); dispatch({ type: 'PLACE_TILE', tileId, slotIndex }) }} onSubmit={handleSubmit} />
+      onPlace={(tileId, slotIndex) => { playSound(feedbackSound('pair-matched')); dispatch({ type: 'PLACE_TILE', tileId, slotIndex }) }} onSubmit={handleSubmit} />
   }
 
   return (
