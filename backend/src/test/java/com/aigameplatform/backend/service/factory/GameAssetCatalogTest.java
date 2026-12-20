@@ -119,8 +119,8 @@ class GameAssetCatalogTest {
     void extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt() {
         // Nền, linh vật, giao diện, ô ghép, quân cờ, cờ... có role riêng; prompt liệt kê cả danh mục cho AI và nhiều nơi coi find() là "hình có nghĩa".
         var roles = withStore.extraRoleCounts();
-        assertThat(roles).containsKeys("background", "mascot", "reward", "ui", "scene", "tileset", "board-game", "flag", "effect", "character", "project", "variant", "raw");
-        assertThat(roles.values().stream().mapToLong(Long::longValue).sum()).isGreaterThan(9000);
+        assertThat(roles).containsKeys("background", "mascot", "reward", "ui", "scene", "tileset", "board-game", "flag", "effect", "character", "project", "variant", "raw", "preview");
+        assertThat(roles.values().stream().mapToLong(Long::longValue).sum()).isGreaterThan(9500);
 
         GameAssetCatalog.Entry mascot = withStore.extrasOfRole("mascot").getFirst();
         assertThat(withStore.findExtra(" " + mascot.id() + " ")).isSameAs(mascot);

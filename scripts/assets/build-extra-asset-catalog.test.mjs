@@ -4,7 +4,7 @@ import { extraId, regionName, slug, toExtraCatalog } from './build-extra-asset-c
 
 const row = (storage_path, path = storage_path, status = 'uploaded') => ({ path, storage_path, status })
 const names = new Intl.DisplayNames(['vi'], { type: 'region' })
-const run = (storageRows, { manifest = [], index = new Map(), known = new Set() } = {}) => toExtraCatalog(manifest, storageRows, index, known, names)
+const run = (storageRows, { manifest = [], index = new Map(), known = new Set(), bucketPaths = [] } = {}) => toExtraCatalog(manifest, storageRows, index, known, names, bucketPaths)
 
 test('id ổn định, hợp lệ, không quá 60 ký tự và khác nhau khi tên tệp lặp giữa các gói', () => {
   const a = extraId('tileset', 'graphics/cartoon/tilesets/_packs/a/box.png')
@@ -43,9 +43,9 @@ test('không thêm hình đã có ở danh mục khác, bỏ tệp xem trước 
     row('graphics/cartoon/effects/_packs/kenney-googly-eyes/Layers/0.png'),
   ], { known: new Set(['graphics/cartoon/tilesets/known.png']) })
   assert.equal(report.skippedKnown, 1)
-  assert.equal(report.skippedNotAsset, 1)
-  assert.equal(entries.length, 1)
-  assert.equal(entries[0].label, 'Kenney googly eyes 0')
+  assert.equal(entries.find((e) => e.role === 'preview').label, 'k Preview')
+  assert.equal(entries.length, 2)
+  assert.equal(entries.find((e) => e.role === 'effect').label, 'Kenney googly eyes 0')
 })
 
 test('hình manifest role nền, linh vật, thưởng, giao diện vào với nhãn của manifest; role object thì không', () => {
@@ -66,7 +66,13 @@ test('thư mục hình theo vật: có nhãn là variant, chưa có nhãn là ra
     row('graphics/cartoon/animals/bear/fluent-bear.svg'), row('graphics/cartoon/space/_packs/kenney-planets/Parts/light0.png'),
     row('graphics/cartoon/food/_packs/kenney-x/Tilemap/tilemap.png'), row('graphics/cartoon/food/_packs/kenney-x/Preview.png'),
   ], { index })
-  assert.deepEqual(entries.map((e) => e.role).sort(), ['raw', 'raw', 'variant'])
+  assert.deepEqual(entries.map((e) => e.role).sort(), ['preview', 'raw', 'raw', 'variant'])
   assert.equal(entries.find((e) => e.role === 'variant').label, 'Con gấu')
   assert.equal(entries.find((e) => e.label.startsWith('Kenney planets')).label, 'Kenney planets light0')
+})
+
+test('hình có trên kho mà storage-paths.csv không có vẫn được thêm, nhãn bỏ tiền tố và cỡ ảnh', () => {
+  const { entries } = run([row('graphics/cartoon/ui/a/b.png')], { bucketPaths: ['graphics/cartoon/ui/a/b.png', 'graphics/cartoon/ui/arrow-down/soft-cartoon-arrow-down-256.png'] })
+  assert.equal(entries.length, 2)
+  assert.equal(entries.find((e) => e.path.endsWith('256.png')).label, 'arrow down')
 })

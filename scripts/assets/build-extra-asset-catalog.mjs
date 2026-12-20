@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Sinh backend/src/main/resources/assets/game-asset-extra-catalog.json: hình trên kho Supabase Storage KHÔNG phải minh họa cho một từ
 // (nền, linh vật, giao diện, thưởng, ô ghép, quân cờ, cờ, hiệu ứng, nhân vật thô, hình riêng của dự án). Mỗi mục có "role".
-//   node scripts/assets/build-extra-asset-catalog.mjs <thư mục tài nguyên gốc>
+//   node scripts/assets/build-extra-asset-catalog.mjs <thư mục tài nguyên gốc> [tệp liệt kê đường dẫn trên kho]
 // Nguồn: asset-manifest.json (role scene, mascot, reward, ui, có nhãn tiếng Việt), index.csv (nhãn, giấy phép) và storage-paths.csv
 // (đường dẫn an toàn trên kho, chỉ lấy tệp đã tải lên) của thư mục tài nguyên gốc.
 // Backend nạp tệp này sau ba danh mục kia nhưng KHÔNG đưa vào prompt, bộ chọn hình theo nhãn hay đồ thị khái niệm (GameAssetCatalog).
@@ -12,8 +12,10 @@ import { fileURLToPath } from 'node:url'
 import { parseIndex, splitKeywords } from './build-store-asset-catalog.mjs'
 
 const MAX_ID = 60
+// Hình soft-cartoon không có trong index.csv: cùng bộ AI-generated (ChatGPT) với manifest, giấy phép đã được duyệt.
+const SOFT_CARTOON_LICENSE = 'AI-generated (ChatGPT) - reviewed'
 const IMAGE_EXT = /\.(svg|png)$/i
-// Tệp xem trước/mẫu của gói, không phải hình dùng được.
+// Tệp xem trước/mẫu/bảng ghép của gói: vẫn giữ (không bỏ hình nào) nhưng đặt role riêng.
 const NOT_AN_ASSET = /^(preview|sample|overview|colormap|spritesheet)\b/i
 const MANIFEST_ROLES = new Set(['scene', 'mascot', 'reward', 'ui'])
 // Thư mục hình minh họa theo vật: hình đã có nhãn là biến thể phong cách khác của một vật đã vào danh mục chính (role variant),
@@ -51,12 +53,13 @@ export function regionName(code, displayNames = new Intl.DisplayNames(['vi'], { 
  * @param storageRows hàng của storage-paths.csv: { path, storage_path, status }
  * @param indexByPath index.csv theo đường dẫn gốc: path -> { label_vi, keywords, family, license }
  * @param known đường dẫn đã có trong danh mục khác hoặc manifest (không thêm lần nữa)
+ * @param bucketPaths đường dẫn thật trên kho (liệt kê từ bucket): hình có trên kho mà storage-paths.csv không có vẫn được thêm
  */
-export function toExtraCatalog(manifestItems, storageRows, indexByPath, known, names) {
+export function toExtraCatalog(manifestItems, storageRows, indexByPath, known, names, bucketPaths = []) {
   const entries = []
   const seenPaths = new Set(known)
   const seenIds = new Set()
-  const report = { fromManifest: 0, byRole: {}, skippedKnown: 0, skippedNotAsset: 0 }
+  const report = { fromManifest: 0, byRole: {}, skippedKnown: 0 }
   const add = (entry) => {
     if (seenIds.has(entry.id)) throw new Error(`id trùng: ${entry.id}`)
     seenIds.add(entry.id); seenPaths.add(entry.path)
@@ -71,24 +74,26 @@ export function toExtraCatalog(manifestItems, storageRows, indexByPath, known, n
     report.fromManifest++
   }
 
-  const rows = [...storageRows].filter((r) => r.status === 'uploaded').sort((a, b) => (a.storage_path < b.storage_path ? -1 : 1))
+  const listed = new Set(storageRows.map((r) => r.storage_path))
+  const fromBucket = bucketPaths.filter((p) => !listed.has(p)).map((p) => ({ path: p, storage_path: p, status: 'uploaded' }))
+  const rows = [...storageRows, ...fromBucket].filter((r) => r.status === 'uploaded').sort((a, b) => (a.storage_path < b.storage_path ? -1 : 1))
   for (const r of rows) {
     const parts = r.storage_path.split('/')
     const inCartoon = parts[0] === 'graphics' && parts[1] === 'cartoon'
     const meta = indexByPath.get(r.path) ?? {}
-    const role = !inCartoon ? undefined : ILLUSTRATION_FOLDERS.has(parts[2]) ? (meta.label_vi ? 'variant' : 'raw') : FOLDER_ROLE[parts[2]]
+    const stem0 = stemOf(r.storage_path)
+    const role = NOT_AN_ASSET.test(stem0) ? (inCartoon ? 'preview' : undefined) : !inCartoon ? undefined : ILLUSTRATION_FOLDERS.has(parts[2]) ? (meta.label_vi ? 'variant' : 'raw') : FOLDER_ROLE[parts[2]]
     if (!role || !IMAGE_EXT.test(r.storage_path)) continue
     if (seenPaths.has(r.storage_path) || seenPaths.has(r.path)) { report.skippedKnown++; continue }
     const stem = stemOf(r.storage_path)
-    if (NOT_AN_ASSET.test(stem)) { report.skippedNotAsset++; continue }
-    let label = meta.label_vi || humanize(stem)
+    let label = meta.label_vi || humanize(stem.replace(/^soft-cartoon-/, '').replace(/-\d{2,4}$/, ''))
     // Tên tệp chỉ là số (lớp của gói) thì thêm tên gói để nhãn còn nghĩa.
     const pack = parts.indexOf('_packs') >= 0 ? humanize(parts[parts.indexOf('_packs') + 1].replace(/^kenney-/, 'Kenney ')) : humanize(parts[2])
-    if (!meta.label_vi && (/^\d+$/.test(stem) || role === 'raw')) label = `${pack} ${humanize(stem)}`
+    if (!meta.label_vi && (/^\d+$/.test(stem) || role === 'raw' || role === 'preview')) label = `${pack} ${humanize(stem)}`
     if (role === 'flag' && !meta.label_vi) { const n = regionName(stem, names); if (n) label = `Cờ ${n}` }
     const { keywords, exactKeywords } = splitKeywords(meta.keywords ?? '')
     add({ id: extraId(role, r.storage_path), label, path: r.storage_path, role, family: meta.family || 'custom', keywords, exactKeywords,
-      license: meta.license ?? (parts[2] === '_project-assets' ? 'Tự vẽ cho dự án' : '') })
+      license: meta.license ?? (parts[2] === '_project-assets' ? 'Tự vẽ cho dự án' : stem.startsWith('soft-cartoon-') ? SOFT_CARTOON_LICENSE : '') })
   }
   return { entries, report }
 }
@@ -111,8 +116,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const a of manifest.assets) { known.add(a.path); if (a.legacyPath) known.add(a.legacyPath) }
   const indexByPath = new Map(parseIndex(readFileSync(join(root, 'index.csv'), 'utf8')).map((r) => [r.path, r]))
   const storageRows = parseIndex(readFileSync(join(root, 'storage-paths.csv'), 'utf8'))
-  const { entries, report } = toExtraCatalog(manifest.assets, storageRows, indexByPath, known)
+  const bucketPaths = process.argv[3] ? readFileSync(process.argv[3], 'utf8').split('\n').filter(Boolean) : []
+  const { entries, report } = toExtraCatalog(manifest.assets, storageRows, indexByPath, known, undefined, bucketPaths)
   writeFileSync(res + 'game-asset-extra-catalog.json', formatExtraCatalog(entries))
   console.log(`Đã ghi game-asset-extra-catalog.json (${entries.length} hình; ${report.fromManifest} từ manifest).`)
-  console.log(`theo vai trò: ${JSON.stringify(report.byRole)}; đã có ở danh mục khác: ${report.skippedKnown}; bỏ tệp xem trước/mẫu: ${report.skippedNotAsset}`)
+  console.log(`theo vai trò: ${JSON.stringify(report.byRole)}; đã có ở danh mục khác: ${report.skippedKnown}`)
 }
