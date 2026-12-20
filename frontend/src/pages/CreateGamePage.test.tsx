@@ -54,12 +54,13 @@ const IDEA = 'Đếm số lượng con vật cho các bé'
 type User = ReturnType<typeof userEvent.setup>
 
 const SUBJECT_NAME: Record<string, string> = { MATH: 'Toán', VIETNAMESE: 'Tiếng Việt', ENGLISH: 'Tiếng Anh' }
-const GRADE_NAME: Record<string, string> = { KINDERGARTEN: 'Mầm non', GRADE_1: 'Lớp 1' }
+const primaryTrigger = () => screen.getByRole('button', { name: /^Tiểu học/ })
 
-// Chọn khối bằng nút: Lớp 2–5 phải bấm nhóm trước rồi mới tới lớp cụ thể.
+// Chọn khối: Mầm non là nút trực tiếp; Tiểu học mở dropdown ngay tại nút rồi chọn Lớp 1–5.
 const chooseGrade = async (user: User, grade: string) => {
-  if (GRADE_NAME[grade]) return user.click(btn(GRADE_NAME[grade]))
-  if (screen.queryByRole('button', { name: 'Lớp 2–5', pressed: true }) === null) await user.click(btn('Lớp 2–5'))
+  if (grade === 'KINDERGARTEN') return user.click(btn('Mầm non'))
+  const trigger = primaryTrigger()
+  if (trigger.getAttribute('aria-expanded') !== 'true') await user.click(trigger)
   await user.click(btn(`Lớp ${grade.slice(-1)}`))
 }
 
@@ -116,29 +117,29 @@ describe('Tạo game mới: bước mô tả (UC-02)', () => {
     expect(screen.queryByLabelText('Loại trò chơi')).toBeNull()
   })
 
-  it('nút môn và khối chỉ có giá trị hợp lệ của API; "Lớp 2–5" mới hiện hàng lớp cụ thể', async () => {
+  it('nút môn và khối chỉ có giá trị hợp lệ của API; bấm "Tiểu học" mở dropdown Lớp 1–5 ngay tại nút', async () => {
     const user = userEvent.setup()
     renderPage()
     const subjects = within(screen.getByRole('group', { name: 'Môn học' }))
     const grades = within(screen.getByRole('group', { name: 'Khối lớp' }))
 
     expect(subjects.getAllByRole('button').map((b) => b.textContent)).toEqual(['Toán', 'Tiếng Việt', 'Tiếng Anh'])
-    expect(grades.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mầm non', 'Lớp 1', 'Lớp 2–5'])
-    expect(screen.queryByRole('group', { name: 'Chọn lớp cụ thể' })).toBeNull()
+    expect(grades.getAllByRole('button').map((b) => b.textContent)).toEqual(['Mầm non', 'Tiểu học'])
+    expect(screen.queryByRole('group', { name: 'Chọn lớp Tiểu học' })).toBeNull()
 
-    await user.click(btn('Lớp 2–5'))
+    await user.click(primaryTrigger())
 
-    const specific = within(screen.getByRole('group', { name: 'Chọn lớp cụ thể' }))
-    expect(specific.getAllByRole('button').map((b) => b.textContent)).toEqual(['Lớp 2', 'Lớp 3', 'Lớp 4', 'Lớp 5'])
+    const menu = within(screen.getByRole('group', { name: 'Chọn lớp Tiểu học' }))
+    expect(menu.getAllByRole('button').map((b) => b.textContent)).toEqual(['Lớp 1', 'Lớp 2', 'Lớp 3', 'Lớp 4', 'Lớp 5'])
 
     await user.click(btn('Mầm non'))
-    expect(screen.queryByRole('group', { name: 'Chọn lớp cụ thể' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Chọn lớp Tiểu học' })).toBeNull()
   })
 
-  it('chọn "Lớp 2–5" mà chưa chọn lớp cụ thể thì coi như chưa xác định khối: giáo án chưa gửi được', async () => {
+  it('mở dropdown "Tiểu học" mà chưa chọn lớp cụ thể thì coi như chưa xác định khối: giáo án chưa gửi được', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(btn('Lớp 2–5'))
+    await user.click(primaryTrigger())
     await user.click(btn('Toán'))
     fireEvent.change(ideaBox(), { target: { value: 'Bài học về các con vật quen thuộc' } })
     attachLesson()
@@ -190,39 +191,40 @@ describe('Tạo game mới: bước mô tả (UC-02)', () => {
     renderPage()
 
     fireEvent.change(ideaBox(), { target: { value: 'Phép cộng trong phạm vi 10 cho học sinh lớp 1' } })
-    expect(btn('Lớp 1')).toHaveAttribute('aria-pressed', 'true')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 1')
+    expect(primaryTrigger()).toHaveAttribute('aria-pressed', 'true')
     expect(btn('Toán')).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getAllByText('AI đoán, bấm để sửa')).toHaveLength(2)
 
-    await user.click(btn('Lớp 2–5'))
-    await user.click(btn('Lớp 3'))
-    expect(btn('Lớp 3')).toHaveAttribute('aria-pressed', 'true')
+    await chooseGrade(user, 'GRADE_3')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 3')
     expect(screen.getAllByText('AI đoán, bấm để sửa')).toHaveLength(1)
 
     fireEvent.change(ideaBox(), { target: { value: 'Bài khác hẳn về lớp 2 môn tiếng Anh' } })
-    expect(btn('Lớp 3')).toHaveAttribute('aria-pressed', 'true') // giáo viên đã chọn tay nên không bị AI ghi đè
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 3') // giáo viên đã chọn tay nên không bị AI ghi đè
     expect(btn('Tiếng Anh')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('chưa nhập mô tả thì không nút môn/khối nào được chọn và không có nhãn "AI đoán"', () => {
     renderPage()
 
-    for (const name of ['Toán', 'Tiếng Việt', 'Tiếng Anh', 'Mầm non', 'Lớp 1', 'Lớp 2–5']) {
+    for (const name of ['Toán', 'Tiếng Việt', 'Tiếng Anh', 'Mầm non', 'Tiểu học']) {
       expect(btn(name)).toHaveAttribute('aria-pressed', 'false')
     }
     expect(screen.queryByText('AI đoán, bấm để sửa')).toBeNull()
   })
 
-  it('bấm lại nút đã chọn là chủ động để trống: AI không tự điền lại ô đó, ô kia vẫn do AI đoán', async () => {
+  it('bấm lại lớp đang chọn trong dropdown là chủ động để trống: AI không tự điền lại ô đó, ô kia vẫn do AI đoán', async () => {
     const user = userEvent.setup()
     renderPage()
     fireEvent.change(ideaBox(), { target: { value: 'Phép cộng cho học sinh lớp 2' } })
-    expect(btn('Lớp 2')).toHaveAttribute('aria-pressed', 'true')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 2')
 
-    await user.click(btn('Lớp 2'))
+    await chooseGrade(user, 'GRADE_2')
     fireEvent.change(ideaBox(), { target: { value: 'Phép cộng cho học sinh lớp 3' } })
 
-    expect(btn('Lớp 3')).toHaveAttribute('aria-pressed', 'false')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học')
+    expect(primaryTrigger()).toHaveAttribute('aria-pressed', 'false')
     expect(btn('Toán')).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -269,8 +271,8 @@ describe('Tạo game mới: cột gợi ý và thanh bước', () => {
     expect(panel.getByRole('button', { name: /Nhiều hơn, ít hơn/ })).toBeInTheDocument()
 
     await user.click(btn('Tiếng Việt'))
-    await user.click(btn('Lớp 2–5'))
-    expect(panel.getByRole('heading', { name: 'Gợi ý cho Tiếng Việt · Lớp 2–5' })).toBeInTheDocument()
+    await chooseGrade(user, 'GRADE_3')
+    expect(panel.getByRole('heading', { name: 'Gợi ý cho Tiếng Việt · Lớp 3' })).toBeInTheDocument()
     expect(panel.getByRole('button', { name: new RegExp(IDEAS.VIETNAMESE.UPPER[0].title) })).toBeInTheDocument()
   })
 
@@ -296,16 +298,22 @@ describe('Tạo game mới: cột gợi ý và thanh bước', () => {
     expect(ideaBox()).toHaveValue('Chữ cô đã gõ\nNhiều hơn, ít hơn: So sánh hai nhóm đồ vật')
   })
 
-  it('chọn "Lớp 2–5" mà chưa chọn lớp cụ thể thì nhắc chọn lớp; chọn rồi thì hết nhắc', async () => {
+  it('bấm "Tiểu học" mở dropdown Lớp 1–5 ngay tại nút; nhấn Escape hoặc chọn lớp sẽ đóng dropdown', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(btn('Lớp 2–5'))
+    await user.click(primaryTrigger())
 
-    expect(btn('Lớp 2–5')).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('Chọn thêm lớp cụ thể để AI soạn sát hơn.')).toBeInTheDocument()
+    expect(primaryTrigger()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('group', { name: 'Chọn lớp Tiểu học' })).toBeInTheDocument()
 
+    await user.keyboard('{Escape}')
+    expect(primaryTrigger()).toHaveAttribute('aria-expanded', 'false')
+    expect(primaryTrigger()).toHaveFocus()
+
+    await user.click(primaryTrigger())
     await user.click(btn('Lớp 3'))
-    expect(screen.queryByText('Chọn thêm lớp cụ thể để AI soạn sát hơn.')).toBeNull()
+    expect(primaryTrigger()).toHaveAttribute('aria-expanded', 'false')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 3')
   })
 
   it('thanh bước có 3 ô theo thứ tự thật của app và ô hiện tại có aria-current="step"', async () => {
@@ -553,7 +561,7 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     await user.click(screen.getByRole('button', { name: 'Sửa mô tả' }))
 
     expect(ideaBox()).toHaveValue(IDEA)
-    expect(btn('Lớp 2')).toHaveAttribute('aria-pressed', 'true')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 2')
     await waitFor(() => expect(ideaBox()).toHaveFocus())
   })
 
@@ -569,7 +577,7 @@ describe('Tạo game mới: AI đề xuất loại game', () => {
     await user.click(screen.getByRole('button', { name }))
 
     expect(ideaBox()).toHaveValue(IDEA)
-    expect(btn('Lớp 2')).toHaveAttribute('aria-pressed', 'true')
+    expect(primaryTrigger()).toHaveTextContent('Tiểu học · Lớp 2')
   })
 
   it('"Tạo ngẫu nhiên" cũng sang bước đề xuất và nói rõ AI sẽ chọn chủ đề', async () => {

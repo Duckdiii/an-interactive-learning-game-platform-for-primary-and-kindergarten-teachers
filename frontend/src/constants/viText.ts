@@ -353,9 +353,9 @@ export const viText = {
     backHome: 'Quay lại trang chủ',
     subjectLabel: 'Môn học',
     gradeLabel: 'Khối lớp',
+    gradePrimaryGroup: 'Tiểu học',
+    gradePrimaryMenuLabel: 'Chọn lớp Tiểu học',
     gradeUpperGroup: 'Lớp 2–5',
-    gradeUpperLabel: 'Chọn lớp cụ thể',
-    gradeUpperHint: 'Chọn thêm lớp cụ thể để AI soạn sát hơn.',
     // Giá trị rỗng của chip khối lớp/môn: chưa có mô tả để đoán, hoặc giáo viên chủ động để trống.
     aiGuessTag: 'AI đoán, bấm để sửa',
     ideasTitle: 'Gợi ý cho {context}',
