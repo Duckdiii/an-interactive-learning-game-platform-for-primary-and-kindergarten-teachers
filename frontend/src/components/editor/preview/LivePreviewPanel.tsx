@@ -14,6 +14,9 @@ export interface LivePreviewPanelProps {
   subject?: string
   title?: string
   gradeLevel?: string
+  heading?: string
+  badge?: string
+  subtitle?: string
 }
 
 function useContainerScale(designWidth: number) {
@@ -44,6 +47,9 @@ export function LivePreviewPanel({
   subject,
   title = 'Câu mẫu xem trước',
   gradeLevel = 'GRADE_1',
+  heading = 'Xem trước – học sinh sẽ thấy như thế này',
+  badge,
+  subtitle,
 }: LivePreviewPanelProps) {
   const Renderer = getPlayableRenderer(gameType as GameType)
   const designSize = Renderer ? previewDeviceSize(gameType as GameType, 'tv') : { width: 1280, height: 720 }
@@ -77,7 +83,19 @@ export function LivePreviewPanel({
 
   return (
     <div className="preview-panel rounded-2xl border border-line/80 bg-surface p-3 shadow-xs" data-testid="live-preview-panel">
-      <p className="mb-2 text-xs font-bold text-ink-soft">Xem trước – học sinh sẽ thấy như thế này</p>
+      <div className="mb-2.5 space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-extrabold text-ink">{heading}</p>
+          {badge ? (
+            <span className="inline-flex items-center rounded-full border border-sun/70 bg-sun-soft px-2.5 py-0.5 text-[11px] font-extrabold text-sun-ink">
+              {badge}
+            </span>
+          ) : null}
+        </div>
+        {subtitle ? (
+          <p className="text-xs font-semibold leading-relaxed text-ink-soft">{subtitle}</p>
+        ) : null}
+      </div>
       <div className="overflow-hidden rounded-xl border-2 border-ink/15 bg-ink/5">
         <div
           ref={ref}
@@ -99,7 +117,7 @@ export function LivePreviewPanel({
               gradeLevel={gradeLevel}
               subject={resolveSubject(subject)}
               presentation={{ world: 'farm' }}
-              seed={`sample-${gameType}`}
+              seed={currentQuestion.id || `sample-${gameType}`}
             />
           </div>
         </div>

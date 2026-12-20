@@ -17,6 +17,23 @@ describe('LivePreviewPanel', () => {
     expect(screen.getByTestId('preview-scene')).toHaveTextContent(gameType)
   })
 
+  it('hỗ trợ tùy chỉnh tiêu đề, huy hiệu và chú thích đầu khung cho mẫu minh họa', () => {
+    const sample = getPreviewSample('QUIZ', 'MATH')
+    render(
+      <LivePreviewPanel
+        gameType="QUIZ"
+        currentQuestion={sample?.question}
+        subject="MATH"
+        heading="Ví dụ minh họa cách chơi"
+        badge="Mẫu thử · chưa phải bài của cô"
+        subtitle="Nội dung dưới đây chỉ minh họa cách tương tác."
+      />,
+    )
+    expect(screen.getByText('Ví dụ minh họa cách chơi')).toBeInTheDocument()
+    expect(screen.getByText('Mẫu thử · chưa phải bài của cô')).toBeInTheDocument()
+    expect(screen.getByText('Nội dung dưới đây chỉ minh họa cách tương tác.')).toBeInTheDocument()
+  })
+
   it('hiển thị thông báo chưa hỗ trợ khi gameType không tồn tại trong bộ renderer', () => {
     render(<LivePreviewPanel gameType="UNKNOWN_TYPE" currentQuestion={{ id: 'q1' } as never} />)
     expect(screen.getByTestId('preview-unsupported')).toBeInTheDocument()

@@ -28,9 +28,10 @@ function CustomGamePreviewCard() {
 }
 
 // Khung chơi thử thống nhất cho cả 10/10 kiểu chơi chuẩn (dùng chính renderer game thật tỉ lệ 16:9).
+// Luôn gắn nhãn rõ là ví dụ minh họa theo môn học để giáo viên không nhầm với nội dung bài sắp tạo.
 // Riêng kiểu "Game vận động tự do" (CUSTOM) hiển thị thẻ mô tả cơ chế động; lỗi tải renderer thì quay về bìa dự phòng.
 export default function GameTypePreview({ gameType, label, subject }: { gameType: string; label: string; subject: string }) {
-  const sample = getPreviewSample(gameType)
+  const sample = getPreviewSample(gameType, subject)
   const isCustom = gameType === 'CUSTOM'
   const cover = (
     <div className="relative aspect-video overflow-hidden rounded-2xl">
@@ -41,13 +42,16 @@ export default function GameTypePreview({ gameType, label, subject }: { gameType
   return (
     <figure className="space-y-2" aria-label={`${text.previewTitle}: ${label}`}>
       {sample ? (
-        <PreviewBoundary key={gameType} fallback={cover}>
+        <PreviewBoundary key={`${gameType}:${subject}`} fallback={cover}>
           <Suspense fallback={<div aria-hidden="true" className="aspect-video animate-pulse rounded-2xl bg-ink/5 motion-reduce:animate-none" />}>
             <LivePreviewPanel
               gameType={gameType}
               currentQuestion={sample.question}
               subject={subject}
               title={sample.title}
+              heading={text.previewSampleHeading}
+              badge={text.previewSampleBadge}
+              subtitle={text.previewSampleNote}
             />
           </Suspense>
         </PreviewBoundary>
@@ -57,11 +61,12 @@ export default function GameTypePreview({ gameType, label, subject }: { gameType
         cover
       )}
       {sample?.howToPlay ? (
-        <p className="text-xs font-bold text-ink">{sample.howToPlay}</p>
-      ) : null}
-      <figcaption className="text-xs font-semibold text-ink-soft">
-        {sample ? text.previewSampleNote : isCustom ? text.customPreviewNote : text.previewCoverNote}
-      </figcaption>
+        <figcaption className="text-xs font-bold text-ink">{sample.howToPlay}</figcaption>
+      ) : (
+        <figcaption className="text-xs font-semibold text-ink-soft">
+          {isCustom ? text.customPreviewNote : text.previewCoverNote}
+        </figcaption>
+      )}
     </figure>
   )
 }
