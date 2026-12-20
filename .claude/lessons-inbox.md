@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-21 — Diễn giải "baseline 5 và 6" thành "5 trên 6 kịch bản" mà chưa đọc tài liệu
+- Lỗi: báo user mốc so sánh là "5 trên 6 kịch bản có đủ hình"; thực tế là Thử nghiệm lần 5 (kịch bản 1, 3, 4) và lần 6 (kịch bản 1) ở `docs/wiki/Khảo sát kho asset và độ phủ.md` mục 10.
+- Phát hiện nhờ: đọc tài liệu khi chuẩn bị chạy giai đoạn B.
+- Nguyên nhân gốc: viết hướng dẫn từ cách hiểu của mình về một con số, không mở tài liệu nguồn.
+- Cách chặn: tầng 3. Hướng dẫn giờ ghi tên mốc, kịch bản và lệnh chạy cụ thể; số trong tài liệu phải có đường dẫn nguồn.
+- Trạng thái: ĐÃ ÁP DỤNG (docs/asset-pipeline-staging-rollout.md)
+
 ### 2026-12-21 — Nói thành phần của một đợt tải lên từ trí nhớ thay vì đếm theo nguồn
 - Lỗi: báo "1059 PNG gồm nền 3 kiểu cắt, linh vật, components và ui-256". Thực tế nền chỉ 30 tệp, `components` là 20 SVG chưa hề tải (script tải chỉ nhận PNG đã dựng cây), và có 1 PNG mồ côi (`cyclo.png`) không báo cáo nào nhắc.
 - Phát hiện nhờ: script manifest đối chiếu từng tệp trên đĩa với báo cáo nguồn.

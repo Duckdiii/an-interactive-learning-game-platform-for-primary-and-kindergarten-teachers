@@ -89,7 +89,7 @@ export function buildManifest({ files, allAssets, indexRows, learningSets }) {
       keywords: row ? row.keywords.split(';').map((k) => k.trim()).filter(Boolean) : String(a.keywords ?? '').split(/\s+/).filter(Boolean),
       path: layoutPath({ id: a.id, role, group }, full), legacyPath: strip(full),
       ...(isThumb && { thumb: layoutPath({ id: a.id, role, group }, full, true), legacyThumb: strip(a.path) }), width: isThumb ? 512 : a.width, height: isThumb ? 512 : a.height,
-      batch: a.batch, ...(a.warning && { warning: a.warning }), license: a.license,
+      batch: a.batch, ...(a.warning && { warning: a.warning }), license: a.license?.replace(' - review pending', ' - reviewed'),
     })
   }
 

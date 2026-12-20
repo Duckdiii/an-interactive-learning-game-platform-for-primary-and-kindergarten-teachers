@@ -30,7 +30,13 @@ ASSET_VECTOR_ENABLED=false
 
 ## 2. Giai đoạn B: chạy lại kịch bản thật (quyết định có đi tiếp không)
 
-Sinh lại bộ kịch bản đã dùng cho baseline 5 và 6 trên staging, rồi so với kết quả cũ theo từng ô hình:
+Mốc so sánh là "Thử nghiệm lần 5" (kịch bản 1, 3, 4) và "Thử nghiệm lần 6" (kịch bản 1), ghi ở mục 10 của `docs/wiki/Khảo sát kho asset và độ phủ.md`: kịch bản 1 và 4 đạt, kịch bản 3 đạt kèm 3 hình nhiễu sai nghĩa (nhẫn, lăn, lan). Chạy lại ba kịch bản đó trên staging bằng tài khoản giáo viên thử nghiệm (gọi Gemini thật qua backend):
+
+```
+EVAL_EMAIL=... EVAL_PASSWORD=... node scripts/eval/run-scenarios.mjs --from 1 --count 4 --api https://aigame-staging.indonesiacentral.cloudapp.azure.com/api
+```
+
+Kết quả nằm ở `docs/Kịch bản/Kịch bản tạo game/Bộ đề tự chạy/<thời điểm>/` (bang-diem.md). Đối chiếu với mốc trên, theo từng ô hình:
 - Hình có đúng nghĩa với chữ không? Có lẫn họ phong cách (Fluent với soft-cartoon) trong một game không?
 - Ô nào bị bỏ trống hoặc phải để AI tự chọn? Binder ghi lý do mỗi quyết định (route, score) nên đọc được vì sao.
 - Mốc đi tiếp: không tệ hơn baseline ở bất kỳ kịch bản nào, và không có game lẫn họ phong cách.

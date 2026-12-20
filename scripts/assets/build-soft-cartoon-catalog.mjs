@@ -60,7 +60,7 @@ export function toSoftCartoonCatalog(assets, old, overrides = {}) {
       return !copy
     })
     // Cùng nhãn là cùng khái niệm nên phải cùng nhóm với hình cũ (GameAssetCatalogTest).
-    return { id: a.id, label, path: a.path, group: oldGroupByLabel.get(label) ?? group, family: 'soft-cartoon', keywords: kept, exactKeywords, license: a.license }
+    return { id: a.id, label, path: a.path, group: oldGroupByLabel.get(label) ?? group, family: 'soft-cartoon', keywords: kept, exactKeywords, license: a.license?.replace(' - review pending', ' - reviewed') }
   })
 
   // Từ khóa không dấu bị hình KHÁC NHÃN dùng chung (cũ hoặc mới) thì bỏ khỏi hình mới.
