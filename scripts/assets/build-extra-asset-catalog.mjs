@@ -16,6 +16,9 @@ const IMAGE_EXT = /\.(svg|png)$/i
 // Tệp xem trước/mẫu của gói, không phải hình dùng được.
 const NOT_AN_ASSET = /^(preview|sample|overview|colormap|spritesheet)\b/i
 const MANIFEST_ROLES = new Set(['scene', 'mascot', 'reward', 'ui'])
+// Thư mục hình minh họa theo vật: hình đã có nhãn là biến thể phong cách khác của một vật đã vào danh mục chính (role variant),
+// hình chưa có nhãn là mảnh thô của gói Kenney (role raw: cá, hành tinh, vật dụng...). Cả hai không vào prompt AI.
+const ILLUSTRATION_FOLDERS = new Set(['objects', 'animals', 'food', 'space', 'plants', 'people', 'school', 'weather', 'clothes', 'body', 'furniture', 'music', 'nature', 'numbers', 'vehicles'])
 const FOLDER_ROLE = {
   tilesets: 'tileset', 'board-games': 'board-game', scenes: 'scene', backgrounds: 'background', flags: 'flag',
   ui: 'ui', effects: 'effect', characters: 'character', '_project-assets': 'project',
@@ -71,15 +74,17 @@ export function toExtraCatalog(manifestItems, storageRows, indexByPath, known, n
   const rows = [...storageRows].filter((r) => r.status === 'uploaded').sort((a, b) => (a.storage_path < b.storage_path ? -1 : 1))
   for (const r of rows) {
     const parts = r.storage_path.split('/')
-    const role = parts[0] === 'graphics' && parts[1] === 'cartoon' ? FOLDER_ROLE[parts[2]] : undefined
+    const inCartoon = parts[0] === 'graphics' && parts[1] === 'cartoon'
+    const meta = indexByPath.get(r.path) ?? {}
+    const role = !inCartoon ? undefined : ILLUSTRATION_FOLDERS.has(parts[2]) ? (meta.label_vi ? 'variant' : 'raw') : FOLDER_ROLE[parts[2]]
     if (!role || !IMAGE_EXT.test(r.storage_path)) continue
     if (seenPaths.has(r.storage_path) || seenPaths.has(r.path)) { report.skippedKnown++; continue }
     const stem = stemOf(r.storage_path)
     if (NOT_AN_ASSET.test(stem)) { report.skippedNotAsset++; continue }
-    const meta = indexByPath.get(r.path) ?? {}
     let label = meta.label_vi || humanize(stem)
     // Tên tệp chỉ là số (lớp của gói) thì thêm tên gói để nhãn còn nghĩa.
-    if (!meta.label_vi && /^\d+$/.test(stem)) label = `${humanize(parts[parts.indexOf('_packs') + 1] ?? parts[2])} ${stem}`
+    const pack = parts.indexOf('_packs') >= 0 ? humanize(parts[parts.indexOf('_packs') + 1].replace(/^kenney-/, 'Kenney ')) : humanize(parts[2])
+    if (!meta.label_vi && (/^\d+$/.test(stem) || role === 'raw')) label = `${pack} ${humanize(stem)}`
     if (role === 'flag' && !meta.label_vi) { const n = regionName(stem, names); if (n) label = `Cờ ${n}` }
     const { keywords, exactKeywords } = splitKeywords(meta.keywords ?? '')
     add({ id: extraId(role, r.storage_path), label, path: r.storage_path, role, family: meta.family || 'custom', keywords, exactKeywords,

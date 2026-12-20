@@ -30,7 +30,7 @@ test('mỗi thư mục có đúng vai trò, chỉ lấy tệp đã tải lên v�
     row('graphics/cartoon/ui/u.png'), row('graphics/cartoon/effects/e.png'), row('graphics/cartoon/characters/h.png'),
     row('graphics/cartoon/scenes/s.png'), row('graphics/cartoon/_project-assets/custom/bg-river.svg'),
     row('graphics/cartoon/tilesets/_packs/k/License.txt'), row('graphics/cartoon/tilesets/_packs/k/failed.png', 'x', 'failed'),
-    row('graphics/cartoon/animals/dog.png'),
+    row('graphics/cartoon/unknown-folder/dog.png'),
   ])
   assert.deepEqual(entries.map((e) => e.role).sort(), ['background', 'board-game', 'character', 'effect', 'flag', 'project', 'scene', 'tileset', 'ui'])
   assert.equal(entries.find((e) => e.role === 'flag').label, 'Cờ Việt Nam')
@@ -45,7 +45,7 @@ test('không thêm hình đã có ở danh mục khác, bỏ tệp xem trước 
   assert.equal(report.skippedKnown, 1)
   assert.equal(report.skippedNotAsset, 1)
   assert.equal(entries.length, 1)
-  assert.equal(entries[0].label, 'kenney googly eyes 0')
+  assert.equal(entries[0].label, 'Kenney googly eyes 0')
 })
 
 test('hình manifest role nền, linh vật, thưởng, giao diện vào với nhãn của manifest; role object thì không', () => {
@@ -58,4 +58,15 @@ test('hình manifest role nền, linh vật, thưởng, giao diện vào với n
 test('id trùng thì báo lỗi thay vì ghi đè', () => {
   const m = { id: 'dup', role: 'scene', label: 'a', keywords: [], path: 'p1.png', license: '' }
   assert.throws(() => run([], { manifest: [m, { ...m, path: 'p2.png' }] }), /id trùng/)
+})
+
+test('thư mục hình theo vật: có nhãn là variant, chưa có nhãn là raw mang tên gói, tệp xem trước bị bỏ, tilemap giữ lại', () => {
+  const index = new Map([['graphics/cartoon/animals/bear/fluent-bear.svg', { label_vi: 'Con gấu', keywords: 'bear;gấu', family: 'fluent', license: 'MIT' }]])
+  const { entries } = run([
+    row('graphics/cartoon/animals/bear/fluent-bear.svg'), row('graphics/cartoon/space/_packs/kenney-planets/Parts/light0.png'),
+    row('graphics/cartoon/food/_packs/kenney-x/Tilemap/tilemap.png'), row('graphics/cartoon/food/_packs/kenney-x/Preview.png'),
+  ], { index })
+  assert.deepEqual(entries.map((e) => e.role).sort(), ['raw', 'raw', 'variant'])
+  assert.equal(entries.find((e) => e.role === 'variant').label, 'Con gấu')
+  assert.equal(entries.find((e) => e.label.startsWith('Kenney planets')).label, 'Kenney planets light0')
 })
