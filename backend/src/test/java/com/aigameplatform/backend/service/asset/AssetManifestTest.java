@@ -24,12 +24,13 @@ class AssetManifestTest {
     }
 
     @Test
-    void everyObjectIsInTheKeywordCatalogAndNothingElseIs() {
+    void everyObjectAndLearningSetImageIsInTheKeywordCatalogAndNothingElseIs() {
         GameAssetCatalog catalog = new GameAssetCatalog(MAPPER, "https://abc.supabase.co/storage/v1/object/public/game-assets");
         Set<String> inCatalog = new HashSet<>();
         catalog.entries().stream().filter(e -> e.family().equals("soft-cartoon")).forEach(e -> inCatalog.add(e.id()));
 
-        assertThat(manifest.byRole("object").stream().map(AssetManifest.Item::id)).containsExactlyInAnyOrderElementsOf(inCatalog);
+        assertThat(java.util.stream.Stream.concat(manifest.byRole("object").stream(), manifest.byRole("learning-set").stream()).map(AssetManifest.Item::id))
+                .containsExactlyInAnyOrderElementsOf(inCatalog);
     }
 
     @Test

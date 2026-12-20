@@ -21,7 +21,7 @@ class SoftCartoonCatalogTest {
 
     @Test
     void allSoftCartoonImagesAreLoadedAlongsideOldOnes() {
-        assertThat(soft()).hasSize(580);
+        assertThat(soft()).hasSize(880);
         assertThat(catalog.entries()).anyMatch(e -> e.id().startsWith("kenney-"));
     }
 

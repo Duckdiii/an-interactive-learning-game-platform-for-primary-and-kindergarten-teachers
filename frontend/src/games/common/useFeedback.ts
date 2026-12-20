@@ -1,8 +1,9 @@
 import { fireConfetti } from './confetti'
 import { playSound } from './sound'
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { playOrchardCue } from './orchardCues'
 
-const CORRECT_SOUND = '/sounds/correct.wav'
+const CORRECT_SOUND = feedbackSound('correct')
 
 /**
  * Hook dùng chung cho mọi renderer: phản hồi khi trả lời đúng/sai theo đúng quy ước UX

@@ -4,15 +4,16 @@
  */
 
 import { audioSource } from './audioSource'
+import { feedbackSound } from './soundCatalog'
 
 // Âm thanh Kenney "Interface Sounds" (CC0, xem public/assets/LICENSES.md).
 const SAMPLES = {
-  pop: '/assets/sfx/kenney/tap.ogg',
-  correct: '/assets/sfx/kenney/correct.ogg',
-  wrong: '/assets/sfx/kenney/try-again.ogg',
-  sling: '/assets/sfx/kenney/swoosh.ogg',
-  fanfare: '/assets/sfx/kenney/finish.ogg',
-} as const
+  pop: feedbackSound('sample-pop'),
+  correct: feedbackSound('sample-correct'),
+  wrong: feedbackSound('sample-wrong'),
+  sling: feedbackSound('sample-sling'),
+  fanfare: feedbackSound('sample-fanfare'),
+}
 
 class SoundBusEngine {
   private audioCtx: AudioContext | null = null

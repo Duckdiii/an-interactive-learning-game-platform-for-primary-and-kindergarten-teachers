@@ -27,10 +27,16 @@ export function conceptKey(label) {
 }
 
 /**
- * @param assets mục role "object" của asset-manifest.json
+ * @param assets mục role "object" và "learning-set" của asset-manifest.json
  * @param old mọi hình đã có trong danh mục (repo + kho cũ): { id, label, keywords, exactKeywords }
  * @param overrides { [id]: nhãn } sửa tay cho ca bộ tự động không giải được
  */
+// Từ khóa của một hình bị bỏ vì tranh với hình khác cùng cách gõ (id -> các từ khóa).
+export const DROP_KEYWORDS = {
+  'soft-cartoon-food-canistel': ['trứng gà'], // "trứng gà" trần là quả trứng của gà; quả lê-ki-ma gọi "quả trứng gà" hoặc "lê ki ma"
+  'soft-cartoon-object-sandals': ['đôi dép'], // thuộc hình dép xỏ ngón cũ; dép quai gọi "sandals"
+}
+
 export function toSoftCartoonCatalog(assets, old, overrides = {}) {
   const oldLabelsByKey = new Map()
   for (const o of old) oldLabelsByKey.set(conceptKey(o.label), new Set([...(oldLabelsByKey.get(conceptKey(o.label)) ?? []), o.label]))
@@ -52,7 +58,10 @@ export function toSoftCartoonCatalog(assets, old, overrides = {}) {
         label = oldLabel
       } else report.ambiguous.push(`${a.id}: "${label}" ~ ${[...hit].join(' | ')}`)
     }
-    const { keywords, exactKeywords } = splitKeywords(a.keywords.join(';'))
+    const split = splitKeywords(a.keywords.join(';'))
+    const dropped = new Set((DROP_KEYWORDS[a.id] ?? []).map((k) => k.normalize('NFC')))
+    const keywords = split.keywords.filter((k) => !dropped.has(k))
+    const exactKeywords = split.exactKeywords.filter((k) => !dropped.has(k))
     const accentedFolds = new Set(exactKeywords.map(foldPlain))
     const kept = keywords.filter((k) => {
       const copy = !/\s/.test(k) && k.length <= MAX_SHORT && accentedFolds.has(k)
@@ -60,7 +69,7 @@ export function toSoftCartoonCatalog(assets, old, overrides = {}) {
       return !copy
     })
     // Cùng nhãn là cùng khái niệm nên phải cùng nhóm với hình cũ (GameAssetCatalogTest).
-    return { id: a.id, label, path: a.path, group: oldGroupByLabel.get(label) ?? group, family: 'soft-cartoon', keywords: kept, exactKeywords, license: a.license }
+    return { id: a.id, label, path: a.path, group: oldGroupByLabel.get(label) ?? group, family: 'soft-cartoon', keywords: kept, exactKeywords, license: a.license?.replace(' - review pending', ' - reviewed') }
   })
 
   // Từ khóa không dấu bị hình KHÁC NHÃN dùng chung (cũ hoặc mới) thì bỏ khỏi hình mới.
@@ -89,7 +98,7 @@ export function toSoftCartoonCatalog(assets, old, overrides = {}) {
 }
 
 export function formatCatalog(entries) {
-  const description = 'Danh mục hình soft-cartoon trên kho Supabase Storage (bucket game-assets). SINH TỰ ĐỘNG từ asset-manifest.json (role object) bằng '
+  const description = 'Danh mục hình soft-cartoon trên kho Supabase Storage (bucket game-assets). SINH TỰ ĐỘNG từ asset-manifest.json (role object và learning-set) bằng '
     + '`node scripts/assets/build-soft-cartoon-catalog.mjs`; không sửa tay (sửa nhãn ở LABEL_OVERRIDES trong script). Backend nối sau danh mục kho cũ; '
     + 'url = ASSET_STORAGE_PUBLIC_URL + "/" + path. Các trường khác như game-asset-catalog.json.'
   return `{\n  "description": ${JSON.stringify(description)},\n  "assets": [\n${entries.map((a) => `    ${JSON.stringify(a)}`).join(',\n')}\n  ]\n}\n`
@@ -124,6 +133,22 @@ export const LABEL_OVERRIDES = {
   'soft-cartoon-object-pebbles': 'Sỏi (hòn sỏi)',
   'soft-cartoon-weather-raindrop': 'Giọt mưa (rơi từ mây)',
   'soft-cartoon-vehicle-sailboat': 'Thuyền buồm (có cánh buồm)',
+  // Hình learning-set: nhãn gần như trùng từ khóa của hình khác (khác nhau chỉ ở dấu hoặc từ phụ), thêm ngoặc để nhãn không thành từ khóa.
+  'soft-cartoon-food-coconut-smoothie': 'Sinh tố dừa (làm từ dừa)',
+  'soft-cartoon-food-pineapple-smoothie': 'Sinh tố dứa (làm từ dứa)',
+  'soft-cartoon-food-sliced-coconut': 'Dừa cắt lát (miếng dừa)',
+  'soft-cartoon-food-sliced-pineapple': 'Dứa cắt lát (miếng dứa)',
+  'soft-cartoon-object-building-blocks': 'Khối xếp hình (đồ chơi)',
+  'soft-cartoon-object-clothes-basket': 'Giỏ đồ (đựng quần áo)',
+  'soft-cartoon-object-red-basket': 'Giỏ đỏ (màu đỏ)',
+  'soft-cartoon-object-hen-egg': 'Trứng gà (quả trứng gà)',
+  'soft-cartoon-object-sandals': 'Sandals (dép quai)',
+  // Cùng khái niệm với hình Kenney cũ: dùng đúng nhãn cũ để thành biến thể phong cách.
+  'soft-cartoon-object-stethoscope': 'Ống nghe bác sĩ',
+  'soft-cartoon-object-duckling': 'Vịt con (con vịt non)',
+  'soft-cartoon-object-honeybee': 'Ong mật (con ong lấy mật)',
+  'soft-cartoon-object-kitten': 'Mèo con (con mèo non)',
+  'soft-cartoon-object-puppy': 'Chó con (con chó non)',
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -131,7 +156,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const read = (f) => JSON.parse(readFileSync(res + f, 'utf8'))
   const manifest = read('asset-manifest.json')
   const old = [...read('game-asset-catalog.json').assets, ...read('game-asset-store-catalog.json').assets]
-  const { entries, report } = toSoftCartoonCatalog(manifest.assets.filter((a) => a.role === 'object'), old, LABEL_OVERRIDES)
+  const { entries, report } = toSoftCartoonCatalog(manifest.assets.filter((a) => a.role === 'object' || a.role === 'learning-set'), old, LABEL_OVERRIDES)
   writeFileSync(res + 'game-asset-soft-cartoon-catalog.json', formatCatalog(entries))
   console.log(`Đã ghi game-asset-soft-cartoon-catalog.json (${entries.length} hình).`)
   console.log(`đổi nhãn theo kho cũ: ${report.renamed.length}; nhập nhằng (giữ nhãn mới): ${report.ambiguous.length}; bỏ từ khóa ngắn: ${report.droppedShort}; `

@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { useState } from 'react'
@@ -29,7 +30,7 @@ import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 
 const text = viText.present
 // Âm ngắn có sẵn của phần chơi: đủ để biết loa tivi đã kêu chưa.
-const SOUND_CHECK = '/sounds/correct.wav'
+const SOUND_CHECK = feedbackSound('correct')
 
 // 'play' gồm cả màn kết quả: PresentPlay giữ trạng thái từng câu nên tự chuyển sang kết quả.
 type Phase = 'lobby' | 'play'
