@@ -1,0 +1,10 @@
+{
+  "description": "Đồ thị khái niệm nhóm space: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"space","labelVi":"Vũ trụ","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"space.trai-dat","labelVi":"Trái Đất","parent":"space","synonyms":["quả địa cầu"],"confusableWith":[],"assets":["fluent-object-earth","soft-cartoon-school-globe"]},
+    {"id":"space.sao-thuy","labelVi":"Sao Thủy","parent":"space","synonyms":[],"confusableWith":[],"assets":["kenney-planet-mercury"]},
+    {"id":"space.sao-kim","labelVi":"Sao Kim","parent":"space","synonyms":[],"confusableWith":[],"assets":["kenney-planet-venus"]},
+    {"id":"space.sao-hoa","labelVi":"Sao Hỏa","parent":"space","synonyms":[],"confusableWith":[],"assets":["kenney-planet-mars"]}
+  ]
+}

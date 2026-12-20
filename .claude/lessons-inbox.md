@@ -17,6 +17,34 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-21 — Gộp đường dẫn âm thanh vào danh mục mà đổi cả âm thanh nghe được
+- Lỗi: khi chuyển đường dẫn sang `soundCatalog`, tôi đổi hai đường dẫn không tồn tại của Ordering sang `.wav` có thật để qua phép kiểm "file có thật". Việc đó thêm âm thứ hai chồng lên SoundBus, ca sai thành âm "thử lại" kép, trái quy ước âm sai nhẹ nhàng.
+- Phát hiện nhờ: agent `reviewer` đọc `playSound`.
+- Nguyên nhân gốc: một việc "chuyển dữ liệu, giữ hành vi" bị trộn với việc sửa hành vi để thỏa test mới.
+- Cách chặn: tầng 3 (quy tắc). Refactor chuyển dữ liệu phải giữ nguyên hành vi nghe được; chỗ nào test mới đỏ vì đường dẫn sai thì đưa ra như một phát hiện riêng, không tự đổi âm thanh. Chưa viết được kiểm tra máy cho "âm nghe được không đổi".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-21 — Thêm hình phụ vào hàm tra cứu dùng chung mà không kiểm người gọi
+- Lỗi: cho `GameAssetCatalog.find()`, `urlOf()`, `findByUrl()` tra cả hình phụ (nền, ô ghép...); các nơi coi `find` là "hình có nghĩa" (AssetMeaningGameValidator, ConceptGraph, GameAssetBinder, OddOneOutRule) sẽ chấp nhận nhầm id phụ, validator còn báo lỗi sai.
+- Phát hiện nhờ: `backend-architect-reviewer` grep mọi chỗ gọi, `reviewer` đồng ý.
+- Nguyên nhân gốc: đổi hành vi hàm dùng chung để tiện, không grep người gọi trước khi viết (đã có quy tắc "đổi hành vi hàm dùng chung thì grep mọi chỗ gọi").
+- Cách chặn: tầng 2. Test `extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt` đòi `find/urlOf/findByUrl` không thấy hình phụ.
+- Trạng thái: ĐÃ ÁP DỤNG (GameAssetCatalogTest)
+
+### 2026-12-21 — Diễn giải "baseline 5 và 6" thành "5 trên 6 kịch bản" mà chưa đọc tài liệu
+- Lỗi: báo user mốc so sánh là "5 trên 6 kịch bản có đủ hình"; thực tế là Thử nghiệm lần 5 (kịch bản 1, 3, 4) và lần 6 (kịch bản 1) ở `docs/wiki/Khảo sát kho asset và độ phủ.md` mục 10.
+- Phát hiện nhờ: đọc tài liệu khi chuẩn bị chạy giai đoạn B.
+- Nguyên nhân gốc: viết hướng dẫn từ cách hiểu của mình về một con số, không mở tài liệu nguồn.
+- Cách chặn: tầng 3. Hướng dẫn giờ ghi tên mốc, kịch bản và lệnh chạy cụ thể; số trong tài liệu phải có đường dẫn nguồn.
+- Trạng thái: ĐÃ ÁP DỤNG (docs/asset-pipeline-staging-rollout.md)
+
+### 2026-12-21 — Nói thành phần của một đợt tải lên từ trí nhớ thay vì đếm theo nguồn
+- Lỗi: báo "1059 PNG gồm nền 3 kiểu cắt, linh vật, components và ui-256". Thực tế nền chỉ 30 tệp, `components` là 20 SVG chưa hề tải (script tải chỉ nhận PNG đã dựng cây), và có 1 PNG mồ côi (`cyclo.png`) không báo cáo nào nhắc.
+- Phát hiện nhờ: script manifest đối chiếu từng tệp trên đĩa với báo cáo nguồn.
+- Nguyên nhân gốc: suy ra thành phần từ tên thư mục và README, không đếm từng nguồn trước khi tải.
+- Cách chặn: test độ phủ của `build-asset-manifest.mjs` (mọi tệp phải có đúng một vai trò, tệp lạ vào `pending` và cảnh báo); lần tải sau đối chiếu theo manifest.
+- Trạng thái: ĐÃ ÁP DỤNG (scripts/assets/build-asset-manifest.mjs, build-asset-manifest.test.mjs)
+
 ### 2026-12-16 — Chỉ stage `ai-usage-log.md` sau khi hook đã chuyển dòng cũ sang archive
 - Lỗi: commit và push theo danh sách file cố định; commit bỏ 16 dòng 445–460 khỏi log mà không kèm file archive nhận chúng.
 - Phát hiện nhờ: `git status` sau khi push còn file archive bị sửa.

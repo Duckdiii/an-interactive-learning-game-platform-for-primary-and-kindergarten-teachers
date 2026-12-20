@@ -1,0 +1,18 @@
+{
+  "description": "Đồ thị khái niệm nhóm clothes: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"clothes","labelVi":"Quần áo","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"clothes.ao-am","labelVi":"Áo ấm","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-coat"]},
+    {"id":"clothes.gang-tay","labelVi":"Găng tay","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-gloves"]},
+    {"id":"clothes.mu-len","labelVi":"Mũ len","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["custom-clothes-beanie"]},
+    {"id":"clothes.cai-khan","labelVi":"Cái khăn","parent":"clothes","synonyms":["khăn"],"confusableWith":[],"assets":["fluent-clothes-scarf"]},
+    {"id":"clothes.doi-giay","labelVi":"Đôi giày","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-shoes","soft-cartoon-object-shoes"]},
+    {"id":"clothes.ao-thun","labelVi":"Áo thun","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-tshirt","soft-cartoon-object-t-shirt"]},
+    {"id":"clothes.quan-dai","labelVi":"Quần dài","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-jeans","soft-cartoon-object-trousers"]},
+    {"id":"clothes.cai-vay","labelVi":"Cái váy","parent":"clothes","synonyms":["váy","đầm"],"confusableWith":[],"assets":["fluent-clothes-dress"]},
+    {"id":"clothes.doi-tat","labelVi":"Đôi tất","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-socks","soft-cartoon-object-socks"]},
+    {"id":"clothes.kinh-mat","labelVi":"Kính mắt","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-glasses"]},
+    {"id":"clothes.dep-xo-ngon","labelVi":"Dép xỏ ngón","parent":"clothes","synonyms":["đôi dép"],"confusableWith":[],"assets":["fluent-clothes-sandal"]},
+    {"id":"clothes.quan-dui","labelVi":"Quần đùi","parent":"clothes","synonyms":[],"confusableWith":[],"assets":["fluent-clothes-shorts","soft-cartoon-object-shorts"]}
+  ]
+}

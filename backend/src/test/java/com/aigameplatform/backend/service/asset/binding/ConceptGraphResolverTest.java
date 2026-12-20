@@ -40,7 +40,8 @@ class ConceptGraphResolverTest {
     @Test
     void singleWordSynonymsDoNotMatchInsideCommonWords() {
         // Chữ đơn nằm trong từ thường, kể cả ở chữ ngắn: không được ra hình con vật.
-        assertThat(resolver.resolve(cell("em bé bò trên sàn nhà"))).isEmpty();
+        // "em bé" là khái niệm riêng (người), nhưng "bò" đứng giữa câu không được kéo ra con bò.
+        assertThat(resolver.resolve(cell("em bé bò trên sàn nhà")).orElseThrow().assetId()).isEqualTo("fluent-people-baby");
         assertThat(resolver.resolve(cell("nêu ý kiến của em"))).isEmpty();
         assertThat(resolver.resolve(cell("một cú đá thật mạnh"))).isEmpty();
         assertThat(resolver.resolve(cell("bé bò"))).isEmpty();
@@ -77,8 +78,9 @@ class ConceptGraphResolverTest {
     void theLongestTermWinsAndAccentsAreKept() {
         assertThat(resolver.resolve(cell("gà con")).orElseThrow().assetId()).isEqualTo("kenney-animal-chick");
         assertThat(resolver.resolve(cell("cọp")).orElseThrow().assetId()).isEqualTo("fluent-animal-tiger");
-        // "ông" khác "ong" khi giữ dấu.
-        assertThat(resolver.resolve(cell("ông"))).isEmpty();
+        // "ông" (người) khác "ong" (con ong) khi giữ dấu.
+        assertThat(resolver.resolve(cell("ông")).orElseThrow().assetId()).isEqualTo("fluent-people-grandfather");
+        assertThat(resolver.resolve(cell("ong")).orElseThrow().assetId()).contains("bee");
     }
 
     @Test

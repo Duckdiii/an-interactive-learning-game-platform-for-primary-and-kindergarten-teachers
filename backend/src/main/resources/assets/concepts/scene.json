@@ -1,0 +1,27 @@
+{
+  "description": "Đồ thị khái niệm nhóm scene: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"scene","labelVi":"Cảnh vật","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"scene.duong-cao-toc","labelVi":"Đường cao tốc","parent":"scene","synonyms":[],"confusableWith":[],"assets":["fluent-bg-road"]},
+    {"id":"scene.truong-hoc","labelVi":"Trường học","parent":"scene","synonyms":[],"confusableWith":[],"assets":["fluent-object-school"]},
+    {"id":"scene.sieu-thi","labelVi":"Siêu thị","parent":"scene","synonyms":[],"confusableWith":[],"assets":["fluent-object-supermarket"]},
+    {"id":"scene.cong-vien","labelVi":"Công viên","parent":"scene","synonyms":[],"confusableWith":[],"assets":["fluent-object-park"]},
+    {"id":"scene.vinh-ha-long","labelVi":"Vịnh Hạ Long","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-ha-long"]},
+    {"id":"scene.chua-mot-cot","labelVi":"Chùa Một Cột","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-chua-mot-cot","soft-cartoon-object-one-pillar-pagoda"]},
+    {"id":"scene.cho-que","labelVi":"Chợ quê","parent":"scene","synonyms":["chợ phiên","chợ"],"confusableWith":[],"assets":["custom-scene-cho-que"]},
+    {"id":"scene.tranh-sap-rau-cu-cho-que","labelVi":"Tranh sạp rau củ chợ quê","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-market-produce-stall"]},
+    {"id":"scene.lam-uot-tay","labelVi":"Làm ướt tay","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-handwashing-wet","soft-cartoon-object-wet-hands"]},
+    {"id":"scene.lay-xa-phong","labelVi":"Lấy xà phòng","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-handwashing-soap","soft-cartoon-object-soap-hands"]},
+    {"id":"scene.cha-tay","labelVi":"Chà tay","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-handwashing-scrub"]},
+    {"id":"scene.xa-sach-bot","labelVi":"Xả sạch bọt","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-handwashing-rinse"]},
+    {"id":"scene.lau-kho-tay","labelVi":"Lau khô tay","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-handwashing-dry","soft-cartoon-object-dry-hands"]},
+    {"id":"scene.tiem-banh","labelVi":"Tiệm bánh","parent":"scene","synonyms":[],"confusableWith":[],"assets":["custom-scene-tiem-banh"]},
+    {"id":"scene.cai-ao","labelVi":"Cái ao","parent":"scene","synonyms":["ao","ao làng","ao cá"],"confusableWith":[],"assets":["custom-scene-ao"]},
+    {"id":"scene.doi","labelVi":"Đồi","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-hill"]},
+    {"id":"scene.dao","labelVi":"Đảo","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-island"]},
+    {"id":"scene.nui","labelVi":"Núi","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-mountain"]},
+    {"id":"scene.song-bien","labelVi":"Sóng biển","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-ocean-wave"]},
+    {"id":"scene.nui-lua","labelVi":"Núi lửa","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-volcano"]},
+    {"id":"scene.thac-nuoc","labelVi":"Thác nước","parent":"scene","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-scene-waterfall"]}
+  ]
+}

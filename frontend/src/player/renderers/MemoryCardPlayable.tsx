@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { playSound } from '../../games/common/sound'
@@ -63,7 +64,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
     setSubmitFailed(false)
     try {
       const result = await onSubmit({ matchedPairIds: matched, flips: flipCount, wrongPairs })
-      if (result.isCorrect) playSound('/sounds/correct.wav')
+      if (result.isCorrect) playSound(feedbackSound('correct'))
     } catch {
       setSubmitFailed(true)
     }
@@ -92,7 +93,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
 
       if (firstCard.pairId === card.pairId) {
         // Khớp cặp!
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         const nextMatched = [...matchedPairIds, card.pairId]
         setMatchedPairIds(nextMatched)
         setFlippedCardIds([])

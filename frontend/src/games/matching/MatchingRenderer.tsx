@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Layer } from 'react-konva'
 import Text from '../common/CanvasText'
@@ -75,7 +76,7 @@ type MatchingModeProps =
  */
 export type MatchingRendererProps = MatchingModeProps & { minTouchPx?: number; onPairLinked?: (correct: boolean) => void }
 
-const PAIR_MATCHED_SOUND = '/sounds/pair-matched.wav'
+const PAIR_MATCHED_SOUND = feedbackSound('pair-matched')
 
 const HEADING_PADDING = 8
 

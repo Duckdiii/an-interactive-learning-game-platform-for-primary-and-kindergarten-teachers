@@ -43,8 +43,8 @@ class ConceptGraphTest {
         assertThat(graph.childrenOf("animal")).extracting(Concept::id).contains("animal.farm", "animal.wild");
         assertThat(graph.conceptOf("kenney-animal-dog")).map(Concept::id).hasValue("animal.dog");
         assertThat(graph.find("animal.cat").orElseThrow().confusableWith()).contains("animal.tiger");
-        // Hình của nhóm chưa dựng đồ thị, hoặc id lạ: không có khái niệm.
-        assertThat(graph.conceptOf("fluent-object-balloon")).isEmpty();
+        // Id lạ: không có khái niệm.
+        assertThat(graph.conceptOf("no-such-asset")).isEmpty();
         assertThat(graph.conceptOf(null)).isEmpty();
         assertThat(graph.assetsUnder("khong-co")).isEmpty();
         assertThat(graph.siblingsOf("animal")).isEmpty();
