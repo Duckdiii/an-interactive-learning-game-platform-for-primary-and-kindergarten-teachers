@@ -700,7 +700,7 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
     expect(screen.getByLabelText('Nội dung')).toHaveValue('3 con vịt\n5 con gà')
     expect(screen.getByText('Phạm vi số trong 5')).toBeInTheDocument()
     expect(btn(gameTypeLabel('MATCHING'))).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('figure', { name: `Chơi thử: ${gameTypeLabel('MATCHING')}` })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: `Ví dụ minh họa cách chơi: ${gameTypeLabel('MATCHING')}` })).toBeInTheDocument()
     expect(screen.getByText('Xem lại trước khi tạo').closest('li')).toHaveAttribute('aria-current', 'step')
   })
 

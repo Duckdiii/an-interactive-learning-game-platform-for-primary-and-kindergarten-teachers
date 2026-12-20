@@ -2,15 +2,35 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { GAME_TYPE_VALUES } from '../../constants/labels'
 import { viText } from '../../constants/viText'
+import type { QuestionDsl } from '../../types/game-dsl.types'
 import GameTypePreview from './GameTypePreview'
 import { getPreviewSample } from './previewSamples'
 
 const preview = vi.hoisted(() => ({ broken: false }))
 
 vi.mock('../editor/preview/LivePreviewPanel', () => ({
-  default: ({ gameType }: { gameType: string }) => {
+  default: ({
+    gameType,
+    currentQuestion,
+    heading,
+    badge,
+    subtitle,
+  }: {
+    gameType: string
+    currentQuestion?: QuestionDsl | null
+    heading?: string
+    badge?: string
+    subtitle?: string
+  }) => {
     if (preview.broken) throw new Error('canvas hỏng')
-    return <div data-testid="live-preview">{gameType}</div>
+    return (
+      <div data-testid="live-preview" data-question-id={currentQuestion?.id ?? ''}>
+        <span>{gameType}</span>
+        {heading ? <span data-testid="preview-heading">{heading}</span> : null}
+        {badge ? <span data-testid="preview-badge">{badge}</span> : null}
+        {subtitle ? <span data-testid="preview-subtitle">{subtitle}</span> : null}
+      </div>
+    )
   },
 }))
 vi.mock('../ui/GameTypeCover', () => ({ default: () => <div data-testid="cover" /> }))
@@ -18,16 +38,34 @@ vi.mock('../ui/GameTypeCover', () => ({ default: () => <div data-testid="cover" 
 const text = viText.chat.card
 
 describe('GameTypePreview', () => {
-  it.each(GAME_TYPE_VALUES)('kiểu chơi chuẩn %s đều có câu mẫu và dựng LivePreviewPanel đồng nhất', async (type) => {
+  it.each(GAME_TYPE_VALUES)('kiểu chơi chuẩn %s đều có câu mẫu theo môn và gắn nhãn ví dụ minh họa ở đầu khung', async (type) => {
     preview.broken = false
-    const sample = getPreviewSample(type)
+    const sample = getPreviewSample(type, 'MATH')
     expect(sample).toBeDefined()
+    expect(sample?.question.id).toContain('sample-math-')
 
     render(<GameTypePreview gameType={type} label={type} subject="MATH" />)
-    expect(await screen.findByTestId('live-preview')).toHaveTextContent(type)
+    const node = await screen.findByTestId('live-preview')
+    expect(node).toHaveTextContent(type)
+    expect(node).toHaveAttribute('data-question-id', sample!.question.id)
+    expect(screen.getByTestId('preview-heading')).toHaveTextContent(text.previewSampleHeading)
+    expect(screen.getByTestId('preview-badge')).toHaveTextContent(text.previewSampleBadge)
+    expect(screen.getByTestId('preview-subtitle')).toHaveTextContent(text.previewSampleNote)
     expect(screen.getByText(sample!.howToPlay)).toBeInTheDocument()
-    expect(screen.getByText(text.previewSampleNote)).toBeInTheDocument()
     expect(screen.queryByTestId('cover')).not.toBeInTheDocument()
+  })
+
+  it('đổi câu mẫu tương ứng theo 3 môn Toán, Tiếng Việt và Tiếng Anh', async () => {
+    preview.broken = false
+    const { rerender } = render(<GameTypePreview gameType="QUIZ" label="Trắc nghiệm" subject="MATH" />)
+    expect(await screen.findByTestId('live-preview')).toHaveAttribute('data-question-id', 'sample-math-quiz')
+    expect(getPreviewSample('QUIZ', 'MATH')?.question.id).toBe('sample-math-quiz')
+
+    rerender(<GameTypePreview gameType="QUIZ" label="Trắc nghiệm" subject="VIETNAMESE" />)
+    expect(await screen.findByTestId('live-preview')).toHaveAttribute('data-question-id', 'sample-vi-quiz')
+
+    rerender(<GameTypePreview gameType="QUIZ" label="Trắc nghiệm" subject="ENGLISH" />)
+    expect(await screen.findByTestId('live-preview')).toHaveAttribute('data-question-id', 'sample-en-quiz')
   })
 
   it('kiểu chơi CUSTOM hiển thị thẻ mô tả game tự do rõ ràng, không hiện hình sơ đồ mơ hồ', () => {
@@ -50,6 +88,6 @@ describe('GameTypePreview', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<GameTypePreview gameType="QUIZ" label="Trắc nghiệm" subject="" />)
     expect(await screen.findByTestId('cover')).toBeInTheDocument()
-    expect(screen.getByRole('figure', { name: 'Chơi thử: Trắc nghiệm' })).toBeInTheDocument()
+    expect(screen.getByRole('figure', { name: `${text.previewTitle}: Trắc nghiệm` })).toBeInTheDocument()
   })
 })

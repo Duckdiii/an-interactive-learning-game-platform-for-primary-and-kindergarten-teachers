@@ -56,6 +56,10 @@ describe('UnderstandingCard', () => {
     expect(typeOrder()).toHaveLength(5)
     expect(typeOrder()).toContain('Kéo thả')
     expect(screen.getByRole('button', { name: 'Xem thêm 5 kiểu' })).toHaveAttribute('aria-expanded', 'false')
+
+    // Khi AI trả về tập gợi ý mới hoàn toàn ở lượt chat sau, thứ tự tự cập nhật theo gợi ý mới thay vì kẹt thứ tự cũ.
+    rerender(<UnderstandingCard {...props} understanding={card('ORDERING', ['VISUAL_CLOZE'])} />)
+    expect(typeOrder().slice(0, 2)).toEqual(['Sắp xếp thứ tự', 'Điền vào chỗ trống'])
   })
 
   it('hiển thị ý tưởng gốc để đối chiếu và hỗ trợ chuyển đổi 3 mức kích thước (Thu gọn · Chia đôi · Phóng to)', async () => {
