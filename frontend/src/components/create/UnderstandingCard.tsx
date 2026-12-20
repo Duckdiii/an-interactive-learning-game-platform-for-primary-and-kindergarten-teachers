@@ -139,6 +139,8 @@ export default function UnderstandingCard({
   onChange,
   onConfirm,
 }: UnderstandingCardProps) {
+  const [showAllTypes, setShowAllTypes] = useState(false)
+  const [pinnedOrder, setPinnedOrder] = useState<string[] | null>(null)
   const statusPill = pending ? (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-extrabold text-sun-ink">
       <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-sun-base motion-reduce:animate-none" />
@@ -237,16 +239,31 @@ export default function UnderstandingCard({
   }
 
   const card = understanding
-  // Thứ tự cố định theo danh sách kiểu chơi, để bấm chọn không làm các nút nhảy chỗ (kiểu lạ như CUSTOM xếp cuối).
+  // Thứ tự cố định: các kiểu AI gợi ý xếp trước (theo thứ tự GAME_TYPE_VALUES, kiểu lạ như CUSTOM cuối nhóm gợi ý),
+  // sau đó là các kiểu chuẩn còn lại. Khi cô bấm đổi kiểu, giữ nguyên thứ tự đã ghim để nút không nhảy chỗ.
   const rank = (type: string) => {
     const index = GAME_TYPE_VALUES.indexOf(type)
     return index === -1 ? GAME_TYPE_VALUES.length : index
   }
-  const options = [...new Set([card.gameType, ...card.alternativeGameTypes])].sort((a, b) => rank(a) - rank(b))
+  const recommended = [...new Set([card.gameType, ...card.alternativeGameTypes])].sort((a, b) => rank(a) - rank(b))
+  const defaultOrder = [...recommended, ...GAME_TYPE_VALUES.filter((type) => !recommended.includes(type))]
+  const allOptions = pinnedOrder
+    ? [...pinnedOrder, ...defaultOrder.filter((type) => !pinnedOrder.includes(type))]
+    : defaultOrder
+  const TOP_TYPE_COUNT = 5
+  const hiddenCount = Math.max(0, allOptions.length - TOP_TYPE_COUNT)
+  const topOptions = allOptions.slice(0, TOP_TYPE_COUNT)
+  const visibleOptions = showAllTypes
+    ? allOptions
+    : topOptions.includes(card.gameType)
+      ? topOptions
+      : [...topOptions.slice(0, TOP_TYPE_COUNT - 1), card.gameType]
   const setField = (field: TextField, value: string) => onChange({ ...card, [field]: value.trim() })
   const contentValue = card.content.join('\n')
-  const chooseType = (type: string) =>
-    onChange({ ...card, gameType: type, alternativeGameTypes: options.filter((option) => option !== type) })
+  const chooseType = (type: string) => {
+    if (!pinnedOrder) setPinnedOrder(allOptions)
+    onChange({ ...card, gameType: type, alternativeGameTypes: recommended.filter((option) => option !== type) })
+  }
 
   const expanded = size === 'expanded'
 
@@ -359,7 +376,7 @@ export default function UnderstandingCard({
       <fieldset className="space-y-2">
         <legend className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">{text.gameType}</legend>
         <div className="flex flex-wrap gap-2">
-          {options.map((type) => (
+          {visibleOptions.map((type) => (
             <button
               key={type}
               type="button"
@@ -376,6 +393,21 @@ export default function UnderstandingCard({
               {typeLabel(type)}
             </button>
           ))}
+          {hiddenCount > 0 ? (
+            <button
+              type="button"
+              aria-expanded={showAllTypes}
+              disabled={pending}
+              onClick={() => setShowAllTypes((open) => !open)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border-2 border-dashed border-line bg-surface px-3 text-sm font-bold text-ink-soft transition hover:border-brand/40 hover:bg-brand-soft/40 hover:text-brand-strong"
+            >
+              <Icon
+                name="chevronDown"
+                className={`h-4 w-4 transition-transform ${showAllTypes ? 'rotate-180' : ''}`}
+              />
+              {showAllTypes ? text.showLessTypes : text.showMoreTypes.replace('{n}', String(hiddenCount))}
+            </button>
+          ) : null}
         </div>
       </fieldset>
 
