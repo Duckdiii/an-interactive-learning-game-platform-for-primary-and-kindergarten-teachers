@@ -162,6 +162,15 @@ app:
     shortlist:
       enabled: ${ASSET_SHORTLIST_ENABLED:false}
     # Tách bước gán hình riêng sau Gemini (bản đầu: tra nhãn, đồ thị khái niệm, khóa họ phong cách).
+    # Bước 3 của binder: chọn hình bằng vector (embedding Gemini + pgvector). Mặc định tắt; ngưỡng 0.9 và biên 0.03 đo 2026-12-21 trên 93 câu mẫu: 0 nhận sai, nhận 39/68 câu đúng, bỏ cuộc 29 câu còn lại; điểm giống của mô hình này luôn cao (0.79-0.99) nên biên mới là chốt chặn.
+    vector:
+      enabled: ${ASSET_VECTOR_ENABLED:false}
+      embedding-model: ${ASSET_VECTOR_EMBEDDING_MODEL:gemini-embedding-001}
+      min-similarity: ${ASSET_VECTOR_MIN_SIMILARITY:0.9}
+      margin: ${ASSET_VECTOR_MARGIN:0.03}
+      # Nhúng khái niệm theo lô 50: nghỉ giữa các lô; lô lỗi (thường 429 theo phút của Gemini) thì chờ rồi thử lại tối đa 4 lần.
+      batch-pause-ms: ${ASSET_VECTOR_BATCH_PAUSE_MS:2000}
+      retry-wait-ms: ${ASSET_VECTOR_RETRY_WAIT_MS:40000}
     binder:
       enabled: ${ASSET_BINDER_ENABLED:false}
       mode: ${ASSET_BINDER_MODE:fill-empty}               # fill-empty | override

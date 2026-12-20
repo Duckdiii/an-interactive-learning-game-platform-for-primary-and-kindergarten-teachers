@@ -1,0 +1,9 @@
+{
+  "description": "Đồ thị khái niệm nhóm furniture: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"furniture","labelVi":"Đồ nội thất","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"furniture.cai-giuong","labelVi":"Cái giường","parent":"furniture","synonyms":["giường"],"confusableWith":[],"assets":["fluent-object-bed","soft-cartoon-object-bed"]},
+    {"id":"furniture.cai-ban","labelVi":"Cái bàn","parent":"furniture","synonyms":["bàn"],"confusableWith":[],"assets":["custom-object-table"]},
+    {"id":"furniture.cai-ghe","labelVi":"Cái ghế","parent":"furniture","synonyms":["ghế"],"confusableWith":[],"assets":["fluent-object-chair"]}
+  ]
+}

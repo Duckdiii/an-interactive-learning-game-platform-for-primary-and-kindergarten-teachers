@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-21 — Nói thành phần của một đợt tải lên từ trí nhớ thay vì đếm theo nguồn
+- Lỗi: báo "1059 PNG gồm nền 3 kiểu cắt, linh vật, components và ui-256". Thực tế nền chỉ 30 tệp, `components` là 20 SVG chưa hề tải (script tải chỉ nhận PNG đã dựng cây), và có 1 PNG mồ côi (`cyclo.png`) không báo cáo nào nhắc.
+- Phát hiện nhờ: script manifest đối chiếu từng tệp trên đĩa với báo cáo nguồn.
+- Nguyên nhân gốc: suy ra thành phần từ tên thư mục và README, không đếm từng nguồn trước khi tải.
+- Cách chặn: test độ phủ của `build-asset-manifest.mjs` (mọi tệp phải có đúng một vai trò, tệp lạ vào `pending` và cảnh báo); lần tải sau đối chiếu theo manifest.
+- Trạng thái: ĐÃ ÁP DỤNG (scripts/assets/build-asset-manifest.mjs, build-asset-manifest.test.mjs)
+
 ### 2026-12-16 — Chỉ stage `ai-usage-log.md` sau khi hook đã chuyển dòng cũ sang archive
 - Lỗi: commit và push theo danh sách file cố định; commit bỏ 16 dòng 445–460 khỏi log mà không kèm file archive nhận chúng.
 - Phát hiện nhờ: `git status` sau khi push còn file archive bị sửa.

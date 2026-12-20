@@ -66,8 +66,10 @@ public class KeywordAssetRetriever implements AssetRetriever {
         for (Indexed asset : index) {
             String best = longestIn(asset.keywords(), plain, shortText);
             String bestExact = longestIn(asset.exactKeywords(), accented, shortText);
-            if (bestExact != null && (best == null || bestExact.length() > best.length())) best = bestExact;
-            if (best != null) matches.add(new AssetMatch(asset.assetId(), best, best.length()));
+            // Khớp đúng dấu là bằng chứng cụ thể hơn khớp bỏ dấu: thêm 1 điểm để "dầu gội" thắng "đầu gối" khi hai bên cùng độ dài.
+            boolean exactWins = bestExact != null && (best == null || bestExact.length() >= best.length());
+            if (exactWins) best = bestExact;
+            if (best != null) matches.add(new AssetMatch(asset.assetId(), best, best.length() + (exactWins ? 1 : 0)));
         }
         // sort ổn định: bằng điểm thì giữ thứ tự trong danh mục.
         matches.sort(Comparator.comparingInt(AssetMatch::score).reversed());
