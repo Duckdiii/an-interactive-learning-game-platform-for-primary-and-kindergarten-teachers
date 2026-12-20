@@ -1,0 +1,22 @@
+{
+  "description": "Đồ thị khái niệm nhóm weather: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"weather","labelVi":"Thời tiết","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"weather.mat-troi","labelVi":"Mặt trời","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-object-sun","soft-cartoon-weather-sun"]},
+    {"id":"weather.dam-may","labelVi":"Đám mây","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-object-cloud"]},
+    {"id":"weather.may-mua","labelVi":"Mây mưa","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-rain","soft-cartoon-weather-rain-cloud"]},
+    {"id":"weather.nuoc-da","labelVi":"Nước đá","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-ice"]},
+    {"id":"weather.bong-tuyet","labelVi":"Bông tuyết","parent":"weather","synonyms":["tuyết"],"confusableWith":[],"assets":["fluent-weather-snowflake","soft-cartoon-weather-snowflake"]},
+    {"id":"weather.sam-chop","labelVi":"Sấm chớp","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-lightning"]},
+    {"id":"weather.cau-vong","labelVi":"Cầu vồng","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-rainbow","soft-cartoon-weather-rainbow"]},
+    {"id":"weather.mat-trang","labelVi":"Mặt trăng","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-moon","soft-cartoon-weather-moon"]},
+    {"id":"weather.giot-nuoc","labelVi":"Giọt nước","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-droplet"]},
+    {"id":"weather.gio-thoi","labelVi":"Gió thổi","parent":"weather","synonyms":["gió"],"confusableWith":[],"assets":["fluent-weather-wind","soft-cartoon-weather-wind"]},
+    {"id":"weather.nguoi-tuyet","labelVi":"Người tuyết","parent":"weather","synonyms":[],"confusableWith":[],"assets":["fluent-weather-snowman"]},
+    {"id":"weather.tia-chop","labelVi":"Tia chớp","parent":"weather","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-weather-lightning"]},
+    {"id":"weather.giot-mua","labelVi":"Giọt mưa","parent":"weather","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-weather-raindrop"]},
+    {"id":"weather.may-giong","labelVi":"Mây giông","parent":"weather","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-weather-thundercloud"]},
+    {"id":"weather.loc-xoay","labelVi":"Lốc xoáy","parent":"weather","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-weather-tornado"]},
+    {"id":"weather.may-trang","labelVi":"Mây trắng","parent":"weather","synonyms":[],"confusableWith":[],"assets":["soft-cartoon-weather-white-cloud"]}
+  ]
+}

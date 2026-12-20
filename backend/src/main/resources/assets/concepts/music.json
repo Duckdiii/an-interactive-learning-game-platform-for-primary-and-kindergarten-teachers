@@ -1,0 +1,11 @@
+{
+  "description": "Đồ thị khái niệm nhóm music: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"music","labelVi":"Âm nhạc","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"music.cai-trong","labelVi":"Cái trống","parent":"music","synonyms":["trống"],"confusableWith":[],"assets":["fluent-object-drum"]},
+    {"id":"music.cai-loa","labelVi":"Cái loa","parent":"music","synonyms":[],"confusableWith":[],"assets":["fluent-object-speaker"]},
+    {"id":"music.not-nhac","labelVi":"Nốt nhạc","parent":"music","synonyms":[],"confusableWith":[],"assets":["fluent-object-music-note"]},
+    {"id":"music.dan-ghi-ta","labelVi":"Đàn ghi-ta","parent":"music","synonyms":["đàn"],"confusableWith":[],"assets":["fluent-object-guitar"]},
+    {"id":"music.micro","labelVi":"Micro","parent":"music","synonyms":[],"confusableWith":[],"assets":["fluent-object-microphone"]}
+  ]
+}

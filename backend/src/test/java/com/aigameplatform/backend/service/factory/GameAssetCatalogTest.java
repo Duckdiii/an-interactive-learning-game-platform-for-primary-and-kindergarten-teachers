@@ -89,7 +89,7 @@ class GameAssetCatalogTest {
             assertThat(entry.url()).as(entry.id()).startsWith(STORE + "/graphics/").doesNotContain("..", "//graphics");
             assertThat(entry.label()).as(entry.id()).isNotBlank();
             assertThat(entry.group()).as(entry.id()).isNotBlank();
-            assertThat(entry.keywords()).as(entry.id()).isNotEmpty();
+            assertThat(entry.keywords().size() + entry.exactKeywords().size()).as(entry.id()).isPositive();
             assertThat(entry.id().length()).as(entry.id()).isLessThanOrEqualTo(60);
             assertThat(withStore.findByUrl(entry.url())).isSameAs(entry);
         });

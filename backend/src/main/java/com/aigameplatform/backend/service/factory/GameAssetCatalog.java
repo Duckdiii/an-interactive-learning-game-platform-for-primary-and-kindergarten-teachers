@@ -28,6 +28,8 @@ public class GameAssetCatalog {
 
     private static final String RESOURCE = "/assets/game-asset-catalog.json";
     private static final String STORE_RESOURCE = "/assets/game-asset-store-catalog.json";
+    /** Hình soft-cartoon trên cùng kho, sinh bằng scripts/assets/build-soft-cartoon-catalog.mjs (đứng sau kho cũ để nhãn gốc là hình cũ). */
+    private static final String SOFT_CARTOON_RESOURCE = "/assets/game-asset-soft-cartoon-catalog.json";
 
     /**
      * Một hình trong danh mục.
@@ -42,6 +44,8 @@ public class GameAssetCatalog {
     }
 
     private final Map<String, Entry> assets = new LinkedHashMap<>();
+    /** Id hình của kho khi chưa cấu hình kho: không dùng được (không có URL tin cậy) nhưng đồ thị khái niệm vẫn được nhắc tới chúng. */
+    private final Set<String> deferredIds = new HashSet<>();
 
     /**
      * @param storeBase URL công khai của bucket kho hình ({@code app.assets.storage.public-base-url}); có giá trị thì nối thêm các hình
@@ -52,11 +56,18 @@ public class GameAssetCatalog {
         for (JsonNode asset : read(jsonMapper, RESOURCE)) put(asset, asset.path("url").asString());
         if (assets.isEmpty()) throw new IllegalStateException("Danh mục hình rỗng: " + RESOURCE);
         String base = MediaUrlPolicy.trustedStoreBase(storeBase);
-        if (base.isEmpty()) return;
-        for (JsonNode asset : read(jsonMapper, STORE_RESOURCE)) {
-            String id = asset.path("id").asString();
-            if (assets.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa hai danh mục: " + id);
-            put(asset, base + "/" + asset.path("path").asString());
+        if (base.isEmpty()) {
+            for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE)) {
+                for (JsonNode asset : read(jsonMapper, resource)) deferredIds.add(asset.path("id").asString());
+            }
+            return;
+        }
+        for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE)) {
+            for (JsonNode asset : read(jsonMapper, resource)) {
+                String id = asset.path("id").asString();
+                if (assets.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
+                put(asset, base + "/" + asset.path("path").asString());
+            }
         }
     }
 
@@ -79,6 +90,11 @@ public class GameAssetCatalog {
         List<String> values = new ArrayList<>();
         for (JsonNode value : array) values.add(value.asString());
         return List.copyOf(values);
+    }
+
+    /** @return true khi id là hình của kho nhưng kho chưa được cấu hình, nên chưa có trong danh mục. */
+    public boolean isDeferred(String assetId) {
+        return assetId != null && deferredIds.contains(assetId.strip());
     }
 
     /** @return đường dẫn hình của id, hoặc null khi id trống/không có trong danh mục */
