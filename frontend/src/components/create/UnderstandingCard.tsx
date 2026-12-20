@@ -140,7 +140,7 @@ export default function UnderstandingCard({
   onConfirm,
 }: UnderstandingCardProps) {
   const [showAllTypes, setShowAllTypes] = useState(false)
-  const [pinnedOrder, setPinnedOrder] = useState<string[] | null>(null)
+  const [pinned, setPinned] = useState<{ signature: string; order: string[] } | null>(null)
   const statusPill = pending ? (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-extrabold text-sun-ink">
       <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-sun-base motion-reduce:animate-none" />
@@ -246,9 +246,12 @@ export default function UnderstandingCard({
     return index === -1 ? GAME_TYPE_VALUES.length : index
   }
   const recommended = [...new Set([card.gameType, ...card.alternativeGameTypes])].sort((a, b) => rank(a) - rank(b))
+  const recommendedSignature = recommended.join(',')
   const defaultOrder = [...recommended, ...GAME_TYPE_VALUES.filter((type) => !recommended.includes(type))]
-  const allOptions = pinnedOrder
-    ? [...pinnedOrder, ...defaultOrder.filter((type) => !pinnedOrder.includes(type))]
+  // Chỉ giữ thứ tự đã ghim khi tập gợi ý AI vẫn cùng phiên chọn; nếu AI trả về gợi ý mới, tự sắp xếp lại theo AI.
+  const activePinnedOrder = pinned?.signature === recommendedSignature ? pinned.order : null
+  const allOptions = activePinnedOrder
+    ? [...activePinnedOrder, ...defaultOrder.filter((type) => !activePinnedOrder.includes(type))]
     : defaultOrder
   const TOP_TYPE_COUNT = 5
   const hiddenCount = Math.max(0, allOptions.length - TOP_TYPE_COUNT)
@@ -261,8 +264,10 @@ export default function UnderstandingCard({
   const setField = (field: TextField, value: string) => onChange({ ...card, [field]: value.trim() })
   const contentValue = card.content.join('\n')
   const chooseType = (type: string) => {
-    if (!pinnedOrder) setPinnedOrder(allOptions)
-    onChange({ ...card, gameType: type, alternativeGameTypes: recommended.filter((option) => option !== type) })
+    const nextAlternatives = recommended.filter((option) => option !== type)
+    const nextSignature = [...new Set([type, ...nextAlternatives])].sort((a, b) => rank(a) - rank(b)).join(',')
+    setPinned({ signature: nextSignature, order: allOptions })
+    onChange({ ...card, gameType: type, alternativeGameTypes: nextAlternatives })
   }
 
   const expanded = size === 'expanded'
