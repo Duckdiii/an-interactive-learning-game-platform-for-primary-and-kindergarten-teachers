@@ -11,7 +11,7 @@
     {"id":"plant.bo-lua","labelVi":"Bó lúa","parent":"plant","synonyms":[],"confusableWith":[],"assets":["fluent-plant-rice"]},
     {"id":"plant.hoa-dao","labelVi":"Hoa đào","parent":"plant","synonyms":[],"confusableWith":[],"assets":["fluent-plant-peach-blossom","soft-cartoon-object-peach-blossom"]},
     {"id":"plant.hoa-lan","labelVi":"Hoa lan","parent":"plant","synonyms":["lan"],"confusableWith":[],"assets":["custom-plant-orchid","soft-cartoon-plant-orchid"]},
-    {"id":"plant.chiec-la-rung","labelVi":"Chiếc lá rụng","parent":"plant","synonyms":[],"confusableWith":[],"assets":["fluent-plant-fallen-leaf"]},
+    {"id":"plant.chiec-la-rung","labelVi":"Chiếc lá rụng","parent":"plant","synonyms":["lá rụng"],"confusableWith":[],"assets":["fluent-plant-fallen-leaf","soft-cartoon-object-fallen-leaves"]},
     {"id":"plant.cay-non","labelVi":"Cây non","parent":"plant","synonyms":["mầm cây"],"confusableWith":[],"assets":["fluent-plant-seedling","soft-cartoon-plant-sapling","soft-cartoon-plant-sprout"]},
     {"id":"plant.chau-cay","labelVi":"Chậu cây","parent":"plant","synonyms":[],"confusableWith":[],"assets":["fluent-plant-potted"]},
     {"id":"plant.cay-bang","labelVi":"Cây bàng","parent":"plant","synonyms":["bàng"],"confusableWith":[],"assets":["custom-plant-bang"]},

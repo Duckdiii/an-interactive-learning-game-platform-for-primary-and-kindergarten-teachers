@@ -114,4 +114,40 @@ class GameAssetCatalogTest {
         withStore.entries().forEach(entry -> assertThat(policy.violation(
                 com.aigameplatform.backend.entity.enums.GameType.QUIZ, "imageUrl", entry.url())).as(entry.id()).isNull());
     }
+
+    @Test
+    void extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt() {
+        // Nền, linh vật, giao diện, ô ghép, quân cờ, cờ... có role riêng; prompt liệt kê cả danh mục cho AI và nhiều nơi coi find() là "hình có nghĩa".
+        var roles = withStore.extraRoleCounts();
+        assertThat(roles).containsKeys("background", "mascot", "reward", "ui", "scene", "tileset", "board-game", "flag", "effect", "character", "project");
+        assertThat(roles.values().stream().mapToLong(Long::longValue).sum()).isGreaterThan(8000);
+
+        GameAssetCatalog.Entry mascot = withStore.extrasOfRole("mascot").getFirst();
+        assertThat(withStore.findExtra(" " + mascot.id() + " ")).isSameAs(mascot);
+        assertThat(withStore.find(mascot.id())).isNull();
+        assertThat(withStore.urlOf(mascot.id())).isNull();
+        assertThat(withStore.findByUrl(mascot.url())).isNull();
+        assertThat(withStore.entries()).extracting(GameAssetCatalog.Entry::id).doesNotContain(mascot.id());
+        assertThat(withStore.promptList()).doesNotContain(mascot.id());
+        assertThat(withStore.entries()).hasSizeLessThan(2500);
+    }
+
+    @Test
+    void everyExtraImageHasASafeIdAndAUrlThatPassesTheProductionUrlPolicy() {
+        var policy = new com.aigameplatform.backend.service.validation.MediaUrlPolicy("https://cdn.example.test/media", STORE, true);
+        withStore.extraRoleCounts().keySet().forEach(role -> withStore.extrasOfRole(role).forEach(entry -> {
+            assertThat(entry.id()).as(entry.id()).matches("[a-z0-9_-]{1,60}");
+            assertThat(entry.label()).as(entry.id()).isNotBlank();
+            assertThat(policy.violation(com.aigameplatform.backend.entity.enums.GameType.QUIZ, "imageUrl", entry.url())).as(entry.id()).isNull();
+        }));
+    }
+
+    @Test
+    void withoutAStoreExtraImagesAreDeferredNotUsable() {
+        String someId = withStore.extrasOfRole("tileset").getFirst().id();
+
+        assertThat(catalog.findExtra(someId)).isNull();
+        assertThat(catalog.isDeferred(someId)).isTrue();
+        assertThat(catalog.extraRoleCounts()).isEmpty();
+    }
 }

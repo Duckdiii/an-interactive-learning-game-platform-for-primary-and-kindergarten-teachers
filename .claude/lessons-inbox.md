@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-21 — Thêm hình phụ vào hàm tra cứu dùng chung mà không kiểm người gọi
+- Lỗi: cho `GameAssetCatalog.find()`, `urlOf()`, `findByUrl()` tra cả hình phụ (nền, ô ghép...); các nơi coi `find` là "hình có nghĩa" (AssetMeaningGameValidator, ConceptGraph, GameAssetBinder, OddOneOutRule) sẽ chấp nhận nhầm id phụ, validator còn báo lỗi sai.
+- Phát hiện nhờ: `backend-architect-reviewer` grep mọi chỗ gọi, `reviewer` đồng ý.
+- Nguyên nhân gốc: đổi hành vi hàm dùng chung để tiện, không grep người gọi trước khi viết (đã có quy tắc "đổi hành vi hàm dùng chung thì grep mọi chỗ gọi").
+- Cách chặn: tầng 2. Test `extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt` đòi `find/urlOf/findByUrl` không thấy hình phụ.
+- Trạng thái: ĐÃ ÁP DỤNG (GameAssetCatalogTest)
+
 ### 2026-12-21 — Diễn giải "baseline 5 và 6" thành "5 trên 6 kịch bản" mà chưa đọc tài liệu
 - Lỗi: báo user mốc so sánh là "5 trên 6 kịch bản có đủ hình"; thực tế là Thử nghiệm lần 5 (kịch bản 1, 3, 4) và lần 6 (kịch bản 1) ở `docs/wiki/Khảo sát kho asset và độ phủ.md` mục 10.
 - Phát hiện nhờ: đọc tài liệu khi chuẩn bị chạy giai đoạn B.

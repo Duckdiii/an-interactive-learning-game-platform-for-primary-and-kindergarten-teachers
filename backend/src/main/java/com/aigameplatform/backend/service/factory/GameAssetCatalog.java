@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import com.aigameplatform.backend.service.validation.MediaUrlPolicy;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,14 @@ public class GameAssetCatalog {
     private static final String STORE_RESOURCE = "/assets/game-asset-store-catalog.json";
     /** Hình soft-cartoon trên cùng kho, sinh bằng scripts/assets/build-soft-cartoon-catalog.mjs (đứng sau kho cũ để nhãn gốc là hình cũ). */
     private static final String SOFT_CARTOON_RESOURCE = "/assets/game-asset-soft-cartoon-catalog.json";
+    /**
+     * Hình không phải minh họa cho một từ (nền, linh vật, giao diện, ô ghép, quân cờ, cờ...), sinh bằng
+     * scripts/assets/build-extra-asset-catalog.mjs. Mỗi mục có "role". Chúng chỉ tra được bằng {@link #findExtra} và {@link #extrasOfRole};
+     * {@link #find}, {@link #urlOf}, {@link #findByUrl}, {@link #entries()}, {@link #promptList()}, bộ chọn hình theo nhãn và đồ thị khái niệm
+     * không thấy chúng: prompt liệt kê cả danh mục cho AI nên vài nghìn mục thô sẽ làm phình prompt, nhiễu việc chọn hình và làm
+     * các nơi coi {@code find} là "hình có nghĩa" (luật Layer 2, bộ gán hình) chấp nhận nhầm id nền, ô ghép.
+     */
+    private static final String EXTRA_RESOURCE = "/assets/game-asset-extra-catalog.json";
 
     /**
      * Một hình trong danh mục.
@@ -44,6 +53,11 @@ public class GameAssetCatalog {
     }
 
     private final Map<String, Entry> assets = new LinkedHashMap<>();
+    /** Hình phụ theo id (xem {@link #EXTRA_RESOURCE}). */
+    private final Map<String, Extra> extras = new LinkedHashMap<>();
+
+    private record Extra(Entry entry, String role) {
+    }
     /** Id hình của kho khi chưa cấu hình kho: không dùng được (không có URL tin cậy) nhưng đồ thị khái niệm vẫn được nhắc tới chúng. */
     private final Set<String> deferredIds = new HashSet<>();
 
@@ -57,7 +71,7 @@ public class GameAssetCatalog {
         if (assets.isEmpty()) throw new IllegalStateException("Danh mục hình rỗng: " + RESOURCE);
         String base = MediaUrlPolicy.trustedStoreBase(storeBase);
         if (base.isEmpty()) {
-            for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE)) {
+            for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE, EXTRA_RESOURCE)) {
                 for (JsonNode asset : read(jsonMapper, resource)) deferredIds.add(asset.path("id").asString());
             }
             return;
@@ -68,6 +82,11 @@ public class GameAssetCatalog {
                 if (assets.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
                 put(asset, base + "/" + asset.path("path").asString());
             }
+        }
+        for (JsonNode asset : read(jsonMapper, EXTRA_RESOURCE)) {
+            String id = asset.path("id").asString();
+            if (assets.containsKey(id) || extras.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
+            extras.put(id, new Extra(toEntry(asset, base + "/" + asset.path("path").asString()), asset.path("role").asString()));
         }
     }
 
@@ -81,9 +100,13 @@ public class GameAssetCatalog {
     }
 
     private void put(JsonNode asset, String url) {
-        String id = asset.path("id").asString();
-        assets.put(id, new Entry(id, asset.path("label").asString(), url, asset.path("group").asString(),
-                asset.path("family").asString(), strings(asset.path("keywords")), strings(asset.path("exactKeywords"))));
+        Entry entry = toEntry(asset, url);
+        assets.put(entry.id(), entry);
+    }
+
+    private static Entry toEntry(JsonNode asset, String url) {
+        return new Entry(asset.path("id").asString(), asset.path("label").asString(), url, asset.path("group").asString(),
+                asset.path("family").asString(), strings(asset.path("keywords")), strings(asset.path("exactKeywords")));
     }
 
     private static List<String> strings(JsonNode array) {
@@ -106,6 +129,22 @@ public class GameAssetCatalog {
     /** @return hình của id (bỏ khoảng trắng hai đầu), hoặc null khi id trống/không có trong danh mục */
     public Entry find(String assetId) {
         return assetId == null ? null : assets.get(assetId.strip());
+    }
+
+    /** @return hình phụ (nền, linh vật, giao diện, ô ghép...) của id, hoặc null; rỗng khi chưa cấu hình kho */
+    public Entry findExtra(String assetId) {
+        Extra extra = assetId == null ? null : extras.get(assetId.strip());
+        return extra == null ? null : extra.entry();
+    }
+
+    /** @return các hình phụ của vai trò này, giữ thứ tự trong file; rỗng khi chưa cấu hình kho */
+    public List<Entry> extrasOfRole(String role) {
+        return extras.values().stream().filter(extra -> role.equals(extra.role())).map(Extra::entry).toList();
+    }
+
+    /** @return số hình phụ theo vai trò (tên vai trò → số hình) */
+    public Map<String, Long> extraRoleCounts() {
+        return extras.values().stream().collect(Collectors.groupingBy(Extra::role, TreeMap::new, Collectors.counting()));
     }
 
     /** @return hình có đường dẫn này, hoặc null (ví dụ hình do giáo viên tự tải lên không thuộc danh mục) */
