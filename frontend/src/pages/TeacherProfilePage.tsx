@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import type { TeacherProfile, TeacherProfileUpdate } from '../api/teacherProfileApi'
 import Button from '../components/Button'
 import LoadingSpinner from '../components/LoadingSpinner'
@@ -54,10 +55,27 @@ function messageOf(error: unknown, fallback: string) {
 
 export default function TeacherProfilePage() {
   usePageTitle('Hồ sơ của tôi')
+  const location = useLocation()
   const query = useTeacherProfile()
   const [message, setMessage] = useState('')
-  const [activeTab, setActiveTab] = useState<ProfileTab>('personal')
+  const tabFromUrl = new URLSearchParams(location.search).get('tab') === 'teaching' ? 'teaching' : null
+  const [selectedTab, setSelectedTab] = useState<{ search: string; tab: ProfileTab }>({
+    search: location.search,
+    tab: tabFromUrl ?? 'personal',
+  })
+  const activeTab: ProfileTab = selectedTab.search === location.search
+    ? selectedTab.tab
+    : (tabFromUrl ?? selectedTab.tab)
+  const setActiveTab = (tab: ProfileTab) => setSelectedTab({ search: location.search, tab })
   const accountPanel = activeTab === 'personal' || activeTab === 'teaching'
+
+  // Khi mở lối tắt "Giọng đọc mặc định" từ menu Cài đặt (?tab=teaching#teacher-profile-voice), đưa tiêu điểm thẳng tới ô chọn giọng.
+  useEffect(() => {
+    if (location.hash !== '#teacher-profile-voice' || !query.data) return
+    const target = document.getElementById('teacher-profile-voice')
+    target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    target?.focus()
+  }, [location.hash, query.data])
 
   const moveTab = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const positions: Record<string, number | undefined> = {

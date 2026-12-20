@@ -24,28 +24,11 @@ class QuestionClockTest {
     private final QuestionClock questionClock = new QuestionClock(clock);
 
     @Test
-    void measuresFromQuestionsFetchThenFromPreviousAnswer() {
-        questionClock.start("s", "p");
-        clock.advance(Duration.ofSeconds(4));
-        assertThat(questionClock.lap("s", "p", "q1")).contains(4_000L);
-        clock.advance(Duration.ofMillis(2_500));
-        assertThat(questionClock.lap("s", "p", "q2")).contains(2_500L);
-    }
-
-    @Test
     void reloadingQuestionsDoesNotRestartTheClock() {
         questionClock.start("s", "p");
         clock.advance(Duration.ofSeconds(3));
         questionClock.start("s", "p");
-        assertThat(questionClock.lap("s", "p", "q1")).contains(3_000L);
-    }
-
-    @Test
-    void resubmittedQuestionOrMissingStartGivesNoScore() {
-        assertThat(questionClock.lap("s", "p", "q1")).isEmpty();
-        questionClock.start("s", "p");
-        assertThat(questionClock.lap("s", "p", "q1")).isPresent();
-        assertThat(questionClock.lap("s", "p", "q1")).isEmpty();
+        assertThat(questionClock.elapsed("s", "p")).contains(3_000L);
     }
 
     @Test

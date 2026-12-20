@@ -34,6 +34,7 @@
 		<springdoc.version>3.1.1</springdoc.version>
 		<jacoco.version>0.8.12</jacoco.version>
 		<archunit.version>1.5.1</archunit.version>
+		<jqwik.version>1.9.3</jqwik.version>
 		<pitest.version>1.30.2</pitest.version>
 		<pitest-junit5.version>1.2.3</pitest-junit5.version>
 	</properties>
@@ -200,6 +201,13 @@
 			<groupId>com.tngtech.archunit</groupId>
 			<artifactId>archunit-junit5</artifactId>
 			<version>${archunit.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- Property-based testing (jqwik) quét edge-case cho parser/validator phức tạp. -->
+		<dependency>
+			<groupId>net.jqwik</groupId>
+			<artifactId>jqwik</artifactId>
+			<version>${jqwik.version}</version>
 			<scope>test</scope>
 		</dependency>
 		<!-- Test trên PostgreSQL thật (Docker) để kiểm migration Flyway và kiểu jsonb mà H2 không kiểm được. Phiên bản do BOM Spring Boot quản. -->

@@ -97,10 +97,10 @@ describe('Trò chơi của tôi', () => {
     expect(published.getAllByRole('article')).toHaveLength(2)
     expect(drafts.getByRole('link', { name: '+ Tạo game mới' })).toHaveAttribute('href', '/games/new')
     const filters = within(screen.getByRole('group', { name: 'Lọc trò chơi theo môn' }))
-    expect(filters.getByRole('button', { name: 'Tất cả 4' })).toHaveAttribute('aria-pressed', 'true')
-    expect(filters.getByRole('button', { name: 'Toán 2' })).toHaveAttribute('aria-pressed', 'false')
-    expect(filters.getByRole('button', { name: 'Tiếng Việt 1' })).toBeInTheDocument()
-    expect(filters.getByRole('button', { name: 'Tiếng Anh 1' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'Tất cả (4)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(filters.getByRole('button', { name: 'Toán (2)' })).toHaveAttribute('aria-pressed', 'false')
+    expect(filters.getByRole('button', { name: 'Tiếng Việt (1)' })).toBeInTheDocument()
+    expect(filters.getByRole('button', { name: 'Tiếng Anh (1)' })).toBeInTheDocument()
     expect(mockedGetGames).toHaveBeenCalledTimes(1)
   })
 
@@ -109,15 +109,15 @@ describe('Trò chơi của tôi', () => {
     renderPage()
     await screen.findByText('4 trò chơi')
 
-    await user.click(screen.getByRole('button', { name: 'Toán 2' }))
+    await user.click(screen.getByRole('button', { name: 'Toán (2)' }))
 
     expect(await screen.findByText('Hiển thị 2 trên 4 trò chơi')).toBeInTheDocument()
     expect(titles()).toEqual(['Đếm số đến 10', 'Phép cộng trong phạm vi 20'])
-    expect(screen.getByRole('button', { name: 'Toán 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Toán (2)' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('url')).toHaveTextContent('/workspace?subject=MATH')
     expect(mockedGetGames).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('button', { name: 'Toán 2' }))
+    await user.click(screen.getByRole('button', { name: 'Toán (2)' }))
     expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
   })
 
@@ -195,7 +195,7 @@ describe('Trò chơi của tôi', () => {
     renderPage()
     await screen.findByText('4 trò chơi')
 
-    await user.click(screen.getByRole('button', { name: 'Toán 2' }))
+    await user.click(screen.getByRole('button', { name: 'Toán (2)' }))
     await user.selectOptions(screen.getByLabelText('Khối lớp'), 'GRADE_1')
     await user.selectOptions(screen.getByLabelText('Trạng thái'), 'DRAFT')
     expect(await screen.findByText('Hiển thị 1 trên 4 trò chơi')).toBeInTheDocument()
@@ -203,9 +203,31 @@ describe('Trò chơi của tôi', () => {
 
     await user.selectOptions(screen.getByLabelText('Trạng thái'), '')
     await user.selectOptions(screen.getByLabelText('Khối lớp'), '')
-    await user.click(screen.getByRole('button', { name: 'Tất cả 4' }))
+    await user.click(screen.getByRole('button', { name: 'Tất cả (4)' }))
     expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
     expect(screen.getByTestId('url')).not.toHaveTextContent('status=')
+  })
+
+  it('nút "Xóa từ khóa tìm kiếm" và "Xóa lọc" ngay trên thanh lọc hoạt động đúng', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('4 trò chơi')
+    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Tìm trò chơi' }), 'dem')
+    await user.click(screen.getByRole('button', { name: 'Toán (2)' }))
+    expect(await screen.findByText('Hiển thị 1 trên 4 trò chơi')).toBeInTheDocument()
+
+    // Xóa nhanh từ khóa vẫn giữ lọc theo môn Toán
+    await user.click(screen.getByRole('button', { name: 'Xóa từ khóa tìm kiếm' }))
+    expect(screen.getByRole('searchbox', { name: 'Tìm trò chơi' })).toHaveValue('')
+    expect(await screen.findByText('Hiển thị 2 trên 4 trò chơi')).toBeInTheDocument()
+
+    // Bấm "Xóa lọc" trả về đủ 4 trò chơi và ẩn nút
+    await user.click(screen.getByRole('button', { name: 'Xóa lọc' }))
+    expect(await screen.findByText('4 trò chơi')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull()
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/workspace$/)
   })
 
   it('lọc theo môn và khối lớp, kết hợp được với nhau', async () => {
@@ -213,7 +235,7 @@ describe('Trò chơi của tôi', () => {
     renderPage()
     await screen.findByText('4 trò chơi')
 
-    await user.click(screen.getByRole('button', { name: 'Toán 2' }))
+    await user.click(screen.getByRole('button', { name: 'Toán (2)' }))
     expect(await screen.findByText('Hiển thị 2 trên 4 trò chơi')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Khối lớp'), 'GRADE_2')
