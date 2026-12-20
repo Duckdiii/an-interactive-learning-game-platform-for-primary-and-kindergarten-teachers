@@ -168,9 +168,8 @@ export default function CreateGamePage() {
     setPreparationMessage('')
   }
 
-  // Chọn nhóm "Lớp 2–5" mà chưa chọn lớp cụ thể: giữ nhóm mở nhưng khối vẫn là "chưa xác định".
-  const [upperOpen, setUpperOpen] = useState(false)
-  const group: IdeaGroup | '' = ideaGroupOf(lesson.gradeLevel) || (upperOpen ? 'UPPER' : '')
+  const group: IdeaGroup | '' = ideaGroupOf(lesson.gradeLevel)
+  const ideaGradeDisplayLabel = lesson.gradeLevel ? gradeLevelLabel(lesson.gradeLevel) : undefined
   const ideaRef = useRef<HTMLTextAreaElement>(null)
 
   const changeGrade = (value: string) => {
@@ -178,17 +177,6 @@ export default function CreateGamePage() {
       setClassroomId('')
     }
     lesson.setGradeLevel(value)
-  }
-
-  const chooseGroup = (next: IdeaGroup) => {
-    const unselect = group === next
-    setUpperOpen(next === 'UPPER' && !unselect)
-    if (next === 'UPPER') {
-      if (unselect || ideaGroupOf(lesson.gradeLevel) !== 'UPPER') changeGrade('')
-    } else {
-      changeGrade(unselect ? '' : next)
-    }
-    touch()
   }
 
   // Điền ý tưởng soạn sẵn rồi đưa tiêu điểm về ô để cô sửa tiếp; ô đã có chữ thì nối thêm, không xóa chữ cô đã gõ.
@@ -665,13 +653,9 @@ export default function CreateGamePage() {
               <LessonContextPicker
                 gradeLevel={lesson.gradeLevel}
                 subject={lesson.subject}
-                group={group}
                 gradeIsGuess={lesson.gradeIsGuess}
                 subjectIsGuess={lesson.subjectIsGuess}
-                onGroupChange={chooseGroup}
                 onGradeLevelChange={(value) => {
-                  // Bỏ chọn lớp cụ thể thì giữ hàng lớp mở để cô chọn lại.
-                  setUpperOpen(group === 'UPPER')
                   changeGrade(value)
                   touch()
                 }}
@@ -839,7 +823,12 @@ export default function CreateGamePage() {
         </div>
 
         {step === 'describe' ? (
-          <IdeaSuggestions subject={lesson.subject} group={group} onPick={pickIdea} />
+          <IdeaSuggestions
+            subject={lesson.subject}
+            group={group}
+            gradeDisplayLabel={ideaGradeDisplayLabel}
+            onPick={pickIdea}
+          />
         ) : null}
         {desktop && (step !== 'chat' || understandingSize === 'split') ? understandingCard : null}
       </div>

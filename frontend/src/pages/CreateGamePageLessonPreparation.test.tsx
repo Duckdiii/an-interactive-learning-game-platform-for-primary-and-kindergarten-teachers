@@ -29,6 +29,7 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
     const user = userEvent.setup()
     renderWithProviders(<CreateGamePage />, '/games/new')
 
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
     await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
     await user.click(screen.getByRole('button', { name: 'Toán' }))
     fireEvent.change(screen.getByLabelText('Ý tưởng bài học'), {
@@ -62,6 +63,7 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
     const user = userEvent.setup()
     renderWithProviders(<CreateGamePage />, '/games/new')
     post.mockRejectedValueOnce(new Error('prepare failed'))
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
     await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
     await user.click(screen.getByRole('button', { name: 'Toán' }))
     fireEvent.change(screen.getByLabelText('Ý tưởng bài học'), { target: { value: 'Bài học về các hình cơ bản' } })
@@ -84,6 +86,7 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
   it('không gửi trùng yêu cầu Gemini khi giáo viên bấm nút chuẩn bị liên tiếp', async () => {
     const user = userEvent.setup()
     renderWithProviders(<CreateGamePage />, '/games/new')
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
     await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
     await user.click(screen.getByRole('button', { name: 'Toán' }))
     fireEvent.change(screen.getByLabelText('Ý tưởng bài học'), { target: { value: 'Bài học về các hình cơ bản' } })
@@ -105,6 +108,7 @@ describe('FR-02 chuẩn bị ý tưởng từ giáo án', () => {
     post.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
     renderWithProviders(<CreateGamePage />, '/games/new')
 
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
     await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
     await user.click(screen.getByRole('button', { name: 'Toán' }))
     const idea = screen.getByLabelText('Ý tưởng bài học')

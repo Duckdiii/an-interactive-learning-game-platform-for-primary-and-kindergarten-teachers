@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SUBJECT_VALUES } from './labels'
-import { IDEAS, ideaGroupOf } from './createIdeas'
+import { IDEAS, gradeStageOf, ideaGroupOf } from './createIdeas'
 
 const GROUPS = ['KINDERGARTEN', 'GRADE_1', 'UPPER'] as const
 
@@ -33,5 +33,16 @@ describe('ideaGroupOf', () => {
     for (const grade of ['GRADE_2', 'GRADE_3', 'GRADE_4', 'GRADE_5']) expect(ideaGroupOf(grade)).toBe('UPPER')
     expect(ideaGroupOf('')).toBe('')
     expect(ideaGroupOf('GRADE_9')).toBe('')
+  })
+})
+
+describe('gradeStageOf', () => {
+  it('phân loại Mầm non và Tiểu học (Lớp 1–5), khối lạ hoặc rỗng trả chuỗi rỗng', () => {
+    expect(gradeStageOf('KINDERGARTEN')).toBe('KINDERGARTEN')
+    for (const grade of ['GRADE_1', 'GRADE_2', 'GRADE_3', 'GRADE_4', 'GRADE_5']) {
+      expect(gradeStageOf(grade)).toBe('PRIMARY')
+    }
+    expect(gradeStageOf('')).toBe('')
+    expect(gradeStageOf('GRADE_9')).toBe('')
   })
 })

@@ -1,6 +1,7 @@
 // Gợi ý ý tưởng soạn sẵn cho màn "Tạo game", theo môn × nhóm khối. Là nội dung biên tập tĩnh, không phải dữ liệu từ API.
 
 export type IdeaGroup = 'KINDERGARTEN' | 'GRADE_1' | 'UPPER'
+export type GradeStage = 'KINDERGARTEN' | 'PRIMARY'
 export type IdeaSubject = 'MATH' | 'VIETNAMESE' | 'ENGLISH'
 
 export interface Idea {
@@ -10,7 +11,14 @@ export interface Idea {
   description: string
 }
 
-// Nhóm khối hiển thị ở hàng nút: Lớp 2–5 gộp thành một nhóm (API vẫn cần khối cụ thể).
+// Bậc học hiển thị ở hàng nút: Mầm non hoặc Tiểu học (Lớp 1–5 chọn trong danh sách thả xuống).
+export function gradeStageOf(gradeLevel: string): GradeStage | '' {
+  if (gradeLevel === 'KINDERGARTEN') return 'KINDERGARTEN'
+
+  return /^GRADE_[1-5]$/.test(gradeLevel) ? 'PRIMARY' : ''
+}
+
+// Nhóm khối gợi ý ý tưởng: Lớp 2–5 gộp thành một nhóm (API vẫn cần khối cụ thể).
 export function ideaGroupOf(gradeLevel: string): IdeaGroup | '' {
   if (gradeLevel === 'KINDERGARTEN' || gradeLevel === 'GRADE_1') return gradeLevel
 
