@@ -205,7 +205,7 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         requireSupportedType(game.getGameType());
         GameMetadata metadata = new GameMetadata(game.getTitle(), game.getSubject(), game.getGrade(),
                 game.getTopic() == null || game.getTopic().isBlank() ? game.getTitle() : game.getTopic(),
-                PresentationDsl.fromEntity(game.getPresentation()));
+                PresentationDsl.fromEntity(game.getPresentation()), game.isTimerEnabled() ? null : Boolean.FALSE);
         GameplaySettings settings = new GameplaySettings(GameDefaults.hitboxScale(game.getGrade()));
         return assemble(game, metadata, settings, toQuestionDsls(game.getQuestions()));
     }

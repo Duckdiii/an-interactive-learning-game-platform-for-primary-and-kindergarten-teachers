@@ -4046,6 +4046,16 @@ components:
               visualPrompt: { type: string, minLength: 1, maxLength: 255 }
         voice:
           $ref: '#/components/schemas/Voice'
+        questionCount:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: |
+            Số câu mong muốn (tùy chọn). Backend cắt về trần theo loại game và khối lớp (xem `UnderstandingLimits`),
+            không báo lỗi khi vượt. Bỏ trống thì AI tự chọn trong khung khuyến nghị theo tuổi. Loại CUSTOM bỏ qua.
+        timerEnabled:
+          type: boolean
+          description: '`false` = game không đếm ngược (xem `metadata.timerEnabled`). Bỏ trống = theo hồ sơ tuổi.'
         classroomId:
           type: string
           maxLength: 64
@@ -4173,11 +4183,45 @@ components:
           items:
             type: string
             maxLength: 200
+        questionCount:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: |
+            Số câu sẽ tạo. Bỏ trống khi gửi lên thì backend tự đề xuất; trong phản hồi luôn có và không vượt
+            `limits.maxQuestions` (backend cắt về trần, kèm lời giải thích trong `reply`).
+        timerEnabled:
+          type: boolean
+          description: |
+            `false` = cả game không đếm ngược, không tính hết giờ, không trừ điểm theo tốc độ. Bỏ trống khi gửi lên thì
+            mặc định theo hồ sơ tuổi (Mầm non tắt, còn lại bật); trong phản hồi luôn có.
+
+    UnderstandingLimits:
+      type: object
+      description: |
+        Trần số câu và thời lượng cho loại game và khối lớp của thẻ. Trần = nhỏ nhất của 20, số câu tối đa theo hồ sơ
+        tuổi và `budgetMinutes` chia thời gian chơi ước tính mỗi câu. Loại CUSTOM chỉ có trần 20.
+      required: [maxQuestions, secondsPerQuestion, budgetMinutes]
+      properties:
+        maxQuestions:
+          type: integer
+          minimum: 1
+          maximum: 20
+        secondsPerQuestion:
+          type: integer
+          minimum: 1
+          description: Thời gian chơi ước tính mỗi câu (giây), đã gồm thời gian chuyển câu; không phải giới hạn `timeLimitSeconds`.
+        budgetMinutes:
+          type: integer
+          minimum: 1
+          description: Ngân sách thời gian chơi của khối lớp (phút).
 
     GameUnderstandingResponse:
       type: object
       required: [reply, understanding, ready]
       properties:
+        limits:
+          $ref: '#/components/schemas/UnderstandingLimits'
         reply:
           type: string
           maxLength: 600
@@ -4337,6 +4381,13 @@ components:
               type: string
               minLength: 1
               maxLength: 200
+            timerEnabled:
+              type: boolean
+              default: true
+              description: |
+                `false` = cả game không đếm ngược: player ẩn đồng hồ, backend không tính hết giờ và không trừ điểm theo
+                tốc độ. `timeLimitSeconds` của từng câu vẫn giữ nguyên để bật lại không mất giá trị. Thiếu = `true`.
+                Gửi lại trong `PUT /games/{gameId}` để lưu lựa chọn của giáo viên.
             presentation:
               type: object
               additionalProperties: false
@@ -4966,6 +5017,10 @@ components:
               $ref: '#/components/schemas/GradeLevel'
             topic:
               type: string
+            timerEnabled:
+              type: boolean
+              default: true
+              description: '`false` = player không đếm ngược và backend không tính hết giờ.'
         gameplaySettings:
           type: object
           required: [hitboxScale]

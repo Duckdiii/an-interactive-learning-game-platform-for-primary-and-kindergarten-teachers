@@ -18,6 +18,8 @@ public final class GameDefaults {
     private static final Map<GradeLevel, Double> TIME_MULTIPLIER = new EnumMap<>(GradeLevel.class);
     /** Trẻ nhỏ chạm kém chính xác nên vùng chạm được nới rộng. */
     private static final Map<GradeLevel, Double> HITBOX_SCALE = new EnumMap<>(GradeLevel.class);
+    private static final double PLAY_TIME_SHARE = 0.6;
+    private static final int TRANSITION_SECONDS = 5;
 
     static {
         BASE_TIME_SECONDS.put(GameType.QUIZ, 30);
@@ -57,6 +59,14 @@ public final class GameDefaults {
 
     public static int timeLimitSeconds(GameType type, GradeLevel grade) {
         return (int) Math.ceil(dslDefault(BASE_TIME_SECONDS, type) * TIME_MULTIPLIER.get(grade));
+    }
+
+    /**
+     * Thời gian chơi ước tính mỗi câu (giây) để tính trần số câu theo ngân sách thời gian: bé thường xong trước giới hạn
+     * {@link #timeLimitSeconds}, nên lấy 60% giới hạn cộng thời gian chuyển câu. Chỉ là ước lượng, chỉnh khi có số đo thật.
+     */
+    public static int estimatedPlaySeconds(GameType type, GradeLevel grade) {
+        return (int) Math.ceil(timeLimitSeconds(type, grade) * PLAY_TIME_SHARE) + TRANSITION_SECONDS;
     }
 
     public static int points(GameType type) {

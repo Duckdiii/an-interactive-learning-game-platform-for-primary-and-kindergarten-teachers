@@ -17,6 +17,8 @@ interface GameInfoFormProps {
   // Đang hỏi khôi phục bản sao lưu: chưa cho sửa để không ghi đè lên bản đang chờ quyết định.
   disabled?: boolean
   onTopicChange: (topic: string) => void
+  // Công tắc đếm ngược của cả game; vắng thì không hiện.
+  onTimerEnabledChange?: (enabled: boolean) => void
   // Thời gian/điểm mặc định của game (suy ra từ các câu); vắng khi chưa có câu nào.
   defaults?: GameDefaults
   onDefaultChange?: (field: DefaultField, value: number) => void
@@ -25,7 +27,7 @@ interface GameInfoFormProps {
 }
 
 // Khung "Cài đặt chung" mở từ chip trên thanh trên cùng: chủ đề, thời gian/điểm mặc định và việc của cả game. Tên game sửa ngay trên tiêu đề.
-export default function GameInfoForm({ id, metadata, issues, disabled = false, onTopicChange, defaults = {}, onDefaultChange, actions }: GameInfoFormProps) {
+export default function GameInfoForm({ id, metadata, issues, disabled = false, onTopicChange, onTimerEnabledChange, defaults = {}, onDefaultChange, actions }: GameInfoFormProps) {
   const text = viText.editor
   const topicError = errorOf(issues, 'metadata.topic')
 
@@ -48,7 +50,19 @@ export default function GameInfoForm({ id, metadata, issues, disabled = false, o
           />
         </FormField>
       </div>
-      {onDefaultChange && defaults.timeLimitSeconds !== undefined && defaults.points !== undefined ? (
+      {onTimerEnabledChange ? (
+        <label className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <input
+            type="checkbox"
+            checked={metadata.timerEnabled === false}
+            disabled={disabled}
+            onChange={(event) => onTimerEnabledChange(!event.target.checked)}
+            className="h-4 w-4 accent-brand"
+          />
+          {text.form.noTimerLabel}
+        </label>
+      ) : null}
+      {onDefaultChange && defaults.timeLimitSeconds !== undefined && metadata.timerEnabled !== false && defaults.points !== undefined ? (
         <div className="@container space-y-2">
           <div className="grid gap-4 @md:grid-cols-2">
             <NumberField

@@ -10,6 +10,7 @@ import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
 import com.aigameplatform.backend.service.pedagogy.GamePlannerService;
+import com.aigameplatform.backend.service.pedagogy.QuestionBudgetPolicy;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -29,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class GameUnderstandingService {
 
     static final int MAX_QUESTIONS = 2;
+    private static final int REPLY_MAX = 600;
     // Structured Outputs hiếm khi trả JSON hỏng; thử thêm một lần rồi báo lỗi để giáo viên gửi lại.
     private static final int ATTEMPTS = 2;
     private static final String DEFAULT_REPLY = "Em đã cập nhật thẻ bên cạnh, thầy/cô xem lại giúp em nhé.";
@@ -37,6 +39,8 @@ public class GameUnderstandingService {
     private final UnderstandingPromptBuilder prompts;
     private final JsonMapper jsonMapper;
     private volatile GamePlannerService plannerService;
+    // Spring tiêm qua setter; dựng tay (test) không có thì bỏ qua bước cắt trần, thẻ giữ nguyên số AI trả.
+    private volatile QuestionBudgetPolicy budget;
 
     public GameUnderstandingService(ObjectProvider<GameUnderstandingGenerator> generatorProvider,
             UnderstandingPromptBuilder prompts, JsonMapper jsonMapper) {
@@ -48,6 +52,11 @@ public class GameUnderstandingService {
     @Autowired(required = false)
     public void setPlannerService(GamePlannerService plannerService) {
         this.plannerService = plannerService;
+    }
+
+    @Autowired(required = false)
+    public void setBudgetPolicy(QuestionBudgetPolicy budget) {
+        this.budget = budget;
     }
 
     /** Dựng và kiểm tra bản thiết kế GDD (nhóm A–D, Pattern Bank, Age Profile) từ kết quả hiểu yêu cầu. */
@@ -80,7 +89,7 @@ public class GameUnderstandingService {
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             AiOutput output = parse(call(generator, system, user));
             if (output != null) {
-                GameUnderstandingResponse response = normalize(output, questionsLeft > 0);
+                GameUnderstandingResponse response = applyBudget(normalize(output, questionsLeft > 0), request);
                 if (plannerService != null && request.subject() != null && request.gradeLevel() != null) {
                     var planned = buildValidatedPlan(request, response.understanding());
                     log.info("Planner GDD [group={}, pattern={}, gameType={}, ageTier={}, valid={}, warnings={}]",
@@ -92,6 +101,33 @@ public class GameUnderstandingService {
             log.info("Lần thử {} phân tích yêu cầu trả JSON không đọc được", attempt);
         }
         throw new AiGenerationTimeoutException("AI chưa phân tích được yêu cầu, vui lòng thử lại");
+    }
+
+    /**
+     * Chốt số câu và công tắc đếm ngược của thẻ: thiếu thì đề xuất theo nội dung và hồ sơ tuổi, vượt trần thời gian chơi thì
+     * cắt về trần và báo trong lời đáp. Điền {@code limits} để frontend hiển thị và giới hạn ô chỉnh số câu.
+     */
+    GameUnderstandingResponse applyBudget(GameUnderstandingResponse response, UnderstandGameRequest request) {
+        if (budget == null) return response;
+        GameUnderstanding card = response.understanding();
+        QuestionBudgetPolicy.Limits limits = budget.limits(card.gameType(), request.gradeLevel());
+        String reply = response.reply();
+        int count;
+        if (card.questionCount() == null) {
+            count = budget.suggest(card.content().size(), card.gameType(), request.gradeLevel());
+        } else {
+            count = budget.clamp(card.questionCount(), limits);
+            if (count < card.questionCount()) {
+                String notice = QuestionBudgetPolicy.clampNotice(card.questionCount(), limits);
+                reply = cut(reply, REPLY_MAX - notice.length() - 1) + " " + notice;
+            }
+        }
+        boolean timer = card.timerEnabled() != null ? card.timerEnabled() : budget.defaultTimerEnabled(request.gradeLevel());
+        GameUnderstanding finalCard = new GameUnderstanding(card.learningGoal(), card.childAction(), card.content(),
+                card.setting(), card.gameType(), card.alternativeGameTypes(), card.unsupported(), card.assumptions(),
+                count, timer);
+        return new GameUnderstandingResponse(reply, response.question(), finalCard, response.ready(),
+                new GameUnderstandingResponse.Limits(limits.maxQuestions(), limits.secondsPerQuestion(), limits.budgetMinutes()));
     }
 
     private static String call(GameUnderstandingGenerator generator, String system, String user) {
@@ -127,14 +163,15 @@ public class GameUnderstandingService {
                 .toList();
         GameUnderstanding normalized = new GameUnderstanding(cut(card.learningGoal(), 200), cut(card.childAction(), 200),
                 texts(card.content(), 20, 100), cut(card.setting(), 200), gameType, alternatives, unsupported,
-                texts(card.assumptions(), 5, 200));
+                texts(card.assumptions(), 5, 200),
+                card.questionCount() == null ? null : Math.max(1, Math.min(20, card.questionCount())), card.timerEnabled());
 
         GameUnderstandingResponse.Question question = null;
         if (mayAsk && output.question() != null && !blank(output.question().text())) {
             question = new GameUnderstandingResponse.Question(cut(output.question().text(), 300),
                     texts(output.question().quickReplies(), 4, 60));
         }
-        String reply = blank(output.reply()) ? DEFAULT_REPLY : cut(output.reply(), 600);
+        String reply = blank(output.reply()) ? DEFAULT_REPLY : cut(output.reply(), REPLY_MAX);
         return new GameUnderstandingResponse(reply, question, normalized, question == null);
     }
 

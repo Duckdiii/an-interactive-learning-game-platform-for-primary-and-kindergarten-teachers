@@ -272,6 +272,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
           api={api}
           sessionId={state.session.sessionId}
           title={state.game.metadata.title}
+          timerEnabled={state.game.metadata.timerEnabled !== false}
           question={question}
           Renderer={Renderer!}
           progress={{ current: state.index + 1, total }}

@@ -94,7 +94,8 @@ public final class AgeProfileCatalog {
             throw new IllegalStateException("Invalid cognitive limits in age profile " + profile.tier());
         }
         if (profile.pacing().recommendedMinQuestions() < 1
-                || profile.pacing().recommendedMaxQuestions() < profile.pacing().recommendedMinQuestions()) {
+                || profile.pacing().recommendedMaxQuestions() < profile.pacing().recommendedMinQuestions()
+                || profile.pacing().maxPlayMinutes() < 1) {
             throw new IllegalStateException("Invalid pacing limits in age profile " + profile.tier());
         }
     }
