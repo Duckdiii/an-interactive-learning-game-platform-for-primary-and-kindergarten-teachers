@@ -245,7 +245,7 @@ public class GameGenerationService {
                     previousErrors.stream().map(ValidationError::path).toList());
         }
 
-        throw new AiGenerationTimeoutException("AI chưa sinh được câu hỏi hợp lệ sau " + (maxRetries + 1) + " lần thử");
+        throw new AiGenerationTimeoutException("AI chưa sinh được câu hỏi hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
     }
 
     private ValidationReport validateReplacement(GameDsl baseGame, QuestionDsl current, QuestionDsl candidate,
@@ -431,7 +431,7 @@ public class GameGenerationService {
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
                     "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"
                             + " hãy chọn kiểu khác, ví dụ Trắc nghiệm, hoặc đổi chủ đề");
-        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử");
+        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
     }
 
     /**
@@ -584,7 +584,7 @@ public class GameGenerationService {
         } catch (RuntimeException exception) {
             logAiFailure("Curriculum retrieval failed", exception);
             throw new CurriculumServiceUnavailableException(
-                    "Không truy xuất được căn cứ chương trình; vui lòng thử lại sau", exception);
+                    "Hệ thống chưa tra được chương trình học lúc này (lỗi tạm thời); thầy/cô thử lại sau ít phút", exception);
         }
     }
 

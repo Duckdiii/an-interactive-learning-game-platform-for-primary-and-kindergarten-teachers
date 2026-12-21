@@ -65,6 +65,11 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
             (ví dụ "bàn" không phải quyển sách, "khăn" không phải cái ô, từ vô nghĩa không có hình). Chỉ dùng đúng id có trong danh mục.
             Câu đếm số lượng ("3 con vịt"): asset là hình VẬT được đếm (con vịt), KHÔNG chọn hình thẻ số vì thẻ số lộ đáp án và
             không có gì để đếm.
+            Mục được đánh số hoặc xếp thứ tự mà thật ra là một vật (toa tàu số 1, ngôi nhà số 2): asset là hình vật gần nhất
+            trong danh mục (tàu hỏa), KHÔNG chọn thẻ số; thẻ số chỉ dùng khi chính con số là điều trẻ học.
+            Câu toán trừu tượng (phép tính như "7 x 3 = ?", đổi đơn vị đo như "1 km bằng bao nhiêu mét?", tìm số lớn nhất
+            trong "9,82; 9,8") không có vật để
+            vẽ: BỎ HẲN trường asset, không chọn thước, búa hay hình nào khác.
             Mô tả hình (visualPrompt) của câu đếm viết bằng chữ số, ví dụ "3 con vịt" (không viết "ba con vịt"), và số đó phải
             bằng đáp án đúng.
             DANH MỤC HÌNH (id: tên):

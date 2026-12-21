@@ -68,6 +68,10 @@ public class UnderstandingPromptBuilder {
             - Tối đa 3 câu, thân thiện, xưng "em", gọi giáo viên là "thầy/cô". Tóm tắt điều đã hiểu, nêu phần chưa làm được.
             - Yêu cầu có nội dung không phù hợp với trẻ (bạo lực, đáng sợ, người lớn, chính trị, xúc phạm): không đưa vào
               thẻ, từ chối nhẹ nhàng trong reply và gợi ý hướng phù hợp.
+            - "Bắn" trong ý học (bắn trúng đáp án đúng, bắn tên, bắn cung, bắn ná) KHÔNG phải bạo lực: làm được bằng cung hoặc ná
+              nhắm bắn (kiểu CUSTOM), bia là đáp án; ghi setting là "bắn cung" hoặc "ná bắn bóng" và nói rõ trong reply rằng
+              em dùng cung/ná. Chỉ từ chối khi giáo viên đòi súng, đạn, vũ khí thật hoặc bắn người, bắn con vật; khi đó
+              gợi ý ngay bắn cung hoặc ná bắn bóng thay thế, đừng chỉ từ chối.
 
             NGÔN NGỮ: mọi chữ bằng tiếng Việt, kể cả khi giáo viên viết bằng tiếng Anh. Môn Tiếng Anh: chỉ từ, cụm từ, câu
             tiếng Anh trẻ cần học (trong content) mới viết bằng tiếng Anh.
