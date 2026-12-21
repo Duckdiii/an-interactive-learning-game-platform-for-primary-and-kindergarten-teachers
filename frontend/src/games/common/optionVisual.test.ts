@@ -94,6 +94,21 @@ describe('illustrationCount', () => {
   })
 })
 
+describe('illustrationCount với số lớn hơn 10', () => {
+  it('câu đếm đến 20 vẽ đủ số vật để đáp án khớp hình', () => {
+    const star = quantityPicture('5 ngôi sao')?.imageUrl
+    expect(star).toBeTruthy()
+    expect(illustrationCount('12 ngôi sao vàng', star)).toBe(12)
+    expect(illustrationCount('20 ngôi sao', star)).toBe(20)
+  })
+
+  it('quá 20 thì không vẽ nhiều, và lựa chọn vẫn chỉ vẽ tối đa 10', () => {
+    const star = quantityPicture('5 ngôi sao')?.imageUrl
+    expect(illustrationCount('21 ngôi sao', star)).toBe(1)
+    expect(quantityPicture('12 ngôi sao')).toBeNull()
+  })
+})
+
 describe('quantityPicture với số viết bằng chữ', () => {
   it('"Ba con vịt" cũng vẽ 3 con như "3 con vịt" (lỗi thật ở thử nghiệm lần 5)', () => {
     expect(quantityPicture('Ba con vịt')?.count).toBe(3)

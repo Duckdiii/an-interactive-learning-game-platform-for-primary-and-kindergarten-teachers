@@ -45,19 +45,22 @@ export function colorWordOf(text: string): ColorWord | null {
 /** AI đôi khi viết "Ba con vịt" thay vì "3 con vịt". */
 const NUMBER_WORDS: Record<string, number> = { một: 1, hai: 2, ba: 3, bốn: 4, năm: 5, sáu: 6, bảy: 7, tám: 8, chín: 9, mười: 10 }
 
-/** Số lượng tối đa vẽ thành hình (nhiều hơn thì chật ô và trẻ khó đếm). */
+/** Số lượng tối đa vẽ thành hình trong một lựa chọn (nhiều hơn thì chật ô và trẻ khó đếm). */
 export const MAX_PICTURE_COUNT = 10
+
+/** Số lượng tối đa vẽ ở ảnh minh họa câu hỏi: ô lớn, lưới xếp đều, đủ cho câu đếm trong phạm vi 20. */
+export const MAX_ILLUSTRATION_COUNT = 20
 
 /**
  * "3 con vịt", "5 quả táo" → vẽ 3 con vịt, 5 quả táo để trẻ đếm. Chỉ nhận khi danh từ khớp một hình trong kho theo từ khóa
  * (không nhận chữ cái lẻ hay đơn vị đo: "50 m", "3 kg" bỏ qua). Trả `null` khi không hình hóa được.
  */
-export function quantityPicture(text: string): { count: number; imageUrl: string } | null {
+export function quantityPicture(text: string, maxCount = MAX_PICTURE_COUNT): { count: number; imageUrl: string } | null {
   const match = text.normalize('NFC').trim().match(/^(\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+(.+)$/iu)
   if (!match) return null
   const said = match[1].toLowerCase()
   const count = /^\d/.test(said) ? Number(said) : NUMBER_WORDS[said]
-  if (!(count >= 1 && count <= MAX_PICTURE_COUNT)) return null
+  if (!(count >= 1 && count <= maxCount)) return null
   const item = findCatalogItemsInText(match[2]).find((candidate) => candidate.category !== 'numbers')
   return item ? { count, imageUrl: item.url } : null
 }
@@ -68,7 +71,7 @@ export function quantityPicture(text: string): { count: number; imageUrl: string
  */
 export function illustrationCount(visualPrompt: string | undefined, imageUrl: string | undefined): number {
   if (!visualPrompt || !imageUrl) return 1
-  const picture = quantityPicture(visualPrompt)
+  const picture = quantityPicture(visualPrompt, MAX_ILLUSTRATION_COUNT)
   return picture && picture.imageUrl === imageUrl ? picture.count : 1
 }
 
