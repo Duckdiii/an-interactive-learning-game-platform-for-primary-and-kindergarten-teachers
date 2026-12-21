@@ -31,6 +31,17 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
     private static final Pattern NUMBER_CARD = Pattern.compile("/numbers/number-(\\d+)\\.svg$");
     /** Mô tả hình nói về chính con số ("chữ số 3", "Số 3"), không phải vật cần đếm. "số lượng" thì không tính. */
     private static final Pattern ABOUT_A_NUMBER = Pattern.compile("(?<!\\p{L})(chữ số|thẻ số|con số|số\\s+\\d)");
+    /** Phép tính ghi bằng chữ số: "7 x 3 = ?", "12 - 5", "6 cộng 2". */
+    private static final Pattern ARITHMETIC_EXPRESSION = Pattern.compile(
+            "\\d+(?:[.,]\\d+)?\\s*(?:[+\\-−–×x*÷:/]|cộng|trừ|nhân|chia)\\s*\\d+");
+    /** Câu so sánh, sắp xếp, làm tròn các số ("số thập phân lớn nhất: 9,82; 9,8"): chỉ có con số, không có vật để vẽ. */
+    private static final Pattern NUMBER_COMPARISON = Pattern.compile(
+            "(?<!\\p{L})(?:lớn nhất|bé nhất|nhỏ nhất|sắp xếp|so sánh|làm tròn|thập phân|phân số)(?!\\p{L})[\\s\\S]*\\d[\\s\\S]*\\d");
+    /** Câu đổi đơn vị đo ("1 km bằng bao nhiêu mét?"): hỏi về quan hệ giữa các đơn vị, không có vật nào để vẽ. */
+    private static final Pattern UNIT_CONVERSION = Pattern.compile(
+            "(?<!\\p{L})(?:đổi|bằng bao nhiêu)(?!\\p{L}).*(?<!\\p{L})(?:km|hm|dam|dm|cm|mm|kg|mét|ki-lô-mét|héc-tô-mét|đề-xi-mét|xăng-ti-mét|mi-li-mét|"
+                    + "ki-lô-gam|gam|lít|phút|giờ|ngày|tuần|tháng|năm)(?!\\p{L})"
+                    + "|(?<!\\p{L})(?:km|hm|dam|dm|cm|mm|kg)(?!\\p{L}).*(?:bằng bao nhiêu|đổi)");
     private static final Map<String, Integer> NUMBER_WORDS = Map.of("một", 1, "hai", 2, "ba", 3, "bốn", 4, "năm", 5,
             "sáu", 6, "bảy", 7, "tám", 8, "chín", 9, "mười", 10);
     /** Mô tả hình bắt đầu bằng số lượng vật: "3 con vịt", "Hai con vịt". */
@@ -59,6 +70,7 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
             checkAudioDoesNotSayTheAnswer(question, path, errors);
             checkIllustrationIsNotTheAnswer(question, path, errors);
             checkNoNumberCardOnComparison(question, path, errors);
+            checkNoIllustrationOnAbstractMath(question, path, errors);
             checkCountMatchesTheAnswer(question, path, errors);
         }
     }
@@ -88,6 +100,19 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
         if (!SPOKEN.containsKey(correctText(question))) return;
         errors.add(new ValidationError(path + ".imageUrl", "Câu so sánh hai số không dùng thẻ số làm hình minh họa"
                 + " (hai số đã ghi trong câu hỏi, một thẻ số chỉ vẽ một số); bỏ trường asset"));
+    }
+
+    /**
+     * Câu toán trừu tượng (phép tính bằng chữ số, đổi đơn vị đo) không có hình minh họa: không có vật nào để vẽ nên hình chỉ
+     * là hình ngẫu nhiên gần chữ (lỗi thật trên staging: câu "1 km bằng bao nhiêu mét?" ra hình cái búa).
+     */
+    private static void checkNoIllustrationOnAbstractMath(QuizQuestionDsl question, String path, List<ValidationError> errors) {
+        if (question.imageUrl() == null || question.imageUrl().isBlank()) return;
+        String text = RuleSupport.normalize(question.questionText());
+        if (!ARITHMETIC_EXPRESSION.matcher(text).find() && !UNIT_CONVERSION.matcher(text).find()
+                && !NUMBER_COMPARISON.matcher(text).find()) return;
+        errors.add(new ValidationError(path + ".imageUrl", "Câu toán trừu tượng (phép tính, so sánh số hoặc đổi đơn vị đo) không có vật để"
+                + " vẽ, không dùng hình minh họa; bỏ trường asset"));
     }
 
     /**

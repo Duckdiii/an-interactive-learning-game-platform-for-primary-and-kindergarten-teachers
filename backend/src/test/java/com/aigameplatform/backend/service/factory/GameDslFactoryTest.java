@@ -156,6 +156,21 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aQuizPictureIsKeptOnlyWhenTheQuestionMentionsIt() throws IOException {
+        // Lỗi thật trên staging: câu toán trừu tượng ra hình cái búa hoặc bảng phấn.
+        var quiz = MAPPER.readValue("""
+                {"title": "Toán", "questions": [
+                  {"text": "1 km bằng bao nhiêu mét?", "options": ["10", "1000"], "correctIndex": 1, "visualPrompt": "đổi đơn vị", "asset": "kenney-object-hammer"},
+                  {"text": "Có mấy quả bóng bay?", "options": ["1", "2"], "correctIndex": 1, "visualPrompt": "hai quả bóng bay", "asset": "fluent-object-balloon"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).isNull();
+        assertThat(questions.get(1).imageUrl()).isEqualTo("/assets/fluent/object-balloon.svg");
+    }
+
+    @Test
     @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
     void anUnknownAssetIdIsLoggedButFreeTextIsNot(org.springframework.boot.test.system.CapturedOutput output) throws IOException {
         var quiz = MAPPER.readValue("""

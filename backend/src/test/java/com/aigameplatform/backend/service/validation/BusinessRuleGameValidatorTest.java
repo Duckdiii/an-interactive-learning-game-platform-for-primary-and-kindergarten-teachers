@@ -163,6 +163,7 @@ class BusinessRuleGameValidatorTest {
         first.put("questionText", "2 + 3 = ?");
         first.put("correctOptionId", "b"); // option b is 3; replace it with 5
         element(first, "options", 1).put("text", "5");
+        first.remove("imageUrl"); // câu toán trừu tượng không có hình
 
         assertThat(service.validate(game).errors()).isEmpty();
     }
@@ -413,6 +414,28 @@ class BusinessRuleGameValidatorTest {
         ObjectNode withoutImage = example(GameType.QUIZ);
         comparison(question(withoutImage, 0), "Bé chọn dấu lớn hơn, bé hơn hay bằng cho 3 và 8");
         assertThat(service.validate(withoutImage).errors()).isEmpty();
+    }
+
+    @Test
+    void quizRejectsAnIllustrationOnAbstractMathButKeepsItOnObjectCounting() throws IOException {
+        for (String text : new String[] {"7 x 3 = ?", "12 - 5 = ?", "1 km bằng bao nhiêu mét?", "Đổi 2 m sang cm",
+                "Em hãy tìm số thập phân lớn nhất trong nhóm số sau: 9,82; 9,8; 9,805."}) {
+            assertThat(errorPaths(GameType.QUIZ, g -> {
+                question(g, 0).put("questionText", text);
+                question(g, 0).put("imageUrl", "/assets/fluent/object-ruler.svg");
+            })).as(text).contains("$.questions[0].imageUrl");
+        }
+        ObjectNode object = example(GameType.QUIZ);
+        counting(question(object, 0), "3 con vịt", "/assets/animals/duck.svg");
+        assertThat(service.validate(object).errors()).isEmpty();
+    }
+
+    @Test
+    void quizAllowsAnIllustrationWhenTheQuestionIsAboutTheObjectItself() throws IOException {
+        ObjectNode game = example(GameType.QUIZ);
+        question(game, 0).put("questionText", "Đây là dụng cụ gì?");
+        question(game, 0).put("imageUrl", "/assets/fluent/object-ruler.svg");
+        assertThat(service.validate(game).errors()).isEmpty();
     }
 
     @Test

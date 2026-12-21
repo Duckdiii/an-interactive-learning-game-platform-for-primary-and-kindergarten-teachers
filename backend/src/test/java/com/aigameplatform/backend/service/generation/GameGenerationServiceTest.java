@@ -972,7 +972,7 @@ class GameGenerationServiceTest {
         assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
                 .generate(GameType.QUIZ, REQUEST))
                 .isInstanceOf(CurriculumServiceUnavailableException.class)
-                .hasMessageContaining("Không truy xuất được");
+                .hasMessageContaining("chưa tra được chương trình học");
         assertThat(generator.attempts).isEmpty();
     }
 

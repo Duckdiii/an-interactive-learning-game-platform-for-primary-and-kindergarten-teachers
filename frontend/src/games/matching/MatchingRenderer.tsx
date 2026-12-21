@@ -111,14 +111,23 @@ function MatchingBoard(props: MatchingRendererProps) {
     initial.mode === 'review' ? createMatchingState(initial.matches, 'done') : createMatchingState(),
   )
   const [submitted, setSubmitted] = useState<MatchingResult | null>(null)
-  const time = useAnimationTime(props.mode !== 'review')
+  // Đồng hồ chỉ chạy lúc thẻ bật vào và ngay sau khi nối/chấm; rảnh thì dừng để màn hình không bị vẽ lại 30 lần/giây.
+  const animatedUntil = useRef(0)
+  const [wake, setWake] = useState(0)
+  const keepAnimating = useCallback((t: number) => t < animatedUntil.current, [])
+  const time = useAnimationTime(props.mode !== 'review', keepAnimating, wake)
   const reducedMotion = useReducedMotionPreference()
+  const animateFor = (seconds: number) => {
+    animatedUntil.current = Math.max(animatedUntil.current, timeRef.current + seconds)
+    setWake((n) => n + 1)
+  }
   const [lastLink, setLastLink] = useState<{ left: string; right: string; startedAt: number } | null>(null)
   // Thẻ bật vào lần lượt chỉ khi đồng hồ hoạt ảnh chạy; không thì đồng hồ đứng ở 0 và thẻ phải hiện ngay.
   const [entering] = useState(
     () => props.mode !== 'review' && !prefersReducedMotion() && typeof requestAnimationFrame === 'function',
   )
   const appearDelayOf = (order: number) => (entering && !reducedMotion ? order * 0.07 : null)
+  if (animatedUntil.current === 0 && entering) animatedUntil.current = pairCount * 2 * 0.07 + 0.6
   // Lúc chấm xong (theo đồng hồ hoạt ảnh): thẻ đúng nảy lên, thẻ sai lắc nhẹ đúng một lần.
   const [reactedAt, setReactedAt] = useState<number | null>(null)
   const timeRef = useRef(time)
@@ -204,6 +213,7 @@ function MatchingBoard(props: MatchingRendererProps) {
     if (!interactive) return
     // Âm «nối được» phát đúng lúc một cặp mới được tạo (đang chọn một ô trái và chạm ô phải).
     if (state.phase === 'pairing' && state.selectedLeftId !== null) {
+      if (!reducedMotion && timeRef.current > 0) animateFor(0.4)
       if (!reducedMotion && timeRef.current > 0) setLastLink({ left: state.selectedLeftId, right: id, startedAt: timeRef.current })
       if (props.mode === 'preview' && props.onPairLinked) {
         props.onPairLinked(isCorrectLocally([{ leftPairId: state.selectedLeftId, rightPairId: id }], 1))
@@ -222,6 +232,7 @@ function MatchingBoard(props: MatchingRendererProps) {
     if (props.mode === 'preview') {
       const isCorrect = isCorrectLocally(links, pairCount)
       setSubmitted({ isCorrect, correctLinks: correctLinksOf(props.question) })
+      animateFor(2)
       setReactedAt(timeRef.current)
       dispatch({ type: 'submitDone' })
       showFeedback(isCorrect)
@@ -238,6 +249,7 @@ function MatchingBoard(props: MatchingRendererProps) {
       const answer = await props.onAnswered(links)
       if (!activeRef.current) return // đã đổi câu/đóng, bỏ qua kết quả cũ
       setSubmitted({ isCorrect: answer.isCorrect, correctLinks: answer.correctAnswer?.matches ?? [] })
+      animateFor(2)
       setReactedAt(timeRef.current)
       dispatch({ type: 'submitDone' })
       // Kiểu đã bắt buộc có `isCorrect`; vẫn kiểm tra lúc chạy phòng cha viết bằng JS hoặc ép kiểu sai

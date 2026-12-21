@@ -2,7 +2,7 @@ import { fireEvent, render, renderHook, screen, act } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }))
-vi.mock('./backgroundMusic', () => ({ createBackgroundMusic: () => ({ start: mocks.start, stop: mocks.stop }) }))
+vi.mock('./backgroundMusic', () => ({ createBackgroundMusic: () => ({ start: mocks.start, stop: mocks.stop }), musicUrlForTheme: () => '/x.ogg' }))
 
 import MusicToggle from './MusicToggle'
 import { useBackgroundMusic } from './useBackgroundMusic'
@@ -23,15 +23,16 @@ describe('MusicToggle', () => {
 })
 
 describe('useBackgroundMusic', () => {
-  it('mặc định tắt, bấm thì phát, bấm lại thì dừng, đóng màn cũng dừng', () => {
+  it('mặc định bật, bấm thì dừng, bấm lại thì phát, đóng màn cũng dừng', () => {
     const { result, unmount } = renderHook(() => useBackgroundMusic())
 
-    expect(result.current.on).toBe(false)
-    expect(mocks.start).not.toHaveBeenCalled()
-    act(() => result.current.toggle())
+    expect(result.current.on).toBe(true)
     expect(mocks.start).toHaveBeenCalledTimes(1)
     act(() => result.current.toggle())
     expect(result.current.on).toBe(false)
+    act(() => result.current.toggle())
+    expect(mocks.start).toHaveBeenCalledTimes(2)
+    act(() => result.current.toggle())
     mocks.stop.mockClear()
     unmount()
     expect(mocks.stop).toHaveBeenCalled()

@@ -139,9 +139,35 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     return () => controller.abort()
   }, [requestKey, gameId, id])
   const questionAudioUrl = sourceUrl || localUrl || (loaded?.key === narrationKey ? loaded?.url : undefined)
+  // Giọng đọc từ máy chủ tải lỗi thì đọc câu hỏi bằng giọng của trình duyệt để lớp vẫn nghe được.
+  const loadFailed = Boolean(requestKey && loaded?.key === requestKey && !questionAudioUrl)
+  const canSpeak = loadFailed && Boolean(text?.trim()) && typeof globalThis.speechSynthesis !== 'undefined'
+    && typeof SpeechSynthesisUtterance !== 'undefined'
+  const speakQuestion = useCallback(() => {
+    if (!text?.trim()) return
+    globalThis.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(text)
+    utterance.lang = subject === 'ENGLISH' ? 'en-US' : 'vi-VN'
+    const release = beginNarration()
+    utterance.onend = utterance.onerror = release
+    globalThis.speechSynthesis.speak(utterance)
+  }, [text, subject])
   const questionStatus = requestKey && !answered && !questionAudioUrl
-    ? loaded?.key === requestKey ? 'Không tải được giọng đọc câu hỏi. Hãy mở lại Chơi thử để thử lại.' : 'Đang tải giọng đọc câu hỏi…'
+    ? loadFailed
+      ? canSpeak
+        ? 'Giọng đọc máy chủ chưa tải được, đang đọc bằng giọng của trình duyệt.'
+        : 'Không tải được giọng đọc câu hỏi. Hãy mở lại Chơi thử để thử lại.'
+      : 'Đang tải giọng đọc câu hỏi…'
     : undefined
+
+  useEffect(() => {
+    if (!enabled || answered || !canSpeak) return
+    const timeout = setTimeout(speakQuestion, QUESTION_AUDIO_START_DELAY_MS)
+    return () => {
+      clearTimeout(timeout)
+      globalThis.speechSynthesis?.cancel()
+    }
+  }, [enabled, questionKey, answered, canSpeak, speakQuestion])
 
   useEffect(() => {
     if (!enabled || answered || !questionAudioUrl) return
@@ -171,10 +197,11 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
   useEffect(() => () => stopCurrentAudio(), [enabled, questionKey, stopCurrentAudio])
 
   const replayQuestion = useCallback(() => {
-    if (!enabled || !questionAudioUrl) return
+    if (!enabled) return
     clearTimeout(feedbackTimer.current)
-    void playUrl(questionAudioUrl)
-  }, [enabled, questionAudioUrl, playUrl])
+    if (questionAudioUrl) void playUrl(questionAudioUrl)
+    else if (canSpeak) speakQuestion()
+  }, [enabled, questionAudioUrl, playUrl, canSpeak, speakQuestion])
 
   const replayFeedback = useCallback(() => {
     clearTimeout(feedbackTimer.current)
@@ -189,7 +216,7 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
         correct ? correctSpeechRate : 1)
     },
     questionStatus,
-    questionAudioAvailable: Boolean(questionAudioUrl),
+    questionAudioAvailable: Boolean(questionAudioUrl) || canSpeak,
     feedbackAvailable: Boolean(feedbackUrls),
     feedbackLoading,
     feedbackError,

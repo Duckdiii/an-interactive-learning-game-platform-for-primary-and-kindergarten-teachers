@@ -258,11 +258,11 @@ public final class VerifiedCurriculumContextProvider implements CurriculumContex
     }
 
     private static String suggestionGuidance(java.util.List<CurriculumRAGService.RetrievedChunk> suggestions) {
-        if (suggestions == null || suggestions.isEmpty()) return "Chưa tìm thấy YCCĐ phù hợp; hãy mô tả mục tiêu bài học cụ thể hơn.";
+        if (suggestions == null || suggestions.isEmpty()) return "Chưa tìm thấy yêu cầu cần đạt phù hợp trong chương trình; thầy/cô nêu rõ lớp, môn và bài học, hoặc chọn kiểu game khác.";
         String closest = suggestions.stream().limit(3).map(c -> c.topic() + " — " + c.text()
                 + " (PDF " + c.pdfPages().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")) + ")")
                 .collect(java.util.stream.Collectors.joining("; "));
-        return "Chưa tìm thấy căn cứ đủ phù hợp. Gợi ý gần nhất: " + closest + ".";
+        return "Chưa tìm thấy căn cứ đủ phù hợp. Gợi ý gần nhất: " + closest + ". Thầy/cô có thể dùng một gợi ý này làm chủ đề, hoặc mô tả bài học cụ thể hơn.";
     }
 
     private static String kindergartenGuidance(java.util.List<CurriculumRAGService.RetrievedChunk> suggestions) {

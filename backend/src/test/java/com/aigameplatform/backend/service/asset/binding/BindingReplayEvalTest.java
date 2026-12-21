@@ -611,14 +611,14 @@ class BindingReplayEvalTest {
                     .as("Fixture %s mode OVERRIDE must be valid DSL, errors: %s", f.id(), modes.get("OVERRIDE").validationErrors())
                     .isTrue();
 
-            // FX-01 cố tình gán mèo vào câu hỏi vịt để kiểm tra vi phạm nghĩa ở mode OFF và FILL_EMPTY
+            // FX-01 cố tình gán mèo vào câu hỏi vịt; cổng "hình phải được chữ nhắc tới" của factory bỏ hình sai nên không còn vi phạm nghĩa
             if ("FX-01".equals(f.id())) {
                 assertThat(modes.get("OFF").meaningViolations())
-                        .as("FX-01 mode OFF must detect 1 meaning violation")
-                        .isEqualTo(1);
+                        .as("FX-01 mode OFF: factory drops the cat picture the question never mentions")
+                        .isZero();
                 assertThat(modes.get("FILL_EMPTY").meaningViolations())
-                        .as("FX-01 mode FILL_EMPTY preserves AI's wrong choice so it still has 1 meaning violation")
-                        .isEqualTo(1);
+                        .as("FX-01 mode FILL_EMPTY: the wrong picture is dropped by the factory too")
+                        .isZero();
                 assertThat(modes.get("OVERRIDE").meaningViolations())
                         .as("FX-01 mode OVERRIDE must fix the wrong choice and have 0 meaning violations")
                         .isZero();

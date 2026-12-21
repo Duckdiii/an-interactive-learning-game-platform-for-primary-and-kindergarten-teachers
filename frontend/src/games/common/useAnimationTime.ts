@@ -17,25 +17,34 @@ export function useReducedMotionPreference(): boolean {
   return reduced
 }
 
-/** Đồng hồ hoạt ảnh (giây kể từ khi gắn), cập nhật mỗi khung hình. Giảm chuyển động hoặc `enabled = false` thì đứng ở 0. */
-export function useAnimationTime(enabled = true): number {
+/**
+ * Đồng hồ hoạt ảnh (giây kể từ khi gắn), cập nhật mỗi khung hình. Giảm chuyển động hoặc `enabled = false` thì đứng ở 0.
+ * `keepRunning(time)` trả false thì đồng hồ dừng (giữ nguyên giá trị, màn hình thôi vẽ lại); đổi `wake` để chạy tiếp
+ * liền mạch từ giá trị đã dừng. Không truyền `keepRunning` thì chạy mãi.
+ */
+export function useAnimationTime(enabled = true, keepRunning?: (time: number) => boolean, wake = 0): number {
   const reduced = useReducedMotionPreference()
   const [time, setTime] = useState(0)
-  const startedAt = useRef<number | undefined>(undefined)
+  const lastTime = useRef(0)
+  const keepRunningRef = useRef(keepRunning)
+  useEffect(() => {
+    keepRunningRef.current = keepRunning
+  }, [keepRunning])
   useEffect(() => {
     if (!enabled || reduced || typeof requestAnimationFrame !== 'function') return
-    const start = startedAt.current ?? performance.now()
-    startedAt.current = start
+    const start = performance.now() - lastTime.current * 1000
     let last = 0
     let frame = requestAnimationFrame(function tick(now) {
       // Khoảng 30 khung/giây là đủ cho nhấp nhô nhẹ, giảm một nửa số lần vẽ lại trên máy yếu của lớp học.
       if (now - last >= 33) {
         last = now
-        setTime((now - start) / 1000)
+        lastTime.current = (now - start) / 1000
+        setTime(lastTime.current)
+        if (keepRunningRef.current && !keepRunningRef.current(lastTime.current)) return
       }
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [enabled, reduced])
+  }, [enabled, reduced, wake])
   return enabled && !reduced ? time : 0
 }

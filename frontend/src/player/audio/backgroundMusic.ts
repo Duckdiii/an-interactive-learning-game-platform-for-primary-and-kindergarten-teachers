@@ -1,66 +1,52 @@
+import { Howl } from 'howler'
 import { watchNarration } from '../../games/common/narrationActivity'
+import { audioSource } from '../../services/pipeline/audioSource'
+import { soundPath } from '../../services/pipeline/soundCatalog'
 
-/** Nhạc nền nhẹ tự sinh bằng Web Audio (không cần file, không vướng bản quyền): giai điệu ngũ cung đô trưởng lặp lại, âm lượng nhỏ. */
+/** Nhạc nền lặp lấy từ kho nhạc của hệ thống (cùng bộ với CPF), nhỏ để không lấn giọng đọc và nhỏ hơn nữa khi đang đọc. */
+const VOLUME = 0.25
+const DUCKED_VOLUME = 0.08
+const DEFAULT_TRACK = 'music.happy'
 
-// Ngũ cung C D E G A: không có nốt chói tai nên ghép ngẫu nhiên vẫn êm.
-const SCALE_HZ = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25]
-const MELODY = [0, 2, 4, 2, 3, 4, 2, 1, 0, 2, 3, 5, 4, 3, 2, 0]
-const NOTE_SECONDS = 0.6
-const VOLUME = 0.1
-// Giữ mức nhạc dưới giọng đọc như trước khi tăng âm lượng nền.
-const DUCKED_GAIN = 0.125
+/** Nhạc theo chủ đề của game; chủ đề không có trong bảng dùng bản vui tươi mặc định. */
+const TRACK_BY_THEME: Readonly<Record<string, string>> = {
+  farm: 'music.cute',
+  ocean: 'music.calm',
+  jungle: 'music.playful',
+  space: 'music.calm',
+  school: 'music.playful',
+  traffic: 'music.energetic',
+  market: 'music.cute',
+}
+
+export function musicUrlForTheme(themeId: string | undefined): string {
+  return soundPath('music', (themeId && TRACK_BY_THEME[themeId]) || DEFAULT_TRACK) ?? ''
+}
 
 export interface BackgroundMusic {
   start: () => void
   stop: () => void
 }
 
-export function createBackgroundMusic(): BackgroundMusic {
-  let context: AudioContext | null = null
-  let timer: ReturnType<typeof setInterval> | null = null
+export function createBackgroundMusic(url: string): BackgroundMusic {
+  let howl: Howl | null = null
   let stopWatching: (() => void) | undefined
-  let step = 0
-
-  const playNote = (ctx: AudioContext, output: GainNode) => {
-    const oscillator = ctx.createOscillator()
-    const gain = ctx.createGain()
-    const now = ctx.currentTime
-
-    oscillator.type = 'sine'
-    oscillator.frequency.value = SCALE_HZ[MELODY[step % MELODY.length]]
-    // Vào nhẹ, tắt dần để không có tiếng "tách".
-    gain.gain.setValueAtTime(0, now)
-    gain.gain.linearRampToValueAtTime(VOLUME, now + 0.05)
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + NOTE_SECONDS * 0.95)
-    oscillator.connect(gain).connect(output)
-    oscillator.start(now)
-    oscillator.stop(now + NOTE_SECONDS)
-    step += 1
-  }
 
   return {
     start() {
-      if (timer !== null) return
-      const Ctor = globalThis.AudioContext
-      if (Ctor === undefined) return
-      context ??= new Ctor()
-      const ctx = context
-      const output = ctx.createGain()
-      output.connect(ctx.destination)
-      stopWatching = watchNarration((reading) => {
-        output.gain.setTargetAtTime(reading ? DUCKED_GAIN : 1, ctx.currentTime, reading ? 0.025 : 0.12)
-      })
-      void ctx.resume().catch(() => undefined)
-      playNote(ctx, output)
-      timer = setInterval(() => playNote(ctx, output), NOTE_SECONDS * 1000)
+      if (howl || !url) return
+      const current = new Howl({ src: [audioSource(url)], loop: true, html5: true, volume: VOLUME })
+      // Trình duyệt chặn tự phát khi chưa có thao tác: đợi lần chạm đầu rồi phát lại.
+      current.on('playerror', () => current.once('unlock', () => { if (howl === current && !current.playing()) current.play() }))
+      stopWatching = watchNarration((reading) => current.volume(reading ? DUCKED_VOLUME : VOLUME))
+      howl = current
+      current.play()
     },
     stop() {
-      if (timer !== null) clearInterval(timer)
-      timer = null
       stopWatching?.()
       stopWatching = undefined
-      void context?.close().catch(() => undefined)
-      context = null
+      howl?.unload()
+      howl = null
     },
   }
 }

@@ -1,82 +1,58 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createBackgroundMusic } from './backgroundMusic'
+
+vi.unmock('./backgroundMusic')
+
+const howls = vi.hoisted(() => [] as { opts: { src: string[]; loop: boolean }; play: () => void; unload: () => void; volume: (v: number) => void; on: () => void; once: () => void; playing: () => boolean }[])
+vi.mock('howler', () => ({
+  Howl: class {
+    play = vi.fn(); unload = vi.fn(); volume = vi.fn(); on = vi.fn(); once = vi.fn(); playing = vi.fn(() => false)
+    opts: { src: string[]; loop: boolean }
+    constructor(opts: { src: string[]; loop: boolean }) { this.opts = opts; howls.push(this) }
+  },
+}))
+
+import { createBackgroundMusic, musicUrlForTheme } from './backgroundMusic'
 import { howlNarration } from '../../games/common/narrationActivity'
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => { howls.length = 0 })
 
-function fakeAudioContext() {
-  const oscillators: { start: ReturnType<typeof vi.fn> }[] = []
-  const close = vi.fn(() => Promise.resolve())
-  const setTargetAtTime = vi.fn()
-  class Ctx {
-    currentTime = 0
-    destination = {}
-    resume = vi.fn(() => Promise.resolve())
-    close = close
-    createGain() { return { gain: { setTargetAtTime, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: (n: unknown) => n } }
-    createOscillator() {
-      const o = { type: '', frequency: { value: 0 }, start: vi.fn(), stop: vi.fn(), connect: (n: unknown) => n }
-      oscillators.push(o)
-      return o
-    }
-  }
-  vi.stubGlobal('AudioContext', Ctx)
-  return { oscillators, close, setTargetAtTime }
-}
+describe('musicUrlForTheme', () => {
+  it('chọn nhạc theo chủ đề và dùng bản vui tươi cho chủ đề lạ hoặc không có', () => {
+    expect(musicUrlForTheme('traffic')).toBe('/assets/music/music-energetic.ogg')
+    expect(musicUrlForTheme('owl')).toBe('/assets/music/music-happy.mp3')
+    expect(musicUrlForTheme(undefined)).toBe('/assets/music/music-happy.mp3')
+  })
+})
 
 describe('createBackgroundMusic', () => {
-  it('start phát nốt đầu ngay rồi mỗi 0,6 giây một nốt; start lần hai không nhân đôi', () => {
-    vi.useFakeTimers()
-    const { oscillators } = fakeAudioContext()
-    const music = createBackgroundMusic()
+  it('start phát bản nhạc lặp, start lần hai không nhân đôi, stop giải phóng', () => {
+    const music = createBackgroundMusic('/assets/music/music-calm.ogg')
 
     music.start()
     music.start()
-    expect(oscillators).toHaveLength(1)
-    vi.advanceTimersByTime(1200)
-    expect(oscillators).toHaveLength(3)
+    expect(howls).toHaveLength(1)
+    expect(howls[0].opts.loop).toBe(true)
+    expect(howls[0].play).toHaveBeenCalledTimes(1)
     music.stop()
+    expect(howls[0].unload).toHaveBeenCalled()
   })
 
-  it('stop dừng hẳn và đóng AudioContext', () => {
-    vi.useFakeTimers()
-    const { oscillators, close } = fakeAudioContext()
-    const music = createBackgroundMusic()
-
-    music.start()
-    music.stop()
-    vi.advanceTimersByTime(3000)
-    expect(oscillators).toHaveLength(1)
-    expect(close).toHaveBeenCalled()
+  it('không có đường dẫn thì im lặng', () => {
+    createBackgroundMusic('').start()
+    expect(howls).toHaveLength(0)
   })
 
-  it('trình duyệt không có Web Audio thì start im lặng', () => {
-    vi.stubGlobal('AudioContext', undefined)
-    expect(() => createBackgroundMusic().start()).not.toThrow()
-  })
-
-  it('giữ nhạc nhỏ khi đọc chồng và trả lại âm lượng cả khi clip lỗi hoặc bị dọn', () => {
-    const { setTargetAtTime } = fakeAudioContext()
-    const music = createBackgroundMusic()
+  it('hạ nhỏ nhạc khi đang đọc và trả lại khi đọc xong', () => {
+    const music = createBackgroundMusic('/assets/music/music-calm.ogg')
     const prompt = howlNarration()
-    const feedback = howlNarration()
     try {
       music.start()
       prompt.events.onplay(1)
-      expect(setTargetAtTime).toHaveBeenLastCalledWith(0.125, 0, 0.025)
-      feedback.events.onplay(2)
+      expect(howls[0].volume).toHaveBeenLastCalledWith(0.08)
       prompt.events.onend(1)
-      expect(setTargetAtTime).toHaveBeenCalledTimes(2)
-      feedback.events.onplayerror(2)
-      expect(setTargetAtTime).toHaveBeenLastCalledWith(1, 0, 0.12)
-      feedback.events.onplay(3)
-      feedback.dispose()
-      expect(setTargetAtTime).toHaveBeenLastCalledWith(1, 0, 0.12)
-      feedback.events.onplay(4)
-      expect(setTargetAtTime).toHaveBeenCalledTimes(5)
+      expect(howls[0].volume).toHaveBeenLastCalledWith(0.25)
     } finally {
       prompt.dispose()
-      feedback.dispose()
       music.stop()
     }
   })

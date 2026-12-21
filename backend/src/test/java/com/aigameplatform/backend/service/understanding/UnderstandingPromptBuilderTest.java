@@ -31,6 +31,12 @@ class UnderstandingPromptBuilderTest {
     }
 
     @Test
+    void shootingToHitTheAnswerIsOfferedAsArcheryNotRefusedAsViolence() {
+        // Lỗi thật trên staging: cô viết "bắn trúng kết quả đúng", trợ lý từ chối thay vì gợi ý bắn cung.
+        assertThat(prompts.systemPrompt()).contains("KHÔNG phải bạo lực", "bắn cung", "ná bắn bóng");
+    }
+
+    @Test
     void theCapabilityListNamesExactlyTheCpfBackgroundsInTheCatalog() {
         var catalog = new CpfAssetCatalog(JsonMapper.builder().build());
         // "nền lớp học (trong phòng học…)" -> "lớp học"

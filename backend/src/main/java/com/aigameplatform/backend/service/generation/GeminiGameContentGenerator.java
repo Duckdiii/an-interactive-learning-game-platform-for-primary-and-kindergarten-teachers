@@ -65,6 +65,11 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
             (ví dụ "bàn" không phải quyển sách, "khăn" không phải cái ô, từ vô nghĩa không có hình). Chỉ dùng đúng id có trong danh mục.
             Câu đếm số lượng ("3 con vịt"): asset là hình VẬT được đếm (con vịt), KHÔNG chọn hình thẻ số vì thẻ số lộ đáp án và
             không có gì để đếm.
+            Mục được đánh số hoặc xếp thứ tự mà thật ra là một vật (toa tàu số 1, ngôi nhà số 2): asset là hình vật gần nhất
+            trong danh mục (tàu hỏa), KHÔNG chọn thẻ số; thẻ số chỉ dùng khi chính con số là điều trẻ học.
+            Câu toán trừu tượng (phép tính như "7 x 3 = ?", đổi đơn vị đo như "1 km bằng bao nhiêu mét?", tìm số lớn nhất
+            trong "9,82; 9,8") không có vật để
+            vẽ: BỎ HẲN trường asset, không chọn thước, búa hay hình nào khác.
             Mô tả hình (visualPrompt) của câu đếm viết bằng chữ số, ví dụ "3 con vịt" (không viết "ba con vịt"), và số đó phải
             bằng đáp án đúng.
             DANH MỤC HÌNH (id: tên):
@@ -148,8 +153,10 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     khác nhau lấy nguyên văn từ catalog, không phải nhãn hay URL. audioText là nội dung trẻ sẽ nghe;
                     chọn đúng một ảnh khớp audioText và các ảnh sai phân biệt được. Giữ đúng môn, lớp và chủ đề.
                     Nếu catalog không hỗ trợ chủ đề, không bịa mã hoặc tự đổi chủ đề.
+                    Ngoài bộ Noto, được dùng cả DANH MỤC HÌNH của dự án (id: tên) ở cuối; chọn hình đúng NGHĨA với audioText
+                    (ví dụ bài vần "ân": "cái cân" là hình đúng vì tên có vần ân), không chọn hình khác nghĩa chỉ để có hình.
                     CATALOG (mã | nhãn đã biên tập | nhóm):
-                    """ + catalog;
+                    """ + catalog + "\n\nDANH MỤC HÌNH CỦA DỰ ÁN (id: tên):\n" + assets.promptList();
         }
         // Chỉ loại game có trường asset trong schema đầu ra mới cần danh mục (tránh prompt dài vô ích); các chế độ hình
         // ảnh có danh mục/ảnh riêng nên không thêm, tránh hai chỉ dẫn chọn hình mâu thuẫn nhau.

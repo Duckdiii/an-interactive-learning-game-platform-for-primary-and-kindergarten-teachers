@@ -49,7 +49,7 @@ public class QuizGameDslFactory
         }
 
         // Chặng 2.5: Gắn tài nguyên hình ảnh trực quan. audioUrl chỉ được gắn khi đã có tệp TTS thật.
-        String imageUrl = imageOf(ai.asset());
+        String imageUrl = imageOf(ai.asset(), ai.text(), ai.visualPrompt(), ai.audioText(), String.join(" ", ai.options()));
 
         return new QuizQuestionDsl(
                 base.id(),
