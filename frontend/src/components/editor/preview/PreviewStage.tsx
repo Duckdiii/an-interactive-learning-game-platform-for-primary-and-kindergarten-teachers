@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { viText } from '../../../constants/viText'
+import { SceneContext, sceneFor } from '../../../games/common/sceneContext'
 import PlayButton from '../../../player/components/PlayButton'
 import { feedbackRules } from '../../../player/policies/feedback'
 import { useUiProfile } from '../../../player/profile/useUiProfile'
 import type { AnyPlayableRenderer } from '../../../player/renderers'
 import PlayerShell from '../../../player/shells/PlayerShell'
+import { useTheme } from '../../../player/theme/useTheme'
 import type { GameType, QuestionDsl, Subject } from '../../../types/game-dsl.types'
 import type { AnswerPayload, AnswerResult } from '../../../types/game-student.types'
 import { toPreviewStudentQuestion } from './previewModel'
@@ -25,6 +27,8 @@ interface PreviewStageProps {
 // Không chạy đồng hồ thật: khung Học sinh hiện tĩnh số giây của câu, khung Bé không có đồng hồ.
 export default function PreviewStage({ gameType, Renderer, question, subject, title, index, total, embedded = true }: PreviewStageProps) {
   const profile = useUiProfile()
+  // Cùng lớp da cảnh với màn học sinh (QuestionStage) để xem thử khớp với lúc chơi thật.
+  const scene = sceneFor(gameType, useTheme().id)
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<AnswerResult | null>(null)
   const grade = usePreviewGrader(gameType, question, attempt)
@@ -40,6 +44,7 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
   return (
     <PlayerShell
       embedded={embedded}
+      scene={scene}
       title={title}
       progress={{ current: index + 1, total }}
       remainingSeconds={profile.interaction.timer ? question.timeLimitSeconds : null}
@@ -68,7 +73,9 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
         ) : undefined
       }
     >
-      <Renderer key={attempt} question={toPreviewStudentQuestion(gameType, question)} profile={profile} subject={subject} onSubmit={onSubmit} />
+      <SceneContext.Provider value={scene}>
+        <Renderer key={attempt} question={toPreviewStudentQuestion(gameType, question)} profile={profile} subject={subject} onSubmit={onSubmit} />
+      </SceneContext.Provider>
     </PlayerShell>
   )
 }

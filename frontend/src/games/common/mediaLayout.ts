@@ -11,6 +11,15 @@ export const ILLUSTRATION_SIZE = 140
 export const AUDIO_BUTTON_WIDTH = 300
 export const AUDIO_BUTTON_HEIGHT = 96
 
+/** Số hình tối đa trên một hàng ở câu đếm: xếp hàng 5 như khung mười để trẻ đếm theo hàng. */
+export const COUNT_ROW_SIZE = 5
+
+/** Hình dạng lưới của câu đếm trên màn rộng (DOM): đến 5 hình một hàng, nhiều hơn thì chia hàng 5. */
+export function countGridShape(count: number): { columns: number; rows: number } {
+  const columns = Math.max(1, Math.min(count, COUNT_ROW_SIZE))
+  return { columns, rows: Math.ceil(Math.max(count, 1) / columns) }
+}
+
 /** Vị trí từng hình nhỏ (trong ô minh họa vuông cạnh `size`) khi vẽ `count` hình cho câu đếm: lưới gần vuông, hàng cuối căn giữa. */
 export function illustrationGrid(count: number, size = ILLUSTRATION_SIZE, gap = 6): { x: number; y: number; size: number }[] {
   if (count <= 1) return [{ x: 0, y: 0, size }]

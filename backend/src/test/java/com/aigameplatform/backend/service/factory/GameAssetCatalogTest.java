@@ -79,13 +79,14 @@ class GameAssetCatalogTest {
     private final GameAssetCatalog withStore = new GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), STORE + "/");
 
     @Test
-    void aConfiguredStoreAppendsItsImagesAfterTheRepoCatalogWithStoreUrls() {
+    void aConfiguredStoreServesEveryImageFromTheStoreIncludingTheRepoOnesThatHaveACopy() {
         java.util.List<GameAssetCatalog.Entry> repo = catalog.entries();
         java.util.List<GameAssetCatalog.Entry> all = withStore.entries();
 
-        assertThat(all.size()).isGreaterThan(repo.size());
-        assertThat(all.subList(0, repo.size())).isEqualTo(repo);
-        all.subList(repo.size(), all.size()).forEach(entry -> {
+        // Mỗi hình repo hoặc có mặt với URL kho, hoặc chưa dùng được: không mất hình nào âm thầm.
+        repo.forEach(entry -> assertThat(withStore.find(entry.id()) != null ^ withStore.isDeferred(entry.id())).as(entry.id()).isTrue());
+        assertThat(all.size()).isGreaterThan((int) repo.stream().filter(entry -> withStore.find(entry.id()) != null).count());
+        all.forEach(entry -> {
             assertThat(entry.url()).as(entry.id()).startsWith(STORE + "/graphics/").doesNotContain("..", "//graphics");
             assertThat(entry.label()).as(entry.id()).isNotBlank();
             assertThat(entry.group()).as(entry.id()).isNotBlank();
@@ -94,6 +95,21 @@ class GameAssetCatalogTest {
             assertThat(withStore.findByUrl(entry.url())).isSameAs(entry);
         });
         assertThat(withStore.urlOf("fluent-vehicle-lorry")).isEqualTo(STORE + "/graphics/cartoon/vehicles/lorry/fluent-lorry.svg");
+        // Hình repo có bản sao trên kho: cùng id, URL kho.
+        assertThat(withStore.urlOf("fluent-animal-ant")).isEqualTo(STORE + "/graphics/cartoon/animals/ant/fluent-ant.svg");
+        assertThat(withStore.promptList()).doesNotContain("/assets/");
+    }
+
+    @Test
+    void repoImagesWithoutACopyOnTheStoreAreNotHandedToTheAiButOldUrlsStillResolve() {
+        GameAssetCatalog.Entry apple = catalog.find("fruit-apple");
+
+        assertThat(withStore.find("fruit-apple")).isNull();
+        assertThat(withStore.isDeferred("fruit-apple")).isTrue();
+        assertThat(withStore.entries()).noneMatch(entry -> entry.url().startsWith("/assets/"));
+        // Hình chưa có trên kho không có trong chỉ mục chọn hình: tra theo URL cũ cho null để kiểm nghĩa theo chữ không báo sai.
+        assertThat(withStore.findByUrl(apple.url())).isNull();
+        assertThat(withStore.findByUrl("/assets/fluent/animal-ant.svg")).isSameAs(withStore.find("fluent-animal-ant"));
     }
 
     @Test

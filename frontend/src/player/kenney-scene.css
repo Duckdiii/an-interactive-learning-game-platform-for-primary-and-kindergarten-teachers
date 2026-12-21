@@ -326,6 +326,20 @@
   background: url('/assets/custom/bg-village-market.svg') center bottom / cover no-repeat, #fff0d6;
 }
 
+/* Câu đếm: cỡ vật theo số hàng để mọi vật vừa khung (hàng 5, như khung mười); nền đỡ để hình không chìm vào cảnh. */
+[data-scene] .landscape-quiz-illustration [data-count-grid] img:not(:only-child) {
+  width: 100%;
+  max-width: clamp(26px, calc(40dvh / var(--count-rows)), 96px);
+}
+[data-scene] .landscape-quiz-illustration [data-count-grid],
+[data-scene] .landscape-quiz-illustration:has(> img:only-child) {
+  background: color-mix(in srgb, #fff 62%, transparent);
+  border: 3px solid color-mix(in srgb, #fff 85%, transparent);
+  border-radius: 22px;
+  padding: 8px 14px;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.08);
+}
+
 /* Keep counted objects visible between the question and the answer buttons. */
 [data-scene] [data-game-landscape="quiz"] > .landscape-quiz-illustration,
 [data-scene] [data-game-landscape="quiz"] .landscape-quiz-options,
@@ -340,6 +354,10 @@
   [data-scene] [data-game-landscape="quiz"] .landscape-paper p { font-size: clamp(18px, 3.2dvh, 26px); }
   [data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper button { min-height: 44px; }
   [data-scene] .landscape-quiz-illustration img:not(:only-child) { width: clamp(26px, 7dvh, 54px); }
+  [data-scene] .landscape-quiz-illustration [data-count-grid] img:not(:only-child) {
+    width: 100%;
+    max-width: clamp(26px, calc(34dvh / var(--count-rows)), 72px);
+  }
   [data-scene] .landscape-quiz-options { padding-bottom: 12px; row-gap: 14px; }
   [data-scene][data-scene] .landscape-quiz-options .landscape-tile[data-answer-state] {
     min-height: clamp(48px, 14dvh, 78px);
@@ -347,4 +365,10 @@
     border-width: 4px;
   }
   [data-scene="kenney-farm"] .landscape-quiz-options .landscape-tile::after { display: none; }
+}
+
+/* Game vẽ bằng canvas có sân khấu rộng tối đa 800px: hai bên không phủ lớp trắng mờ nữa, để nền cảnh lộ ra thay vì dải trắng. */
+.landscape-board:has(canvas) {
+  background: transparent;
+  backdrop-filter: none;
 }

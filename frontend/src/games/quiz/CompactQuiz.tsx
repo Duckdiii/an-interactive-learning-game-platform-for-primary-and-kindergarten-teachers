@@ -1,6 +1,7 @@
 import type { TextChoice } from '../../types/game-dsl.types'
 import { schoolbagQuizScene } from '../../utils/schoolbag'
 import CompactOptionImage from '../audio-visual-match/CompactOptionImage'
+import { countGridShape } from '../common/mediaLayout'
 import { colorWordOf, quantityPicture, singlePicture } from '../common/optionVisual'
 import { COLOR_WORD_FILLS } from '../common/palette'
 
@@ -25,6 +26,8 @@ export default function CompactQuiz({
   const appleBasket = illustrationCount > 1 && /(?:^|\/)apple\.svg(?:[?#].*)?$/i.test(illustration ?? '') && /(?<!\p{L})giỏ(?!\p{L})/iu.test(prompt)
   const denseText = prompt.length > 100 || options.some((option) => option.text.length > 48)
   const schoolbag = illustration === schoolbagQuizScene
+  // Giỏ táo giữ lưới gần vuông cho vừa hình giỏ; còn lại xếp hàng 5 để trẻ đếm theo hàng.
+  const grid = appleBasket ? { columns: Math.ceil(Math.sqrt(illustrationCount)), rows: Math.ceil(Math.sqrt(illustrationCount)) } : countGridShape(illustrationCount)
 
   return (
     <section data-game-landscape="quiz" className={`mx-auto grid h-full min-h-0 w-full max-w-5xl items-stretch gap-3 px-1 py-1
@@ -40,8 +43,9 @@ export default function CompactQuiz({
               src="/assets/themes/farm/counting-basket-three.svg" alt="" draggable={false} />
           ) : <div
             aria-hidden="true"
+            data-count-grid={appleBasket ? undefined : ''}
             className={`relative isolate grid max-h-full max-w-full place-items-center gap-1 p-2 ${appleBasket ? 'mb-5 px-3 pt-5' : ''}`}
-            style={{ gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(illustrationCount))}, minmax(0, 1fr))` }}
+            style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`, '--count-cols': grid.columns, '--count-rows': grid.rows } as React.CSSProperties}
           >
             {appleBasket && <span className="landscape-basket-handle pointer-events-none absolute inset-x-3 inset-y-0 -z-10 rounded-t-full" />}
             {Array.from({ length: illustrationCount }, (_, index) => (

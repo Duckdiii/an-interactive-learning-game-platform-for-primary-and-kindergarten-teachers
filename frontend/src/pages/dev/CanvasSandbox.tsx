@@ -19,6 +19,7 @@ import {
 import QuizRenderer from '../../games/quiz/QuizRenderer'
 import {
   mockQuizQuestion,
+  mockQuizQuestionCountTwelve,
   mockQuizQuestionLongText,
   mockQuizQuestionNoMedia,
 } from '../../games/quiz/QuizRenderer.fixtures'
@@ -27,6 +28,7 @@ import type { MatchingQuestion } from '../../types/game-dsl.types'
 const QUIZ_QUESTIONS = {
   'Có audio/ảnh': mockQuizQuestion,
   'Không audio/ảnh': mockQuizQuestionNoMedia,
+  'Câu đếm 12 vật': mockQuizQuestionCountTwelve,
   'Câu hỏi dài 195 ký tự': mockQuizQuestionLongText,
 } as const
 type QuizQuestionKey = keyof typeof QUIZ_QUESTIONS
