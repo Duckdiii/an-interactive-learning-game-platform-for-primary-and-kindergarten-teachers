@@ -13,6 +13,8 @@ import type { VisualClozeImageOptionInput } from '../components/create/VisualClo
 import IdeaSuggestions from '../components/create/IdeaSuggestions'
 import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
+import AssumptionsNotice from '../components/create/AssumptionsNotice'
+import GradeMismatchNotice from '../components/create/GradeMismatchNotice'
 import UnderstandingCard from '../components/create/UnderstandingCard'
 import type { UnderstandingPanelSize } from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
@@ -37,6 +39,7 @@ import { useCreateGames } from '../hooks/useCreateGames'
 import { useGameTypeSuggestions } from '../hooks/useGameTypeSuggestions'
 import { usePrepareLesson } from '../hooks/usePrepareLesson'
 import { useLessonContext } from '../hooks/useLessonContext'
+import { inferLessonContext } from '../utils/lessonContext'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useSavedSuggestions, useTeacherProfile } from '../hooks/useTeacherProfile'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -536,12 +539,23 @@ export default function CreateGamePage() {
             {step === 'describe' ? text.heading : step === 'review' ? text.reviewPreparedTitle : step === 'chat' ? text.chatStepTitle : text.suggestStepTitle}
           </h1>
           {step === 'chat' ? (
-            <Button type="button" variant="secondary" onClick={backToDescribe}>
-              {text.suggestBack}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="secondary" onClick={backToDescribe}>
+                {text.suggestBack}
+              </Button>
+              <AssumptionsNotice assumptions={chat.understanding?.assumptions ?? []} />
+            </div>
           ) : null}
         </div>
       </header>
+
+      {step === 'chat' ? (
+        <GradeMismatchNotice
+          ideaGrade={inferLessonContext(idea).gradeLevel}
+          currentGrade={lesson.gradeLevel}
+          onUseIdeaGrade={() => changeGrade(inferLessonContext(idea).gradeLevel)}
+        />
+      ) : null}
 
       <div
         key={step}

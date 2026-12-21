@@ -28,6 +28,8 @@ interface UnderstandingCardProps {
 }
 
 const text = viText.chat.card
+// Khớp @Size(max = 2) của GameUnderstanding.alternativeGameTypes ở backend.
+const MAX_ALTERNATIVE_TYPES = 2
 
 // Giới hạn cứng của schema DSL.
 const QUESTION_COUNT_MAX = 20
@@ -315,7 +317,8 @@ export default function UnderstandingCard({
   const setField = (field: TextField, value: string) => onChange({ ...card, [field]: value.trim() })
   const contentValue = card.content.join('\n')
   const chooseType = (type: string) => {
-    const nextAlternatives = recommended.filter((option) => option !== type)
+    // Backend chỉ nhận tối đa 2 kiểu thay thế; quá thì cả thẻ bị từ chối ("size must be between 0 and 2").
+    const nextAlternatives = recommended.filter((option) => option !== type).slice(0, MAX_ALTERNATIVE_TYPES)
     const nextSignature = [...new Set([type, ...nextAlternatives])].sort((a, b) => rank(a) - rank(b)).join(',')
     setPinned({ signature: nextSignature, order: allOptions })
     onChange({ ...card, gameType: type, alternativeGameTypes: nextAlternatives })
@@ -396,19 +399,6 @@ export default function UnderstandingCard({
       </div>
 
       <PlayBudgetBlock card={card} timing={timing} disabled={pending} onChange={onChange} />
-
-      {/* Đối chiếu phần AI tự suy luận thêm */}
-      {card.assumptions.length > 0 ? (
-        <div className="rounded-2xl border border-eng-mark/25 bg-eng-soft/55 p-3.5 text-eng-ink">
-          <p className="text-xs font-extrabold uppercase tracking-wide">{text.guessNote}</p>
-          <p className="mt-1 text-sm font-bold text-ink">{text.assumptions}</p>
-          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm font-semibold text-ink">
-            {card.assumptions.map((item, index) => (
-              <li key={`${index}-${item}`}>{item}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
 
       {/* Đối chiếu phần hệ thống làm thay */}
       {card.unsupported.length > 0 ? (
