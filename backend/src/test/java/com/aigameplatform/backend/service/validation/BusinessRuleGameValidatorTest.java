@@ -403,6 +403,19 @@ class BusinessRuleGameValidatorTest {
     }
 
     @Test
+    void quizRejectsANumberCardIllustrationOnAComparisonQuestion() throws IOException {
+        // Lỗi thật trên staging: "6 ... 6" đáp án "=" nhưng hình minh họa là một thẻ số 6.
+        assertThat(errorPaths(GameType.QUIZ, g -> {
+            comparison(question(g, 0), "Bé chọn dấu lớn hơn, bé hơn hay bằng cho 3 và 8");
+            question(g, 0).put("imageUrl", "/assets/numbers/number-6.svg");
+        })).containsExactly("$.questions[0].imageUrl");
+
+        ObjectNode withoutImage = example(GameType.QUIZ);
+        comparison(question(withoutImage, 0), "Bé chọn dấu lớn hơn, bé hơn hay bằng cho 3 và 8");
+        assertThat(service.validate(withoutImage).errors()).isEmpty();
+    }
+
+    @Test
     void quizAllowsAnObjectIllustrationOrANumberCardThatIsNotTheAnswer() throws IOException {
         ObjectNode object = example(GameType.QUIZ);
         counting(question(object, 0), "3 con vịt", "/assets/animals/duck.svg");
