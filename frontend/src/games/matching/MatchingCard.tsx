@@ -3,7 +3,7 @@ import { Group, Image as KonvaImage, Rect } from 'react-konva'
 import Text from '../common/CanvasText'
 import useImage from 'use-image'
 import type { PairSide } from '../../types/game-dsl.types'
-import { bob, burstParticle, easeOutBack, progress, wiggle } from '../common/motion'
+import { burstParticle, easeOutBack, progress, wiggle } from '../common/motion'
 import { quantityPicture } from '../common/optionVisual'
 import { OPTION_OBJECT_FILLS, type Palette } from '../common/palette'
 import { useGamePalette } from '../common/useGamePalette'
@@ -103,7 +103,7 @@ export default function MatchingCard({
   const mini = count > 1 ? Math.floor((CARD_IMAGE_SIZE - (perRow - 1) * 3) / perRow) : CARD_IMAGE_SIZE
   const rows = Math.ceil(count / perRow)
   // Căn giữa khối hình nhỏ theo chiều dọc trong ô ảnh.
-  const imageTop = (height - CARD_IMAGE_SIZE) / 2 + (count > 1 ? (CARD_IMAGE_SIZE - rows * (mini + 3) + 3) / 2 : 0) + bob(time, colorIndex * 1.4, 3)
+  const imageTop = (height - CARD_IMAGE_SIZE) / 2 + (count > 1 ? (CARD_IMAGE_SIZE - rows * (mini + 3) + 3) / 2 : 0)
 
   return (
     // Phóng to quanh tâm thẻ để thẻ "bật" vào chỗ, không trượt lệch đường nối.
