@@ -22,8 +22,7 @@
         "allowLivesPenalty": false,
         "timeMultiplier": 1.5,
         "recommendedMinQuestions": 3,
-        "recommendedMaxQuestions": 6,
-        "maxPlayMinutes": 8
+        "recommendedMaxQuestions": 6
       },
       "cognitive": {
         "recommendedMaxChoices": 3,
@@ -52,8 +51,7 @@
         "allowLivesPenalty": false,
         "timeMultiplier": 1.25,
         "recommendedMinQuestions": 3,
-        "recommendedMaxQuestions": 8,
-        "maxPlayMinutes": 10
+        "recommendedMaxQuestions": 8
       },
       "cognitive": {
         "recommendedMaxChoices": 4,
@@ -82,8 +80,7 @@
         "allowLivesPenalty": true,
         "timeMultiplier": 1.0,
         "recommendedMinQuestions": 4,
-        "recommendedMaxQuestions": 10,
-        "maxPlayMinutes": 15
+        "recommendedMaxQuestions": 10
       },
       "cognitive": {
         "recommendedMaxChoices": 4,

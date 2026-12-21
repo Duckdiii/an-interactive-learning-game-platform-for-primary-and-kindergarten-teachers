@@ -4051,9 +4051,8 @@ components:
           minimum: 1
           maximum: 20
           description: |
-            Số câu mong muốn (tùy chọn), do giáo viên quyết định; giới hạn cứng duy nhất là 20 (schema DSL). Số vượt
-            gợi ý theo tuổi (`UnderstandingLimits.suggestedQuestions`) vẫn được giữ nguyên. Bỏ trống thì AI tự chọn
-            trong khung khuyến nghị theo tuổi.
+            Số câu mong muốn (tùy chọn), do giáo viên quyết định; giới hạn cứng duy nhất là 20 (schema DSL).
+            Bỏ trống thì AI tự chọn trong khung khuyến nghị theo tuổi.
         timerEnabled:
           type: boolean
           description: '`false` = game không đếm ngược (xem `metadata.timerEnabled`). Bỏ trống = theo hồ sơ tuổi.'
@@ -4190,41 +4189,29 @@ components:
           maximum: 20
           description: |
             Số câu sẽ tạo. Bỏ trống khi gửi lên thì backend tự đề xuất theo nội dung và tuổi; trong phản hồi luôn có.
-            Số giáo viên nêu được giữ nguyên (chỉ trong 1 đến 20); vượt `limits.suggestedQuestions` thì giao diện chỉ
-            cảnh báo mềm về thời gian chơi.
+            Số giáo viên nêu được giữ nguyên (chỉ trong 1 đến 20).
         timerEnabled:
           type: boolean
           description: |
             `false` = cả game không đếm ngược, không tính hết giờ, không trừ điểm theo tốc độ. Bỏ trống khi gửi lên thì
             mặc định theo hồ sơ tuổi (Mầm non tắt, còn lại bật); trong phản hồi luôn có.
 
-    UnderstandingLimits:
+    UnderstandingTiming:
       type: object
-      description: |
-        Gợi ý số câu và thời lượng cho loại game và khối lớp của thẻ; KHÔNG phải trần. Gợi ý số câu = nhỏ nhất của 20, số câu
-        khuyến nghị tối đa theo hồ sơ tuổi và `budgetMinutes` chia thời gian chơi ước tính mỗi câu. Giáo viên vượt gợi ý
-        được, giao diện chỉ cảnh báo thời gian chơi dài hơn mức nên chơi ở tuổi đó.
-      required: [suggestedQuestions, secondsPerQuestion, budgetMinutes]
+      description: Thời gian chơi ước tính của loại game và khối lớp của thẻ, để giao diện hiện "khoảng X phút". Không phải giới hạn.
+      required: [secondsPerQuestion]
       properties:
-        suggestedQuestions:
-          type: integer
-          minimum: 1
-          maximum: 20
         secondsPerQuestion:
           type: integer
           minimum: 1
           description: Thời gian chơi ước tính mỗi câu (giây), đã gồm thời gian chuyển câu; không phải giới hạn `timeLimitSeconds`.
-        budgetMinutes:
-          type: integer
-          minimum: 1
-          description: Ngân sách thời gian chơi của khối lớp (phút).
 
     GameUnderstandingResponse:
       type: object
       required: [reply, understanding, ready]
       properties:
-        limits:
-          $ref: '#/components/schemas/UnderstandingLimits'
+        timing:
+          $ref: '#/components/schemas/UnderstandingTiming'
         reply:
           type: string
           maxLength: 600

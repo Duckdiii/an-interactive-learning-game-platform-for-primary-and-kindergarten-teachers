@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { GAME_TYPE_VALUES, gameTypeLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
-import type { GameUnderstanding, UnderstandingLimits } from '../../types/understanding.types'
+import type { GameUnderstanding, UnderstandingTiming } from '../../types/understanding.types'
 import Button from '../Button'
 import GameTypePreview from './GameTypePreview'
 import Icon from '../ui/Icon'
@@ -11,8 +11,8 @@ export type UnderstandingPanelSize = 'collapsed' | 'split' | 'expanded'
 
 interface UnderstandingCardProps {
   understanding: GameUnderstanding | null
-  /** Gợi ý số câu và ngân sách thời gian; chưa có thì chỉ hiện số câu, không cho chỉnh. */
-  limits?: UnderstandingLimits | null
+  /** Thời gian chơi ước tính mỗi câu; chưa có thì chỉ hiện số câu. */
+  timing?: UnderstandingTiming | null
   pending: boolean
   // Trợ lý còn câu hỏi chưa được trả lời: chưa cho tạo game để thẻ không thiếu thông tin.
   awaitingAnswer: boolean
@@ -29,7 +29,7 @@ interface UnderstandingCardProps {
 
 const text = viText.chat.card
 
-// Giới hạn cứng của schema DSL; gợi ý theo tuổi (limits) chỉ cảnh báo, không chặn.
+// Giới hạn cứng của schema DSL.
 const QUESTION_COUNT_MAX = 20
 
 type TextField = 'learningGoal' | 'childAction' | 'setting'
@@ -84,17 +84,17 @@ function CardField({ id, label, value, disabled, multiline = false, hint, icon, 
   )
 }
 
-/** Số câu, thời gian chơi ước tính và công tắc đếm ngược; limits chỉ để nhắc mềm về thời gian chơi theo tuổi, không chặn. */
-function PlayBudgetBlock({ card, limits, disabled, onChange }: {
+/** Số câu, thời gian chơi ước tính và công tắc đếm ngược. */
+function PlayBudgetBlock({ card, timing, disabled, onChange }: {
   card: GameUnderstanding
-  limits: UnderstandingLimits | null
+  timing: UnderstandingTiming | null
   disabled: boolean
   onChange: (next: GameUnderstanding) => void
 }) {
   const count = card.questionCount
   if (!count) return null
   const max = QUESTION_COUNT_MAX
-  const minutes = limits ? Math.max(1, Math.ceil((count * limits.secondsPerQuestion) / 60)) : null
+  const minutes = timing ? Math.max(1, Math.ceil((count * timing.secondsPerQuestion) / 60)) : null
   const step = (delta: number) => onChange({ ...card, questionCount: Math.min(max, Math.max(1, count + delta)) })
   const timerOn = card.timerEnabled !== false
   const stepBtn =
@@ -115,17 +115,6 @@ function PlayBudgetBlock({ card, limits, disabled, onChange }: {
           <button type="button" className={stepBtn} aria-label={text.more} disabled={disabled || count >= max} onClick={() => step(1)}>+</button>
         </div>
       </div>
-      {limits ? (
-        minutes !== null && minutes > limits.budgetMinutes ? (
-          <p role="status" className="mt-1.5 text-xs font-semibold text-warn-ink">
-            {text.overHint.replace('{m}', String(limits.budgetMinutes)).replace('{x}', String(minutes))}
-          </p>
-        ) : (
-          <p className="mt-1.5 text-xs font-medium text-ink-soft">
-            {text.suggestHint.replace('{m}', String(limits.budgetMinutes))}
-          </p>
-        )
-      ) : null}
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink">
         <input
           type="checkbox"
@@ -191,7 +180,7 @@ function SizeControls({ size, onSizeChange }: { size: UnderstandingPanelSize; on
  */
 export default function UnderstandingCard({
   understanding,
-  limits = null,
+  timing = null,
   pending,
   awaitingAnswer,
   subject = '',
@@ -406,7 +395,7 @@ export default function UnderstandingCard({
         </div>
       </div>
 
-      <PlayBudgetBlock card={card} limits={limits} disabled={pending} onChange={onChange} />
+      <PlayBudgetBlock card={card} timing={timing} disabled={pending} onChange={onChange} />
 
       {/* Đối chiếu phần AI tự suy luận thêm */}
       {card.assumptions.length > 0 ? (

@@ -465,7 +465,7 @@ export default function CreateGamePage() {
     <UnderstandingCard
       key="understanding"
       understanding={chat.understanding}
-      limits={chat.limits}
+      timing={chat.timing}
       pending={chat.pending || creation.creating}
       awaitingAnswer={chat.question !== null}
       subject={lesson.subject}

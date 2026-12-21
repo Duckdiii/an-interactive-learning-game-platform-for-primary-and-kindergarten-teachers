@@ -39,7 +39,7 @@ public class GameUnderstandingService {
     private final UnderstandingPromptBuilder prompts;
     private final JsonMapper jsonMapper;
     private volatile GamePlannerService plannerService;
-    // Spring tiêm qua setter; dựng tay (test) không có thì không có gợi ý theo tuổi (limits null), thẻ giữ nguyên số AI trả.
+    // Spring tiêm qua setter; dựng tay (test) không có thì không có thời gian ước tính (timing null), thẻ giữ nguyên số AI trả.
     private volatile QuestionBudgetPolicy budget;
 
     public GameUnderstandingService(ObjectProvider<GameUnderstandingGenerator> generatorProvider,
@@ -105,15 +105,14 @@ public class GameUnderstandingService {
 
     /**
      * Chốt số câu và công tắc đếm ngược của thẻ: thiếu thì đề xuất theo nội dung và hồ sơ tuổi; giáo viên nêu bao nhiêu câu
-     * thì giữ nguyên (chỉ trong 1 đến 20 của schema). Điền {@code limits} là gợi ý thời gian chơi theo tuổi để frontend cảnh báo mềm.
+     * thì giữ nguyên (chỉ trong 1 đến 20 của schema). Điền {@code timing} để frontend hiển thị thời gian chơi ước tính.
      */
     GameUnderstandingResponse applyBudget(GameUnderstandingResponse response, UnderstandGameRequest request) {
         if (budget == null) return response;
         GameUnderstanding card = response.understanding();
-        QuestionBudgetPolicy.Limits limits = budget.limits(card.gameType(), request.gradeLevel());
         int count;
         if (card.questionCount() == null) {
-            count = budget.suggest(card.content().size(), card.gameType(), request.gradeLevel());
+            count = budget.suggest(card.content().size(), request.gradeLevel());
         } else {
             count = budget.clamp(card.questionCount());
         }
@@ -122,7 +121,7 @@ public class GameUnderstandingService {
                 card.setting(), card.gameType(), card.alternativeGameTypes(), card.unsupported(), card.assumptions(),
                 count, timer);
         return new GameUnderstandingResponse(response.reply(), response.question(), finalCard, response.ready(),
-                new GameUnderstandingResponse.Limits(limits.suggestedQuestions(), limits.secondsPerQuestion(), limits.budgetMinutes()));
+                new GameUnderstandingResponse.Timing(budget.timing(card.gameType(), request.gradeLevel()).secondsPerQuestion()));
     }
 
     private static String call(GameUnderstandingGenerator generator, String system, String user) {
