@@ -66,13 +66,24 @@ export function quantityPicture(text: string, maxCount = MAX_PICTURE_COUNT): { c
 }
 
 /**
- * Số hình cần vẽ cho ảnh minh họa câu hỏi: mô tả "3 con vịt vàng…" mà ảnh đúng là hình tự động của con vịt thì vẽ 3 con
- * để trẻ đếm được. Ảnh giáo viên tự đặt (khác hình tự động) hoặc mô tả không có số thì vẽ một lần.
+ * Hình lấy từ danh mục hình của hệ thống: thư mục `/assets/...` của web, hoặc kho Supabase (đường dẫn có `/graphics/`).
+ * Ảnh giáo viên tải lên (`/media/uploads/...`) hay ảnh Pexels thì không phải.
+ */
+function isCatalogImage(imageUrl: string): boolean {
+  const path = imageUrl.split(/[?#]/)[0]
+  return path.startsWith('/assets/') || path.includes('/graphics/')
+}
+
+/**
+ * Số hình cần vẽ cho ảnh minh họa câu hỏi: mô tả "3 con vịt vàng…" mà ảnh là hình trong danh mục của hệ thống thì vẽ 3 con
+ * để trẻ đếm được. Một vật có thể có nhiều hình trong danh mục (bộ openmoji, Fluent, kho) và AI chọn hình nào cũng được,
+ * nên không so đúng từng đường dẫn. Ảnh giáo viên tải lên hoặc ảnh Pexels, hoặc mô tả không có số thì vẽ một lần.
+ * shortcut: không kiểm hình đã chọn có đúng vật trong mô tả không (giáo viên đổi sang hình vật khác trong danh mục vẫn vẽ N bản), khi nào cần thì đưa nhãn hình vào đây.
  */
 export function illustrationCount(visualPrompt: string | undefined, imageUrl: string | undefined): number {
   if (!visualPrompt || !imageUrl) return 1
   const picture = quantityPicture(visualPrompt, MAX_ILLUSTRATION_COUNT)
-  return picture && picture.imageUrl === imageUrl ? picture.count : 1
+  return picture && (picture.imageUrl === imageUrl || isCatalogImage(imageUrl)) ? picture.count : 1
 }
 
 /**
