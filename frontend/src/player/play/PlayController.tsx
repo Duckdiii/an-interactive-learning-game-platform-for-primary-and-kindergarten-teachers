@@ -7,6 +7,7 @@ import type { PlayerApi } from '../api'
 import { RealPlayerApi } from '../api/realPlayerApi'
 import { isAudioLocked, resumeAudioContext, unlockAudio } from '../audio/audioLock'
 import MusicToggle from '../audio/MusicToggle'
+import { useTheme } from '../theme/useTheme'
 import TapToStart from '../audio/TapToStart'
 import { useBackgroundMusic } from '../audio/useBackgroundMusic'
 import { playOrchardCue } from '../../games/common/orchardCues'
@@ -58,6 +59,7 @@ const sessionFromStored = (stored: StoredSession): PlayerSession => ({ ...stored
 /** Nối PlayerApi với renderer: biệt danh, màn vào theo khung, vào chơi (tạo phiên, tải câu hỏi), từng câu, màn xong. Chạy bên trong UiProfileProvider. */
 export default function PlayController({ shareCode, info, room, covered = false }: PlayControllerProps) {
   const profile = useUiProfile()
+  const theme = useTheme()
   const [state, dispatch] = useReducer(playReducer, room, (joined) => joined
     ? playReducer({ phase: 'starting' }, { type: 'STARTED', ...joined })
     : initialPlayState)
@@ -74,7 +76,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [autoRead, setAutoRead] = useState(profile.audio.autoReadPrompt || info.gameType === 'AUDIO_VISUAL_MATCH')
   const [tapPending, setTapPending] = useState(false)
   const [musicPaused, setMusicPaused] = useState(false)
-  const music = useBackgroundMusic(state.phase === 'playing' && !musicPaused)
+  const music = useBackgroundMusic(state.phase === 'playing' && !musicPaused, theme.id)
   const previousPhase = useRef(state.phase)
   useEffect(() => {
     if (previousPhase.current === 'playing' && state.phase === 'finished') playOrchardCue('finish')

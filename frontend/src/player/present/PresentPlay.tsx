@@ -51,7 +51,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
   const profile = useUiProfile()
   const theme = useTheme()
   const [state, dispatch] = useReducer(presentReducer, game.questions, (questions) => initialPresentState(questions.map((question) => question.id)))
-  const music = useBackgroundMusic(state.phase === 'play' && !state.paused)
+  const music = useBackgroundMusic(state.phase === 'play' && !state.paused, theme.id)
   const completionPlayed = useRef(false)
   const finishedAll = state.phase === 'result' && state.ids.length > 0 && state.ids.every((id) => recordOf(state, id).answered)
   useEffect(() => {

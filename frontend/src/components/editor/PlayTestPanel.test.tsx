@@ -38,6 +38,7 @@ vi.mock('react-konva', () => ({
 }))
 vi.mock('use-image', () => ({ default: () => canvas.loaded ? [{ width: 800, height: 480 }, 'loaded'] : [undefined, 'loading'] }))
 vi.mock('howler', () => ({ Howl: class { play = vi.fn(); stop = vi.fn(); unload = vi.fn() } }))
+vi.mock('../../player/audio/backgroundMusic', () => ({ createBackgroundMusic: () => ({ start: vi.fn(), stop: vi.fn() }), musicUrlForTheme: () => '/x.ogg' }))
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 vi.mock('../../games/common/useQuestionAudio', () => ({
   useQuestionAudio: (_url: string | undefined, options: unknown) => {
