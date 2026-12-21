@@ -65,6 +65,10 @@ public class Game {
     @Column(nullable = false)
     private GameStatus status = GameStatus.DRAFT;
 
+    /** false = cả game không đếm ngược: không hết giờ, không trừ điểm theo tốc độ (timeLimit từng câu vẫn giữ). */
+    @Column(name = "timer_enabled", nullable = false)
+    private boolean timerEnabled = true;
+
     // Ba cột null cùng lúc thì Hibernate trả null (game chưa có cách trình bày riêng).
     @Embedded
     private GamePresentation presentation;

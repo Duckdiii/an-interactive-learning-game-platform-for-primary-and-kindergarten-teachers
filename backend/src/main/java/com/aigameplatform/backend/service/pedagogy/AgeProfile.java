@@ -40,7 +40,8 @@ public record AgeProfile(
             boolean allowLivesPenalty,
             double timeMultiplier,
             int recommendedMinQuestions,
-            int recommendedMaxQuestions) {
+            int recommendedMaxQuestions,
+            int maxPlayMinutes) {
     }
 
     public record CognitiveRules(

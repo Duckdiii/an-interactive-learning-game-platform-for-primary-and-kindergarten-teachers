@@ -97,3 +97,30 @@ describe('UnderstandingCard', () => {
     expect(onSizeChange).toHaveBeenLastCalledWith('split')
   })
 })
+
+describe('UnderstandingCard: số câu do giáo viên quyết, gợi ý theo tuổi chỉ nhắc mềm', () => {
+  const limits = { suggestedQuestions: 8, secondsPerQuestion: 60, budgetMinutes: 10 }
+  const props = { pending: false, awaitingAnswer: false, onChange: vi.fn(), onConfirm: vi.fn() }
+  const withCount = (questionCount: number) => ({ ...card('QUIZ', []), questionCount })
+
+  it('vượt số câu gợi ý vẫn tăng được, chỉ dừng ở giới hạn cứng 20', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { rerender } = render(<UnderstandingCard {...props} onChange={onChange} limits={limits} understanding={withCount(8)} />)
+
+    await user.click(screen.getByRole('button', { name: 'Thêm một câu' }))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ questionCount: 9 }))
+
+    rerender(<UnderstandingCard {...props} onChange={onChange} limits={limits} understanding={withCount(20)} />)
+    expect(screen.getByRole('button', { name: 'Thêm một câu' })).toBeDisabled()
+  })
+
+  it('cảnh báo mềm khi thời gian chơi vượt mức nên chơi; trong mức thì chỉ nhắc gợi ý', () => {
+    const { rerender } = render(<UnderstandingCard {...props} limits={limits} understanding={withCount(12)} />)
+    expect(screen.getByText(/Lứa tuổi này nên chơi khoảng 10 phút mỗi lượt; 12 phút/)).toBeInTheDocument()
+
+    rerender(<UnderstandingCard {...props} limits={limits} understanding={withCount(5)} />)
+    expect(screen.queryByText(/hơi dài/)).toBeNull()
+    expect(screen.getByText(/nên chơi khoảng 10 phút mỗi lượt\./)).toBeInTheDocument()
+  })
+})

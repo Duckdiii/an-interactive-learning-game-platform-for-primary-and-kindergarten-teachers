@@ -36,6 +36,8 @@ export interface GameMetadata {
   gradeLevel: GradeLevel
   /** 1 đến 200 ký tự. */
   topic: string
+  /** `false` = cả game không đếm ngược (không hết giờ, không trừ điểm theo tốc độ). Thiếu = bật. */
+  timerEnabled?: boolean
   /** Cách trình bày; trường nào thiếu thì frontend tự chọn (xem utils/presentation.ts). */
   presentation?: GamePresentation
 }

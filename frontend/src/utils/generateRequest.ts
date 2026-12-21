@@ -28,6 +28,9 @@ export interface GenerateForm {
   /** Game ôn tập: các câu của game cũ cần ôn lại (Backend tự đưa số liệu lớp làm sai vào lời nhắc AI). */
   reviewFrom?: ReviewFrom
   classroomId?: string
+  /** Số câu và công tắc đếm ngược lấy từ thẻ "hiểu ý" (chỉ có khi tạo qua trợ lý). */
+  questionCount?: number
+  timerEnabled?: boolean
 }
 
 export interface ReviewFrom {
@@ -69,6 +72,8 @@ export interface GenerateGameRequest {
   theme?: string
   reviewFrom?: ReviewFrom
   classroomId?: string
+  questionCount?: number
+  timerEnabled?: boolean
 }
 
 export type GenerateProblem = 'needIdea'
@@ -100,6 +105,8 @@ export function buildGenerateRequest(
   if (form.theme && form.theme !== 'AUTO') request.theme = form.theme
   if (form.reviewFrom) request.reviewFrom = form.reviewFrom
   if (form.classroomId) request.classroomId = form.classroomId
+  if (form.questionCount) request.questionCount = form.questionCount
+  if (form.timerEnabled === false) request.timerEnabled = false
 
   if (mode === 'random') request.randomTopic = true
   else if (hasValidIdea(form.idea)) request.idea = form.idea.trim()

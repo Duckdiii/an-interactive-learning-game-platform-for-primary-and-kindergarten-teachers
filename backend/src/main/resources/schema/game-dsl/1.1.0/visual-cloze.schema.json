@@ -33,6 +33,11 @@
         "subject": { "type": "string", "enum": ["MATH", "VIETNAMESE", "ENGLISH"] },
         "gradeLevel": { "type": "string", "enum": ["KINDERGARTEN", "GRADE_1", "GRADE_2", "GRADE_3", "GRADE_4", "GRADE_5"] },
         "topic": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "timerEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false = cả game không đếm ngược, không tính hết giờ. Thiếu = true."
+        },
         "presentation": {
           "type": "object",
           "additionalProperties": false,

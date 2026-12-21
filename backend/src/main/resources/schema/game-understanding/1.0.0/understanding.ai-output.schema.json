@@ -38,10 +38,12 @@
             "required": ["need", "fallback"]
           }
         },
-        "assumptions": { "type": "array", "items": { "type": "string" } }
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "questionCount": { "type": "integer" },
+        "timerEnabled": { "type": "boolean" }
       },
       "required": ["learningGoal", "childAction", "content", "setting", "gameType", "alternativeGameTypes", "unsupported",
-        "assumptions"]
+        "assumptions", "questionCount", "timerEnabled"]
     }
   },
   "required": ["reply", "question", "understanding"]

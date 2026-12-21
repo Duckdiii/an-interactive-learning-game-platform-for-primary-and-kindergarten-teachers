@@ -161,6 +161,7 @@ public class GamePublicationService {
         }
         game.setTitle(dsl.metadata().title());
         game.setTopic(dsl.metadata().topic());
+        game.setTimerEnabled(dsl.metadata().timerOn());
         game.setSubject(dsl.metadata().subject());
         game.setGrade(dsl.metadata().gradeLevel());
         game.setSchemaVersion(dsl.schemaVersion());
