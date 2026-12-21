@@ -2,23 +2,10 @@ import { expect, test, type Locator } from '@playwright/test'
 
 import { createGame } from './gameplay-helpers'
 
-// shortcut: coordinates target the fixed ROW fixture, not arbitrary moving layouts; update with the layout contract.
-async function quizOption(canvas: Locator, index: number, count: number) {
+// Chơi thử Trắc nghiệm chạy trong khung cảnh của học sinh (DOM), mỗi đáp án là một nút theo đúng thứ tự trong bản nháp.
+async function quizOption(panel: Locator, index: number) {
   expect(index).toBeGreaterThanOrEqual(0)
-  await expect(canvas).toBeVisible()
-  // Retry remounts ResponsiveStage at its design width before ResizeObserver scales it.
-  // Measure only after the canvas fits its container.
-  await expect.poll(() => canvas.evaluate((element) => {
-    const container = element.closest('.konvajs-content')?.parentElement
-    if (!container) return false
-    return Math.abs(element.getBoundingClientRect().width - Math.min(800, container.clientWidth)) < 1
-  })).toBe(true)
-  const box = await canvas.boundingBox()
-  expect(box).not.toBeNull()
-  const scale = box!.width / 800
-  const rows = Math.ceil(count / 2)
-  const origin = box!.height / scale - 40 - (rows * 200 + (rows - 1) * 40)
-  await canvas.click({ position: { x: (210 + (index % 2) * 380) * scale, y: (origin + Math.floor(index / 2) * 240 + 100) * scale } })
+  await panel.locator('[data-game-landscape="quiz"] button[data-answer-state]').nth(index).click()
 }
 
 for (const width of [360, 768, 1280]) {
@@ -31,15 +18,15 @@ for (const width of [360, 768, 1280]) {
     const panel = page.getByRole('region', { name: 'Màn chơi thử' })
     await expect(panel.getByText('Câu 1 trên 2', { exact: true })).toBeVisible()
     const first = game.questions[0].options as Array<{ text: string }>
-    await quizOption(panel.locator('canvas').first(), first.findIndex(o => o.text !== '3'), first.length)
+    await quizOption(panel, first.findIndex(o => o.text !== '3'))
     await expect(panel.getByText('Có chỗ chưa đúng, mình cùng xem lại nhé! Đáp án đúng đã được đánh dấu trên màn hình.', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: 'Thử lại câu này' }).click()
-    await quizOption(panel.locator('canvas').first(), first.findIndex(o => o.text === '3'), first.length)
+    await quizOption(panel, first.findIndex(o => o.text === '3'))
     await expect(panel.getByText('Đúng rồi!', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: 'Câu tiếp theo' }).click()
     await expect(panel.getByText('Câu 2 trên 2', { exact: true })).toBeVisible()
     const second = game.questions[1].options as Array<{ text: string }>
-    await quizOption(panel.locator('canvas').first(), second.findIndex(o => o.text === '1'), second.length)
+    await quizOption(panel, second.findIndex(o => o.text === '1'))
     await expect(panel.getByText('Đúng rồi!', { exact: true })).toBeVisible()
     await panel.getByRole('button', { name: 'Xem kết quả' }).click()
     await expect(page.getByRole('heading', { name: 'Kết quả chơi thử' })).toBeVisible()

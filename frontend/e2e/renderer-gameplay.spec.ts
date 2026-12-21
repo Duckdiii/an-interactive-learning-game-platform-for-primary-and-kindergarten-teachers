@@ -36,7 +36,10 @@ async function answer(page: Page, game: GameDsl, index: number, student: boolean
     }
     expect(position).toBeGreaterThanOrEqual(0)
     if (student) await page.keyboard.press(String(position + 1))
-    else {
+    else if (game.gameType === 'QUIZ') {
+      // Chơi thử Trắc nghiệm chạy trong khung cảnh của học sinh (DOM), không còn canvas.
+      await page.locator('[data-game-landscape="quiz"] button[data-answer-state]').nth(position).click()
+    } else {
       const box = (await canvas.boundingBox())!
       const rows = Math.ceil(count / 2)
       const origin = box.height / (box.width / 800) - 40 - (rows * 200 + (rows - 1) * 40)

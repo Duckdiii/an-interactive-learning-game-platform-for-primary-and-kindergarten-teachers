@@ -84,17 +84,14 @@ for (const device of [
 
       await page.locator('#play-test-button').click()
       const preview = page.getByRole('region', { name: 'Màn chơi thử' })
-      const canvas = preview.locator('canvas').first()
-      await expect(canvas).toBeVisible()
-      const box = (await canvas.boundingBox())!
-      const scale = box.width / 800
-      // The fake quiz's first question has three options in two rows.
-      const answer = { position: { x: 210 * scale, y: box.height - 380 * scale } }
+      // Chơi thử Trắc nghiệm chạy trong khung cảnh của học sinh (DOM): bấm đáp án đầu tiên.
+      const answer = preview.locator('[data-game-landscape="quiz"] button[data-answer-state]').first()
+      await expect(answer).toBeVisible()
       await expect(page.getByTestId('onboarding-spotlight')).toHaveCount(0)
       const [played] = await Promise.all([
         page.waitForResponse((response) => response.url().endsWith('/teacher/onboarding')
           && response.request().method() === 'POST' && response.request().postDataJSON().action === 'PLAYED'),
-        device.hasTouch ? canvas.tap(answer) : canvas.click(answer),
+        device.hasTouch ? answer.tap() : answer.click(),
       ])
       expect(played.status()).toBe(200)
       await preview.getByRole('button', { name: 'Thoát', exact: true }).click()

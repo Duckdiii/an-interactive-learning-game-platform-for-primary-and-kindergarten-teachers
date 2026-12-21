@@ -79,7 +79,7 @@
   overflow-y: auto;
 }
 [data-scene] [data-game-landscape="quiz"] > div:not(.landscape-quiz-illustration) { display: contents; }
-[data-scene] .landscape-quiz-illustration { order: 2; background: none; }
+[data-scene] .landscape-quiz-illustration { order: 2; background: none; width: min(100%, 40rem); }
 [data-scene] .landscape-quiz-illustration::before { display: none; }
 
 [data-scene][data-scene] [data-game-landscape="quiz"] .landscape-paper {

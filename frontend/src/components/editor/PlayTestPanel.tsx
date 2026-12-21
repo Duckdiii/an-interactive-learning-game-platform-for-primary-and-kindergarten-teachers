@@ -10,7 +10,11 @@ import { PresentationProvider } from '../../player/theme/PresentationContext'
 import { resolvePresentation } from '../../utils/presentation'
 import Button from '../Button'
 import Icon from '../ui/Icon'
-import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
+import { PLAY_TEST_RENDERERS, SCENE_PLAY_TEST_TYPES } from './play/playTestRegistry'
+import { SceneContext, sceneFor } from '../../games/common/sceneContext'
+import PlayerShell from '../../player/shells/PlayerShell'
+import { playerRootVars } from '../../player/theme/playerRootVars'
+import type { CSSProperties } from 'react'
 import PlayTestSummary from './PlayTestSummary'
 import { createPlayTestState, playTestReducer } from './playTestReducer'
 import UnsupportedPlayTest from './UnsupportedPlayTest'
@@ -60,6 +64,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
     topic: game.metadata.topic,
   })
   const presentation = resolvePresentation(game.metadata.presentation, theme.id, seed ?? game.metadata.title)
+  const scene = SCENE_PLAY_TEST_TYPES.has(game.gameType) ? sceneFor(game.gameType, theme.id) : undefined
 
   // Mở màn chơi thử, sang câu khác hoặc thử lại câu: đưa tiêu điểm về đầu màn (nút vừa bấm đã bị gỡ khỏi trang nên nếu không
   // người dùng bàn phím và trình đọc màn hình sẽ rơi về đầu trang). Không cuộn để câu hỏi giữ nguyên chỗ.
@@ -119,6 +124,29 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
       </div>
 
           {/* Dựng lại renderer từ đầu khi sang câu khác hoặc thử lại câu này trong khung thế giới game */}
+          {scene ? (
+            <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-ink"
+              style={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties}>
+              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }}>
+                <div className="flex w-full flex-1 flex-col justify-center">
+                  <SceneContext.Provider value={scene}>
+                    <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
+                      <Player
+                        question={question}
+                        subject={game.metadata.subject}
+                        onResult={(isCorrect) => {
+                          dispatch({ type: 'answered', isCorrect })
+                          onAnswer?.()
+                        }}
+                        playQuestionAudio={playQuestionAudio}
+                        playPairFeedback={narrationAudio.feedbackAvailable ? narrationAudio.playPairFeedback : undefined}
+                      />
+                    </CloudFeedbackContext.Provider>
+                  </SceneContext.Provider>
+                </div>
+              </PlayerShell>
+            </div>
+          ) : (
           <div
             className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-amber-900/15 bg-cover bg-center p-3 sm:p-5 shadow-xl"
             style={{ backgroundImage: theme.bgUrl ? `url(${theme.bgUrl})` : undefined }}
@@ -145,6 +173,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
               </div>
             ) : null}
           </div>
+          )}
 
       {narrationAudio.questionAudioAvailable ? (
         <div className="flex justify-center">
