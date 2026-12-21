@@ -21,11 +21,15 @@ interface PreviewStageProps {
   index: number
   total: number
   embedded?: boolean
+  /** Ví dụ minh họa ở bước chọn kiểu chơi: không tự đọc câu hỏi (nội dung mẫu không thuộc bài của cô). */
+  silent?: boolean
 }
+
+const NO_AUDIO = () => {}
 
 // Khung + renderer thật của phần chơi, nhúng vào khung thiết bị của LivePreview.
 // Không chạy đồng hồ thật: khung Học sinh hiện tĩnh số giây của câu, khung Bé không có đồng hồ.
-export default function PreviewStage({ gameType, Renderer, question, subject, title, index, total, embedded = true }: PreviewStageProps) {
+export default function PreviewStage({ gameType, Renderer, question, subject, title, index, total, embedded = true, silent = false }: PreviewStageProps) {
   const profile = useUiProfile()
   // Cùng lớp da cảnh với màn học sinh (QuestionStage) để xem thử khớp với lúc chơi thật.
   const scene = sceneFor(gameType, useTheme().id)
@@ -74,7 +78,8 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
       }
     >
       <SceneContext.Provider value={scene}>
-        <Renderer key={attempt} question={toPreviewStudentQuestion(gameType, question)} profile={profile} subject={subject} onSubmit={onSubmit} />
+        <Renderer key={attempt} question={toPreviewStudentQuestion(gameType, question)} profile={profile} subject={subject} onSubmit={onSubmit}
+          playAudio={silent ? NO_AUDIO : undefined} />
       </SceneContext.Provider>
     </PlayerShell>
   )

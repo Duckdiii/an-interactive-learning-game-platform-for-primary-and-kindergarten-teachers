@@ -58,6 +58,7 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
             checkAnswerNotRevealed(question, path, errors);
             checkAudioDoesNotSayTheAnswer(question, path, errors);
             checkIllustrationIsNotTheAnswer(question, path, errors);
+            checkNoNumberCardOnComparison(question, path, errors);
             checkCountMatchesTheAnswer(question, path, errors);
         }
     }
@@ -76,6 +77,17 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
         errors.add(new ValidationError(path + ".imageUrl", "Hình minh họa là thẻ số " + card.group(1) + " (asset num-"
                 + card.group(1) + ") trùng đáp án trong khi mô tả là vật cần đếm; đổi asset sang hình vật được đếm"
                 + " (ví dụ con vịt) hoặc bỏ trường asset"));
+    }
+
+    /**
+     * Câu so sánh ("6 ... 6", đáp án > < =) mà hình minh họa là một thẻ số: hai số đã nằm trong câu hỏi, một thẻ số chỉ
+     * vẽ được một số nên trẻ tưởng đề chỉ có một số (lỗi thật trên staging, kịch bản "Lớn hơn, bé hơn, bằng nhau").
+     */
+    private static void checkNoNumberCardOnComparison(QuizQuestionDsl question, String path, List<ValidationError> errors) {
+        if (question.imageUrl() == null || !NUMBER_CARD.matcher(question.imageUrl()).find()) return;
+        if (!SPOKEN.containsKey(correctText(question))) return;
+        errors.add(new ValidationError(path + ".imageUrl", "Câu so sánh hai số không dùng thẻ số làm hình minh họa"
+                + " (hai số đã ghi trong câu hỏi, một thẻ số chỉ vẽ một số); bỏ trường asset"));
     }
 
     /**
