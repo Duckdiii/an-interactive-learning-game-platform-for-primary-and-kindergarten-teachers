@@ -88,9 +88,19 @@ describe('illustrationCount', () => {
 
   it('ảnh khác hình tự động, mô tả không có số hoặc thiếu ảnh thì vẽ một lần', () => {
     expect(illustrationCount('3 con vịt', '/uploads/anh-cua-co.png')).toBe(1)
+    expect(illustrationCount('3 con vịt', '/media/uploads/anh-cua-co.png')).toBe(1)
+    expect(illustrationCount('3 con vịt', 'https://images.pexels.com/photos/1/duck.jpeg')).toBe(1)
     expect(illustrationCount('Con vịt bơi dưới ao', '/assets/animals/duck.svg')).toBe(1)
     expect(illustrationCount(undefined, '/assets/animals/duck.svg')).toBe(1)
     expect(illustrationCount('3 con vịt', undefined)).toBe(1)
+  })
+})
+
+describe('illustrationCount với hình khác hình mặc định trong danh mục', () => {
+  it('"5 quả táo" vẽ đủ 5 quả dù AI chọn hình táo của bộ Fluent hoặc của kho (lỗi thật trên staging: chỉ hiện 1 quả)', () => {
+    expect(illustrationCount('5 quả táo', '/assets/fruits/apple.svg')).toBe(5)
+    expect(illustrationCount('5 quả táo', '/assets/fluent/food-apple.svg')).toBe(5)
+    expect(illustrationCount('5 quả táo', 'https://x.supabase.co/storage/v1/object/public/game-assets/graphics/cartoon/fruits/apple/a.svg')).toBe(5)
   })
 })
 
