@@ -70,6 +70,23 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchSpy)
 })
 
+describe('PlayTestPanel: khung cảnh của học sinh', () => {
+  it('chơi thử Trắc nghiệm chạy trong khung và cảnh giống màn học sinh (giống xem thử), không phải bản canvas', () => {
+    render(<PlayTestPanel game={gameOf('QUIZ')} onExit={vi.fn()} />)
+
+    const frame = screen.getByTestId('play-test-scene')
+
+    expect(frame.querySelector('[data-scene]')).not.toBeNull()
+    expect(frame.querySelector('[data-game-landscape="quiz"]')).not.toBeNull()
+  })
+
+  it('loại game chưa có giao diện cảnh vẫn chơi thử như cũ', () => {
+    render(<PlayTestPanel game={gameOf('MATCHING')} onExit={vi.fn()} />)
+
+    expect(screen.queryByTestId('play-test-scene')).toBeNull()
+  })
+})
+
 describe('PlayTestPanel: AVM TTS language', () => {
   it('does not fall back to browser speech when the cloud narration is not supplied', () => {
     const game = gameOf('AUDIO_VISUAL_MATCH')
