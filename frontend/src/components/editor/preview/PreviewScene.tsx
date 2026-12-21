@@ -22,7 +22,7 @@ export interface PreviewSceneProps {
   seed?: string
 }
 
-export default function PreviewScene({ gameType, question, title, index, total, gradeLevel, subject, topic, presentation, seed, embedded }: PreviewSceneProps & { embedded?: boolean }) {
+export default function PreviewScene({ gameType, question, title, index, total, gradeLevel, subject, topic, presentation, seed, embedded, silent }: PreviewSceneProps & { embedded?: boolean; silent?: boolean }) {
   const profile = resolveUiProfile({ gradeLevel })
   const Renderer = getPlayableRenderer(gameType)
   // Cùng cách chọn nền với màn chơi thử (PlayTestPanel) nên "Bé sẽ thấy" khớp với lúc chơi.
@@ -36,7 +36,7 @@ export default function PreviewScene({ gameType, question, title, index, total, 
       <UiProfileProvider profile={profile}>
         <ThemeProvider theme={theme}>
           <PresentationProvider presentation={resolved}>
-            <PreviewStage gameType={gameType} Renderer={Renderer} question={question} subject={subject} title={title} index={index} total={total} embedded={embedded} />
+            <PreviewStage gameType={gameType} Renderer={Renderer} question={question} subject={subject} title={title} index={index} total={total} embedded={embedded} silent={silent} />
           </PresentationProvider>
         </ThemeProvider>
       </UiProfileProvider>

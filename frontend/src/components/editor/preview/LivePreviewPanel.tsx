@@ -118,6 +118,7 @@ export function LivePreviewPanel({
               subject={resolveSubject(subject)}
               presentation={{ world: 'farm' }}
               seed={currentQuestion.id || `sample-${gameType}`}
+              silent
             />
           </div>
         </div>
