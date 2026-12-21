@@ -23,11 +23,17 @@ import tools.jackson.databind.json.JsonMapper;
  * scripts/assets/build-game-asset-catalog.mjs), cộng hình trên kho Supabase Storage (resources/assets/game-asset-store-catalog.json,
  * sinh bằng scripts/assets/build-store-asset-catalog.mjs) khi đã cấu hình kho. Prompt liệt kê id cho AI chọn vào trường {@code asset}; factory đổi id thành
  * {@code imageUrl}. Id lạ thì không gán hình (frontend tự hiện thẻ chữ hoặc đoán như cũ).
+ *
+ * <p>Khi đã cấu hình kho, mọi hình đưa cho AI đều có URL kho: hình repo dùng bản sao trên kho (resources/assets/game-asset-repo-store-paths.json),
+ * hình repo chưa có bản sao thì không được đưa (coi như chưa tải lên, xem {@link #isDeferred}). URL {@code /assets/...} của game đã lưu
+ * vẫn tra ngược được bằng {@link #findByUrl}. Chưa cấu hình kho (máy dev, test) thì dùng danh mục repo như trước.
  */
 @Component
 public class GameAssetCatalog {
 
     private static final String RESOURCE = "/assets/game-asset-catalog.json";
+    /** Đường dẫn trên kho của bản sao mỗi hình repo, sinh bằng scripts/assets/build-repo-store-paths.mjs. */
+    private static final String REPO_STORE_PATHS_RESOURCE = "/assets/game-asset-repo-store-paths.json";
     private static final String STORE_RESOURCE = "/assets/game-asset-store-catalog.json";
     /** Hình soft-cartoon trên cùng kho, sinh bằng scripts/assets/build-soft-cartoon-catalog.mjs (đứng sau kho cũ để nhãn gốc là hình cũ). */
     private static final String SOFT_CARTOON_RESOURCE = "/assets/game-asset-soft-cartoon-catalog.json";
@@ -53,12 +59,14 @@ public class GameAssetCatalog {
     }
 
     private final Map<String, Entry> assets = new LinkedHashMap<>();
+    /** URL cũ {@code /assets/...} của hình repo → id (chỉ khi có kho): để game đã lưu vẫn tra ngược được về hình đang dùng URL kho. */
+    private final Map<String, String> repoUrls = new HashMap<>();
     /** Hình phụ theo id (xem {@link #EXTRA_RESOURCE}). */
     private final Map<String, Extra> extras = new LinkedHashMap<>();
 
     private record Extra(Entry entry, String role) {
     }
-    /** Id hình của kho khi chưa cấu hình kho: không dùng được (không có URL tin cậy) nhưng đồ thị khái niệm vẫn được nhắc tới chúng. */
+    /** Id hình chưa dùng được (kho chưa cấu hình, hoặc hình repo chưa có bản sao trên kho): đồ thị khái niệm vẫn được nhắc tới chúng. */
     private final Set<String> deferredIds = new HashSet<>();
 
     /**
@@ -67,27 +75,56 @@ public class GameAssetCatalog {
      *                  rỗng thì bỏ qua vì {@link MediaUrlPolicy} cũng không tin URL của kho
      */
     public GameAssetCatalog(JsonMapper jsonMapper, @Value("${app.assets.storage.public-base-url:}") String storeBase) {
-        for (JsonNode asset : read(jsonMapper, RESOURCE)) put(asset, asset.path("url").asString());
-        if (assets.isEmpty()) throw new IllegalStateException("Danh mục hình rỗng: " + RESOURCE);
+        JsonNode repoAssets = read(jsonMapper, RESOURCE);
+        if (repoAssets.isEmpty()) throw new IllegalStateException("Danh mục hình rỗng: " + RESOURCE);
         String base = MediaUrlPolicy.trustedStoreBase(storeBase);
-        if (base.isEmpty()) {
-            for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE, EXTRA_RESOURCE)) {
-                for (JsonNode asset : read(jsonMapper, resource)) deferredIds.add(asset.path("id").asString());
-            }
-            return;
+        if (base.isEmpty()) loadRepoOnly(jsonMapper, repoAssets);
+        else loadWithStore(jsonMapper, repoAssets, base);
+    }
+
+    /** Chưa cấu hình kho: chỉ hình repo dùng được, hình của kho chỉ ghi nhận là chưa dùng được. */
+    private void loadRepoOnly(JsonMapper jsonMapper, JsonNode repoAssets) {
+        for (JsonNode asset : repoAssets) put(asset, asset.path("url").asString());
+        for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE, EXTRA_RESOURCE)) {
+            for (JsonNode asset : read(jsonMapper, resource)) deferredIds.add(asset.path("id").asString());
+        }
+    }
+
+    /** Đã cấu hình kho: mọi hình đều có URL kho; hình repo chưa có bản sao trên kho thì chưa dùng được. */
+    private void loadWithStore(JsonMapper jsonMapper, JsonNode repoAssets, String base) {
+        Map<String, String> storePaths = repoStorePaths(jsonMapper, repoAssets);
+        for (JsonNode asset : repoAssets) {
+            String id = asset.path("id").asString();
+            String path = storePaths.get(id);
+            repoUrls.put(asset.path("url").asString(), id);
+            if (path == null) deferredIds.add(id);
+            else put(asset, base + "/" + path);
         }
         for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE)) {
             for (JsonNode asset : read(jsonMapper, resource)) {
                 String id = asset.path("id").asString();
-                if (assets.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
+                if (assets.containsKey(id) || deferredIds.contains(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
                 put(asset, base + "/" + asset.path("path").asString());
             }
         }
         for (JsonNode asset : read(jsonMapper, EXTRA_RESOURCE)) {
             String id = asset.path("id").asString();
-            if (assets.containsKey(id) || extras.containsKey(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
+            if (assets.containsKey(id) || extras.containsKey(id) || deferredIds.contains(id)) throw new IllegalStateException("Id hình trùng giữa các danh mục: " + id);
             extras.put(id, new Extra(toEntry(asset, base + "/" + asset.path("path").asString()), asset.path("role").asString()));
         }
+    }
+
+    /** id hình repo → đường dẫn bản sao trên kho; id không có trong danh mục repo là lỗi dữ liệu nên dừng khi khởi động. */
+    private static Map<String, String> repoStorePaths(JsonMapper jsonMapper, JsonNode repoAssets) {
+        Set<String> repoIds = new HashSet<>();
+        for (JsonNode asset : repoAssets) repoIds.add(asset.path("id").asString());
+        Map<String, String> paths = new HashMap<>();
+        for (JsonNode asset : read(jsonMapper, REPO_STORE_PATHS_RESOURCE)) {
+            String id = asset.path("id").asString();
+            if (!repoIds.contains(id)) throw new IllegalStateException("Đường dẫn kho cho id không có trong danh mục repo: " + id);
+            paths.put(id, asset.path("path").asString());
+        }
+        return paths;
     }
 
     private static JsonNode read(JsonMapper jsonMapper, String resource) {
@@ -150,7 +187,12 @@ public class GameAssetCatalog {
     /** @return hình có đường dẫn này, hoặc null (ví dụ hình do giáo viên tự tải lên không thuộc danh mục) */
     public Entry findByUrl(String url) {
         if (url == null) return null;
-        return assets.values().stream().filter(entry -> entry.url().equals(url)).findFirst().orElse(null);
+        Entry found = assets.values().stream().filter(entry -> entry.url().equals(url)).findFirst().orElse(null);
+        if (found != null) return found;
+        // URL cũ /assets/... của game đã lưu: trả hình cùng id đang dùng URL kho; hình chưa có trên kho thì null như hình lạ
+        // (không có trong chỉ mục chọn hình nên kiểm nghĩa theo chữ sẽ báo sai cho game đúng).
+        String id = repoUrls.get(url);
+        return id == null ? null : assets.get(id);
     }
 
     /** Mọi hình, giữ thứ tự trong file. */
