@@ -148,8 +148,10 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     khác nhau lấy nguyên văn từ catalog, không phải nhãn hay URL. audioText là nội dung trẻ sẽ nghe;
                     chọn đúng một ảnh khớp audioText và các ảnh sai phân biệt được. Giữ đúng môn, lớp và chủ đề.
                     Nếu catalog không hỗ trợ chủ đề, không bịa mã hoặc tự đổi chủ đề.
+                    Ngoài bộ Noto, được dùng cả DANH MỤC HÌNH của dự án (id: tên) ở cuối; chọn hình đúng NGHĨA với audioText
+                    (ví dụ bài vần "ân": "cái cân" là hình đúng vì tên có vần ân), không chọn hình khác nghĩa chỉ để có hình.
                     CATALOG (mã | nhãn đã biên tập | nhóm):
-                    """ + catalog;
+                    """ + catalog + "\n\nDANH MỤC HÌNH CỦA DỰ ÁN (id: tên):\n" + assets.promptList();
         }
         // Chỉ loại game có trường asset trong schema đầu ra mới cần danh mục (tránh prompt dài vô ích); các chế độ hình
         // ảnh có danh mục/ảnh riêng nên không thêm, tránh hai chỉ dẫn chọn hình mâu thuẫn nhau.

@@ -23,9 +23,6 @@ public final class AudioVisualImageCatalog {
         if (choice == null || choice.imageUrl() == null || choice.visualPrompt() == null) return Optional.empty();
         String url = choice.imageUrl();
         if (choice.visualPrompt().equals(PACK_LABELS.get(url))) return Optional.of(url);
-        return noto.assets().stream()
-                .filter(asset -> asset.imageUrl().equals(url) && asset.label().equals(choice.visualPrompt()))
-                .map(NotoEmojiCatalog.Asset::conceptId)
-                .findFirst();
+        return noto.findByUrlAndLabel(url, choice.visualPrompt()).map(NotoEmojiCatalog.Asset::conceptId);
     }
 }

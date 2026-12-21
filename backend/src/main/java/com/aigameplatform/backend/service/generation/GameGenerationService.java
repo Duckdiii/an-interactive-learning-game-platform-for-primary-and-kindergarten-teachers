@@ -429,7 +429,8 @@ public class GameGenerationService {
         if (lastUnverifiedReason != null) throw new GeneratedContentUnverifiedException(lastUnverifiedReason);
         if (oddImageMode || avmCatalogMode)
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                    "AI chưa sinh được câu hỏi hợp lệ từ thư viện Noto; vui lòng thử lại hoặc chọn chủ đề khác");
+                    "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"
+                            + " hãy chọn kiểu khác, ví dụ Trắc nghiệm, hoặc đổi chủ đề");
         throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử");
     }
 
@@ -581,7 +582,7 @@ public class GameGenerationService {
         } catch (com.aigameplatform.backend.exception.KindergartenAgeBandRequiredException exception) {
             throw exception;
         } catch (RuntimeException exception) {
-            log.error("Curriculum retrieval failed ({})", exception.getClass().getSimpleName());
+            logAiFailure("Curriculum retrieval failed", exception);
             throw new CurriculumServiceUnavailableException(
                     "Không truy xuất được căn cứ chương trình; vui lòng thử lại sau", exception);
         }
@@ -608,6 +609,11 @@ public class GameGenerationService {
      * Ghi loại lỗi gốc và mã HTTP (503 quá tải, 404 sai model, 429 hết quota) để phân biệt được nguyên nhân. Không ghi message nào:
      * message có thể chứa dữ liệu giáo viên hoặc payload nhà cung cấp (xem providerErrorLogsMustNotContainTeacherOrProviderPayload).
      */
+    private String notoLabels() {
+        return notoCatalog.assets().stream().map(asset -> asset.label().toLowerCase(java.util.Locale.ROOT)).distinct()
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
     /** Chỉ đường dẫn và nhóm kiểm duyệt (không ghi nội dung) để biết đoạn nào bị chặn mà không lộ dữ liệu. */
     private static List<String> unsafeSummary(ValidationReport report) {
         return report.errors().stream().filter(e -> e.kind() == ValidationError.Kind.UNSAFE)
