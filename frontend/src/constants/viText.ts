@@ -503,8 +503,6 @@ export const viText = {
       questionCount: 'Số câu hỏi',
       fewer: 'Bớt một câu',
       more: 'Thêm một câu',
-      suggestHint: 'Gợi ý: lứa tuổi này nên chơi khoảng {m} phút mỗi lượt.',
-      overHint: 'Lứa tuổi này nên chơi khoảng {m} phút mỗi lượt; {x} phút là hơi dài. Cô vẫn giữ được nếu muốn.',
       noTimer: 'Không đếm ngược (bé chơi thong thả)',
       showMoreTypes: 'Xem thêm {n} kiểu',
       showLessTypes: 'Ẩn bớt kiểu chơi',

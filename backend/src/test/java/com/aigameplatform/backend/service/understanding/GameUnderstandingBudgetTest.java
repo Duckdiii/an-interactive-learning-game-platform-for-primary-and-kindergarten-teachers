@@ -41,14 +41,12 @@ class GameUnderstandingBudgetTest {
     }
 
     @Test
-    void aRequestAboveTheAgeSuggestionIsKeptAndOnlyTheSuggestionIsReturned() {
+    void aLargeRequestIsKeptAndTheTimingIsReturned() {
         var result = service(ai(", \"questionCount\": 20, \"timerEnabled\": true"), true).understand(request(GradeLevel.GRADE_1));
 
-        assertThat(result.limits().suggestedQuestions()).isLessThan(20);
         assertThat(result.understanding().questionCount()).isEqualTo(20);
         assertThat(result.reply()).isEqualTo("Em hiểu rồi.");
-        assertThat(result.limits().secondsPerQuestion()).isPositive();
-        assertThat(result.limits().budgetMinutes()).isEqualTo(10);
+        assertThat(result.timing().secondsPerQuestion()).isPositive();
     }
 
     @Test
@@ -84,10 +82,10 @@ class GameUnderstandingBudgetTest {
     }
 
     @Test
-    void withoutAPolicyTheCardPassesThroughAndHasNoLimits() {
+    void withoutAPolicyTheCardPassesThroughAndHasNoTiming() {
         var result = service(ai(", \"questionCount\": 20, \"timerEnabled\": true"), false).understand(request(GradeLevel.GRADE_1));
 
-        assertThat(result.limits()).isNull();
+        assertThat(result.timing()).isNull();
         assertThat(result.understanding().questionCount()).isEqualTo(20);
     }
 

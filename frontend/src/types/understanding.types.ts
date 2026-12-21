@@ -37,11 +37,9 @@ export interface ClarifyingQuestion {
   quickReplies: string[]
 }
 
-/** Gợi ý số câu và thời gian chơi theo tuổi của kiểu chơi hiện tại (không phải trần: giáo viên quyết số câu, tối đa 20). */
-export interface UnderstandingLimits {
-  suggestedQuestions: number
+/** Thời gian chơi ước tính mỗi câu của kiểu chơi hiện tại, để hiện "khoảng X phút". */
+export interface UnderstandingTiming {
   secondsPerQuestion: number
-  budgetMinutes: number
 }
 
 export interface GameUnderstandingResponse {
@@ -49,5 +47,5 @@ export interface GameUnderstandingResponse {
   question: ClarifyingQuestion | null
   understanding: GameUnderstanding
   ready: boolean
-  limits?: UnderstandingLimits
+  timing?: UnderstandingTiming
 }
