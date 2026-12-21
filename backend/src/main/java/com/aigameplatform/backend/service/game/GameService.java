@@ -168,6 +168,7 @@ public class GameService {
         game.setSubject(request.subject());
         game.setGrade(request.gradeLevel());
         game.setPresentation(content.presentation());
+        game.setTimerEnabled(!Boolean.FALSE.equals(request.timerEnabled()));
         game.setSchemaVersion(content.schemaVersion());
         game.setStatus(GameStatus.DRAFT);
         // Sinh giọng đọc TTS cho câu hỏi; lỗi dịch vụ ngoài không làm hỏng luồng tạo game (enricher tự nuốt lỗi).
@@ -369,6 +370,7 @@ public class GameService {
         copy.setSchemaVersion(source.getSchemaVersion());
         copy.setVisualClozeMode(source.getVisualClozeMode());
         copy.setOddOneOutMode(source.getOddOneOutMode());
+        copy.setTimerEnabled(source.isTimerEnabled());
         if (source.getPresentation() != null) {
             copy.setPresentation(new GamePresentation(
                     source.getPresentation().getWorld(),

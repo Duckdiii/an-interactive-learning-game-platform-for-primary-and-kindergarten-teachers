@@ -131,6 +131,7 @@ export default function CreateGamePage() {
   const requestSuggestion = suggestionsMutation.mutate
   const deepLinkStarted = useRef<URLSearchParams | null>(null)
   const lastInput = useRef({ idea: '', gradeLevel: '', subject: '' })
+  const fromCard = useRef<{ questionCount?: number; timerEnabled?: boolean } | null>(null)
   const preparationController = useRef<AbortController | null>(null)
   const chat = useRequestChat({ subject: lesson.subject, gradeLevel: lesson.gradeLevel })
   // Cảnh báo "chọn môn và khối trước" tự ẩn khi cô đã chọn đủ (tính khi vẽ, không dùng effect).
@@ -149,6 +150,7 @@ export default function CreateGamePage() {
       const subject = known(params.get('subject'), SUBJECT_VALUES)
       if (profile.isFetching && (!grade || !subject)) return
       deepLinkStarted.current = params
+      fromCard.current = null
       lastInput.current = {
         idea: initialIdea.trim(),
         gradeLevel: grade ?? profile.data?.gradeLevel ?? '',
@@ -218,6 +220,7 @@ export default function CreateGamePage() {
   const proceedToSuggest = (finalIdea: string, nextMode: Mode) => {
     setMode(nextMode)
     setSelectedTypes([])
+    fromCard.current = null
     lastInput.current = {
       idea: nextMode === 'random' ? '' : finalIdea.trim(),
       gradeLevel: lesson.gradeLevel,
@@ -300,6 +303,7 @@ export default function CreateGamePage() {
     if (!card) return
     lastInput.current = { idea: composeIdea(card, idea), gradeLevel: lesson.gradeLevel, subject: lesson.subject }
     setSelectedTypes([card.gameType])
+    fromCard.current = { questionCount: card.questionCount, timerEnabled: card.timerEnabled }
     void createSelected([card.gameType])
   }
 
@@ -349,6 +353,8 @@ export default function CreateGamePage() {
       optionImages,
       reviewFrom,
       classroomId: classroomId || undefined,
+      // Số câu và công tắc đếm ngược chỉ đi theo thẻ "hiểu ý" của đúng lần xác nhận này.
+      ...(fromCard.current ?? {}),
     }
     setCreatingInput({ idea: form.idea, gradeLevel: form.gradeLevel })
     const running = creation.create(types.map((type) => buildGenerateRequest(form, mode, type)))
@@ -419,6 +425,7 @@ export default function CreateGamePage() {
         setErrors({ idea: text.errorNeedIdea })
         return
       }
+      fromCard.current = null
       lastInput.current = { idea: idea.trim(), subject: 'MATH', gradeLevel: 'GRADE_1' }
       setSelectedTypes(['QUIZ'])
       await createSelected(['QUIZ'])
@@ -458,6 +465,7 @@ export default function CreateGamePage() {
     <UnderstandingCard
       key="understanding"
       understanding={chat.understanding}
+      timing={chat.timing}
       pending={chat.pending || creation.creating}
       awaitingAnswer={chat.question !== null}
       subject={lesson.subject}

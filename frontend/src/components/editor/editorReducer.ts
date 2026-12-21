@@ -28,6 +28,7 @@ export interface EditorState {
 export type EditorAction =
   | { type: 'setTitle'; title: string }
   | { type: 'setTopic'; topic: string }
+  | { type: 'setTimerEnabled'; enabled: boolean }
   // Đổi một phần cách trình bày (thế giới, vật mang đáp án, bố cục); undefined thì bỏ phần đó để frontend tự chọn.
   | { type: 'setPresentation'; presentation: GamePresentation }
   // Áp một bản vá (hàm thuần trong `forms/*Editing`) lên câu HIỆN HÀNH ở vị trí `index`. Bản vá chạy trên trạng thái mới nhất nên
@@ -72,6 +73,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return { ...state, draft: { ...state.draft, metadata: { ...state.draft.metadata, title: action.title } } }
     case 'setTopic':
       return { ...state, draft: { ...state.draft, metadata: { ...state.draft.metadata, topic: action.topic } } }
+    case 'setTimerEnabled': {
+      const { timerEnabled: _previous, ...base } = state.draft.metadata
+      const metadata = action.enabled ? base : { ...base, timerEnabled: false }
+      return { ...state, draft: { ...state.draft, metadata } }
+    }
     case 'setPresentation': {
       const merged = { ...state.draft.metadata.presentation, ...action.presentation }
       const presentation = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== undefined)) as GamePresentation

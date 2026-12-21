@@ -581,6 +581,7 @@ function EditorWorkspace({ game }: { game: GameResponse }) {
           issues={editor.issues}
           disabled={Boolean(editor.pendingRestore)}
           onTopicChange={editor.setTopic}
+          onTimerEnabledChange={editor.setTimerEnabled}
           defaults={gameDefaults}
           onDefaultChange={editor.setGameDefault}
           actions={<PresentationControls

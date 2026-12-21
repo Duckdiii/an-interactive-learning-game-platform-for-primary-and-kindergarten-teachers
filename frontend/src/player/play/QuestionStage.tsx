@@ -35,6 +35,8 @@ interface QuestionStageProps {
   api: PlayerApi
   sessionId: string
   title: string
+  /** false: game tắt đếm ngược, không hiện đồng hồ và không tính hết giờ. */
+  timerEnabled?: boolean
   question: StudentGame['questions'][number]
   Renderer: AnyPlayableRenderer
   /** Vị trí câu (tính từ 1) và tổng số câu. */
@@ -60,7 +62,7 @@ interface QuestionStageProps {
  * Một câu hỏi trong khung: lo đồng hồ, đo thời gian, nộp lên máy chủ, thanh phản hồi theo kết quả chấm và nút sang câu sau. Renderer chỉ vẽ và gọi `onSubmit`.
  * Dùng với `key` theo id câu hỏi để mỗi câu có đồng hồ và trạng thái mới.
  */
-export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls, onHaltedChange }: QuestionStageProps) {
+export default function QuestionStage({ gameType, subject, api, sessionId, title, timerEnabled = true, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls, onHaltedChange }: QuestionStageProps) {
   const profile = useUiProfile()
   const compact = useCompactLandscape()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
@@ -149,7 +151,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     const interval = window.setInterval(persistElapsed, 1000)
     return () => window.clearInterval(interval)
   }, [clockHalted, startedAt, timerStorageKey])
-  const interaction = interactionRules(profile)
+  const interaction = interactionRules(profile, timerEnabled)
   const restoredElapsedMs = elapsedAtMountMs
   const totalSeconds = interaction.countdownSeconds(question.timeLimitSeconds)
   const remaining = useCountdown(totalSeconds === null ? null : Math.max(0, totalSeconds - Math.ceil(restoredElapsedMs / 1000)), result === null && !retrying && !halted)

@@ -160,6 +160,11 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
         String arithmeticInstruction = explicitArithmeticInstruction(attempt);
         if (arithmeticInstruction != null) systemPrompt += "\n\n" + arithmeticInstruction;
         systemPrompt += "\n\n" + STUDENT_TEXT_PUNCTUATION_GUIDANCE;
+        if (attempt.questionCount() != null && !attempt.singleQuestion()) {
+            // Đặt cuối để thắng câu "tạo 3-5 câu" của từng loại game khi giáo viên đã chốt số câu.
+            systemPrompt += "\n\nSỐ CÂU: tạo đúng " + attempt.questionCount() + " câu trong mảng `questions`, "
+                    + "không nhiều hơn, bất kể khung số câu nêu ở trên.";
+        }
         boolean singleQuestion = attempt.singleQuestion();
         if (attempt.customInstruction() != null && !attempt.customInstruction().isBlank()) {
             systemPrompt += "\n\n" + attempt.customInstruction();

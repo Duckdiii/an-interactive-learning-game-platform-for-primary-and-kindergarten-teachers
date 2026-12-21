@@ -53,6 +53,16 @@ describe('hasValidIdea', () => {
 })
 
 describe('buildGenerateRequest', () => {
+  it('mang số câu và việc tắt đếm ngược từ thẻ; bật đếm ngược thì không gửi trường timerEnabled', () => {
+    const base = form({ idea: 'Nhận biết các loại trái cây' })
+    const off = buildGenerateRequest({ ...base, questionCount: 6, timerEnabled: false }, 'idea', 'QUIZ')
+    const on = buildGenerateRequest({ ...base, questionCount: 6, timerEnabled: true }, 'idea', 'QUIZ')
+
+    expect(off).toMatchObject({ questionCount: 6, timerEnabled: false })
+    expect(on.questionCount).toBe(6)
+    expect(on).not.toHaveProperty('timerEnabled')
+  })
+
   it('gửi mode IMAGE khi giáo viên chọn Odd One Out hình', () => {
     const request = buildGenerateRequest(form({ idea: 'Nhận biết các loại trái cây', oddOneOutMode: 'IMAGE' }), 'idea', 'ODD_ONE_OUT')
     expect(request.mode).toBe('IMAGE')

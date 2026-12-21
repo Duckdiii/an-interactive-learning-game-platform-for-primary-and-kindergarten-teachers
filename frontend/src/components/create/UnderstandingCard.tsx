@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { GAME_TYPE_VALUES, gameTypeLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
-import type { GameUnderstanding } from '../../types/understanding.types'
+import type { GameUnderstanding, UnderstandingTiming } from '../../types/understanding.types'
 import Button from '../Button'
 import GameTypePreview from './GameTypePreview'
 import Icon from '../ui/Icon'
@@ -11,6 +11,8 @@ export type UnderstandingPanelSize = 'collapsed' | 'split' | 'expanded'
 
 interface UnderstandingCardProps {
   understanding: GameUnderstanding | null
+  /** Thời gian chơi ước tính mỗi câu; chưa có thì chỉ hiện số câu. */
+  timing?: UnderstandingTiming | null
   pending: boolean
   // Trợ lý còn câu hỏi chưa được trả lời: chưa cho tạo game để thẻ không thiếu thông tin.
   awaitingAnswer: boolean
@@ -26,6 +28,9 @@ interface UnderstandingCardProps {
 }
 
 const text = viText.chat.card
+
+// Giới hạn cứng của schema DSL.
+const QUESTION_COUNT_MAX = 20
 
 type TextField = 'learningGoal' | 'childAction' | 'setting'
 
@@ -75,6 +80,51 @@ function CardField({ id, label, value, disabled, multiline = false, hint, icon, 
           {hint}
         </p>
       ) : null}
+    </div>
+  )
+}
+
+/** Số câu, thời gian chơi ước tính và công tắc đếm ngược. */
+function PlayBudgetBlock({ card, timing, disabled, onChange }: {
+  card: GameUnderstanding
+  timing: UnderstandingTiming | null
+  disabled: boolean
+  onChange: (next: GameUnderstanding) => void
+}) {
+  const count = card.questionCount
+  if (!count) return null
+  const max = QUESTION_COUNT_MAX
+  const minutes = timing ? Math.max(1, Math.ceil((count * timing.secondsPerQuestion) / 60)) : null
+  const step = (delta: number) => onChange({ ...card, questionCount: Math.min(max, Math.max(1, count + delta)) })
+  const timerOn = card.timerEnabled !== false
+  const stepBtn =
+    'grid h-9 w-9 place-items-center rounded-full border border-line bg-surface text-lg font-extrabold text-ink transition hover:border-brand/50 hover:bg-brand-soft/50 disabled:cursor-not-allowed disabled:opacity-50'
+
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-wide text-ink-soft">{text.questionCount}</p>
+          <p className="mt-0.5 text-sm font-bold text-ink">
+            {count} câu{minutes ? ` · khoảng ${minutes} phút` : ''}
+          </p>
+        </div>
+        <div role="group" aria-label={text.questionCount} className="flex items-center gap-2">
+          <button type="button" className={stepBtn} aria-label={text.fewer} disabled={disabled || count <= 1} onClick={() => step(-1)}>−</button>
+          <span aria-live="polite" className="min-w-8 text-center text-base font-extrabold text-ink">{count}</span>
+          <button type="button" className={stepBtn} aria-label={text.more} disabled={disabled || count >= max} onClick={() => step(1)}>+</button>
+        </div>
+      </div>
+      <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink">
+        <input
+          type="checkbox"
+          checked={!timerOn}
+          disabled={disabled}
+          onChange={(event) => onChange({ ...card, timerEnabled: !event.target.checked })}
+          className="h-4 w-4 accent-brand"
+        />
+        {text.noTimer}
+      </label>
     </div>
   )
 }
@@ -130,6 +180,7 @@ function SizeControls({ size, onSizeChange }: { size: UnderstandingPanelSize; on
  */
 export default function UnderstandingCard({
   understanding,
+  timing = null,
   pending,
   awaitingAnswer,
   subject = '',
@@ -343,6 +394,8 @@ export default function UnderstandingCard({
           />
         </div>
       </div>
+
+      <PlayBudgetBlock card={card} timing={timing} disabled={pending} onChange={onChange} />
 
       {/* Đối chiếu phần AI tự suy luận thêm */}
       {card.assumptions.length > 0 ? (

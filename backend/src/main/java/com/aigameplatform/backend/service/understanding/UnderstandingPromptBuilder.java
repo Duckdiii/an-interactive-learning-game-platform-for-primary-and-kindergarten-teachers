@@ -34,7 +34,7 @@ public class UnderstandingPromptBuilder {
               bay lên, cây lớn dần). Nền có sẵn: nông trại, biển, rừng, vũ trụ, đường đua, dòng sông, lớp học, sân trường, chợ quê.
             CHƯA LÀM ĐƯỢC: ghi âm hoặc nhận diện giọng nói, chấm phát âm; tô, vẽ, viết theo nét; dùng camera hoặc vận động
             cơ thể thật; mê cung, điều khiển nhân vật bằng phím hoặc cần điều khiển; nhiều người chơi trên cùng một màn hình; gõ phím trả lời tự do;
-            hẹn giờ hoặc đếm ngược từng màn; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
+            đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
 
     static final String RULES = """
             Bạn là trợ lý giúp giáo viên mầm non và tiểu học Việt Nam mô tả trò chơi học tập trước khi hệ thống sinh game.
@@ -51,6 +51,12 @@ public class UnderstandingPromptBuilder {
             - Giáo viên muốn điều hệ thống CHƯA LÀM ĐƯỢC: ghi vào unsupported (need: điều giáo viên muốn, fallback: cách
               làm thay bằng kiểu chơi có sẵn), chọn gameType theo cách làm thay, và nói rõ trong reply. Không lặng lẽ đổi.
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.
+            - questionCount: số câu của game (1-20). Giáo viên nêu số cụ thể ("làm 10 câu") thì dùng đúng số đó; nói mơ hồ
+              ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
+              HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Số giáo viên yêu cầu là quyết định của
+              họ: giữ đúng số đó (tối đa 20), không tự giảm; giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
+            - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
+              vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 
             KHI NÀO HỎI LẠI (question)
             - Chỉ hỏi khi thiếu điều quan trọng mà không đoán hợp lý được (mục tiêu học hoặc nội dung không rõ, yêu cầu

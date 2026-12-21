@@ -97,3 +97,27 @@ describe('UnderstandingCard', () => {
     expect(onSizeChange).toHaveBeenLastCalledWith('split')
   })
 })
+
+describe('UnderstandingCard: số câu do giáo viên quyết', () => {
+  const timing = { secondsPerQuestion: 60 }
+  const props = { pending: false, awaitingAnswer: false, onChange: vi.fn(), onConfirm: vi.fn() }
+  const withCount = (questionCount: number) => ({ ...card('QUIZ', []), questionCount })
+
+  it('tăng được đến giới hạn cứng 20 rồi khóa nút +', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { rerender } = render(<UnderstandingCard {...props} onChange={onChange} timing={timing} understanding={withCount(15)} />)
+
+    await user.click(screen.getByRole('button', { name: 'Thêm một câu' }))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ questionCount: 16 }))
+
+    rerender(<UnderstandingCard {...props} onChange={onChange} timing={timing} understanding={withCount(20)} />)
+    expect(screen.getByRole('button', { name: 'Thêm một câu' })).toBeDisabled()
+  })
+
+  it('hiện số câu và thời gian ước tính, không có lời khuyên theo tuổi', () => {
+    render(<UnderstandingCard {...props} timing={timing} understanding={withCount(12)} />)
+    expect(screen.getByText('12 câu · khoảng 12 phút')).toBeInTheDocument()
+    expect(screen.queryByText(/nên chơi|hơi dài|Gợi ý:/)).toBeNull()
+  })
+})

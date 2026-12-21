@@ -2,18 +2,20 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { CHAT_MAX_TURNS } from '../constants/aiLimits'
 import { viText } from '../constants/viText'
 import { understandGame } from '../services/understandingService'
-import type { ChatTurn, ClarifyingQuestion, GameUnderstanding } from '../types/understanding.types'
+import type { ChatTurn, ClarifyingQuestion, GameUnderstanding, UnderstandingTiming } from '../types/understanding.types'
 import { parseApiError } from '../utils/apiError'
 
 export interface RequestChatState {
   messages: ChatTurn[]
   understanding: GameUnderstanding | null
   question: ClarifyingQuestion | null
+  /** Trần số câu của lượt trả lời gần nhất (chưa có thì thẻ không cho chỉnh số câu). */
+  timing: UnderstandingTiming | null
   pending: boolean
   error: string | null
 }
 
-const EMPTY: RequestChatState = { messages: [], understanding: null, question: null, pending: false, error: null }
+const EMPTY: RequestChatState = { messages: [], understanding: null, question: null, timing: null, pending: false, error: null }
 
 /** Lời của trợ lý trong khung chat: lời đáp kèm câu hỏi lại (nếu có), để lịch sử gửi lên máy chủ có đủ ngữ cảnh. */
 const assistantText = (reply: string, question: ClarifyingQuestion | null) => (question ? `${reply}\n${question.text}` : reply)
@@ -52,6 +54,7 @@ export function useRequestChat(lesson: { subject: string; gradeLevel: string }) 
           messages: [...messages, { role: 'ASSISTANT', text: assistantText(result.reply, result.question) }],
           understanding: result.understanding,
           question: result.question,
+          timing: result.timing ?? null,
           pending: false,
           error: null,
         })

@@ -11,7 +11,15 @@ import java.util.List;
 public record GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
                              KindergartenAgeBand kindergartenAgeBand, String curriculumDomain,
                              VisualClozeMode visualClozeMode, String sceneImageUrl,
-                             List<GenerateGameRequest.OptionImage> optionImages) {
+                             List<GenerateGameRequest.OptionImage> optionImages, Integer questionCount) {
+
+    /** Dạng không yêu cầu số câu cụ thể: AI tự chọn trong khung khuyến nghị theo tuổi. */
+    public GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
+            KindergartenAgeBand kindergartenAgeBand, String curriculumDomain, VisualClozeMode visualClozeMode,
+            String sceneImageUrl, List<GenerateGameRequest.OptionImage> optionImages) {
+        this(topic, subject, gradeLevel, kindergartenAgeBand, curriculumDomain, visualClozeMode, sceneImageUrl,
+                optionImages, null);
+    }
 
     public GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
             KindergartenAgeBand kindergartenAgeBand, String curriculumDomain, VisualClozeMode visualClozeMode,

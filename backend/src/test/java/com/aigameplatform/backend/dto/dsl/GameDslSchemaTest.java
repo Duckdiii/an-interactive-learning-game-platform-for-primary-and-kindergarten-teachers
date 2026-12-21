@@ -148,6 +148,32 @@ class GameDslSchemaTest {
         assertThat(game.metadata().presentation()).isEqualTo(new PresentationDsl("ocean", "fish", "arc"));
     }
 
+    @ParameterizedTest
+    @EnumSource(value = GameType.class, mode = EnumSource.Mode.EXCLUDE, names = "CUSTOM")
+    void acceptsTimerEnabledFalseAndRoundTripsIt(GameType type) throws IOException {
+        JsonNode json = mutated(type, g -> ((ObjectNode) g.get("metadata")).put("timerEnabled", false));
+
+        assertThat(errorsOf(type, json)).isEmpty();
+        GameDsl game = MAPPER.treeToValue(json, GAME_CLASSES.get(type));
+        assertThat(game.metadata().timerEnabled()).isFalse();
+        assertThat(game.metadata().timerOn()).isFalse();
+    }
+
+    @Test
+    void aMissingTimerEnabledMeansTheCountdownIsOn() throws IOException {
+        GameDsl game = MAPPER.treeToValue(mutated(GameType.QUIZ, g -> { }), GAME_CLASSES.get(GameType.QUIZ));
+
+        assertThat(game.metadata().timerEnabled()).isNull();
+        assertThat(game.metadata().timerOn()).isTrue();
+    }
+
+    @Test
+    void rejectsANonBooleanTimerEnabled() throws IOException {
+        JsonNode json = mutated(GameType.QUIZ, g -> ((ObjectNode) g.get("metadata")).put("timerEnabled", "no"));
+
+        assertThat(errorsOf(GameType.QUIZ, json)).isNotEmpty();
+    }
+
     @Test
     void rejectsAnUnknownPresentationValueOrField() throws IOException {
         JsonNode badValue = mutated(GameType.QUIZ, g -> ((ObjectNode) g.get("metadata")).putObject("presentation").put("carrier", "rocket"));

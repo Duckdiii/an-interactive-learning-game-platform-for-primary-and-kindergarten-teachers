@@ -19,6 +19,10 @@ export interface GameUnderstanding {
   alternativeGameTypes: string[]
   unsupported: UnsupportedNeed[]
   assumptions: string[]
+  /** Số câu game sẽ tạo (1-20), do giáo viên quyết định. */
+  questionCount?: number
+  /** false: chơi không đếm ngược. */
+  timerEnabled?: boolean
 }
 
 export interface UnderstandGameRequest {
@@ -33,9 +37,15 @@ export interface ClarifyingQuestion {
   quickReplies: string[]
 }
 
+/** Thời gian chơi ước tính mỗi câu của kiểu chơi hiện tại, để hiện "khoảng X phút". */
+export interface UnderstandingTiming {
+  secondsPerQuestion: number
+}
+
 export interface GameUnderstandingResponse {
   reply: string
   question: ClarifyingQuestion | null
   understanding: GameUnderstanding
   ready: boolean
+  timing?: UnderstandingTiming
 }

@@ -14,6 +14,11 @@ import tools.jackson.databind.JsonNode;
 public record GradeContext(GameSession session, Participant participant, QuestionGame question, int index,
         PlayInteractionDetail existing, JsonNode request, String outcome, int timeSpentMs) {
 
+    /** false khi game tắt đếm ngược (metadata.timerEnabled): không tính hết giờ và không trừ điểm theo tốc độ. */
+    public boolean timerEnabled() {
+        return session.getGame().isTimerEnabled();
+    }
+
     public String salt() {
         return session.getStudentOptionSalt();
     }

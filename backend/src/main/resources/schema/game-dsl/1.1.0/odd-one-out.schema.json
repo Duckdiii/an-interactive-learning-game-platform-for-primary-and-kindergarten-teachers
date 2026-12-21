@@ -57,6 +57,11 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "timerEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false = cả game không đếm ngược, không tính hết giờ. Thiếu = true."
+        },
         "presentation": {
           "type": "object",
           "additionalProperties": false,

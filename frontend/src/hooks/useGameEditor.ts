@@ -298,6 +298,7 @@ export function useGameEditor(game: GameResponse, { paused = false, onManualSave
     pendingRestore,
     setTitle: (title: string) => edit({ type: 'setTitle', title }),
     setTopic: (topic: string) => edit({ type: 'setTopic', topic }),
+    setTimerEnabled: (enabled: boolean) => edit({ type: 'setTimerEnabled', enabled }),
     setPresentation: (presentation: GamePresentation) => edit({ type: 'setPresentation', presentation }),
     setGameDefault: (field: DefaultField, value: number) => edit({ type: 'setGameDefault', field, value }),
     moveQuestion: (from: number, to: number, questionId: string) => edit({ type: 'moveQuestion', from, to, questionId }),
