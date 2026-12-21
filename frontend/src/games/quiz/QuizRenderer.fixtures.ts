@@ -1,4 +1,5 @@
 import type { QuizQuestion } from '../../types/game-dsl.types'
+import { quantityPicture } from '../common/optionVisual'
 
 /**
  * Dữ liệu mẫu QuizQuestion, khớp đúng field thật của `QuizQuestion` trong `types/game-dsl.types.ts`
@@ -33,6 +34,23 @@ export const mockQuizQuestionLongText: QuizQuestion = {
   audioText: 'Câu hỏi dài',
   questionText:
     'Hôm nay bạn Minh cùng gia đình đi công viên, nhìn thấy thật nhiều chú mèo con lông vàng đang chơi đùa trên thảm cỏ xanh mướt; hỏi bạn Minh đã đếm được tất cả bao nhiêu chú mèo con dễ thương ở đó?',
+}
+
+/** Câu đếm trên 10 vật: hình phải vẽ đủ 12 ngôi sao để đáp án đúng (12) khớp với hình. */
+export const mockQuizQuestionCountTwelve: QuizQuestion = {
+  id: 'q4',
+  timeLimitSeconds: 30,
+  points: 10,
+  questionText: 'Bé đếm xem có bao nhiêu ngôi sao?',
+  visualPrompt: '12 ngôi sao',
+  imageUrl: quantityPicture('1 ngôi sao')?.imageUrl,
+  options: [
+    { id: 'a', text: '11' },
+    { id: 'b', text: '15' },
+    { id: 'c', text: '10' },
+    { id: 'd', text: '12' },
+  ],
+  correctOptionId: 'd',
 }
 
 /** Câu hỏi không có audio/ảnh, dùng để test renderer vẫn chạy đúng khi 2 field này vắng mặt. */

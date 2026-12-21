@@ -76,13 +76,15 @@ describe('LivePreview', () => {
     const question = { id: 'odd-image', timeLimitSeconds: 30, points: 10, questionText: 'Con nào không phải mèo?', oddOneOutId: '1',
       items: Array.from({ length: 5 }, (_, i) => ({ id: String(i), text: i === 1 ? 'Chó' : `Mèo ${i}`, assetId: `asset-${i}`, imageUrl: '/assets/noto/cat.svg' })) }
     const { rerender } = renderPreview({ gameType: 'ODD_ONE_OUT', question })
-    expect(screen.getAllByText('Đang tải hình')).toHaveLength(5)
+    // Xem thử dùng cùng lớp da cảnh với màn học sinh nên 5 hình là 5 nút bấm (bố cục DOM), không còn vẽ canvas.
+    const choices = () => Array.from(document.querySelectorAll<HTMLButtonElement>('[data-game-landscape="odd-one-out"] button[aria-pressed]'))
+    expect(choices()).toHaveLength(5)
     expect(screen.getByText('Con nào không phải mèo?')).toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('avm-option-0'))
-    await waitFor(() => expect(screen.getByTestId('avm-option-1').querySelector('[data-stroke="#66BB6A"]')).not.toBeNull())
+    fireEvent.click(choices()[0])
+    await waitFor(() => expect(document.querySelector('.landscape-correct')).not.toBeNull())
     rerender(<LivePreview gameType="ODD_ONE_OUT" title="Đếm số" index={0} total={3} gradeLevel="KINDERGARTEN" subject="MATH" hasIssues={false}
       question={{ ...question, items: question.items.map((item) => ({ ...item, text: `${item.text} mới` })) }} />)
-    expect(document.querySelector('[data-stroke="#66BB6A"]')).toBeNull()
+    expect(document.querySelector('.landscape-correct')).toBeNull()
   })
   it('chọn khung theo khối lớp: Mầm non là khung Bé, lớp 3 là khung Học sinh', () => {
     const { unmount } = renderPreview()
