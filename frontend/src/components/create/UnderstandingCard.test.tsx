@@ -121,3 +121,18 @@ describe('UnderstandingCard: số câu do giáo viên quyết', () => {
     expect(screen.queryByText(/nên chơi|hơi dài|Gợi ý:/)).toBeNull()
   })
 })
+
+describe('UnderstandingCard: chọn kiểu chơi', () => {
+  it('chọn kiểu ngoài gợi ý AI vẫn gửi tối đa 2 kiểu thay thế (backend từ chối quá 2)', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <UnderstandingCard pending={false} awaitingAnswer={false} onChange={onChange} onConfirm={vi.fn()}
+        understanding={card('QUIZ', ['MATCHING', 'DRAG_DROP'])} />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Nghe và chọn hình' }))
+    const sent = onChange.mock.calls.at(-1)?.[0] as GameUnderstanding
+    expect(sent.gameType).toBe('AUDIO_VISUAL_MATCH')
+    expect(sent.alternativeGameTypes).toHaveLength(2)
+  })
+})
