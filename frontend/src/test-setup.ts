@@ -29,5 +29,5 @@ globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObse
 // (backgroundMusic.test.ts gọi vi.unmock để kiểm bản thật).
 vi.mock('./player/audio/backgroundMusic', () => ({
   createBackgroundMusic: () => ({ start: vi.fn(), stop: vi.fn() }),
-  musicUrlForTheme: () => '/assets/music/music-happy.mp3',
+  musicUrlForTheme: () => 'mock-music-url',
 }))
