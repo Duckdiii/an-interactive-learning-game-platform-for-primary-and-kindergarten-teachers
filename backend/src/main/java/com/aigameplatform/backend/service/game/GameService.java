@@ -40,7 +40,6 @@ import com.aigameplatform.backend.repository.GameSessionRepository;
 import com.aigameplatform.backend.service.admin.CostMonitoringService;
 import com.aigameplatform.backend.service.media.GameAudioEnricher;
 import com.aigameplatform.backend.service.lesson.GameInputGuard;
-import com.aigameplatform.backend.service.pedagogy.QuestionBudgetPolicy;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -85,8 +84,6 @@ public class GameService {
     private final ObjectProvider<CostMonitoringService> costMonitoring;
     private final GameInputGuard gameInputGuard;
     private final MediaUrlPolicy mediaUrls;
-    // Spring tiêm qua setter; game dựng tay (test) không có thì bỏ qua bước cắt trần số câu.
-    private QuestionBudgetPolicy budget;
 
     /** Dùng khi dựng tay (test): chính sách URL ở chế độ không giới hạn host. */
     public GameService(GameRepository games, TeacherRepository teachers, List<GameContentHandler> handlers,
@@ -125,21 +122,6 @@ public class GameService {
         this.gameInputGuard = java.util.Objects.requireNonNull(gameInputGuard, "gameInputGuard");
     }
 
-    @Autowired(required = false)
-    public void setBudgetPolicy(QuestionBudgetPolicy budget) {
-        this.budget = budget;
-    }
-
-    /** Cắt số câu giáo viên yêu cầu về trần thời gian chơi của (loại game, khối lớp); không yêu cầu thì để nguyên. */
-    private GenerateGameRequest withBudgetedQuestionCount(GenerateGameRequest request, GameType type) {
-        if (budget == null || request.questionCount() == null || type == GameType.CUSTOM) return request;
-        int count = budget.clamp(request.questionCount(), budget.limits(type, request.gradeLevel()));
-        return count == request.questionCount() ? request : new GenerateGameRequest(request.subject(),
-                request.gradeLevel(), request.idea(), request.randomTopic(), request.gameType(), request.mode(),
-                request.sceneImageUrl(), request.optionImages(), request.voice(), request.reviewFrom(),
-                request.classroomId(), count, request.timerEnabled());
-    }
-
     /**
      * POST /games/generate: sinh bằng AI, đã qua 3 lớp kiểm duyệt, lưu ở trạng thái DRAFT. Cố ý KHÔNG bọc transaction:
      * gọi AI có thể mất hàng chục giây, giữ kết nối suốt lúc đó sẽ cạn pool Hikari (5 kết nối); chỉ bước lưu chạy trong
@@ -168,13 +150,12 @@ public class GameService {
 
         listener.onProgress(GenerationProgressStep.ANALYZING, 10);
         GameContentHandler handler = handlerFor(type);
-        GenerateGameRequest budgeted = withBudgetedQuestionCount(request, type);
         GameContentHandler.GeneratedContent content;
         if (listener == GenerationProgressListener.NOOP) {
             content = context == null
-                    ? handler.generate(type, idea, budgeted) : handler.generate(type, idea, budgeted, context);
+                    ? handler.generate(type, idea, request) : handler.generate(type, idea, request, context);
         } else {
-            content = handler.generate(type, idea, budgeted, context, listener);
+            content = handler.generate(type, idea, request, context, listener);
         }
 
         Game game = new Game();

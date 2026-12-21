@@ -104,30 +104,25 @@ public class GameUnderstandingService {
     }
 
     /**
-     * Chốt số câu và công tắc đếm ngược của thẻ: thiếu thì đề xuất theo nội dung và hồ sơ tuổi, vượt trần thời gian chơi thì
-     * cắt về trần và báo trong lời đáp. Điền {@code limits} để frontend hiển thị và giới hạn ô chỉnh số câu.
+     * Chốt số câu và công tắc đếm ngược của thẻ: thiếu thì đề xuất theo nội dung và hồ sơ tuổi; giáo viên nêu bao nhiêu câu
+     * thì giữ nguyên (chỉ trong 1 đến 20 của schema). Điền {@code limits} là gợi ý thời gian chơi theo tuổi để frontend cảnh báo mềm.
      */
     GameUnderstandingResponse applyBudget(GameUnderstandingResponse response, UnderstandGameRequest request) {
         if (budget == null) return response;
         GameUnderstanding card = response.understanding();
         QuestionBudgetPolicy.Limits limits = budget.limits(card.gameType(), request.gradeLevel());
-        String reply = response.reply();
         int count;
         if (card.questionCount() == null) {
             count = budget.suggest(card.content().size(), card.gameType(), request.gradeLevel());
         } else {
-            count = budget.clamp(card.questionCount(), limits);
-            if (count < card.questionCount()) {
-                String notice = QuestionBudgetPolicy.clampNotice(card.questionCount(), limits);
-                reply = cut(reply, REPLY_MAX - notice.length() - 1) + " " + notice;
-            }
+            count = budget.clamp(card.questionCount());
         }
         boolean timer = card.timerEnabled() != null ? card.timerEnabled() : budget.defaultTimerEnabled(request.gradeLevel());
         GameUnderstanding finalCard = new GameUnderstanding(card.learningGoal(), card.childAction(), card.content(),
                 card.setting(), card.gameType(), card.alternativeGameTypes(), card.unsupported(), card.assumptions(),
                 count, timer);
-        return new GameUnderstandingResponse(reply, response.question(), finalCard, response.ready(),
-                new GameUnderstandingResponse.Limits(limits.maxQuestions(), limits.secondsPerQuestion(), limits.budgetMinutes()));
+        return new GameUnderstandingResponse(response.reply(), response.question(), finalCard, response.ready(),
+                new GameUnderstandingResponse.Limits(limits.suggestedQuestions(), limits.secondsPerQuestion(), limits.budgetMinutes()));
     }
 
     private static String call(GameUnderstandingGenerator generator, String system, String user) {

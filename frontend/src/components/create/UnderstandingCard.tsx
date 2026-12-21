@@ -29,6 +29,9 @@ interface UnderstandingCardProps {
 
 const text = viText.chat.card
 
+// Giới hạn cứng của schema DSL; gợi ý theo tuổi (limits) chỉ cảnh báo, không chặn.
+const QUESTION_COUNT_MAX = 20
+
 type TextField = 'learningGoal' | 'childAction' | 'setting'
 
 interface CardFieldProps {
@@ -81,7 +84,7 @@ function CardField({ id, label, value, disabled, multiline = false, hint, icon, 
   )
 }
 
-/** Số câu, thời gian chơi ước tính và công tắc đếm ngược; trần số câu lấy từ máy chủ (limits). */
+/** Số câu, thời gian chơi ước tính và công tắc đếm ngược; limits chỉ để nhắc mềm về thời gian chơi theo tuổi, không chặn. */
 function PlayBudgetBlock({ card, limits, disabled, onChange }: {
   card: GameUnderstanding
   limits: UnderstandingLimits | null
@@ -90,7 +93,7 @@ function PlayBudgetBlock({ card, limits, disabled, onChange }: {
 }) {
   const count = card.questionCount
   if (!count) return null
-  const max = limits?.maxQuestions ?? 20
+  const max = QUESTION_COUNT_MAX
   const minutes = limits ? Math.max(1, Math.ceil((count * limits.secondsPerQuestion) / 60)) : null
   const step = (delta: number) => onChange({ ...card, questionCount: Math.min(max, Math.max(1, count + delta)) })
   const timerOn = card.timerEnabled !== false
@@ -112,7 +115,17 @@ function PlayBudgetBlock({ card, limits, disabled, onChange }: {
           <button type="button" className={stepBtn} aria-label={text.more} disabled={disabled || count >= max} onClick={() => step(1)}>+</button>
         </div>
       </div>
-      {limits ? <p className="mt-1.5 text-xs font-medium text-ink-soft">{text.maxHint.replace('{n}', String(max)).replace('{m}', String(limits.budgetMinutes))}</p> : null}
+      {limits ? (
+        minutes !== null && minutes > limits.budgetMinutes ? (
+          <p role="status" className="mt-1.5 text-xs font-semibold text-warn-ink">
+            {text.overHint.replace('{m}', String(limits.budgetMinutes)).replace('{x}', String(minutes))}
+          </p>
+        ) : (
+          <p className="mt-1.5 text-xs font-medium text-ink-soft">
+            {text.suggestHint.replace('{m}', String(limits.budgetMinutes))}
+          </p>
+        )
+      ) : null}
       <label className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink">
         <input
           type="checkbox"

@@ -53,8 +53,8 @@ public class UnderstandingPromptBuilder {
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.
             - questionCount: số câu của game (1-20). Giáo viên nêu số cụ thể ("làm 10 câu") thì dùng đúng số đó; nói mơ hồ
               ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
-              HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Hệ thống tự cắt về trần thời gian chơi
-              và báo giáo viên, nên không tự giảm số giáo viên yêu cầu.
+              HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Số giáo viên yêu cầu là quyết định của
+              họ: giữ đúng số đó (tối đa 20), không tự giảm; giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
             - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
               vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 

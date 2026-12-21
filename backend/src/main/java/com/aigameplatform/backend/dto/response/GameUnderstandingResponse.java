@@ -19,6 +19,6 @@ public record GameUnderstandingResponse(String reply, Question question, GameUnd
     }
 
     /** {@code UnderstandingLimits} của openapi.yaml. */
-    public record Limits(int maxQuestions, int secondsPerQuestion, int budgetMinutes) {
+    public record Limits(int suggestedQuestions, int secondsPerQuestion, int budgetMinutes) {
     }
 }

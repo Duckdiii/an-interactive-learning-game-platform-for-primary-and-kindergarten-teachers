@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Số câu và công tắc đếm ngược của thẻ "hiểu ý": cắt về trần thời gian chơi, điền mặc định theo tuổi. */
+/** Số câu và công tắc đếm ngược của thẻ "hiểu ý": giữ số giáo viên nêu, chỉ gợi ý theo tuổi và điền mặc định. */
 class GameUnderstandingBudgetTest {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -41,13 +41,12 @@ class GameUnderstandingBudgetTest {
     }
 
     @Test
-    void aRequestAboveTheCapIsCutToTheCapAndTheTeacherIsTold() {
+    void aRequestAboveTheAgeSuggestionIsKeptAndOnlyTheSuggestionIsReturned() {
         var result = service(ai(", \"questionCount\": 20, \"timerEnabled\": true"), true).understand(request(GradeLevel.GRADE_1));
 
-        int max = result.limits().maxQuestions();
-        assertThat(max).isLessThan(20);
-        assertThat(result.understanding().questionCount()).isEqualTo(max);
-        assertThat(result.reply()).startsWith("Em hiểu rồi.").contains("tối đa " + max + " câu").contains("phút");
+        assertThat(result.limits().suggestedQuestions()).isLessThan(20);
+        assertThat(result.understanding().questionCount()).isEqualTo(20);
+        assertThat(result.reply()).isEqualTo("Em hiểu rồi.");
         assertThat(result.limits().secondsPerQuestion()).isPositive();
         assertThat(result.limits().budgetMinutes()).isEqualTo(10);
     }

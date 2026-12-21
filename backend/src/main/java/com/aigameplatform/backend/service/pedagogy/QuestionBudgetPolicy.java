@@ -6,8 +6,9 @@ import com.aigameplatform.backend.service.factory.GameDefaults;
 import org.springframework.stereotype.Component;
 
 /**
- * Trần số câu của một game: nhỏ nhất của 20 (schema), số câu tối đa theo hồ sơ tuổi và ngân sách thời gian chơi của khối
- * lớp chia thời gian chơi ước tính mỗi câu của loại game. Backend là nơi chốt trần; frontend chỉ hiển thị.
+ * Gợi ý số câu của một game theo tuổi: nhỏ nhất của số câu khuyến nghị theo hồ sơ tuổi và ngân sách thời gian chơi của khối
+ * lớp chia thời gian chơi ước tính mỗi câu. Đây chỉ là gợi ý để frontend cảnh báo mềm; số câu do giáo viên quyết, giới hạn
+ * cứng duy nhất là 20 của schema DSL.
  */
 @Component
 public class QuestionBudgetPolicy {
@@ -17,8 +18,8 @@ public class QuestionBudgetPolicy {
     private static final int CUSTOM_SECONDS_PER_ROUND = 30;
     private static final int DEFAULT_SUGGESTION = 5;
 
-    /** Trần và thông số thời lượng của một (loại game, khối lớp). */
-    public record Limits(int maxQuestions, int secondsPerQuestion, int budgetMinutes) {
+    /** Số câu gợi ý và thông số thời lượng của một (loại game, khối lớp). */
+    public record Limits(int suggestedQuestions, int secondsPerQuestion, int budgetMinutes) {
 
         public int estimatedMinutes(int questionCount) {
             return (int) Math.ceil(questionCount * secondsPerQuestion / 60.0);
@@ -38,34 +39,28 @@ public class QuestionBudgetPolicy {
         }
         int secondsPerQuestion = GameDefaults.estimatedPlaySeconds(type, grade);
         int byBudget = pacing.maxPlayMinutes() * 60 / secondsPerQuestion;
-        int max = Math.max(1, Math.min(HARD_MAX_QUESTIONS, Math.min(pacing.recommendedMaxQuestions(), byBudget)));
-        return new Limits(max, secondsPerQuestion, pacing.maxPlayMinutes());
+        int suggested = Math.max(1, Math.min(HARD_MAX_QUESTIONS, Math.min(pacing.recommendedMaxQuestions(), byBudget)));
+        return new Limits(suggested, secondsPerQuestion, pacing.maxPlayMinutes());
     }
 
-    /** Đưa số giáo viên yêu cầu về trong khoảng 1 đến trần. */
-    public int clamp(int requested, Limits limits) {
-        return Math.max(1, Math.min(requested, limits.maxQuestions()));
+    /** Đưa số giáo viên yêu cầu về trong giới hạn cứng 1 đến 20 của schema. */
+    public int clamp(int requested) {
+        return Math.max(1, Math.min(requested, HARD_MAX_QUESTIONS));
     }
 
     /**
      * Số câu đề xuất khi giáo viên chưa nêu: bằng số mục nội dung nếu nằm trong khung khuyến nghị theo tuổi, không thì tối
-     * đa 5 câu; luôn không vượt trần.
+     * đa 5 câu; luôn không vượt gợi ý theo tuổi.
      */
     public int suggest(int contentSize, GameType type, GradeLevel grade) {
         AgeProfile.PacingRules pacing = catalog.forGrade(grade).pacing();
         boolean inRange = contentSize >= pacing.recommendedMinQuestions() && contentSize <= pacing.recommendedMaxQuestions();
         int preferred = inRange ? contentSize : Math.min(DEFAULT_SUGGESTION, pacing.recommendedMaxQuestions());
-        return clamp(preferred, limits(type, grade));
+        return Math.max(1, Math.min(preferred, limits(type, grade).suggestedQuestions()));
     }
 
     /** Công tắc đếm ngược mặc định theo hồ sơ tuổi (Mầm non tắt). */
     public boolean defaultTimerEnabled(GradeLevel grade) {
         return catalog.forGrade(grade).pacing().allowCountdownTimer();
-    }
-
-    /** Câu báo cho giáo viên khi số câu bị cắt về trần. */
-    public static String clampNotice(int requested, Limits limits) {
-        return "Em chỉ làm tối đa " + limits.maxQuestions() + " câu thay vì " + requested
-                + " câu để bé chơi trong khoảng " + limits.estimatedMinutes(limits.maxQuestions()) + " phút.";
     }
 }

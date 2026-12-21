@@ -19,7 +19,7 @@ export interface GameUnderstanding {
   alternativeGameTypes: string[]
   unsupported: UnsupportedNeed[]
   assumptions: string[]
-  /** Số câu game sẽ tạo (1-20); máy chủ đã cắt về trần thời gian chơi. */
+  /** Số câu game sẽ tạo (1-20), do giáo viên quyết định. */
   questionCount?: number
   /** false: chơi không đếm ngược. */
   timerEnabled?: boolean
@@ -37,9 +37,9 @@ export interface ClarifyingQuestion {
   quickReplies: string[]
 }
 
-/** Trần số câu của kiểu chơi và khối lớp hiện tại (ngân sách thời gian chơi). */
+/** Gợi ý số câu và thời gian chơi theo tuổi của kiểu chơi hiện tại (không phải trần: giáo viên quyết số câu, tối đa 20). */
 export interface UnderstandingLimits {
-  maxQuestions: number
+  suggestedQuestions: number
   secondsPerQuestion: number
   budgetMinutes: number
 }
