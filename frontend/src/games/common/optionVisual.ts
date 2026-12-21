@@ -74,6 +74,16 @@ function isCatalogImage(imageUrl: string): boolean {
   return path.startsWith('/assets/') || path.includes('/graphics/')
 }
 
+/** Thẻ số 0-10 của danh mục (`/assets/numbers/` hoặc `.../numbers/` trong kho): là chữ số, không phải vật để đếm. */
+function isNumberCard(imageUrl: string): boolean {
+  return imageUrl.split(/[?#]/)[0].includes('/numbers/')
+}
+
+/** Đáp án chỉ là chữ số hoặc một ký hiệu toán (> < = + − × ÷): vẽ cỡ lớn như chữ số để trẻ nhìn rõ. */
+export function isLargeGlyph(text: string): boolean {
+  return /^(?:\d+|[<>=≤≥+\-−×÷])$/u.test(text.trim())
+}
+
 /**
  * Số hình cần vẽ cho ảnh minh họa câu hỏi: mô tả "3 con vịt vàng…" mà ảnh là hình trong danh mục của hệ thống thì vẽ 3 con
  * để trẻ đếm được. Một vật có thể có nhiều hình trong danh mục (bộ openmoji, Fluent, kho) và AI chọn hình nào cũng được,
@@ -84,7 +94,8 @@ export function illustrationCount(visualPrompt: string | undefined, imageUrl: st
   if (!visualPrompt || !imageUrl) return 1
   // Danh từ đi sau số không cần có trong kho từ khóa ("4 chiếc bút" không chứa "bút chì"); phải bắt đầu bằng chữ để "5 + 3" không bị đếm.
   const match = visualPrompt.normalize('NFC').trim().match(/^(\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+\p{L}/iu)
-  if (!match || !isCatalogImage(imageUrl)) return 1
+  // Câu so sánh "6 ... 6" có thể gắn thẻ số làm hình: thẻ số không bao giờ vẽ nhiều bản.
+  if (!match || !isCatalogImage(imageUrl) || isNumberCard(imageUrl)) return 1
   const said = match[1].toLowerCase()
   const count = /^\d/.test(said) ? Number(said) : NUMBER_WORDS[said]
   return count >= 1 && count <= MAX_ILLUSTRATION_COUNT ? count : 1

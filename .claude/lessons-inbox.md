@@ -677,3 +677,10 @@ Mẫu một mục:
 - Phát hiện nhờ: đo `getBoundingClientRect` trước khi sửa.
 - Cách chặn: chụp hoặc kết luận bố cục thì chờ hiệu ứng xong và đo số, giả lập đúng cảm ứng (`hasTouch`, `isMobile`).
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Nới luật đếm vật cho mọi hình danh mục mà không liệt kê hình không phải vật
+- Lỗi: ở STT 552 tôi cho `illustrationCount` đếm theo số đầu mô tả với mọi hình danh mục. Câu so sánh "6 ... 6" gắn thẻ số `number-6.svg` nên vẽ 6 thẻ số 6 trên staging.
+- Phát hiện nhờ: user gửi ảnh staging.
+- Nguyên nhân gốc: bỏ phép "hình phải khớp danh từ" nhưng không hỏi "loại hình nào trong danh mục không phải vật để đếm?" (thẻ số, chữ, dấu, nền).
+- Cách chặn: đã có test cho thẻ số; khi nới một điều kiện lọc thì liệt kê các loại đầu vào từng bị điều kiện cũ loại ra và thêm test cho từng loại.
+- Trạng thái: CHỜ DUYỆT

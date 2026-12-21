@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { burstParticle, easeOutBack, progress, wiggle } from './motion'
-import { autoPicturesAllowed, colorWordOf, illustrationCount, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
+import { autoPicturesAllowed, colorWordOf, illustrationCount, isLargeGlyph, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
 
 describe('colorWordOf', () => {
   it.each([
@@ -113,6 +113,23 @@ describe('illustrationCount khi danh từ không có trong kho từ khóa', () =
   it('phép tính hay mô tả không có danh từ sau số thì không đếm', () => {
     expect(illustrationCount('5 + 3 bằng mấy', '/assets/fluent/object-pencil.svg')).toBe(1)
     expect(illustrationCount('7', '/assets/fluent/object-pencil.svg')).toBe(1)
+  })
+})
+
+describe('illustrationCount với thẻ số', () => {
+  it('câu so sánh "6 ... 6" gắn thẻ số 6 thì vẽ một thẻ, không vẽ 6 thẻ (lỗi thật trên staging)', () => {
+    expect(illustrationCount('6 bằng 6', '/assets/numbers/number-6.svg')).toBe(1)
+    expect(illustrationCount('6 so với 6', 'https://x.supabase.co/storage/v1/object/public/game-assets/graphics/cartoon/numbers/6/n6.svg')).toBe(1)
+  })
+})
+
+describe('isLargeGlyph', () => {
+  it.each(['7', '10', '>', '<', '=', '≥', '+', '−', '×', '÷', ' > '])('"%s" là chữ số hoặc ký hiệu toán: vẽ cỡ lớn', (text) => {
+    expect(isLargeGlyph(text)).toBe(true)
+  })
+
+  it.each(['', 'lớn hơn', '>>', '5 > 3', 'a', '3 quả'])('"%s" không phải một chữ số hay một ký hiệu', (text) => {
+    expect(isLargeGlyph(text)).toBe(false)
   })
 })
 

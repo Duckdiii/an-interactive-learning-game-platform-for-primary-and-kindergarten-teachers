@@ -2,7 +2,7 @@ import type { TextChoice } from '../../types/game-dsl.types'
 import { schoolbagQuizScene } from '../../utils/schoolbag'
 import CompactOptionImage from '../audio-visual-match/CompactOptionImage'
 import { countGridShape } from '../common/mediaLayout'
-import { colorWordOf, quantityPicture, singlePicture } from '../common/optionVisual'
+import { colorWordOf, isLargeGlyph, quantityPicture, singlePicture } from '../common/optionVisual'
 import { COLOR_WORD_FILLS } from '../common/palette'
 
 interface Props {
@@ -106,7 +106,7 @@ export default function CompactQuiz({
                 )}
                 {!src && color && <span aria-hidden="true" className="h-4 w-8 rounded-full border border-black/30" style={{ backgroundColor: COLOR_WORD_FILLS[color] }} />}
                 <span className={`block max-w-full leading-[1.16] [overflow-wrap:anywhere]
-                  ${/^\d+$/.test(option.text.trim()) ? 'text-[clamp(1.5rem,8dvh,3.25rem)] font-black tabular-nums' : denseText ? 'text-[clamp(14px,4dvh,17px)] font-bold' : 'text-base font-extrabold'}`}>{option.text}</span>
+                  ${isLargeGlyph(option.text) ? 'text-[clamp(1.5rem,8dvh,3.25rem)] font-black tabular-nums' : denseText ? 'text-[clamp(14px,4dvh,17px)] font-bold' : 'text-base font-extrabold'}`}>{option.text}</span>
               </button>
             )
           })}
