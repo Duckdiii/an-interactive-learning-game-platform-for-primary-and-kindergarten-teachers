@@ -24,3 +24,10 @@ class ResizeObserverStub {
 }
 
 globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver
+
+// Nhạc nền mặc định bật nên mọi màn chơi dựng Howl thật; các test không bàn về nhạc dùng bản im lặng này
+// (backgroundMusic.test.ts gọi vi.unmock để kiểm bản thật).
+vi.mock('./player/audio/backgroundMusic', () => ({
+  createBackgroundMusic: () => ({ start: vi.fn(), stop: vi.fn() }),
+  musicUrlForTheme: () => 'mock-music-url',
+}))

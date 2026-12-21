@@ -1,13 +1,32 @@
 package com.aigameplatform.backend.service.media;
 
+import com.aigameplatform.backend.service.factory.GameAssetCatalog;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-/** Curated Noto Emoji 2D assets. IDs and URLs remain stable for saved game drafts. */
+/**
+ * Curated Noto Emoji 2D assets. IDs and URLs remain stable for saved game drafts.
+ * {@link #assets()} chỉ gồm bộ Noto (danh sách cho giáo viên chọn); {@link #find} và {@link #findByUrlAndLabel} tra thêm kho hình
+ * của dự án ({@link GameAssetCatalog}) để Nghe và chọn hình, Tìm vật khác loại không bị gói trong 15 hình Noto.
+ */
 @Component
 public class NotoEmojiCatalog {
     public record Asset(String id, String label, String group, String imageUrl, String conceptId) { }
+
+    /** Kho hình của dự án; null trong test không cần kho. */
+    private final GameAssetCatalog projectAssets;
+
+    public NotoEmojiCatalog() {
+        this(null);
+    }
+
+    @Autowired
+    public NotoEmojiCatalog(GameAssetCatalog projectAssets) {
+        this.projectAssets = projectAssets;
+    }
 
     private static Asset asset(String id, String label, String group, String file) {
         return new Asset(id, label, group, "/assets/noto/" + file + ".svg", group.equals("cat") ? "cat" : id);
@@ -33,6 +52,22 @@ public class NotoEmojiCatalog {
     public List<Asset> assets() { return ASSETS; }
 
     public Optional<Asset> find(String id) {
-        return ASSETS.stream().filter(asset -> asset.id().equals(id)).findFirst();
+        Optional<Asset> noto = ASSETS.stream().filter(asset -> asset.id().equals(id)).findFirst();
+        if (noto.isPresent() || projectAssets == null) return noto;
+        return Optional.ofNullable(projectAssets.find(id)).map(NotoEmojiCatalog::fromProject);
+    }
+
+    /** Hình có đúng đường dẫn và nhãn này, trong bộ Noto hoặc kho hình của dự án. */
+    public Optional<Asset> findByUrlAndLabel(String url, String label) {
+        Optional<Asset> noto = ASSETS.stream()
+                .filter(asset -> asset.imageUrl().equals(url) && asset.label().equals(label)).findFirst();
+        if (noto.isPresent() || projectAssets == null) return noto;
+        return Optional.ofNullable(projectAssets.findByUrl(url)).filter(entry -> entry.label().equals(label))
+                .map(NotoEmojiCatalog::fromProject);
+    }
+
+    /** Khái niệm của hình kho là nhãn đã chuẩn hóa: cùng vật ở nhiều phong cách vẫn là một khái niệm, nên không trùng trong một câu. */
+    private static Asset fromProject(GameAssetCatalog.Entry entry) {
+        return new Asset(entry.id(), entry.label(), entry.group(), entry.url(), "label:" + entry.label().toLowerCase(Locale.ROOT));
     }
 }

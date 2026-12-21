@@ -65,6 +65,53 @@ class GeminiSemanticCurriculumEvidenceVerifierTest {
     }
 
     @Test
+    void retriesOnceWhenTheFirstAnswerIsBrokenThenAcceptsAValidOne() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        ChatModel flaky = new ChatModel() {
+            @Override public ChatResponse doChat(ChatRequest chatRequest) {
+                String text = calls.getAndIncrement() == 0 ? "không phải JSON"
+                        : "{\"status\":\"SUPPORTED\",\"reasonCode\":\"DIRECT_SUPPORT\",\"supportedChunkIds\":[\"vi-g2-003\"]}";
+                return ChatResponse.builder().aiMessage(AiMessage.from(text)).build();
+            }
+        };
+        var decision = new GeminiSemanticCurriculumEvidenceVerifier(flaky, MAPPER, "m")
+                .verify("Nội dung", Subject.VIETNAMESE, GradeLevel.GRADE_2, null, candidates());
+
+        assertThat(calls).hasValue(2);
+        assertThat(decision.supportedChunkIds()).containsExactly("vi-g2-003");
+    }
+
+    @Test
+    void givesUpAfterTheSecondBrokenAnswer() {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        ChatModel broken = new ChatModel() {
+            @Override public ChatResponse doChat(ChatRequest chatRequest) {
+                calls.incrementAndGet();
+                return ChatResponse.builder().aiMessage(AiMessage.from("hỏng")).build();
+            }
+        };
+
+        assertThatThrownBy(() -> new GeminiSemanticCurriculumEvidenceVerifier(broken, MAPPER, "m")
+                .verify("Nội dung", Subject.VIETNAMESE, GradeLevel.GRADE_2, null, candidates()))
+                .isInstanceOf(RuntimeException.class);
+        assertThat(calls).hasValue(2);
+    }
+
+    @Test
+    void mergesDuplicateIdsAndDropsIdsFromANonSupportedDecisionWithoutEverAcceptingMoreEvidence() {
+        var duplicated = new GeminiSemanticCurriculumEvidenceVerifier(model(new AtomicReference<>(),
+                "{\"status\":\"SUPPORTED\",\"reasonCode\":\"DIRECT_SUPPORT\",\"supportedChunkIds\":[\"vi-g2-003\",\"vi-g2-003\"]}"), MAPPER, "m");
+        var contradictory = new GeminiSemanticCurriculumEvidenceVerifier(model(new AtomicReference<>(),
+                "{\"status\":\"INSUFFICIENT_EVIDENCE\",\"reasonCode\":\"NO_OUTCOME\",\"supportedChunkIds\":[\"vi-g2-003\"]}"), MAPPER, "m");
+
+        assertThat(duplicated.verify("Nội dung", Subject.VIETNAMESE, GradeLevel.GRADE_2, null, candidates()).supportedChunkIds())
+                .containsExactly("vi-g2-003");
+        var rejected = contradictory.verify("Nội dung", Subject.VIETNAMESE, GradeLevel.GRADE_2, null, candidates());
+        assertThat(rejected.status()).isEqualTo(SemanticCurriculumEvidenceVerifier.Status.INSUFFICIENT_EVIDENCE);
+        assertThat(rejected.supportedChunkIds()).isEmpty();
+    }
+
+    @Test
     void distinguishesClarificationFromInsufficientCurriculumEvidence() {
         var clarification = new GeminiSemanticCurriculumEvidenceVerifier(model(new AtomicReference<>(),
                 "{\"status\":\"NEEDS_CLARIFICATION\",\"reasonCode\":\"MISSING_AGE\",\"supportedChunkIds\":[]}"),

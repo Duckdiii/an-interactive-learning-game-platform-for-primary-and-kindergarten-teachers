@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Đổi constructor bean mà chỉ chạy một phần test
+- Lỗi: thêm `GameAssetCatalog` vào constructor `NotoEmojiCatalog` (commit 9706d2a6) nhưng chỉ chạy các lớp test liên quan; `GameValidationWiringTest` dựng context thủ công thiếu bean đó nên đỏ 5 test, và đã được push lên dev.
+- Phát hiện nhờ: chạy cả bộ test backend ở lượt làm việc sau.
+- Nguyên nhân gốc: không grep nơi liệt kê danh sách class cho `@SpringJUnitConfig` khi đổi phụ thuộc của một bean; chỉ chạy test theo tên.
+- Cách chặn: tầng 2. Đổi constructor của bean thì chạy `./mvnw test` đầy đủ trước khi commit (hoặc để CI chặn); grep `SpringJUnitConfig` chứa tên class đó.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-22 — Đổi giao diện chơi thử Trắc nghiệm mà không chạy e2e
 - Lỗi: bọc chơi thử Trắc nghiệm vào khung cảnh DOM (không còn canvas) nhưng 4 bài e2e (`gameplay.spec.ts` ×3, `renderer-gameplay.spec.ts` preview QUIZ) vẫn bấm theo tọa độ canvas nên đỏ trên PR #157. Lần sửa đầu còn sót `teacher-onboarding.spec.ts` (desktop và mobile) vì tôi chỉ sửa các file CI báo ở lượt đầu thay vì grep `canvas` trong cả `frontend/e2e`.
 - Phát hiện nhờ: CI job "E2E luồng giáo viên".

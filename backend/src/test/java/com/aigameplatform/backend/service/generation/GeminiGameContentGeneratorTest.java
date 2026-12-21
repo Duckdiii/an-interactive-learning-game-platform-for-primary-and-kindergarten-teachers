@@ -88,6 +88,20 @@ class GeminiGameContentGeneratorTest {
     }
 
     @Test
+    void audioVisualCatalogModeOffersTheProjectCatalogBesideTheNotoPictures() {
+        AtomicReference<ChatRequest> sent = new AtomicReference<>();
+        var strategies = new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER));
+        var generator = generatorOf(modelCapturing(sent), strategies, ASSETS);
+
+        generator.generate(new GenerationAttempt(GameType.AUDIO_VISUAL_MATCH, "Ôn vần ân", Subject.VIETNAMESE,
+                GradeLevel.GRADE_1, strategies.get(GameType.AUDIO_VISUAL_MATCH).getStructuredSchema(), null, 1, null,
+                List.of(), null, null, false, true, null, false));
+        String prompt = ((dev.langchain4j.data.message.SystemMessage) sent.get().messages().get(0)).text();
+
+        assertThat(prompt).contains("AVM CATALOG MODE", "cat-face | Mèo", "DANH MỤC HÌNH CỦA DỰ ÁN", "fluent-object-balloon: Bóng bay");
+    }
+
+    @Test
     void theShortlistOfPicturesNamedInTheRequestComesFirstOnlyWhenEnabled() {
         AtomicReference<ChatRequest> sent = new AtomicReference<>();
         var strategies = new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER));

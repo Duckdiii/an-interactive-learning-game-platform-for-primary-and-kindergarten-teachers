@@ -29,7 +29,7 @@ vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 const feedbackClips = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>())
 const feedbackPlaying = vi.hoisted(() => vi.fn(() => false))
 const music = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }))
-vi.mock('../audio/backgroundMusic', () => ({ createBackgroundMusic: () => music }))
+vi.mock('../audio/backgroundMusic', () => ({ createBackgroundMusic: () => music, musicUrlForTheme: () => '/x.ogg' }))
 vi.mock('howler', () => ({ Howl: class {
   play = vi.fn()
   playing = feedbackPlaying
@@ -204,11 +204,11 @@ it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên c
   expect(screen.queryByText(/chưa hỗ trợ/i)).not.toBeInTheDocument()
 })
 
-it('TC-41-0004: Esc dừng nhạc và chỉ phát lại nếu học sinh đã bật nhạc', async () => {
+it('TC-41-0004: Esc dừng nhạc và chỉ phát lại nếu học sinh không tắt nhạc', async () => {
   openPlay('MOCK00')
   await start()
   const toggle = await screen.findByRole('button', { name: 'Nhạc nền' })
-  fireEvent.click(toggle)
+  // Nhạc mặc định bật.
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
   music.stop.mockClear()
   press('Escape')

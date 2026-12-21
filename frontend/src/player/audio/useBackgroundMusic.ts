@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
-import { createBackgroundMusic } from './backgroundMusic'
+import { useEffect, useMemo, useState } from 'react'
+import { createBackgroundMusic, musicUrlForTheme } from './backgroundMusic'
 
-/** Trạng thái nhạc nền của cả phiên chơi (nằm ở PlayController nên không tắt khi sang câu mới). Mặc định tắt. */
-export function useBackgroundMusic(enabled = true) {
-  const [on, setOn] = useState(false)
-  const music = useRef(createBackgroundMusic())
+/**
+ * Trạng thái nhạc nền của cả phiên chơi (nằm ở màn bao ngoài nên không tắt khi sang câu mới). Mặc định bật: trình duyệt chặn
+ * phát khi chưa có thao tác nên nhạc bắt đầu ở lần chạm đầu, và nút Nhạc nền để tắt.
+ */
+export function useBackgroundMusic(enabled = true, themeId?: string) {
+  const [on, setOn] = useState(true)
+  const music = useMemo(() => createBackgroundMusic(musicUrlForTheme(themeId)), [themeId])
 
   useEffect(() => {
-    const current = music.current
-    if (on && enabled) current.start()
-    else current.stop()
+    if (on && enabled) music.start()
+    else music.stop()
 
-    return () => current.stop()
-  }, [enabled, on])
+    return () => music.stop()
+  }, [enabled, on, music])
 
   return { on, toggle: () => setOn((value) => !value) }
 }

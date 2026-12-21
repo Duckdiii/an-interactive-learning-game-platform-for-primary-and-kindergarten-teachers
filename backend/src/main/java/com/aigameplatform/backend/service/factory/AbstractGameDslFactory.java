@@ -60,6 +60,15 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return url;
     }
 
+    /** Như {@link #imageOf} nhưng chỉ giữ hình khi tên hoặc từ khóa của nó có trong chữ của câu ({@link AssetRelevance}). */
+    protected final String imageOf(String asset, String... context) {
+        String url = imageOf(asset);
+        GameAssetCatalog.Entry entry = url == null ? null : assets.find(asset);
+        if (entry == null || AssetRelevance.mentions(entry, java.util.Arrays.asList(context))) return url;
+        log.debug("Bỏ hình \"{}\" vì chữ của câu không nhắc tới", entry.id());
+        return null;
+    }
+
     public GameType supportedType() {
         return supportedType;
     }
