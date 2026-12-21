@@ -17,6 +17,13 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Đổi giao diện chơi thử Trắc nghiệm mà không chạy e2e
+- Lỗi: bọc chơi thử Trắc nghiệm vào khung cảnh DOM (không còn canvas) nhưng 4 bài e2e (`gameplay.spec.ts` ×3, `renderer-gameplay.spec.ts` preview QUIZ) vẫn bấm theo tọa độ canvas nên đỏ trên PR #157.
+- Phát hiện nhờ: CI job "E2E luồng giáo viên".
+- Nguyên nhân gốc: chỉ chạy vitest vì máy không bật Docker, không grep `canvas` trong `frontend/e2e` dù `.claude/rules/frontend.md` đã dặn sửa e2e cùng lúc khi đổi luồng chơi thử.
+- Cách chặn: tầng 3. Đổi cách vẽ hoặc cách bấm của một loại game thì grep `frontend/e2e` theo loại game đó và sửa cùng lúc; máy không có Docker thì nói rõ e2e chưa chạy trong báo cáo.
+- Trạng thái: CHỜ DUYỆT
+
 ### 2026-12-21 — Gộp đường dẫn âm thanh vào danh mục mà đổi cả âm thanh nghe được
 - Lỗi: khi chuyển đường dẫn sang `soundCatalog`, tôi đổi hai đường dẫn không tồn tại của Ordering sang `.wav` có thật để qua phép kiểm "file có thật". Việc đó thêm âm thứ hai chồng lên SoundBus, ca sai thành âm "thử lại" kép, trái quy ước âm sai nhẹ nhàng.
 - Phát hiện nhờ: agent `reviewer` đọc `playSound`.
