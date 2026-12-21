@@ -62,7 +62,7 @@ public final class GameDefaults {
     }
 
     /**
-     * Thời gian chơi ước tính mỗi câu (giây) để tính trần số câu theo ngân sách thời gian: bé thường xong trước giới hạn
+     * Thời gian chơi ước tính mỗi câu (giây) để tính số câu gợi ý theo ngân sách thời gian: bé thường xong trước giới hạn
      * {@link #timeLimitSeconds}, nên lấy 60% giới hạn cộng thời gian chuyển câu. Chỉ là ước lượng, chỉnh khi có số đo thật.
      */
     public static int estimatedPlaySeconds(GameType type, GradeLevel grade) {

@@ -11,7 +11,7 @@ export type UnderstandingPanelSize = 'collapsed' | 'split' | 'expanded'
 
 interface UnderstandingCardProps {
   understanding: GameUnderstanding | null
-  /** Trần số câu và ngân sách thời gian; chưa có thì chỉ hiện số câu, không cho chỉnh. */
+  /** Gợi ý số câu và ngân sách thời gian; chưa có thì chỉ hiện số câu, không cho chỉnh. */
   limits?: UnderstandingLimits | null
   pending: boolean
   // Trợ lý còn câu hỏi chưa được trả lời: chưa cho tạo game để thẻ không thiếu thông tin.

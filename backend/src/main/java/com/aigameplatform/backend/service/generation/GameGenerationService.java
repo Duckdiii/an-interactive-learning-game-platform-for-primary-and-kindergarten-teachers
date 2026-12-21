@@ -332,7 +332,7 @@ public class GameGenerationService {
             if (!aiReport.valid()) {
                 errors = aiReport.errors();
             } else if (request.questionCount() != null && aiReport.output().questions().size() > request.questionCount()) {
-                // Giáo viên đã chốt số câu (đã qua trần thời gian chơi): sinh vượt thì cho AI làm lại, ít hơn thì chấp nhận.
+                // Giáo viên đã chốt số câu : sinh vượt thì cho AI làm lại, ít hơn thì chấp nhận.
                 errors = List.of(new ValidationError("$.questions", "Chỉ sinh tối đa " + request.questionCount() + " câu"));
             } else {
                 ValidationReport report = validate(type, aiReport.output(), request, imageInput);

@@ -33,8 +33,8 @@ class QuestionBudgetPolicyTest {
     void everyGameTypeAndGradeHasAtLeastOneQuestionAndNeverMoreThanTwenty() {
         for (GameType type : GameType.values()) {
             for (GradeLevel grade : GradeLevel.values()) {
-                int max = policy.limits(type, grade).suggestedQuestions();
-                assertThat(max).as(type + "/" + grade).isBetween(1, QuestionBudgetPolicy.HARD_MAX_QUESTIONS);
+                int suggested = policy.limits(type, grade).suggestedQuestions();
+                assertThat(suggested).as(type + "/" + grade).isBetween(1, QuestionBudgetPolicy.HARD_MAX_QUESTIONS);
             }
         }
     }

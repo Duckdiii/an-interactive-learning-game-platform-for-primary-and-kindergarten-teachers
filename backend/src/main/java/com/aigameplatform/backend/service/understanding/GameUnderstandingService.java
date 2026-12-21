@@ -39,7 +39,7 @@ public class GameUnderstandingService {
     private final UnderstandingPromptBuilder prompts;
     private final JsonMapper jsonMapper;
     private volatile GamePlannerService plannerService;
-    // Spring tiêm qua setter; dựng tay (test) không có thì bỏ qua bước cắt trần, thẻ giữ nguyên số AI trả.
+    // Spring tiêm qua setter; dựng tay (test) không có thì không có gợi ý theo tuổi (limits null), thẻ giữ nguyên số AI trả.
     private volatile QuestionBudgetPolicy budget;
 
     public GameUnderstandingService(ObjectProvider<GameUnderstandingGenerator> generatorProvider,

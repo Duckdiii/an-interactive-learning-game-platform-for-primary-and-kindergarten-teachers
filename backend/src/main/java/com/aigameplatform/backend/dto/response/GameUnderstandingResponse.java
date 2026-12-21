@@ -4,7 +4,7 @@ import com.aigameplatform.backend.dto.understanding.GameUnderstanding;
 import java.util.List;
 
 /**
- * {@code GameUnderstandingResponse} của openapi.yaml; {@code question} null khi đã đủ thông tin; {@code limits} là trần số
+ * {@code GameUnderstandingResponse} của openapi.yaml; {@code question} null khi đã đủ thông tin; {@code limits} là gợi ý số
  * câu và thời lượng cho loại game và khối lớp của thẻ.
  */
 public record GameUnderstandingResponse(String reply, Question question, GameUnderstanding understanding, boolean ready,

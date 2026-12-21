@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 public class QuestionBudgetPolicy {
 
     public static final int HARD_MAX_QUESTIONS = 20;
-    // CUSTOM (CPF) không có thời gian theo câu: chỉ giữ trần 20 vòng, thời lượng tính tạm 30 giây mỗi vòng.
+    // CUSTOM (CPF) không có thời gian theo câu: chỉ giữ giới hạn cứng 20 vòng, thời lượng tính tạm 30 giây mỗi vòng.
     private static final int CUSTOM_SECONDS_PER_ROUND = 30;
     private static final int DEFAULT_SUGGESTION = 5;
 
@@ -56,7 +56,7 @@ public class QuestionBudgetPolicy {
         AgeProfile.PacingRules pacing = catalog.forGrade(grade).pacing();
         boolean inRange = contentSize >= pacing.recommendedMinQuestions() && contentSize <= pacing.recommendedMaxQuestions();
         int preferred = inRange ? contentSize : Math.min(DEFAULT_SUGGESTION, pacing.recommendedMaxQuestions());
-        return Math.max(1, Math.min(preferred, limits(type, grade).suggestedQuestions()));
+        return clamp(Math.min(preferred, limits(type, grade).suggestedQuestions()));
     }
 
     /** Công tắc đếm ngược mặc định theo hồ sơ tuổi (Mầm non tắt). */
