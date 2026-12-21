@@ -14,6 +14,7 @@ import IdeaSuggestions from '../components/create/IdeaSuggestions'
 import LessonContextPicker from '../components/create/LessonContextPicker'
 import RequestChat from '../components/create/RequestChat'
 import AssumptionsNotice from '../components/create/AssumptionsNotice'
+import GradeMismatchNotice from '../components/create/GradeMismatchNotice'
 import UnderstandingCard from '../components/create/UnderstandingCard'
 import type { UnderstandingPanelSize } from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
@@ -38,6 +39,7 @@ import { useCreateGames } from '../hooks/useCreateGames'
 import { useGameTypeSuggestions } from '../hooks/useGameTypeSuggestions'
 import { usePrepareLesson } from '../hooks/usePrepareLesson'
 import { useLessonContext } from '../hooks/useLessonContext'
+import { inferLessonContext } from '../utils/lessonContext'
 import { useClassrooms } from '../hooks/useClassrooms'
 import { useSavedSuggestions, useTeacherProfile } from '../hooks/useTeacherProfile'
 import { usePageTitle } from '../hooks/usePageTitle'
@@ -546,6 +548,14 @@ export default function CreateGamePage() {
           ) : null}
         </div>
       </header>
+
+      {step === 'chat' ? (
+        <GradeMismatchNotice
+          ideaGrade={inferLessonContext(idea).gradeLevel}
+          currentGrade={lesson.gradeLevel}
+          onUseIdeaGrade={() => changeGrade(inferLessonContext(idea).gradeLevel)}
+        />
+      ) : null}
 
       <div
         key={step}
