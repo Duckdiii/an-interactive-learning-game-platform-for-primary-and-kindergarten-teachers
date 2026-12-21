@@ -45,7 +45,8 @@ export default function CompactQuiz({
             aria-hidden="true"
             data-count-grid={appleBasket ? undefined : ''}
             className={`relative isolate grid max-h-full max-w-full place-items-center gap-1 p-2 ${appleBasket ? 'mb-5 px-3 pt-5' : ''}`}
-            style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`, '--count-cols': grid.columns, '--count-rows': grid.rows } as React.CSSProperties}
+            // Mỗi ô tối đa 8rem để vật đếm đủ lớn; nhiều hình thì rộng theo số cột nhưng không vượt khung chứa.
+            style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`, width: illustrationCount > 1 ? `min(100%, ${grid.columns * 8}rem)` : undefined, '--count-cols': grid.columns, '--count-rows': grid.rows } as React.CSSProperties}
           >
             {appleBasket && <span className="landscape-basket-handle pointer-events-none absolute inset-x-3 inset-y-0 -z-10 rounded-t-full" />}
             {Array.from({ length: illustrationCount }, (_, index) => (
@@ -55,7 +56,7 @@ export default function CompactQuiz({
                 alt=""
                 draggable={false}
                 className={`w-full min-w-0 object-contain drop-shadow-md
-                  ${illustrationCount === 1 ? 'max-h-[min(39dvh,10rem)]' : illustrationCount <= 4 ? 'max-h-[9dvh]' : 'max-h-[6dvh]'}`}
+                  ${illustrationCount === 1 ? 'max-h-[min(39dvh,10rem)]' : 'max-h-[min(8rem,calc(22dvh/var(--count-rows)))]'}`}
               />
             ))}
             {appleBasket && <span className="landscape-basket-base pointer-events-none absolute inset-x-0 -bottom-6 h-7 rounded-[8%_8%_26%_26%] shadow-md" />}

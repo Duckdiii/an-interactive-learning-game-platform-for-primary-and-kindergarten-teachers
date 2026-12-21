@@ -104,6 +104,18 @@ describe('illustrationCount với hình khác hình mặc định trong danh m�
   })
 })
 
+describe('illustrationCount khi danh từ không có trong kho từ khóa', () => {
+  it('"4 chiếc bút" vẽ đủ 4 hình khi ảnh là hình trong danh mục (lỗi thật trên staging: chỉ hiện 1 cây bút)', () => {
+    expect(illustrationCount('4 chiếc bút', '/assets/fluent/object-pencil.svg')).toBe(4)
+    expect(illustrationCount('Bốn chiếc bút chì màu', '/assets/fluent/object-pencil.svg')).toBe(4)
+  })
+
+  it('phép tính hay mô tả không có danh từ sau số thì không đếm', () => {
+    expect(illustrationCount('5 + 3 bằng mấy', '/assets/fluent/object-pencil.svg')).toBe(1)
+    expect(illustrationCount('7', '/assets/fluent/object-pencil.svg')).toBe(1)
+  })
+})
+
 describe('illustrationCount với số lớn hơn 10', () => {
   it('câu đếm đến 20 vẽ đủ số vật để đáp án khớp hình', () => {
     const star = quantityPicture('5 ngôi sao')?.imageUrl
