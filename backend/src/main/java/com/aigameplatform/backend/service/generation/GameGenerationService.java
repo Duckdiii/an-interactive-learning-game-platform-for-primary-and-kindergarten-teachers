@@ -211,7 +211,7 @@ public class GameGenerationService {
                 ValidationReport report = validateReplacement(baseGameDsl, currentQuestion,
                         generated.questions().getFirst(), targetQuestionId);
                 if (report.unsafe()) {
-                    log.warn("Regenerated question rejected by safety validation (attempt {})", attemptNumber);
+                    log.warn("Regenerated question rejected by safety validation (attempt {}): {}", attemptNumber, unsafeSummary(report));
                     throw new UnsafeContentException("Nội dung không phù hợp với trẻ em");
                 }
                 if (report.unavailable()) {
@@ -338,7 +338,7 @@ public class GameGenerationService {
                 ValidationReport report = validate(type, aiReport.output(), request, imageInput);
                 if (!report.valid()) {
                     if (report.unsafe()) {
-                        log.warn("Generated content rejected by safety validation (attempt {})", attemptNumber);
+                        log.warn("Generated content rejected by safety validation (attempt {}): {}", attemptNumber, unsafeSummary(report));
                         throw new UnsafeContentException("Nội dung không phù hợp với trẻ em");
                     }
                     if (report.unavailable()) {
@@ -608,6 +608,12 @@ public class GameGenerationService {
      * Ghi loại lỗi gốc và mã HTTP (503 quá tải, 404 sai model, 429 hết quota) để phân biệt được nguyên nhân. Không ghi message nào:
      * message có thể chứa dữ liệu giáo viên hoặc payload nhà cung cấp (xem providerErrorLogsMustNotContainTeacherOrProviderPayload).
      */
+    /** Chỉ đường dẫn và nhóm kiểm duyệt (không ghi nội dung) để biết đoạn nào bị chặn mà không lộ dữ liệu. */
+    private static List<String> unsafeSummary(ValidationReport report) {
+        return report.errors().stream().filter(e -> e.kind() == ValidationError.Kind.UNSAFE)
+                .map(e -> e.path() + " " + e.message()).toList();
+    }
+
     private static void logAiFailure(String what, Throwable e) {
         Throwable root = e;
         for (int depth = 0; depth < 10 && root.getCause() != null; depth++) root = root.getCause();
