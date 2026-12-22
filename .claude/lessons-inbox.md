@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Chạy script tạm sau khi lệnh ghi file bị từ chối
+- Lỗi: Write đè script tạm bị từ chối (chưa Read) nhưng lệnh Bash cùng lượt vẫn chạy bản cũ, chèn trùng import, key và field.
+- Phát hiện nhờ: script báo không khớp mẫu.
+- Nguyên nhân gốc: gửi Write và lệnh chạy file trong cùng một lượt, dùng lại tên file cũ.
+- Đề xuất chặn: script tạm sửa mã dùng tên mới, chỉ chạy sau khi Write thành công.
+
 ### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
 - Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
 - Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.

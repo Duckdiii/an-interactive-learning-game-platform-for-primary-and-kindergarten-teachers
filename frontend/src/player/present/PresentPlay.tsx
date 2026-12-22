@@ -18,6 +18,7 @@ import { useUiProfile } from '../profile/useUiProfile'
 import { getPlayableRenderer } from '../renderers'
 import type { AnyPlayableRenderer } from '../renderers'
 import PresentShell from '../shells/PresentShell'
+import JourneyTrack from '../theme/JourneyTrack'
 import Mascot from '../theme/Mascot'
 import { mascotStateFor } from '../theme/mascotState'
 import { useTheme } from '../theme/useTheme'
@@ -205,13 +206,10 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
         {theme.id === 'farm' ? <PlayScenery /> : null}
         {!fullGame ? <div className="flex items-center gap-6">
           <h1 className="font-display text-4xl font-extrabold leading-tight">{text.progress(state.index + 1, state.ids.length)}</h1>
-          <p role="img" aria-label={text.progress(state.index + 1, state.ids.length)} className="flex flex-1 flex-wrap gap-1 text-3xl text-play-accent">
-            {state.ids.map((id) => (
-              <span key={id} aria-hidden="true">
-                {recordOf(state, id).answered || recordOf(state, id).correct ? theme.progress.filled : theme.progress.empty}
-              </span>
-            ))}
-          </p>
+          <div className="min-w-0 flex-1">
+            <JourneyTrack done={state.ids.filter((id) => recordOf(state, id).answered || recordOf(state, id).correct).length} total={state.ids.length}
+              cheer={state.answeredHere && record.lastCorrect === true} />
+          </div>
           {replayButton}
           {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
         </div> : null}

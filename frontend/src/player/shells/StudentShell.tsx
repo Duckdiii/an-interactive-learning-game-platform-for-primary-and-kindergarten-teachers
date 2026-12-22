@@ -1,12 +1,13 @@
 import { viText } from '../../constants/viText'
 import { useUiProfile } from '../profile/useUiProfile'
 import { useTheme } from '../theme/useTheme'
+import JourneyTrack from '../theme/JourneyTrack'
 import PlayScenery from '../theme/PlayScenery'
 import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Học sinh (lớp 2 đến 5): tên game và "Câu x/y", đồng hồ và điểm ở thanh trên, thanh phản hồi dính đáy. */
-export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, scene, children }: ShellProps) {
+export default function StudentShell({ title, progress, answered = false, cheer = false, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, scene, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const showTimer = typeof remainingSeconds === 'number'
@@ -35,6 +36,7 @@ export default function StudentShell({ title, progress, score, remainingSeconds,
       </header>
       <main className="relative z-10 flex flex-1 flex-col play-safe-x [--play-pad-x:0px]">
         <div className="landscape-board flex flex-1 flex-col w-full rounded-3xl border-4 border-play-outline bg-play-surface/90 shadow-xl backdrop-blur-xs overflow-hidden">
+          <JourneyTrack done={progress.current - (answered ? 0 : 1)} total={progress.total} cheer={cheer} />
           {children}
         </div>
       </main>

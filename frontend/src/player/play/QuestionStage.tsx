@@ -341,11 +341,16 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
       <ConfettiEffect active={Boolean(result?.isCorrect)} />
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted} data-student-quiz={isQuiz && !toolsInHeader ? '' : undefined}>
-      <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
+      <PlayerShell title={title} progress={progress} answered={Boolean(result && !result.retryable)} cheer={Boolean(result?.isCorrect)} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
         scene={scene}
         showHotkeyHint onPause={() => setPaused(true)}
         extraControls={toolsInHeader ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
-        mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
+        mascot={profile.tokens.decoration ? (
+          // Chạm thì nhân vật nhún theo (key đổi để chạy lại); đứng yên lâu thì vẫy gọi.
+          <span key={activity} className={showHint ? 'mascot-wave' : activity > 0 && !result ? 'mascot-hop' : undefined}>
+            <Mascot state={!result && showHint ? 'greet' : mascotStateFor(result)} />
+          </span>
+        ) : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
           <div className={toolsInHeader ? 'hidden' : 'question-controls empty:hidden flex justify-center gap-2 mb-3'}>

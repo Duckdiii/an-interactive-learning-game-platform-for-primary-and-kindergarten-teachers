@@ -13,6 +13,7 @@ import Icon from '../ui/Icon'
 import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
 import { SceneContext, sceneFor } from '../../games/common/sceneContext'
 import PlayerShell from '../../player/shells/PlayerShell'
+import JourneyTrack from '../../player/theme/JourneyTrack'
 import { playerRootVars } from '../../player/theme/playerRootVars'
 import type { CSSProperties } from 'react'
 import MusicToggle from '../../player/audio/MusicToggle'
@@ -135,7 +136,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
           {scene ? (
             <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden lg:aspect-video lg:h-auto lg:max-w-5xl rounded-3xl border-4 border-ink"
               style={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties}>
-              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }}>
+              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }} answered={state.answered} cheer={state.answered && lastResult === true}>
                 <div className="flex w-full flex-1 flex-col justify-center">
                   <SceneContext.Provider value={scene}>
                     <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
@@ -159,6 +160,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
             className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-amber-900/15 bg-cover bg-center p-3 sm:p-5 shadow-xl"
             style={{ backgroundImage: theme.bgUrl ? `url(${theme.bgUrl})` : undefined }}
           >
+            <JourneyTrack done={state.index + (state.answered ? 1 : 0)} total={total} cheer={state.answered && lastResult === true} />
             {/* key ở khung: sang câu khác hoặc thử lại thì khung dựng lại nên hiệu ứng question-in chạy lại. */}
             <div key={`${state.index}-${state.attempt}`} className="question-in relative z-10 rounded-2xl bg-white/95 p-3 sm:p-4 shadow-sm backdrop-blur-xs">
               <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>

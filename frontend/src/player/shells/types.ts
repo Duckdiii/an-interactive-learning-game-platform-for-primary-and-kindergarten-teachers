@@ -9,6 +9,10 @@ export interface ShellProps {
   title: string
   /** Câu hiện tại (tính từ 1) trên tổng số câu. */
   progress: { current: number; total: number }
+  /** Câu này đã làm xong: đường hành trình tiến thêm một chặng. */
+  answered?: boolean
+  /** Câu này vừa trả lời đúng. */
+  cheer?: boolean
   /** Điểm hiện có; chỉ khung có điểm mới hiện. */
   score?: number
   /** Số giây còn lại của câu; `null` hoặc vắng là không đếm giờ. Chỉ khung có đồng hồ mới hiện. */

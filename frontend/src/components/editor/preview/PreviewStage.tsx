@@ -51,6 +51,8 @@ export default function PreviewStage({ gameType, Renderer, question, subject, ti
       scene={scene}
       title={title}
       progress={{ current: index + 1, total }}
+      answered={Boolean(result)}
+      cheer={Boolean(result?.isCorrect)}
       remainingSeconds={profile.interaction.timer ? question.timeLimitSeconds : null}
       feedback={
         result ? (

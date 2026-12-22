@@ -1407,3 +1407,26 @@ html[data-ambient-paused="true"] .results-ring-pulse,
 html[data-ambient-paused="true"] .feedback-plane-float {
   animation: none !important;
 }
+
+/* Đường hành trình (JourneyTrack): nhân vật trượt tới chặng mới rồi nhảy một cái. */
+.journey { display: flex; align-items: center; gap: 0.75rem; width: min(100%, 36rem); margin: 1.5rem auto 0.75rem; padding: 0 1.25rem; }
+.journey-road { position: relative; flex: 1; height: 0.75rem; border-radius: 999px; background: var(--color-play-surface); border: 2px solid var(--color-play-outline); }
+.journey-stop { position: absolute; top: 50%; width: 0.75rem; height: 0.75rem; transform: translate(-50%, -50%); border-radius: 999px; background: var(--color-play-outline); }
+.journey-stop[data-done] { background: var(--color-play-primary); }
+.journey-walker { position: absolute; bottom: -0.25rem; transform: translateX(-50%); font-size: 2rem; line-height: 1; transition: left 700ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.journey-step { display: inline-block; animation: journey-hop 500ms ease-out 200ms; }
+.journey-spark { position: absolute; top: -0.5rem; right: -0.75rem; font-size: 1.25rem; animation: journey-hop 700ms ease-out 2; }
+.journey-goal { font-size: 2rem; line-height: 1; white-space: nowrap; }
+.journey[data-arrived] .journey-goal { animation: journey-hop 600ms ease-out 700ms 3; }
+.mascot-hop { display: inline-block; animation: journey-hop 400ms ease-out; }
+.mascot-wave { display: inline-block; animation: mascot-wave 900ms ease-in-out 3; }
+@media (max-height: 760px) {
+  .journey { margin: 1rem auto 0; }
+  .journey-walker, .journey-goal { font-size: 1.5rem; }
+}
+@keyframes journey-hop { 40% { transform: translateY(-0.6rem) scale(1.1); } }
+@keyframes mascot-wave { 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .journey-walker { transition: none; }
+  .journey-step, .journey-spark, .journey[data-arrived] .journey-goal, .mascot-hop, .mascot-wave { animation: none; }
+}

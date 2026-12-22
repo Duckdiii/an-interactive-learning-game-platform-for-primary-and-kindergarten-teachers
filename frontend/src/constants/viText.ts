@@ -1183,6 +1183,7 @@ export const viText = {
     retry: 'Thử lại',
     pageTitle: 'Chơi',
     progressLabel: (current: number, total: number) => `Câu ${current}/${total}`,
+    journey: (done: number, total: number) => `Đã đi ${done} trên ${total} chặng tới đích`,
     secondsLeft: (seconds: number) => `${seconds} giây`,
     score: (points: number) => `${points} điểm`,
     startButton: 'Bắt đầu',
