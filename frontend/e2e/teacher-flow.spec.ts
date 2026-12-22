@@ -216,7 +216,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
       expect(totalScore).toBeGreaterThan(0)
       const progress = page.getByText(`Ong Vàng · ${totalScore} điểm · 1 câu`)
       await expect(progress).toBeVisible()
-      await guest.getByRole('button', { name: 'Câu tiếp theo' }).click()
+      // Game mầm non: câu tự chuyển sau phản hồi, không bấm "Câu tiếp theo".
       const secondQuestion = guest.getByRole('img', { name: 'Câu 2/2' })
       await expect(secondQuestion).toBeVisible()
 

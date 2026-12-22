@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-23 — Script tạo game hàng loạt làm rác tài khoản người dùng
+- Lỗi: tạo game liên tiếp trên staging bằng script mà không làm sạch màn tạo sau lần lỗi, và chạy hai hàng đợi trong cùng trang; sinh bản nháp thừa, nội dung lẫn lớp/dạng.
+- Phát hiện nhờ: game mang ý tưởng của kịch bản trước.
+- Nguyên nhân gốc: coi điều hướng nội bộ là trạng thái mới; không chờ xác nhận lượt trước xong.
+- Đề xuất chặn: thao tác tạo dữ liệu trên tài khoản thật chạy từng cái, kiểm trạng thái form trước khi bấm, đếm bản ghi sau mỗi lượt.
+
 ### 2026-12-22 — Chạy script tạm sau khi lệnh ghi file bị từ chối
 - Lỗi: Write đè script tạm bị từ chối (chưa Read) nhưng lệnh Bash cùng lượt vẫn chạy bản cũ, chèn trùng import, key và field.
 - Phát hiện nhờ: script báo không khớp mẫu.
@@ -614,6 +620,12 @@ Mẫu một mục:
 - Hậu quả: báo người dùng đã đạt, CI sẽ đỏ.
 - Đề xuất: sửa trong `src/games` hoặc `src/player` thì chạy `npx vitest run src/player src/games`, không chỉ thư mục vừa sửa.
 
+### 2026-12-23 — Đổi hành vi màn chơi mà không rà bài E2E
+
+- Lỗi: cho khung Bé tự chuyển câu, chỉ chạy vitest; `frontend/e2e/` vẫn bấm "Câu tiếp theo" nên CI đỏ.
+- Phát hiện: CI trên PR #171.
+- Đề xuất: đổi nút, chữ hay nhịp của màn chơi thì grep `frontend/e2e/` theo tên nút và chữ đó trước khi commit.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
@@ -761,3 +773,15 @@ Mẫu một mục:
 - Nguyên nhân gốc: đoán theo tên file, không tra nơi gọi.
 - Cách chặn: tầng 3. Trước khi sửa một màn, grep nơi import nó; chỉ có test import thì không phải đường chạy thật. Tầng 2 cho lỗi này: test `silentMascot` trong `QuestionStageJourney.test.tsx`.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-23 — Sửa bố cục cho một cỡ màn làm hỏng cỡ khác
+
+- Lỗi: đưa dòng mã trên TV vào thanh trên để hết cắt ở màn ngang thấp, nhưng không đo màn dọc 360px; nút "Nghe các đáp án" bị đẩy ra ngoài.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: sửa bố cục dùng chung thì đo ít nhất ngang thấp, dọc hẹp và desktop trước khi báo xong.
+
+### 2026-12-23 — Tự động đổi trạng thái phía giáo viên mà không xét màn học sinh đang xem
+
+- Lỗi: thêm tự đóng phòng khi mọi bạn đã xong, không kiểm màn học sinh làm gì khi phòng đóng; bé vừa nộp mất màn kết quả.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm hành vi đổi trạng thái dùng chung (đóng phòng, khóa game) thì đọc mọi màn đang nghe trạng thái đó trước khi viết.

@@ -218,12 +218,17 @@ export default function OrderingPlayable({ question, profile, onSubmit, playAudi
           <div className="flex items-center justify-center gap-2 flex-wrap">
             {correctOrder.map((stepId, i) => {
               const matched = question.steps.find((s) => s.id === stepId)
+              // Giữ hình trong đáp án: thẻ gốc có thể bị ẩn trên màn thấp, và bé chưa biết đọc nhận ra bước bằng hình.
+              const at = items.findIndex((s) => s.id === stepId)
+              const image = matched?.imageUrl || (autoImagesDistinct ? autoImages[at] : null)
               return (
                 <span
                   key={stepId}
                   className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-play-ink border border-amber-200 shadow-xs"
                 >
-                  <strong className="text-play-primary">{i + 1}.</strong> {matched?.text ?? stepId}
+                  <strong className="text-play-primary">{i + 1}.</strong> 
+                  {image ? <img src={image} alt="" aria-hidden="true" className="h-10 w-10 object-contain" /> : null}
+                  {matched?.text ?? (image ? null : stepId)}
                 </span>
               )
             })}

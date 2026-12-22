@@ -500,6 +500,42 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aTitleCopiedFromTheLearningGoalIsReplacedByTheGoalSentence() {
+        String idea = "Mục tiêu: đếm đến 5. Trẻ sẽ: chạm vào đáp án\nNội dung: quả táo";
+
+        assertThat(AbstractGameDslFactory.titleOf("Mục tiêu: đếm đến 5. Trẻ sẽ…", idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf(null, idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf(null, "Mục tiêu: đếm đến 1.000. Trẻ sẽ: đếm")).isEqualTo("Đếm đến 1.000");
+    }
+
+    @Test
+    void expressionCardsGetNoPicture() {
+        var factory = new QuizGameDslFactory(new Random(1), GameAssetCatalogFixture.ASSETS);
+        String asset = "banana";
+
+        assertThat(factory.cardImageOf(asset, "30 + 10")).isNull();
+        assertThat(factory.cardImageOf(asset, "24−4")).isNull();
+        assertThat(factory.cardImageOf(asset, "24 – 4")).isNull();
+        assertThat(factory.cardImageOf(asset, "7:30")).isEqualTo(factory.imageOf(asset));
+        assertThat(factory.cardImageOf(asset, "Quả chuối")).isEqualTo(factory.imageOf(asset));
+    }
+
+    @Test
+    void kindergartenNumberOptionsAreInAscendingOrderAndKeepTheRightAnswer() throws IOException {
+        var output = MAPPER.readValue("""
+                {"questions": [{"text": "Có mấy con cá?", "options": ["4", "1", "2"], "correctIndex": 2}]}""", QuizAiOutput.class);
+        var request = new GameDslRequest("Đếm con vật", Subject.MATH, GradeLevel.KINDERGARTEN);
+
+        for (long seed = 0; seed < 20; seed++) {
+            QuizQuestionDsl question = ((QuizGameDsl) registry(new Random(seed)).create(GameType.QUIZ, output, request)).questions().get(0);
+
+            assertThat(question.options()).extracting(TextChoiceDsl::text).containsExactly("1", "2", "4");
+            assertThat(question.options()).filteredOn(o -> o.id().equals(question.correctOptionId()))
+                    .extracting(TextChoiceDsl::text).containsExactly("2");
+        }
+    }
+
+    @Test
     void usesTheShortTitleChosenByTheAi() {
         assertThat(AbstractGameDslFactory.titleOf("  Bé đếm vịt  ", "Tạo game cho bé đếm số con vịt")).isEqualTo("Bé đếm vịt");
     }

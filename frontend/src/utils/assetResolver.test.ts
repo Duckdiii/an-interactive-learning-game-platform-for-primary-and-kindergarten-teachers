@@ -55,3 +55,8 @@ describe('assetResolver', () => {
     expect(resolveAssetUrl(undefined, undefined)).toBeNull()
   })
 })
+
+it('thẻ là phép tính thì không đoán hình số', () => {
+  expect(resolveAssetUrl('30 + 10')).toBeNull()
+  expect(resolveAssetUrl('24−4', 'number 4')).toBeNull()
+})

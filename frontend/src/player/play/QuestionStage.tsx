@@ -104,11 +104,12 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const explanationText = result?.explanation?.trim() || null
 
   useEffect(() => {
-    // Có lời giải thích sư phạm (FLD-13) thì không tự chuyển sau 1.5s để học sinh đọc kịp rồi tự bấm Câu tiếp theo.
-    if (!autoAdvance || !result || result.retryable || clockHalted || explanationText) return
+    // Có lời giải thích sư phạm (FLD-13): học sinh tự đọc rồi bấm; khung Bé (chưa đọc được) chỉ chờ lâu hơn rồi vẫn chuyển.
+    if (!autoAdvance || !result || result.retryable || clockHalted || (explanationText && profile.band !== 'be')) return
 
-    const deadline = Date.now() + 4_000
-    let timer = window.setTimeout(advanceAfterFeedback, 1_500)
+    const delay = explanationText ? 5_000 : 1_500
+    const deadline = Date.now() + delay + 2_500
+    let timer = window.setTimeout(advanceAfterFeedback, delay)
 
     function advanceAfterFeedback() {
       const timeLeft = deadline - Date.now()
@@ -120,7 +121,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     }
 
     return () => window.clearTimeout(timer)
-  }, [autoAdvance, result, clockHalted, advance, explanationText])
+  }, [autoAdvance, result, clockHalted, advance, explanationText, profile.band])
   // Thời gian đã dừng không tính vào thời gian làm bài gửi lên máy chủ (điểm theo tốc độ).
   const haltedTotal = useRef(0)
   const haltedSince = useRef<number | null>(null)

@@ -45,7 +45,7 @@ export default function NicknameScreen({ info, initialValue = '', serverError = 
 
   return (
     <main data-band={band} className="grid min-h-screen place-items-start bg-play-page play-safe-x play-safe-y text-play-ink md:place-items-center">
-      <div className="w-full min-w-0 md:max-w-md md:rounded-2xl md:border md:border-play-outline md:bg-play-surface md:p-8">
+      <div className="nickname-card w-full min-w-0 md:max-w-md md:rounded-2xl md:border md:border-play-outline md:bg-play-surface md:p-8">
         <h1 className="text-3xl font-bold">{info.gameTitle}</h1>
         <p className="mt-1 text-play-ink-soft">
           {text.meta(subjectLabel(info.metadata.subject), gradeLevelLabel(info.metadata.gradeLevel), info.questionCount)}

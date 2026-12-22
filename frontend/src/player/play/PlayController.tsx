@@ -1,11 +1,12 @@
 import axios from 'axios'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { viText } from '../../constants/viText'
 import type { PlayerSession, PublishInfo, StudentGame } from '../../types/game-student.types'
 import { getPlayerApi } from '../api'
 import type { PlayerApi } from '../api'
 import { RealPlayerApi } from '../api/realPlayerApi'
-import { isAudioLocked, resumeAudioContext, unlockAudio } from '../audio/audioLock'
+import { isAudioLocked, unlockAudio } from '../audio/audioLock'
 import MusicToggle from '../audio/MusicToggle'
 import { useTheme } from '../theme/useTheme'
 import TapToStart from '../audio/TapToStart'
@@ -35,6 +36,10 @@ interface PlayControllerProps {
   shareCode: string
   info: PublishInfo
   covered?: boolean
+  /** Dòng chữ của phòng chơi chung (mã trên TV): nằm trong thanh trên, không đẩy sân chơi ra ngoài màn. */
+  /** Phòng chơi: báo bạn này đã nộp xong, để đóng phòng không xóa màn kết quả. */
+  onFinished?: () => void
+  badge?: ReactNode
   room?: { session: PlayerSession; game: StudentGame; progress?: StoredProgress }
 }
 
@@ -59,7 +64,7 @@ const isSessionGone = (error: unknown) => axios.isAxiosError(error) && [404, 409
 const sessionFromStored = (stored: StoredSession): PlayerSession => ({ ...stored, sessionType: 'SELF', status: 'ACTIVE', expiresAt: '' })
 
 /** Nối PlayerApi với renderer: biệt danh, màn vào theo khung, vào chơi (tạo phiên, tải câu hỏi), từng câu, màn xong. Chạy bên trong UiProfileProvider. */
-export default function PlayController({ shareCode, info, room, covered = false }: PlayControllerProps) {
+export default function PlayController({ onFinished, shareCode, info, room, covered = false, badge }: PlayControllerProps) {
   const profile = useUiProfile()
   const theme = useTheme()
   const [state, dispatch] = useReducer(playReducer, room, (joined) => joined
@@ -105,19 +110,19 @@ export default function PlayController({ shareCode, info, room, covered = false 
   // `online` và nút "Thử lại" có thể cùng lúc: chỉ một lượt vào chơi chạy, nếu không sẽ tạo hai phiên và lưu nhầm phiên thứ hai.
   const starting = useRef(false)
 
-  const start = async () => {
+  const start = async (tapped = false) => {
     if (nickname === null || starting.current) return
 
     starting.current = true
 
     try {
-      await startOnce(nickname)
+      await startOnce(nickname, tapped)
     } finally {
       starting.current = false
     }
   }
 
-  const startOnce = async (nickname: string) => {
+  const startOnce = async (nickname: string, tapped: boolean) => {
     dispatch({ type: 'START' })
 
     const fail = (error: unknown) => {
@@ -168,7 +173,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
     try {
       game ??= await loaded.getGameForStudent(session!.sessionId)
 
-      setTapPending(autoRead && isAudioLocked())
+      setTapPending(!tapped && autoRead && isAudioLocked())
       setPlayKey(session!.sessionId)
       dispatch({ type: 'STARTED', session: session!, game, progress })
     } catch (error) {
@@ -182,6 +187,12 @@ export default function PlayController({ shareCode, info, room, covered = false 
   useEffect(() => {
     if (answered) saveProgress(shareCode, { score: answered.score, correctCount: answered.correctCount, streak: answered.streak, bestStreak: answered.bestStreak })
   }, [answered, shareCode])
+
+  const finished = state.phase === 'finished'
+
+  useEffect(() => {
+    if (finished) onFinished?.()
+  }, [finished, onFinished])
 
   // Mạng về trong lúc đang ở màn lỗi vào chơi thì tự thử lại.
   useEffect(() => {
@@ -226,8 +237,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
           autoRead={autoRead}
           onAutoReadChange={setAutoRead}
           onStart={() => {
-            resumeAudioContext()
-            void start()
+            void unlockAudio()
+            void start(true)
           }}
         />
       )
@@ -250,7 +261,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
           total={state.total}
           score={state.score}
           bestStreak={state.bestStreak}
-          reward={<EggReward playKey={playKey} />}
+          reward={<>{badge}<EggReward playKey={playKey} /></>}
           onReplay={room ? undefined : replay}
           // Không có gì để xem lại (tiếp tục phiên đã nộp hết từ trước khi tải lại trang) thì không mở màn xem lại.
           onReview={state.history.length > 0 ? () => dispatch({ type: 'OPEN_REVIEW' }) : undefined}
@@ -285,7 +296,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
         {blocksForRotation ? <RotatePrompt onStayPortrait={() => setStayPortrait(true)} /> : null}
         <QuestionStage
           onHaltedChange={setMusicPaused}
-          extraControls={music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : undefined}
+          extraControls={badge || music.available ? <>{badge}{music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}</> : undefined}
           gameType={info.gameType}
           subject={info.metadata.subject}
           covered={blocksForRotation || covered}
@@ -304,7 +315,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
           result={state.result}
           isLast={state.index + 1 >= total}
           autoRead={autoRead}
-          autoAdvance={!room && state.session.sessionType === 'SELF' && touchDevice}
+          // Mầm non chưa đọc được nút: tự chuyển câu ở mọi chỗ chơi.
+          autoAdvance={profile.band === 'be' || (!room && state.session.sessionType === 'SELF' && touchDevice)}
           onAnswered={(result, answer) => dispatch({ type: 'ANSWERED', questionId: question.id, answer, result })}
           onNext={nextQuestion}
         />

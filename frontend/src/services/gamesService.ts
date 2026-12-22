@@ -58,12 +58,16 @@ function generateOne(request: GenerateGameRequest, signal?: AbortSignal): Promis
   // Lệch contract có chủ đích (xem utils/generateRequest.ts): giao diện cho bỏ trống khối lớp và môn, nhưng openapi.yaml bắt buộc. Không gọi API thật khi thiếu.
   if (!request.subject || !request.gradeLevel) return Promise.reject(new GenerateBlockedError())
 
-  return postGenerateGame(request, signal)
+  // Máy chủ báo AI quá hạn thì chưa lưu gì: gửi lại đúng một lần, giáo viên không phải bấm lại.
+  return postGenerateGame(request, signal).catch((error: unknown) => {
+    if (signal?.aborted || parseApiError(error, '').code !== 'AI_GENERATION_TIMEOUT') throw error
+    return postGenerateGame(request, signal)
+  })
 }
 
 /**
  * Tạo game bằng AI (UC-02), mỗi yêu cầu một loại game, chạy SONG SONG (tối đa ba, dưới giới hạn 10 yêu cầu mỗi phút) và trả kết quả riêng cho từng loại, theo đúng
- * thứ tự yêu cầu. Không tự thử lại (kể cả 429): giáo viên bấm "Thử lại" cho phần còn thiếu. `signal` hủy mọi yêu cầu đang chờ.
+ * thứ tự yêu cầu. Chỉ tự thử lại một lần khi máy chủ báo AI quá hạn; còn lại (kể cả 429): giáo viên bấm "Thử lại" cho phần còn thiếu. `signal` hủy mọi yêu cầu đang chờ.
  */
 export async function createGames(requests: ReadonlyArray<GenerateGameRequest>, signal?: AbortSignal): Promise<CreateGameOutcome[]> {
   if (requests.length > MAX_GAMES_PER_REQUEST) throw new RangeError('Tối đa ' + MAX_GAMES_PER_REQUEST + ' trò chơi mỗi lần tạo')

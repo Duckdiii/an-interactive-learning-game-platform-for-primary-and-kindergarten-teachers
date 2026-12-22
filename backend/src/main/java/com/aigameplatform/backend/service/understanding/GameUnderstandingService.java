@@ -148,7 +148,8 @@ public class GameUnderstandingService {
         GameUnderstanding card = output.understanding();
         GameType gameType = card.gameType() == null ? GameType.QUIZ : card.gameType();
         List<GameType> alternatives = nonNull(card.alternativeGameTypes()).stream()
-                .filter(Objects::nonNull).filter(type -> type != gameType).distinct().limit(2).toList();
+                .filter(Objects::nonNull).filter(type -> type != gameType && type != GameType.SPOT_THE_TARGET)
+                .distinct().limit(2).toList();
         List<GameUnderstanding.UnsupportedNeed> unsupported = nonNull(card.unsupported()).stream()
                 .filter(Objects::nonNull)
                 .filter(item -> !blank(item.need()) && !blank(item.fallback()))
