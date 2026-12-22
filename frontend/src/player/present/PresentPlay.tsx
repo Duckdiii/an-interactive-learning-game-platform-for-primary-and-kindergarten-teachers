@@ -51,7 +51,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
   const profile = useUiProfile()
   const theme = useTheme()
   const [state, dispatch] = useReducer(presentReducer, game.questions, (questions) => initialPresentState(questions.map((question) => question.id)))
-  const music = useBackgroundMusic(state.phase === 'play' && !state.paused, theme.id)
+  const music = useBackgroundMusic(state.phase === 'play' && !state.paused, theme.id, game.metadata.presentation?.music)
   const completionPlayed = useRef(false)
   const finishedAll = state.phase === 'result' && state.ids.length > 0 && state.ids.every((id) => recordOf(state, id).answered)
   useEffect(() => {
@@ -213,7 +213,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
             ))}
           </p>
           {replayButton}
-          <MusicToggle on={music.on} onToggle={music.toggle} />
+          {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
         </div> : null}
         <div className="flex min-h-0 flex-1 gap-6">
           <section aria-label={fullGame ? text.progress(state.index + 1, state.ids.length) : undefined}
@@ -222,7 +222,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
               <div className={`flex shrink-0 items-center gap-4 px-4 py-2 max-sm:portrait:pr-14 ${compactFullscreen ? 'landscape-present-hud' : ''}`}>
                 {/* Nghe chọn hình dùng nút trong canvas khi câu còn hiển thị. */}
                 {!isAudioVisual || revisitingAnswer ? replayButton : null}
-                <MusicToggle on={music.on} onToggle={music.toggle} />
+                {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
                 <p role="status" className="text-2xl font-bold max-sm:portrait:text-sm">{result ? bubble : ''}</p>
               </div>
             ) : null}

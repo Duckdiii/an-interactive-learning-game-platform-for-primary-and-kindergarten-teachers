@@ -118,7 +118,7 @@ class GameDslFactoryTest {
 
         var metadata = registry(new Random(1)).create(GameType.QUIZ, withPresentation, REQUEST).metadata();
 
-        assertThat(metadata.presentation()).isEqualTo(new com.aigameplatform.backend.dto.dsl.PresentationDsl("ocean", null, "arc"));
+        assertThat(metadata.presentation()).isEqualTo(new com.aigameplatform.backend.dto.dsl.PresentationDsl("ocean", null, "arc", null));
         assertThat(registry(new Random(1)).create(GameType.QUIZ, withoutPresentation, REQUEST).metadata().presentation()).isNull();
         assertThat(MAPPER.valueToTree(registry(new Random(1)).create(GameType.QUIZ, withoutPresentation, REQUEST)).toString())
                 .doesNotContain("presentation");

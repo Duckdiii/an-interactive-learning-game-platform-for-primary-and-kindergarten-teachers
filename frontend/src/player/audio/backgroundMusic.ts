@@ -19,8 +19,8 @@ const TRACK_BY_THEME: Readonly<Record<string, string>> = {
   market: 'music.cute',
 }
 
-export function musicUrlForTheme(themeId: string | undefined): string {
-  return soundPath('music', (themeId && TRACK_BY_THEME[themeId]) || DEFAULT_TRACK) ?? ''
+export function musicUrlForTheme(themeId: string | undefined, chosen?: string | null): string {
+  return soundPath('music', chosen || (themeId && TRACK_BY_THEME[themeId]) || DEFAULT_TRACK) ?? ''
 }
 
 export interface BackgroundMusic {

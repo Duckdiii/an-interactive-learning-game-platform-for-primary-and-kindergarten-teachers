@@ -691,3 +691,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: bỏ phép "hình phải khớp danh từ" nhưng không hỏi "loại hình nào trong danh mục không phải vật để đếm?" (thẻ số, chữ, dấu, nền).
 - Cách chặn: đã có test cho thẻ số; khi nới một điều kiện lọc thì liệt kê các loại đầu vào từng bị điều kiện cũ loại ra và thêm test cho từng loại.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Đặt version migration theo danh sách xếp theo chữ
+- Lỗi: tạo `V10__game_music.sql` trong khi repo đã tới V43 (V10 đã tồn tại).
+- Phát hiện nhờ: `node scripts/db/check-migrations.mjs` trước khi commit; `./mvnw test` vẫn xanh vì test không chạy Flyway.
+- Nguyên nhân gốc: xem version mới nhất bằng `ls | tail`, sắp theo chữ nên V9 đứng cuối.
+- Cách chặn: tầng 2, đã có `check-migrations.mjs` (CI và pre-commit). Khi thêm migration thì xem bằng `ls | sort -V`.
+- Trạng thái: CHỜ DUYỆT

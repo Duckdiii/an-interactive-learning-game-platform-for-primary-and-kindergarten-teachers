@@ -375,7 +375,8 @@ public class GameService {
             copy.setPresentation(new GamePresentation(
                     source.getPresentation().getWorld(),
                     source.getPresentation().getCarrier(),
-                    source.getPresentation().getLayout()));
+                    source.getPresentation().getLayout(),
+                    source.getPresentation().getMusic()));
         }
         copy.setStatus(GameStatus.DRAFT);
         copy.setShareCode(null);

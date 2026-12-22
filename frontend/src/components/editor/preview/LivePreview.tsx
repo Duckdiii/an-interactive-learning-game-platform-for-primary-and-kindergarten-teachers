@@ -5,7 +5,9 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { resolveUiProfile } from '../../../player/profile/resolveUiProfile'
 import { getPlayableRenderer } from '../../../player/renderers'
 import { playerRootVars } from '../../../player/theme/playerRootVars'
-import type { GamePresentation, GameType, PresentationCarrier, PresentationWorld, QuestionDsl, Subject } from '../../../types/game-dsl.types'
+import type { GamePresentation, GameType, PresentationCarrier, PresentationMusic, PresentationWorld, QuestionDsl, Subject } from '../../../types/game-dsl.types'
+import { musicUrlForTheme } from '../../../player/audio/backgroundMusic'
+import { audioSource } from '../../../services/pipeline/audioSource'
 import { editorPresentation } from './editorPresentation'
 import GameTypeCover from '../../ui/GameTypeCover'
 import Dialog from '../../ui/Dialog'
@@ -91,6 +93,27 @@ function ChipGroup<T extends string>({ title, label, items, active, onSelect }: 
 type PresentationControlsProps = Pick<LivePreviewProps,
   'gameType' | 'subject' | 'topic' | 'presentation' | 'seed' | 'title' | 'onPresentationChange'>
 
+const MUSIC_LABELS: Record<PresentationMusic, string> = {
+  'music.happy': 'Vui tươi', 'music.cute': 'Dễ thương', 'music.calm': 'Êm dịu',
+  'music.playful': 'Tinh nghịch', 'music.energetic': 'Sôi động', none: 'Không nhạc',
+}
+
+function MusicPicker({ themeId, music, onChange }: { themeId: string; music?: PresentationMusic; onChange: (music?: PresentationMusic) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <label className="flex items-center gap-1.5 text-xs font-bold text-ink-soft">
+        Nhạc nền
+        <select value={music ?? ''} onChange={(event) => onChange((event.target.value || undefined) as PresentationMusic | undefined)}
+          className="min-h-9 rounded-lg border border-ink/15 bg-white px-2 text-xs font-bold text-ink">
+          <option value="">Tự chọn theo nền</option>
+          {Object.entries(MUSIC_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+        </select>
+      </label>
+      {music === 'none' ? null : <audio aria-label="Nghe thử nhạc nền" controls preload="none" src={audioSource(musicUrlForTheme(themeId, music))} className="h-9 max-w-full" />}
+    </div>
+  )
+}
+
 export function PresentationControls({ gameType, subject, topic, presentation, seed, title, onPresentationChange }: PresentationControlsProps) {
   const { theme, presentation: resolved } = editorPresentation({ presentation, subject, gameType, topic, seed: seed ?? title })
   return (
@@ -101,6 +124,7 @@ export function PresentationControls({ gameType, subject, topic, presentation, s
         <ChipGroup title="Vật mang đáp án" label="Chọn vật mang đáp án" items={PREVIEW_CARRIER_ITEMS} active={resolved.carrier}
           onSelect={(carrier) => onPresentationChange?.({ carrier })} />
       ) : null}
+      <MusicPicker themeId={theme.id} music={presentation?.music} onChange={(music) => onPresentationChange?.({ music })} />
     </div>
   )
 }

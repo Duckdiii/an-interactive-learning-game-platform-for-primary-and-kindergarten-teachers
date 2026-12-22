@@ -46,7 +46,11 @@ export type PresentationWorld = 'farm' | 'ocean' | 'jungle' | 'space'
 export type PresentationCarrier = 'balloon' | 'bubble' | 'planet' | 'fruit' | 'card' | 'fish' | 'flower'
 export type PresentationLayout = 'scatter' | 'row' | 'arc'
 
+export type PresentationMusic = 'music.happy' | 'music.cute' | 'music.calm' | 'music.playful' | 'music.energetic' | 'none'
+
 export interface GamePresentation {
+  /** Nhạc nền giáo viên chọn; thiếu thì theo nền. */
+  music?: PresentationMusic
   world?: PresentationWorld
   carrier?: PresentationCarrier
   layout?: PresentationLayout

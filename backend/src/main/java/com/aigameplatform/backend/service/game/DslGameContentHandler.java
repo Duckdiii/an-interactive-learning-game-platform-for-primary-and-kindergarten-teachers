@@ -225,13 +225,20 @@ public class DslGameContentHandler implements GameContentHandler {
                 revision);
         ObjectNode revised = jsonMapper.valueToTree(dsl);
         MediaCarryOver.restore(content, revised);
-        // Cách trình bày là tùy chọn trong đầu ra AI: AI bỏ trống thì giữ cách trình bày giáo viên đang dùng.
-        if (!revised.path("metadata").has("presentation") && metadata.has("presentation")) {
-            ((ObjectNode) revised.get("metadata")).set("presentation", metadata.get("presentation"));
-        }
+        keepPresentation(metadata, revised);
         // Công tắc đếm ngược không nằm trong đầu ra AI: giữ lựa chọn của giáo viên.
         keepTimerSetting(metadata, revised);
         return revised;
+    }
+
+    /** Cách trình bày là tùy chọn trong đầu ra AI và nhạc nền thì AI không sinh: giữ lựa chọn giáo viên đang dùng. */
+    private static void keepPresentation(JsonNode oldMetadata, ObjectNode result) {
+        if (!oldMetadata.has("presentation") || !(result.path("metadata") instanceof ObjectNode metadata)) return;
+        if (!(metadata.path("presentation") instanceof ObjectNode presentation)) {
+            metadata.set("presentation", oldMetadata.get("presentation"));
+        } else if (oldMetadata.path("presentation").has("music")) {
+            presentation.set("music", oldMetadata.path("presentation").get("music"));
+        }
     }
 
     private static void keepTimerSetting(JsonNode oldMetadata, ObjectNode result) {
@@ -258,6 +265,7 @@ public class DslGameContentHandler implements GameContentHandler {
                 .toList();
         ObjectNode preview = jsonMapper.valueToTree(generated);
         keepTimerSetting(content.path("metadata"), preview);
+        keepPresentation(content.path("metadata"), preview);
         preview.set("questions", jsonMapper.valueToTree(questions));
         if (visualImage(generated) && entities.stream().anyMatch(q -> q.getAudioUrl() != null)) {
             preview.put("schemaVersion", GameDslSchemaRegistry.VISUAL_CLOZE_IMAGE_AUDIO_VERSION);

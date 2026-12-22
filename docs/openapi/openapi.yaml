@@ -4394,6 +4394,10 @@ components:
                 layout:
                   type: string
                   enum: [scatter, row, arc]
+                music:
+                  type: string
+                  enum: [music.happy, music.cute, music.calm, music.playful, music.energetic, none]
+                  description: Nhạc nền giáo viên chọn; `none` = không nhạc; thiếu thì theo nền. AI không sinh.
         gameplaySettings:
           type: object
           required: [hitboxScale]
@@ -5514,6 +5518,10 @@ components:
         questionCount:
           type: integer
           minimum: 1
+        music:
+          type: [string, 'null']
+          enum: [music.happy, music.cute, music.calm, music.playful, music.energetic, none, null]
+          description: `metadata.presentation.music` của game; null thì nhạc theo nền.
 
     PlayRequest:
       type: object
