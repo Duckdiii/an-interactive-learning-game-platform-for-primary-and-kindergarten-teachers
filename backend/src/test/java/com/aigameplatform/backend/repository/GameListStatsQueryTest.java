@@ -20,6 +20,7 @@ import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Chạy thật hai truy vấn gom nhóm của GET /games (JPQL + ánh xạ projection) trên H2 chế độ PostgreSQL. */
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:game_list_stats;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "spring.datasource.username=sa",

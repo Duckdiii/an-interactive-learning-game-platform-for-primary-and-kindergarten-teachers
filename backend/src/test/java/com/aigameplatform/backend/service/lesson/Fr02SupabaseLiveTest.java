@@ -27,6 +27,7 @@ import jakarta.persistence.EntityManager;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -39,6 +40,7 @@ import org.springframework.mock.web.MockMultipartFile;
  * synthetic lesson content only. Run with Flyway disabled and schema validation enabled.
  */
 @EnabledIfEnvironmentVariable(named = "RUN_FR02_SUPABASE_LIVE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate",

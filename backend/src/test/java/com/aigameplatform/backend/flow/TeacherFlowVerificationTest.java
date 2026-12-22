@@ -3,6 +3,7 @@ package com.aigameplatform.backend.flow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -13,6 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
  * Luồng chính giáo viên với cổng AI giả ({@link FakeAiConfiguration}): miễn phí, chạy trên CI. Chạy riêng và in nơi lưu
  * bằng chứng: {@code node scripts/verify-flow.mjs}.
  */
+@Tag("integration")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.moderation.required=false",
         // Chỉ cho H2 của test này: profile test tắt Flyway và để ddl-auto none nên chưa có bảng nào.

@@ -36,6 +36,7 @@ import java.util.concurrent.Executors;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -51,6 +52,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Opt-in real-Supabase publish smoke. All rows and content are synthetic; moderation is stubbed. */
 @EnabledIfEnvironmentVariable(named = "RUN_FR07_SUPABASE_LIVE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate",

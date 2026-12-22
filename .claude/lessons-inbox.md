@@ -626,6 +626,11 @@ Mẫu một mục:
 - Phát hiện: CI trên PR #171.
 - Đề xuất: đổi nút, chữ hay nhịp của màn chơi thì grep `frontend/e2e/` theo tên nút và chữ đó trước khi commit.
 
+### 2026-12-23 — Ghi vào tài liệu quy tắc chưa đối chiếu với code
+- Lỗi: viết trong `docs/testing/strategy.md` rằng test gọi dịch vụ thật chỉ chạy khi đặt `RUN_LIVE_*`; repo còn nhiều cờ khác, người đọc có thể tưởng an toàn.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: câu khẳng định "chỉ/mọi" trong tài liệu thì grep toàn repo để kiểm trước khi viết.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau

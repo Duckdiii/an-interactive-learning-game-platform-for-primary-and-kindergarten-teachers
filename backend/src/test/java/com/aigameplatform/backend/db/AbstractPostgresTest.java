@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.db;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.extension.ConditionEvaluationResult;
 import org.junit.jupiter.api.extension.ExecutionCondition;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +18,7 @@ import org.testcontainers.utility.DockerImageName;
  * Chạy Spring Boot trên PostgreSQL thật trong Docker (có pgvector như Supabase), với Flyway và {@code ddl-auto: validate}
  * như khi triển khai. Bổ sung cho profile {@code test} (H2, Flyway tắt), vốn không kiểm được migration và kiểu jsonb.
  */
+@Tag("integration")
 @SpringBootTest(properties = {
         // Placeholder bắt buộc của application.yml; URL thật do @ServiceConnection cấp.
         "DB_URL=jdbc:postgresql://unused", "DB_USERNAME=unused", "DB_PASSWORD=unused",
