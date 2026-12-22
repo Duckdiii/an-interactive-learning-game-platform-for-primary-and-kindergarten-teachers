@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { speechLangFor } from '../../../utils/speechLang'
+import { speechLangFor, speechRateFor } from '../../../utils/speechLang'
 import { viText } from '../../../constants/viText'
 import { useVoicePreference } from './VoiceContext'
 
@@ -47,7 +47,7 @@ function SpeechButton({ id, content, language: requested }: { id: string; conten
     const utterance = new SpeechSynthesisUtterance(content)
     utterance.lang = language
     utterance.voice = voice
-    utterance.rate = 0.9
+    utterance.rate = Math.min(0.9, speechRateFor(language))
     utterance.onend = () => setSpeaking(false)
     utterance.onerror = () => setSpeaking(false)
     window.speechSynthesis.cancel()

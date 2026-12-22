@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { speechLangFor } from '../../utils/speechLang'
+import { speechLangFor, speechRateFor } from '../../utils/speechLang'
 import { Howl } from 'howler'
 import { audioSource } from '../../services/pipeline/audioSource'
 import { beginNarration, howlNarration } from './narrationActivity'
@@ -45,6 +45,7 @@ export function useQuestionAudio(audioUrl: string | undefined, options: Question
     try {
       const utterance = new SpeechSynthesisUtterance(ttsText)
       utterance.lang = speechLangFor(ttsText, ttsLanguage)
+      utterance.rate = speechRateFor(utterance.lang)
       const release = beginNarration()
       stopSpeech()
       releaseSpeechRef.current = release
