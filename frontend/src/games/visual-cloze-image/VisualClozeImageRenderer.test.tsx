@@ -292,6 +292,25 @@ describe('VisualClozeImageRenderer', () => {
   })
 })
 
+it('prefers the blank inside the picture over a nearby blank button when dropping', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('orientation: landscape'), addEventListener() {}, removeEventListener() {} }))
+  const submit = onSubmit()
+  const question = { ...visualClozeImageDemo, blanks: [{ id: 'low', x: 600, y: 420 }, { id: 'other', x: 200, y: 420 }] }
+  render(<VisualClozeImageRenderer question={question} onSubmit={submit} />)
+  const scene = screen.getByTestId('visual-cloze-scene-drop-zone')
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
+  vi.spyOn(scene, 'getBoundingClientRect').mockReturnValue(box(0, 0, 800, 480))
+  // Nút của ô khác nằm ngay dưới điểm thả.
+  vi.spyOn(screen.getByTestId('visual-cloze-blank-other'), 'getBoundingClientRect').mockReturnValue(box(560, 486, 80, 64))
+  document.elementFromPoint = () => scene
+  const option = screen.getByRole('button', { name: 'Con ong' })
+  fireEvent.touchStart(option, { touches: [{ identifier: 1, clientX: 900, clientY: 100 }] })
+  fireEvent.touchEnd(option, { changedTouches: [{ identifier: 1, clientX: 600, clientY: 470 }], touches: [] })
+  await waitFor(() => expect(submit).toHaveBeenCalledWith({ placements: [{ blankId: 'low', optionId: 'bee' }] }))
+  delete (document as { elementFromPoint?: unknown }).elementFromPoint
+  vi.unstubAllGlobals()
+})
+
 it('keeps placements across rotation and exposes separate controls for neighboring blanks', async () => {
   let compact = true
   let onChange: (() => void) | undefined

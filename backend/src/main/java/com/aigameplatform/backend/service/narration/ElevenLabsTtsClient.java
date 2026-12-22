@@ -13,6 +13,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class ElevenLabsTtsClient {
+    /** Học sinh tiểu học mới học tiếng Anh: đọc chậm hơn mặc định (khoảng cho phép 0.7-1.2) để nghe rõ. */
+    private static final double SPEED = 0.85;
     private final RestClient restClient;
     private final String endpoint;
     private final String apiKey;
@@ -35,6 +37,15 @@ public class ElevenLabsTtsClient {
     }
 
     public SynthesizedAudio synthesizeEnglish(String sourceText) {
+        return synthesize(sourceText, SPEED);
+    }
+
+    /** Câu khen/nhắc: giữ tốc độ thường vì frontend đã tự phát chậm "Correct!". */
+    SynthesizedAudio synthesizeEnglishAtNormalSpeed(String sourceText) {
+        return synthesize(sourceText, 1.0);
+    }
+
+    private SynthesizedAudio synthesize(String sourceText, double speed) {
         if (sourceText == null || sourceText.isBlank())
             throw new IllegalArgumentException("Narration text is required");
         String text = Normalizer.normalize(sourceText.trim(), Normalizer.Form.NFC);
@@ -46,14 +57,14 @@ public class ElevenLabsTtsClient {
 
         String requestUri = UriComponentsBuilder.fromUriString(endpoint)
                 .pathSegment(voiceId)
-                .queryParam("output_format", "mp3_44100_128")
+                .queryParam("output_format", "mp3_44100_64")
                 .queryParam("enable_logging", false)
                 .build().encode().toUriString();
         byte[] audio = restClient.post().uri(requestUri)
                 .header("xi-api-key", apiKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.valueOf("audio/mpeg"))
-                .body(Map.of("text", text, "model_id", modelId))
+                .body(Map.of("text", text, "model_id", modelId, "voice_settings", Map.of("speed", speed)))
                 .exchange((request, response) -> {
                     try (response) {
                         if (!response.getStatusCode().is2xxSuccessful())

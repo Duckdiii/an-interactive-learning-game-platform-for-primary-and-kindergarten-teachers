@@ -17,7 +17,7 @@ import org.springframework.web.client.RestClient;
 
 class ElevenLabsTtsClientTest {
     private static final String ENDPOINT = "https://api.elevenlabs.io/v1/text-to-speech/voice-test"
-            + "?output_format=mp3_44100_128&enable_logging=false";
+            + "?output_format=mp3_44100_64&enable_logging=false";
 
     @Test
     void sendsConfiguredVoiceAndModelAndValidatesReturnedMp3() {
@@ -31,7 +31,8 @@ class ElevenLabsTtsClientTest {
                 .andExpect(content().json("""
                         {
                           "text": "Café, count to three!",
-                          "model_id": "eleven_flash_v2_5"
+                          "model_id": "eleven_flash_v2_5",
+                          "voice_settings": {"speed": 0.85}
                         }
                         """))
                 .andRespond(withSuccess(mp3, MediaType.valueOf("audio/mpeg")));

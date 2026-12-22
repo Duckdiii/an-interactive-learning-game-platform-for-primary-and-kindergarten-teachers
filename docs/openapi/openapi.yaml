@@ -4026,7 +4026,7 @@ components:
           enum: [TEXT, IMAGE]
           description: |
             IMAGE cho VISUAL_CLOZE yêu cầu sceneImageUrl và optionImages. IMAGE cho ODD_ONE_OUT
-            và AUDIO_VISUAL_MATCH dùng ảnh Noto đã gắn nhãn. Khi bỏ mode, giữ luồng cũ.
+            và AUDIO_VISUAL_MATCH dùng ảnh đã gắn nhãn (bộ Noto hoặc kho hình của dự án). Khi bỏ mode, giữ luồng cũ.
         sceneImageUrl:
           type: string
           format: uri
@@ -6047,6 +6047,7 @@ components:
           minimum: 500
           maximum: 4000
           default: 2000
+          description: Trần token khi làm lại một câu. Sinh cả game luôn được ít nhất 8192 để JSON không bị cắt giữa chừng.
         moderationThreshold:
           type: number
           minimum: 0

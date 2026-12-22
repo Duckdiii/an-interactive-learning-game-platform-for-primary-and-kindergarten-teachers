@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { speechLangFor } from '../../utils/speechLang'
+import { speechLangFor, speechRateFor } from '../../utils/speechLang'
 import { postGenerateNarrationFeedback, postGenerateNarrationPreview } from '../../api/gamesApi'
 import type { Subject } from '../../types/game-dsl.types'
 import { hasSourceAudio } from '../../utils/audioUrl'
@@ -149,6 +149,7 @@ export function usePlayTestNarrationAudio({ enabled, gameId, subject = 'VIETNAME
     globalThis.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.lang = speechLangFor(text, subject === 'ENGLISH' ? 'en-US' : 'vi-VN')
+    utterance.rate = speechRateFor(utterance.lang)
     const release = beginNarration()
     utterance.onend = utterance.onerror = release
     globalThis.speechSynthesis.speak(utterance)

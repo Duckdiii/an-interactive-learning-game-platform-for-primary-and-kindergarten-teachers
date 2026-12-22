@@ -78,6 +78,9 @@ describe('RoomStudentScreen', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Đã trả lời')
     expect(screen.queryByText('Chính xác!')).not.toBeInTheDocument()
+    // Đường hành trình vẫn tiến nhưng không có tia sáng báo đúng.
+    expect(screen.getByRole('img', { name: /chặng tới đích/ })).toBeInTheDocument()
+    expect(document.querySelector('.journey-spark')).toBeNull()
   })
 
   it('đúng: màn xanh có điểm, tổng điểm; không có hạng', async () => {

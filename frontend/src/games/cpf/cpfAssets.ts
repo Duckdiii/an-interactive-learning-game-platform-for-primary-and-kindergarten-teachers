@@ -173,3 +173,16 @@ export function fallbackColor(assetId: string): string {
   for (const ch of group) sum += ch.charCodeAt(0)
   return colors[sum % colors.length]
 }
+
+/** Hình vẽ quay mặt sang trái: làm vật đua (luôn chạy sang phải) thì phải lật ngang. */
+const LEFT_FACING = new Set([
+  'object.car', 'vehicle.bus', 'vehicle.bicycle', 'vehicle.ship', 'vehicle.tractor', 'vehicle.truck',
+  'vehicle.motorcycle', 'vehicle.helicopter', 'vehicle.train',
+  'animal.duck', 'animal.snail', 'animal.parrot', 'mascot.sam', 'farm.sheep', 'farm.horse', 'farm.goat',
+  'jungle.elephant', 'jungle.giraffe', 'jungle.zebra', 'jungle.crocodile', 'jungle.snake',
+  'sea.turtle', 'sea.dolphin', 'sea.whale', 'sea.shark',
+])
+
+export function facesLeft(assetId: string): boolean {
+  return LEFT_FACING.has(assetId)
+}

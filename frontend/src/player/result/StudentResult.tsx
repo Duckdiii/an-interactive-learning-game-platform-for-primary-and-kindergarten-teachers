@@ -8,7 +8,7 @@ import type { ResultProps } from './types'
 const STREAK_MIN = 2
 
 // Hs-Result: biệt danh, số câu đúng, điểm (nếu profile có điểm), chuỗi dài nhất.
-export default function StudentResult({ nickname, correctCount, total, score, bestStreak, onReplay, onReview }: ResultProps) {
+export default function StudentResult({ nickname, correctCount, total, score, bestStreak, onReplay, onReview, reward }: ResultProps) {
   const { feedback } = useUiProfile()
 
   return (
@@ -20,6 +20,7 @@ export default function StudentResult({ nickname, correctCount, total, score, be
         <p className="text-xl">{viText.player.correctCount(correctCount, total)}</p>
         {feedbackRules(feedback).showScore ? <p className="text-xl font-bold">{viText.player.score(score)}</p> : null}
         {bestStreak >= STREAK_MIN ? <p className="text-play-ink-soft">{viText.player.result.bestStreak(bestStreak)}</p> : null}
+        {reward}
         {onReview ? (
           <PlayButton className="mt-3 w-full" onClick={onReview}>
             {viText.player.review.open}

@@ -329,7 +329,8 @@ public class DslGameContentHandler implements GameContentHandler {
                         && avm.distractors() != null && !avm.distractors().isEmpty()
                         && Stream.concat(Stream.of(avm.correct()), avm.distractors().stream())
                                 .allMatch(choice -> choice != null && choice.imageUrl() != null
-                                        && choice.imageUrl().startsWith("/assets/noto/"));
+                                        && (choice.imageUrl().startsWith("/assets/noto/")
+                                        || choice.imageUrl().startsWith("/assets/shapes/")));
         return new GameDslRequest(metadata.topic(), metadata.subject(), metadata.gradeLevel(), null, null,
                 catalogMode ? VisualClozeMode.IMAGE : VisualClozeMode.TEXT, null);
     }

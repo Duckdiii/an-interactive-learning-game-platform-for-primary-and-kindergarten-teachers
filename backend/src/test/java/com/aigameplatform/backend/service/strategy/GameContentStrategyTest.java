@@ -103,4 +103,12 @@ class GameContentStrategyTest {
 
         assertThat(strategy.getStructuredSchema()).isEqualTo("{\"custom\":true}");
     }
+    @Test
+    void theOrderingPromptSaysHowToBuildASentenceFromWords() {
+        assertThat(new OrderingGameStrategy(tools.jackson.databind.json.JsonMapper.builder().build())
+                .buildPrompt("Xếp từ thành câu", com.aigameplatform.backend.entity.enums.Subject.VIETNAMESE,
+                        com.aigameplatform.backend.entity.enums.GradeLevel.GRADE_3, null))
+                .contains("mỗi câu hỏi là một câu", "chỉ có một cách xếp đúng",
+                        "Không để hai mảnh giống nhau", "không đọc trước câu đúng");
+    }
 }

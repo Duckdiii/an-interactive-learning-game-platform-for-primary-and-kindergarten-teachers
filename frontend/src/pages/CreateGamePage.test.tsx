@@ -6,6 +6,7 @@ import { gameTypeLabel } from '../constants/labels'
 import { rankGameTypes, suggestGameTypes } from '../services/gameTypeSuggestionService'
 import { renderWithProviders } from '../test/renderWithApp'
 import type { GameTypeSuggestion } from '../types/game-suggestion.types'
+import { buildGenerateRequest } from '../utils/generateRequest'
 import { understandGame } from '../services/understandingService'
 import type { GameUnderstanding, GameUnderstandingResponse } from '../types/understanding.types'
 import CreateGamePage from './CreateGamePage'
@@ -18,6 +19,7 @@ vi.mock('../services/gameTypeSuggestionService', async (original) => ({
   suggestGameTypes: vi.fn(),
 }))
 
+vi.mock('../utils/generateRequest', { spy: true })
 vi.mock('../services/understandingService', () => ({ understandGame: vi.fn() }))
 
 // Đọc giáo án là việc của máy chủ: test trả thẳng ý tưởng đã nhập (hoặc một ý tưởng mẫu) để đi tiếp tới bước đề xuất.
@@ -392,6 +394,18 @@ describe('Tạo game mới: giáo án', () => {
 })
 
 describe('Tạo game mới: AI đề xuất loại game', () => {
+  it.each([['KINDERGARTEN', 'Tìm hình khác loại'], ['GRADE_1', 'Tìm từ khác loại']])('%s chọn sẵn "%s"', async (grade, choice) => {
+    const [first] = rankGameTypes({ idea: IDEA, gradeLevel: 'GRADE_1', subject: 'MATH' })
+    mockedSuggest.mockResolvedValue([{ ...first, type: 'ODD_ONE_OUT' }])
+    const user = userEvent.setup()
+    renderPage()
+    await pick(user, grade, 'MATH')
+    await toSuggestions(user)
+    await user.click(cards()[0])
+
+    expect(screen.getByRole('radio', { name: choice })).toBeChecked()
+  })
+
   it('mỗi lần hiện tối đa 3 kiểu trong danh sách; kiểu đầu "Phù hợp nhất" và đang chọn, khung bên phải có lý do, cách chơi và đúng một nút "Dùng kiểu này"; không còn ô tick', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -738,6 +752,16 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
       ],
       understanding: CARD,
     })
+  })
+
+  it('Mầm non xác nhận thẻ Tìm vật khác loại thì tạo game bằng hình', async () => {
+    mockedUnderstand.mockResolvedValueOnce(understood({ understanding: { ...CARD, gameType: 'ODD_ONE_OUT' } }))
+    const user = userEvent.setup()
+    renderPage()
+    await toChat(user)
+    await user.click(await screen.findByRole('button', { name: 'Đúng rồi, tạo game' }))
+
+    await waitFor(() => expect(buildGenerateRequest).toHaveBeenCalledWith(expect.objectContaining({ oddOneOutMode: 'IMAGE' }), 'idea', 'ODD_ONE_OUT'))
   })
 
   it('phần hệ thống chưa làm được hiện rõ kèm cách làm thay', async () => {

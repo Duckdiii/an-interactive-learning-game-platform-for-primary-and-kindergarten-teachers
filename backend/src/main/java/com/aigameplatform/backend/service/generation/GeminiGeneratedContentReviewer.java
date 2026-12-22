@@ -56,7 +56,12 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
             supported by at least one supplied official curriculum outcome. visualPrompt/audioText are text instructions;
             they do not mean an image or audio asset exists. Do not infer unseen media or add facts beyond supplied evidence.
             When a game's answer depends on audio/image/scene that is not actually included, mark answerCorrect false rather
-            than assuming the media will later be created, except for the curated catalog case below.
+            than assuming the media will later be created, except for the curated catalog case and the card/draft cases below.
+            MATCHING, MEMORY_CARD and ODD_ONE_OUT TEXT cards that carry text are playable with it; visualPrompt only asks the
+            system to add a decorative picture later, so never reject them because no picture is attached.
+            SPOT_THE_TARGET without a supplied scene is a draft: the teacher adds the picture and the target area before
+            publishing. For answerCorrect judge whether targetDescription names one clear target that fits visualPrompt;
+            still judge matchesTeacherRequest as usual.
             For ODD_ONE_OUT mode IMAGE, all asset IDs, labels and URLs have already been validated against a fixed,
             curated Noto catalog. Judge the question and unique category using those supplied catalog labels, not an
             imagined image; do not claim that you visually inspected an asset. A teacher must still inspect the images.
@@ -97,7 +102,7 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
     private final com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog;
 
     public GeminiGeneratedContentReviewer(ChatModel model, JsonMapper mapper,
-            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String modelName, OddOneOutRule oddOneOutRule,
+            @Value("${app.ai.gemini.model:gemini-3.8-flash}") String modelName, OddOneOutRule oddOneOutRule,
             com.aigameplatform.backend.service.media.NotoEmojiCatalog notoCatalog) {
         this.oddOneOutRule = oddOneOutRule;
         this.notoCatalog = notoCatalog;

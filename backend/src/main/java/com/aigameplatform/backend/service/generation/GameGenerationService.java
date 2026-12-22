@@ -320,6 +320,7 @@ public class GameGenerationService {
                         revision, imageInput, oddImageMode, avmCatalogMode, instruction, false)
                         .withQuestionCount(request.questionCount()));
             } catch (AiGenerationTimeoutException unavailable) {
+                if (lastPassed != null) return lastPassed;
                 if (unavailable.isFallbackExhausted() || instruction == null || attemptNumber > maxRetries) throw unavailable;
                 continue;
             }
@@ -348,6 +349,7 @@ public class GameGenerationService {
                             com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable());
                     List<ValidationError> reviewErrors = new java.util.ArrayList<>();
                     if (attemptNumber <= maxRetries) {
+                        reviewErrors.addAll(repeatedOnFirstTry(report.game(), attemptNumber));
                         reviewErrors.addAll(reviewWording(report.game(), request.topic()));
                         reviewErrors.addAll(critiquePedagogy(report.game(), request.topic(), null));
                     }
@@ -397,7 +399,10 @@ public class GameGenerationService {
                             var review = new com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview(
                                     com.aigameplatform.backend.entity.enums.CurriculumReviewStatus.REVIEWED,
                                     claims, List.of(), "math-g1-quiz-deterministic-v1");
-                            return new GenerationResult(report.game(), curriculum.evidence(), review);
+                            var checked = new GenerationResult(report.game(), curriculum.evidence(), review);
+                            errors = repeatedOnFirstTry(report.game(), attemptNumber);
+                            if (errors.isEmpty()) return checked;
+                            lastPassed = checked;
                         }
                     } else {
                         GeneratedContentReviewer reviewer = generatedContentReviewer;
@@ -416,7 +421,10 @@ public class GameGenerationService {
                                     ? "SEMANTIC_CONTENT_NOT_VERIFIED" : decision.errors().get(0).message();
                             errors = decision == null ? List.of(new ValidationError("$", lastUnverifiedReason)) : decision.errors();
                         } else {
-                            return new GenerationResult(report.game(), curriculum.evidence(), decision.review());
+                            var checked = new GenerationResult(report.game(), curriculum.evidence(), decision.review());
+                            errors = repeatedOnFirstTry(report.game(), attemptNumber);
+                            if (errors.isEmpty()) return checked;
+                            lastPassed = checked;
                         }
                     }
                 }
@@ -429,7 +437,7 @@ public class GameGenerationService {
                     previousErrors.stream().map(ValidationError::path).toList());
         }
         if (lastPassed != null) {
-            log.info("Các lần sinh lại sau bước rà chính tả / Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
+            log.info("Các lần sinh lại sau bước rà câu trùng / chính tả / Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
             return lastPassed;
         }
         if (lastUnverifiedReason != null) {
@@ -442,6 +450,43 @@ public class GameGenerationService {
                     "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"
                             + " hãy chọn kiểu khác, ví dụ Trắc nghiệm, hoặc đổi chủ đề");
         throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
+    }
+
+    /** Chỉ nhắc AI về câu trùng một lần; vẫn trùng thì giữ game để giáo viên tự sửa. */
+    private List<ValidationError> repeatedOnFirstTry(GameDsl game, int attemptNumber) {
+        return attemptNumber == 1 && maxRetries > 0 ? duplicateQuestions(game) : List.of();
+    }
+
+    /** Hai câu cùng một bộ nội dung (chỉ đảo thứ tự hoặc đảo hai vế) là câu trùng. */
+    private List<ValidationError> duplicateQuestions(GameDsl game) {
+        var seen = new java.util.HashSet<List<String>>();
+        var errors = new java.util.ArrayList<ValidationError>();
+        for (int i = 0; i < game.questions().size(); i++) {
+            var words = new java.util.ArrayList<String>();
+            var question = (tools.jackson.databind.node.ObjectNode) jsonMapper.valueToTree(game.questions().get(i));
+            // Lời dẫn và hình trang trí của cả câu không tính; hình của từng lựa chọn thì tính.
+            question.remove(List.of("audioText", "audioUrl", "explanation", "visualPrompt", "imageUrl",
+                    "timeLimitSeconds", "points"));
+            collectWords(question, words);
+            java.util.Collections.sort(words);
+            if (!words.isEmpty() && !seen.add(words))
+                errors.add(new ValidationError("$.questions[" + i + "]",
+                        "Câu này trùng nội dung với câu trước; hãy thay bằng nội dung khác"));
+        }
+        return errors;
+    }
+
+    private static void collectWords(tools.jackson.databind.JsonNode node, List<String> words) {
+        if (node.isString()) words.add(node.asString().strip().toLowerCase(java.util.Locale.ROOT));
+        else if (node.isNumber()) words.add(node.toString());
+        else if (node.isArray()) node.forEach(child -> collectWords(child, words));
+        else if (node.isObject()) {
+            // Cùng các bước nhưng thứ tự đúng khác nhau (tăng dần / giảm dần) là hai câu khác nhau.
+            if (node.has("correctPosition")) words.add(node.path("text").asString() + "@" + node.path("correctPosition"));
+            node.properties().forEach(entry -> {
+                if (!entry.getKey().equals("id") && !entry.getKey().endsWith("Id")) collectWords(entry.getValue(), words);
+            });
+        }
     }
 
     /**

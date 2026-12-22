@@ -9,7 +9,7 @@
 - `servers`: dòng 27–30
 - `tags`: dòng 31–75
 - `paths`: dòng 76–3441
-- `components`: dòng 3442–6091
+- `components`: dòng 3442–6092
 
 ## Operation
 
@@ -241,6 +241,6 @@
 | schemas | `ServiceUsage` | 5943–5974 |
 | schemas | `UsageReport` | 5976–6006 |
 | schemas | `SystemStatus` | 6008–6031 |
-| schemas | `AiConfigInput` | 6033–6054 |
-| schemas | `AiConfigVersion` | 6056–6081 |
-| schemas | `BlockedWords` | 6083–6090 |
+| schemas | `AiConfigInput` | 6033–6055 |
+| schemas | `AiConfigVersion` | 6057–6082 |
+| schemas | `BlockedWords` | 6084–6091 |

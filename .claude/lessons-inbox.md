@@ -17,6 +17,36 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Chạy script tạm sau khi lệnh ghi file bị từ chối
+- Lỗi: Write đè script tạm bị từ chối (chưa Read) nhưng lệnh Bash cùng lượt vẫn chạy bản cũ, chèn trùng import, key và field.
+- Phát hiện nhờ: script báo không khớp mẫu.
+- Nguyên nhân gốc: gửi Write và lệnh chạy file trong cùng một lượt, dùng lại tên file cũ.
+- Đề xuất chặn: script tạm sửa mã dùng tên mới, chỉ chạy sau khi Write thành công.
+
+### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
+- Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
+- Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.
+- Nguyên nhân gốc: không dùng lại cơ chế `lastPassed` có sẵn, không thử nhánh lần sau hỏng.
+- Đề xuất chặn: mỗi lý do sinh lại mới phải có test "lần sau hỏng vẫn trả game trước" (đã thêm).
+
+### 2026-12-22 — Đổi giá trị gửi cho model mà không tìm hết test khẳng định nó
+- Lỗi: nâng sàn maxOutputTokens khi sinh cả game, chỉ chạy bộ lọc test `*Generation*`, `*Gemini*`, `AiConfig*` nên sót `db/AdminAiConfigPostgresTest` (khẳng định 3100 và 2200; bị skip khi không có Docker, sẽ đỏ trên CI).
+- Phát hiện nhờ: agent `reviewer`.
+- Nguyên nhân gốc: chọn test theo tên lớp thay vì grep chỗ khẳng định giá trị vừa đổi.
+- Đề xuất chặn: trước khi báo xong, grep `src/test` theo tên thuộc tính vừa đổi (`maxOutputTokens`, `maxTokens`).
+
+### 2026-12-22 — Mở thêm lựa chọn cho AI mà không kiểm đường lưu
+- Lỗi: đưa hình kho dự án vào prompt ODD_ONE_OUT trong khi schema DSL 1.1.0 chỉ nhận đường dẫn Noto; test chỉ kiểm chuỗi trong prompt nên vẫn xanh.
+- Phát hiện nhờ: agent `reviewer` chạy factory và schema thật.
+- Nguyên nhân gốc: kiểm tới `NotoEmojiCatalog.find()` rồi dừng, không đi tiếp qua Layer 1 và Layer 2.
+- Đề xuất chặn: đổi prompt hay danh mục thì có test đi từ đầu ra AI qua factory, schema, luật Layer 2 (đã thêm cho loại này).
+
+### 2026-12-22 — Nói sai staging deploy từ nhánh nào
+- Lỗi: nói nhiều lần rằng staging chưa có thay đổi cho tới khi merge `main` → `staging`; thật ra `deploy-staging.yml` chạy khi push vào `main`.
+- Phát hiện nhờ: tự đọc workflow sau khi merge PR 166 và không thấy run deploy.
+- Nguyên nhân gốc: suy từ tên nhánh `staging`, không đọc trigger của workflow.
+- Đề xuất chặn: trước khi nói "đã/chưa deploy", đọc `on:` của workflow deploy.
+
 ### 2026-12-22 — Nới một điều kiện chặn làm mất luôn bước kiểm khác
 - Lỗi: khi cho phép sinh game không có căn cứ YCCĐ, đổi `!curriculumRagEnabled` thành `!curriculum.sufficient()` khiến game đi nhánh không rà đáp án.
 - Phát hiện nhờ: agent reviewer (test vẫn xanh).
@@ -716,4 +746,18 @@ Mẫu một mục:
 - Phát hiện nhờ: user gửi ảnh staging.
 - Nguyên nhân gốc: test chỉ có một cách đặt câu, lấy từ ảnh lỗi.
 - Cách chặn: tầng 2. Regex đọc câu tiếng Việt thì test ít nhất hai trật tự câu, và cả chiều "không được chặn/bỏ".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Biến CSS của `@theme inline` làm nền và viền trong suốt
+- Lỗi: đường hành trình và bong bóng linh vật (đã commit, b5f9ae99 và 8421e331) dùng `var(--color-play-*)`; Tailwind không phát các biến này nên nền, viền trong suốt. Test, build và lượt xem ảnh đều không bắt được.
+- Phát hiện nhờ: ảnh chụp nhãn chuỗi đúng có chữ đè lên đề.
+- Nguyên nhân gốc: viết theo tên class Tailwind mà không đọc khối `@theme inline`; trang thử không gọi `usePlayerRootStyle` nên màu thiếu trông giống lỗi của trang thử.
+- Cách chặn: tầng 2, `frontend/src/index.css.test.ts` cấm `var(--color-play-`. Trang thử màn chơi phải gọi `usePlayerRootStyle`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Sửa và báo cáo dựa trên một màn không được dùng
+- Lỗi: tính năng linh vật (đã commit 8421e331) coi `RoomStudentScreen` là màn phòng thi đấu; phòng thật đi qua `LiveRoomJoin` rồi `PlayController`, nên máy trong lớp vẫn phát tiếng trong khi báo cáo nói chỉ hiện chữ.
+- Phát hiện nhờ: agent `reviewer` ở lượt sticker grep nơi gọi.
+- Nguyên nhân gốc: đoán theo tên file, không tra nơi gọi.
+- Cách chặn: tầng 3. Trước khi sửa một màn, grep nơi import nó; chỉ có test import thì không phải đường chạy thật. Tầng 2 cho lỗi này: test `silentMascot` trong `QuestionStageJourney.test.tsx`.
 - Trạng thái: CHỜ DUYỆT

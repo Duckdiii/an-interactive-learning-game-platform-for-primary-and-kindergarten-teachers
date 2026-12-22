@@ -426,14 +426,11 @@ describe('AUDIO_VISUAL_MATCH: thời gian, lưu và chơi thử', () => {
     await openLoaded()
     fireEvent.click(screen.getByRole('button', { name: 'Chơi thử' }))
 
-    await screen.findAllByTestId(/^avm-option-/)
-    const wrongOption = screen.getAllByTestId(/^avm-option-/).find((option) => option.textContent?.includes('a brown dog'))
-    fireEvent.click(wrongOption as HTMLElement)
+    fireEvent.click(await screen.findByRole('button', { name: 'a brown dog' }))
     expect(await screen.findByText(viText.editor.play.wrong)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: viText.editor.play.retryQuestion }))
-    const correctOption = screen.getAllByTestId(/^avm-option-/).find((option) => option.textContent?.includes('a cute cat'))
-    fireEvent.click(correctOption as HTMLElement)
+    fireEvent.click(screen.getByRole('button', { name: 'a cute cat' }))
     expect(await screen.findByText(viText.editor.play.correct)).toBeInTheDocument()
   })
 })

@@ -73,7 +73,7 @@ public class NarrationFeedbackService {
         if (cached != null) return sign(cached.getStoragePath());
 
         SynthesizedAudio synthesized = english
-                ? elevenLabs.synthesizeEnglish(phrase)
+                ? elevenLabs.synthesizeEnglishAtNormalSpeed(phrase)
                 : viettel.synthesizeVietnamese(phrase);
         String path = "shared/feedback/" + cacheKey + "/" + UUID.randomUUID() + ".mp3";
         SharedNarrationAsset asset = new SharedNarrationAsset();

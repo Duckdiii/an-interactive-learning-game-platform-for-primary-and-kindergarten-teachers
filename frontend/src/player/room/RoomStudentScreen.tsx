@@ -62,7 +62,7 @@ function Question({ client, game, question, remainingMs, paused, needsRotation, 
     <>
     {needsRotation && !paused ? <RotatePrompt onStayPortrait={onStayPortrait} /> : null}
     <div inert={paused || needsRotation}>
-      <PlayerShell title={game.metadata.title} progress={{ current: question.index + 1, total: question.total }} remainingSeconds={seconds} feedback={feedback}>
+      <PlayerShell title={game.metadata.title} progress={{ current: question.index + 1, total: question.total }} answered={answered} quiet={paused || needsRotation} remainingSeconds={seconds} feedback={feedback}>
         {/* Question dựng lại theo questionId nên hiệu ứng sang câu chạy mỗi câu. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center">
         <Renderer

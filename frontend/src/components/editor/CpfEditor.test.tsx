@@ -98,6 +98,13 @@ const renderWorkspace = () => {
   return cpf
 }
 
+describe('CpfWorkspace: xuất bản', () => {
+  it('báo rõ trò chơi tự do chưa xuất bản được thay vì chỉ thiếu nút', () => {
+    renderWorkspace()
+    expect(screen.getByText(/Trò chơi tự do chưa xuất bản được/)).toBeInTheDocument()
+  })
+})
+
 const titleBox = () => screen.getByRole('textbox', { name: 'Tên trò chơi' })
 const late = (cpf: CpfGame, title: string) => ({ gameId: 'g1', gameType: 'CUSTOM', cpf: { ...cpf, metadata: { ...cpf.metadata, title } } })
 const autosaved = () => waitFor(() => expect(saveCpfGame).toHaveBeenCalled(), { timeout: 5000 })

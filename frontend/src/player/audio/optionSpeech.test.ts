@@ -46,6 +46,14 @@ describe('speakText / stopSpeech', () => {
     expect(cancel).toHaveBeenCalledTimes(2)
   })
 
+  it('giọng tiếng Anh được đọc chậm lại', () => {
+    const speak = vi.fn()
+    vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn(), getVoices: () => [{ lang: 'en-US' }] })
+    vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; constructor(text: string) { this.text = text } })
+    speakText('Option 1: cat.', 'en-US')
+    expect(speak.mock.calls[0][0].rate).toBe(0.85)
+  })
+
   it('không dùng giọng mặc định tiếng Anh khi thiếu giọng Việt', () => {
     const speak = vi.fn()
     vi.stubGlobal('speechSynthesis', { speak, getVoices: () => [{ lang: 'en-US' }] })

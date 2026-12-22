@@ -20,12 +20,14 @@ import RotatePrompt, { PORTRAIT_PHONE_QUERY } from '../device/RotatePrompt'
 import { useMediaQuery } from '../device/useMediaQuery'
 import { PLAYABLE_ORIENTATION, getPlayableRenderer } from '../renderers'
 import { RESULTS } from '../result'
+import EggReward from '../stickers/EggReward'
 import { buildReviewItems } from '../review/reviewItems'
 import StudentReview from '../review/StudentReview'
 import { publishErrorKind } from '../join/joinCode'
 import { PlayStarting } from './PlayScreens'
 import { initialPlayState, playReducer } from './playReducer'
 import QuestionStage from './QuestionStage'
+import QuestionTransition from './QuestionTransition'
 import { clearSession, loadSession, saveProgress, saveSession } from './sessionStore'
 import type { StoredProgress, StoredSession } from './sessionStore'
 
@@ -63,7 +65,12 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [state, dispatch] = useReducer(playReducer, room, (joined) => joined
     ? playReducer({ phase: 'starting' }, { type: 'STARTED', ...joined })
     : initialPlayState)
-  const nextQuestion = useCallback(() => dispatch({ type: 'NEXT' }), [])
+  const [transitioning, setTransitioning] = useState(false)
+  // Mã phiên của lượt đang chơi: tải lại trang dùng lại phiên nên vẫn một quả trứng, chơi lại là phiên mới.
+  const [playKey, setPlayKey] = useState(room?.session.sessionId ?? '')
+  const endTransition = useCallback(() => setTransitioning(false), [])
+  // Chỉ chạy khi máy không bật "giảm chuyển động".
+  const motionAllowed = useMediaQuery('(prefers-reduced-motion: no-preference)')
   const Renderer = getPlayableRenderer(info.gameType)
   const [api, setApi] = useState<PlayerApi | undefined>(() => room ? new RealPlayerApi(room.session.participantId) : undefined)
   const { askNickname } = profile.interaction
@@ -86,6 +93,12 @@ export default function PlayController({ shareCode, info, room, covered = false 
   const [stayPortrait, setStayPortrait] = useState(false)
   const portraitPhone = useMediaQuery(PORTRAIT_PHONE_QUERY)
   const touchDevice = useMediaQuery('(pointer: coarse)')
+  // Tự chơi, còn câu sau: chen màn chuyển cảnh. Phòng chơi chung chưa có.
+  const transitionNext = motionAllowed && !room && state.phase === 'playing' && state.index + 1 < state.game.questions.length
+  const nextQuestion = useCallback(() => {
+    if (transitionNext) setTransitioning(true)
+    dispatch({ type: 'NEXT' })
+  }, [transitionNext])
   const blocksForRotation = !covered && touchDevice && portraitPhone && !stayPortrait
     && PLAYABLE_ORIENTATION[info.gameType] === 'landscape'
 
@@ -156,6 +169,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
       game ??= await loaded.getGameForStudent(session!.sessionId)
 
       setTapPending(autoRead && isAudioLocked())
+      setPlayKey(session!.sessionId)
       dispatch({ type: 'STARTED', session: session!, game, progress })
     } catch (error) {
       fail(error)
@@ -236,6 +250,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
           total={state.total}
           score={state.score}
           bestStreak={state.bestStreak}
+          reward={<EggReward playKey={playKey} />}
           onReplay={room ? undefined : replay}
           // Không có gì để xem lại (tiếp tục phiên đã nộp hết từ trước khi tải lại trang) thì không mở màn xem lại.
           onReview={state.history.length > 0 ? () => dispatch({ type: 'OPEN_REVIEW' }) : undefined}
@@ -260,6 +275,10 @@ export default function PlayController({ shareCode, info, room, covered = false 
       const total = state.game.questions.length
       const question = state.game.questions[state.index]
 
+      if (transitioning) {
+        return <QuestionTransition current={state.index + 1} total={total} mascot={profile.tokens.decoration} onDone={endTransition} />
+      }
+
       // Câu luôn giữ key theo id, kể cả khi gợi ý xuất hiện hoặc biến mất.
       return (
         <>
@@ -270,6 +289,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
           gameType={info.gameType}
           subject={info.metadata.subject}
           covered={blocksForRotation || covered}
+          // Cả lớp chơi cùng lúc: linh vật chỉ hiện chữ để hàng chục máy không cùng phát tiếng.
+          silentMascot={Boolean(room)}
           key={question.id}
           api={api}
           sessionId={state.session.sessionId}

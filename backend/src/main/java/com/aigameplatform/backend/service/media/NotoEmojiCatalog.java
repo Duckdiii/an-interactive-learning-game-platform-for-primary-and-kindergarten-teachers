@@ -32,6 +32,12 @@ public class NotoEmojiCatalog {
         return new Asset(id, label, group, "/assets/noto/" + file + ".svg", group.equals("cat") ? "cat" : id);
     }
 
+    /** Hình học cơ bản do dự án tự vẽ: cùng hình khác màu là cùng nhóm, để bài "tìm hình khác loại" có đủ hình. */
+    private static Asset shape(String shape, String color, String label) {
+        String id = shape + "-" + color;
+        return new Asset(id, label, shape, "/assets/shapes/" + id + ".svg", id);
+    }
+
     private static final List<Asset> ASSETS = List.of(
             asset("cat-face", "Mèo", "cat", "emoji_u1f431"),
             asset("cat-smiling", "Mèo cười", "cat", "emoji_u1f63a"),
@@ -47,7 +53,16 @@ public class NotoEmojiCatalog {
             asset("taxi", "Taxi", "road-transport", "emoji_u1f695"),
             asset("truck", "Xe tải", "road-transport", "emoji_u1f69a"),
             asset("bicycle", "Xe đạp", "road-transport", "emoji_u1f6b2"),
-            asset("ship", "Tàu thủy", "water-transport", "emoji_u1f6a2"));
+            asset("ship", "Tàu thủy", "water-transport", "emoji_u1f6a2"),
+            shape("circle", "red", "Hình tròn đỏ"),
+            shape("circle", "blue", "Hình tròn xanh"),
+            shape("circle", "yellow", "Hình tròn vàng"),
+            shape("square", "red", "Hình vuông đỏ"),
+            shape("square", "blue", "Hình vuông xanh"),
+            shape("square", "yellow", "Hình vuông vàng"),
+            shape("triangle", "red", "Hình tam giác đỏ"),
+            shape("triangle", "blue", "Hình tam giác xanh"),
+            shape("triangle", "yellow", "Hình tam giác vàng"));
 
     public List<Asset> assets() { return ASSETS; }
 

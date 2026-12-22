@@ -105,6 +105,14 @@ class AiOutputValidatorTest {
     // ---- JSON hỏng ----
 
     @Test
+    void theQuizExplanationIsOptionalButNeitherEmptyNorTooLong() {
+        String quiz = "{\"questions\":[{\"text\":\"1 + 1?\",\"options\":[\"1\",\"2\"],\"correctIndex\":1,\"explanation\":\"%s\"}]}";
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("Một thêm một là hai.")).valid()).isTrue();
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("")).valid()).isFalse();
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("a".repeat(301))).valid()).isFalse();
+    }
+
+    @Test
     void malformedBlankAndFencedJsonAreReported() {
         assertThat(validator.validate(GameType.QUIZ, "{ \"questions\": [").errors()).hasSize(1);
         assertThat(validator.validate(GameType.QUIZ, "  ").valid()).isFalse();

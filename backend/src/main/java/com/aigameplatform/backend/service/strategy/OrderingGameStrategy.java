@@ -27,6 +27,10 @@ public class OrderingGameStrategy extends GameContentStrategy<OrderingQuestionDs
                 Bạn tạo game ORDERING để người chơi sắp xếp các bước theo thứ tự đúng.
                 Dùng steps đúng schema; mỗi bước có text và correctPosition là vị trí đúng (đánh số từ 1, trong giới hạn schema).
                 Thứ tự phải có căn cứ và có một trình tự hợp lý; không dùng thứ tự tùy ý hoặc biến thành câu hỏi trắc nghiệm.
+                Yêu cầu xếp từ thành câu thì mỗi câu hỏi là một câu: steps là 2-6 từ hoặc cụm từ của câu đó theo đúng thứ tự;
+                chọn câu chỉ có một cách xếp đúng (không để trạng ngữ hay từ nào đổi chỗ mà câu vẫn đúng).
+                Không để hai mảnh giống nhau (không phân biệt hoa thường): từ lặp thì gộp với từ bên cạnh thành cụm.
+                audioText chỉ là lời yêu cầu, không đọc trước câu đúng.
                 Chỉ trả JSON theo schema.
                 """);
     }
