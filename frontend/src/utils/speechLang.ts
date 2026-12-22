@@ -17,3 +17,6 @@ export function isVietnameseText(text: string): boolean {
 }
 
 export const speechLangFor = (text: string, lang: string) => (lang.startsWith('en') && isVietnameseText(text) ? 'vi-VN' : lang)
+
+/** Giọng trình duyệt đọc tiếng Anh chậm lại cho bé nghe rõ; tiếng Việt giữ tốc độ mặc định. */
+export const speechRateFor = (lang: string) => (lang.startsWith('en') ? 0.85 : 1)

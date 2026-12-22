@@ -1,5 +1,5 @@
 import { beginNarration } from '../../games/common/narrationActivity'
-import { speechLangFor } from '../../utils/speechLang'
+import { speechLangFor, speechRateFor } from '../../utils/speechLang'
 import { isPreviewAudioMuted } from '../../utils/preferencesStorage'
 
 /** Đọc lựa chọn đáp án bằng giọng của trình duyệt (speechSynthesis): không gọi TTS máy chủ nên không tốn chi phí. */
@@ -44,6 +44,7 @@ export function speakText(text: string, requested: string): boolean {
     const utterance = new SpeechSynthesisUtterance(text)
     utterance.voice = voice
     utterance.lang = lang
+    utterance.rate = speechRateFor(utterance.lang)
     utterance.onend = utterance.onerror = () => {
       release()
       if (releaseSpeech === release) releaseSpeech = undefined

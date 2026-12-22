@@ -17,6 +17,24 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
+- Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
+- Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.
+- Nguyên nhân gốc: không dùng lại cơ chế `lastPassed` có sẵn, không thử nhánh lần sau hỏng.
+- Đề xuất chặn: mỗi lý do sinh lại mới phải có test "lần sau hỏng vẫn trả game trước" (đã thêm).
+
+### 2026-12-22 — Đổi giá trị gửi cho model mà không tìm hết test khẳng định nó
+- Lỗi: nâng sàn maxOutputTokens khi sinh cả game, chỉ chạy bộ lọc test `*Generation*`, `*Gemini*`, `AiConfig*` nên sót `db/AdminAiConfigPostgresTest` (khẳng định 3100 và 2200; bị skip khi không có Docker, sẽ đỏ trên CI).
+- Phát hiện nhờ: agent `reviewer`.
+- Nguyên nhân gốc: chọn test theo tên lớp thay vì grep chỗ khẳng định giá trị vừa đổi.
+- Đề xuất chặn: trước khi báo xong, grep `src/test` theo tên thuộc tính vừa đổi (`maxOutputTokens`, `maxTokens`).
+
+### 2026-12-22 — Mở thêm lựa chọn cho AI mà không kiểm đường lưu
+- Lỗi: đưa hình kho dự án vào prompt ODD_ONE_OUT trong khi schema DSL 1.1.0 chỉ nhận đường dẫn Noto; test chỉ kiểm chuỗi trong prompt nên vẫn xanh.
+- Phát hiện nhờ: agent `reviewer` chạy factory và schema thật.
+- Nguyên nhân gốc: kiểm tới `NotoEmojiCatalog.find()` rồi dừng, không đi tiếp qua Layer 1 và Layer 2.
+- Đề xuất chặn: đổi prompt hay danh mục thì có test đi từ đầu ra AI qua factory, schema, luật Layer 2 (đã thêm cho loại này).
+
 ### 2026-12-22 — Nói sai staging deploy từ nhánh nào
 - Lỗi: nói nhiều lần rằng staging chưa có thay đổi cho tới khi merge `main` → `staging`; thật ra `deploy-staging.yml` chạy khi push vào `main`.
 - Phát hiện nhờ: tự đọc workflow sau khi merge PR 166 và không thấy run deploy.

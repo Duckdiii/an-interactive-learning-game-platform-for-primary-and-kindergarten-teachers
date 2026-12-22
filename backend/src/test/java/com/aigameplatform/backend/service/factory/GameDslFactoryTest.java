@@ -171,6 +171,18 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void theExplanationWrittenByTheAiReachesTheQuizQuestion() throws IOException {
+        var output = AI_VALIDATOR.validate(GameType.QUIZ, """
+                {"questions": [{"text": "Chu vi hình chữ nhật dài 8cm, rộng 5cm?", "options": ["13cm", "26cm"], "correctIndex": 1,
+                  "explanation": "Lấy (8 + 5) x 2 = 26cm."}]}""");
+        assertThat(output.valid()).isTrue();
+
+        var question = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, output.output(), REQUEST)).questions().getFirst();
+
+        assertThat(question.explanation()).isEqualTo("Lấy (8 + 5) x 2 = 26cm.");
+    }
+
+    @Test
     void aNumberCardIsNotKeptJustBecauseTheQuestionSaysNumberAndAnInventedBlankIsNotReadAloud() throws IOException {
         // Lỗi thật trên staging: câu "Trong các số 12,04; 12,4; 12,39..." hiện thẻ số 4 và đọc "các số chỗ trống".
         var quiz = MAPPER.readValue("""
@@ -369,6 +381,20 @@ class GameDslFactoryTest {
 
         assertThat(game.questions().get(0).scrambledLetters()).containsExactly("A", "A");
         assertThat(LAYERS_1_AND_2.validate(MAPPER.valueToTree(game)).valid()).isTrue();
+    }
+
+    @Test
+    void instructionThatReadsOutTheAnswerIsReplacedAndAHarmlessOneIsKept() {
+        var leaked = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Bé hãy sắp xếp các chữ cái để tạo thành từ rose.", null)), null, null);
+        var harmless = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Đây là loài hoa có gai, em xếp tên tiếng Anh nhé.", null)), null, null);
+
+        var first = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, leaked, REQUEST);
+        var second = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, harmless, REQUEST);
+
+        assertThat(first.questions().get(0).audioText()).isEqualTo("Em hãy sắp xếp các chữ cái thành từ đúng.");
+        assertThat(second.questions().get(0).audioText()).startsWith("Đây là loài hoa");
     }
 
     // ---- ORDERING ----

@@ -798,6 +798,7 @@ export const viText = {
     publish: {
       button: 'Xuất bản',
       buttonAgain: 'Xuất bản lại',
+      freeGameUnsupported: 'Trò chơi tự do chưa xuất bản được cho học sinh. Cô vẫn chơi thử và lưu được; cần gửi cho lớp thì tạo game theo một kiểu có sẵn (ví dụ Trắc nghiệm).',
       publishing: 'Đang xuất bản...',
       errorTitle: 'Chưa xuất bản được',
       retry: 'Thử lại',

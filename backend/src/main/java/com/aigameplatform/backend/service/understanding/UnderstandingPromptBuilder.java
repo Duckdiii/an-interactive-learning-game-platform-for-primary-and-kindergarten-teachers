@@ -21,11 +21,11 @@ public class UnderstandingPromptBuilder {
             - AUDIO_VISUAL_MATCH: trẻ nghe máy đọc một từ/câu rồi chọn hình đúng.
             - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm.
             - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh.
-            - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành từ đúng.
+            - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
             - MEMORY_CARD: trẻ lật thẻ tìm các cặp giống nhau.
             - DRAG_DROP: trẻ kéo vật thả vào đúng nhóm hoặc đúng chỗ.
-            - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự.
+            - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự, kể cả xếp các từ thành câu đúng (mỗi câu tối đa 6 mảnh).
             - VISUAL_CLOZE: trẻ điền từ còn thiếu vào câu có hình minh họa.
             - CUSTOM: game vận động tự do. Vật mang đáp án rơi xuống, bay lên (thẳng hoặc lắc lư như bóng bay), bay vòng,
               chạy ngang qua màn, đi qua lại, nhún hoặc đứng yên; trẻ chạm vào vật, kéo giỏ hứng vật, kéo thả tự do, kéo ná
@@ -54,7 +54,8 @@ public class UnderstandingPromptBuilder {
             - questionCount: số câu của game (1-20). Giáo viên nêu số cụ thể ("làm 10 câu") thì dùng đúng số đó; nói mơ hồ
               ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
               HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Số giáo viên yêu cầu là quyết định của
-              họ: giữ đúng số đó (tối đa 20), không tự giảm; giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
+              họ: giữ đúng số đó (tối đa 20), không tự giảm. Với MATCHING, MEMORY_CARD: "6 cặp" là số cặp ghi vào content,
+              KHÔNG phải số câu (một câu chứa tối đa 6 cặp); giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
             - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
               vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 

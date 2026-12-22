@@ -209,7 +209,7 @@ app:
       gemini:
         # Mặc định dùng lại GEMINI_API_KEY; có thể đặt key dự phòng riêng khi key chính hết hạn mức.
         api-key: ${GEMINI_FALLBACK_API_KEY:${app.ai.gemini.api-key:}}
-        model: ${GEMINI_FALLBACK_MODEL:gemini-2.5-flash}
+        model: ${GEMINI_FALLBACK_MODEL:gemini-3.8-flash}
       openai:
         base-url: ${AI_FALLBACK_OPENAI_BASE_URL:${app.moderation.openai.base-url:https://api.openai.com}}
         # Bắt buộc cấu hình tường minh để tránh dùng nhầm OPENAI_API_KEY vốn chỉ cấp quyền cho Layer 3 Moderation.

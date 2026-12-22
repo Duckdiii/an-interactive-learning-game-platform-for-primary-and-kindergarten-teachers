@@ -64,7 +64,7 @@ class GeminiCpfContentGeneratorTest {
         var messages = sent.get().messages();
         assertThat(messages.get(0)).isInstanceOf(SystemMessage.class);
         assertThat(sent.get().parameters().temperature()).isEqualTo(0.45);
-        assertThat(sent.get().parameters().maxOutputTokens()).isEqualTo(2400);
+        assertThat(sent.get().parameters().maxOutputTokens()).isEqualTo(8192);
         assertThat(((SystemMessage) messages.get(0)).text()).startsWith("Chỉ dẫn Admin CPF").contains("CPF Game v2.0.0", "fruit.apple", "GRADE_2",
                         "kể cả tên game và câu hỏi, viết bằng tiếng Việt")
                 .doesNotContain(FIRST.idea());

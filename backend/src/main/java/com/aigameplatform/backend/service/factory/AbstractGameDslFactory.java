@@ -11,6 +11,8 @@ import com.aigameplatform.backend.dto.dsl.ai.AiQuestion;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.service.validation.GameDslSchemaRegistry;
 import com.aigameplatform.backend.service.generation.VisualClozeImageGenerationInput;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -139,5 +141,23 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
             return text;
         }
         return text.substring(0, text.offsetByCodePoints(0, maxLength)).strip();
+    }
+
+    /** Lời dẫn AI viết hay đọc luôn đáp án ("...tạo thành từ Rose"); chứa đủ các đáp án thì thay bằng lời chung. */
+    protected static String hideAnswer(String audioText, String fallback, String... answers) {
+        return reveals(audioText, answers) ? fallback : audioText;
+    }
+
+    protected static boolean reveals(String text, String... answers) {
+        if (text == null || answers.length == 0) return false;
+        String haystack = Normalizer.normalize(text, Normalizer.Form.NFC);
+        for (String answer : answers) {
+            if (answer == null || answer.isBlank()) return false;
+            var word = Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}])"
+                    + Pattern.quote(Normalizer.normalize(answer.strip(), Normalizer.Form.NFC))
+                    + "(?![\\p{L}\\p{M}\\p{N}])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            if (!word.matcher(haystack).find()) return false;
+        }
+        return true;
     }
 }

@@ -182,6 +182,10 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
         }
       />
 
+      {playing ? null : (
+        <p className="rounded-2xl bg-sun-soft px-4 py-3 text-base font-semibold">{text.publish.freeGameUnsupported}</p>
+      )}
+
       <AssistantDrawer open={assistantOpen && !playing} returnFocusId="assistant-launcher" onClose={() => setAssistantOpen(false)}>
         <ReviseChatPanel
           gameId={game.gameId}

@@ -22,12 +22,6 @@ export interface PlayTestProps {
   playPairFeedback?: (correct: boolean) => void
 }
 
-/**
- * Loại game mà renderer tự đổi sang giao diện "lớp da cảnh" khi có SceneContext (giống màn học sinh). Chơi thử các loại này
- * phải chạy trong khung và cảnh của học sinh, nếu không giáo viên thấy bản canvas khác hẳn lúc bé chơi.
- */
-export const SCENE_PLAY_TEST_TYPES: ReadonlySet<GameType> = new Set<GameType>(['QUIZ'])
-
 // Bảng loại game đến bộ chơi thử: Hỗ trợ đầy đủ 10/10 cơ chế game trong Workspace Editor
 export const PLAY_TEST_RENDERERS: Readonly<Record<GameType, ComponentType<PlayTestProps>>> = {
   QUIZ: QuizPlayTest,

@@ -239,7 +239,7 @@ public final class CurriculumRuntimeEvaluation {
         if (!args[0].equals("--preflight")) {
             try {
                 pendingQueryEstimate = pendingQueryEstimate(run, queries, args[0], args[2],
-                        config.embeddingModel(), environment.getOrDefault("GEMINI_MODEL", "gemini-2.5-flash"));
+                        config.embeddingModel(), environment.getOrDefault("GEMINI_MODEL", "gemini-3.8-flash"));
             } catch (Exception checkpointProblem) {
                 report.put("execution", "BLOCKED_CHECKPOINT_OR_FINGERPRINT");
                 report.put("failureType", checkpointProblem.getClass().getSimpleName());
@@ -271,7 +271,7 @@ public final class CurriculumRuntimeEvaluation {
                 var model = GoogleAiEmbeddingModel.builder().apiKey(config.apiKey()).modelName(config.embeddingModel())
                         .taskType(GoogleAiEmbeddingModel.TaskType.RETRIEVAL_QUERY).outputDimensionality(768)
                         .timeout(Duration.ofSeconds(30)).maxRetries(0).logRequestsAndResponses(false).build();
-                String name = environment.getOrDefault("GEMINI_MODEL", "gemini-2.5-flash");
+                String name = environment.getOrDefault("GEMINI_MODEL", "gemini-3.8-flash");
                 var judge = new GeminiSemanticCurriculumEvidenceVerifier(GoogleAiGeminiChatModel.builder()
                         .apiKey(config.apiKey()).modelName(name).timeout(Duration.ofSeconds(30)).maxRetries(0)
                         .logRequestsAndResponses(false).supportedCapabilities(Set.of(

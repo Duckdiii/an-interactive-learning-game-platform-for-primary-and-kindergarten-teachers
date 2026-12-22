@@ -14,7 +14,7 @@ import { playOrchardCue } from '../common/orchardCues'
 import { useCanvasFont } from '../common/useCanvasFont'
 import { useReducedMotionPreference } from '../common/useAnimationTime'
 import { wiggle as gentleWiggle } from '../common/motion'
-import { assetUrl, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
+import { assetUrl, facesLeft, fallbackColor, musicIdFor, objectSoundUrl } from './cpfAssets'
 import { useCpfMusic } from './cpfMusic'
 import { DEFAULT_FRAME, WORLD_FRAMES } from './palette'
 import { playObjectSound, stopObjectSound } from './cpfObjectSound'
@@ -30,7 +30,7 @@ import {
   type CpfRoundResult,
   type CpfState,
 } from './cpfEngine'
-import { CPF_HUD_HEIGHT, CPF_MUSIC_BUTTON, CPF_PROMPT_BOX, CPF_STAGE_HEIGHT, CPF_STAGE_WIDTH, fitPromptFontSize, progressX } from './cpfLayout'
+import { CPF_HUD_HEIGHT, CPF_MUSIC_BUTTON, CPF_PROMPT_BOX, CPF_STAGE_HEIGHT, CPF_STAGE_WIDTH, fitPromptFontSize, progressX, regionBox } from './cpfLayout'
 import { boxOf, buildInstances, clampX, instanceAt, shooterPose, snapZone, stepMotion, stepWalker, touching, traceShot, type CpfInstance, type WalkGoal } from './cpfScene'
 
 /**
@@ -517,6 +517,8 @@ export default function CpfRenderer(props: CpfRendererProps) {
   const trajectory =
     aim && pull && aimRule && Math.hypot(pull.x, pull.y) >= MIN_PULL ? { from: aim.from, ...traceShot(instancesRef.current, aimRule.targetId, aim.from, pull) } : null
   const dragged = dragRef.current ? instancesRef.current.find((i) => i.key === dragRef.current?.key) : undefined
+  // Vật tiến về đích không có đường đua thì trông như tự bay ngang màn hình.
+  const tracks = instancesRef.current.filter((inst) => inst.visible && entities.get(inst.entityId)?.role === 'PROGRESS')
   const dropRule = dragged && game.rules.find((r) => r.on.type === 'DROP' && r.on.item === dragged.entityId)
   const ghostZone = dragged && dropRule && dropRule.on.type === 'DROP' ? snapZone(instancesRef.current, dropRule.on.zone, dragged) : undefined
 
@@ -552,6 +554,17 @@ export default function CpfRenderer(props: CpfRendererProps) {
       <ResponsiveStage width={CPF_STAGE_WIDTH} height={CPF_STAGE_HEIGHT} fitHeight={fitted} topInset={fitted ? CPF_HUD_HEIGHT : 0}>
         <Layer onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={cancelGesture}>
           <Background assetId={game.world.backgroundId} />
+          {tracks.map((inst) => {
+            const area = regionBox(entities.get(inst.entityId)!.placement.region)
+            const y = inst.homeY + inst.h
+            return (
+              <Group key={`track-${inst.key}`} listening={false}>
+                <Line points={[area.x, y, area.x + area.w, y]} stroke={DEFAULT_PALETTE.surface} strokeWidth={14} lineCap="round" />
+                <Line points={[area.x, y, area.x + area.w, y]} stroke={DEFAULT_PALETTE.ink} strokeWidth={4} dash={[16, 14]} />
+                <Text x={area.x + area.w - 40} y={y - 48} text="🏁" fontSize={40} />
+              </Group>
+            )
+          })}
           {instancesRef.current.map((inst) =>
             inst.visible ? (
               <Sprite
@@ -564,6 +577,7 @@ export default function CpfRenderer(props: CpfRendererProps) {
                 now={now}
                 font={font}
                 rim={frame.rim}
+                mirrored={entities.get(inst.entityId)?.role === 'PROGRESS' && facesLeft(inst.assetId)}
                 pose={entities.get(inst.entityId)?.control === 'AIM_SHOOT'
                   ? shooterPose({
                       assetId: inst.assetId,
@@ -640,7 +654,8 @@ function FlyingArrow({ shot }: { shot: Shot }) {
   )
 }
 
-function Sprite({ inst, isChoice, glow, done, wiggle, now, font, rim, pose }: {
+function Sprite({ inst, isChoice, glow, done, wiggle, now, font, rim, pose, mirrored }: {
+  mirrored?: boolean
   pose?: { rotation: number; dx: number; dy: number }
   inst: CpfInstance
   isChoice: boolean
@@ -659,7 +674,7 @@ function Sprite({ inst, isChoice, glow, done, wiggle, now, font, rim, pose }: {
       {glow ? <Rect x={-10} y={-10} width={inst.w + 20} height={inst.h + 20} cornerRadius={24} stroke={DEFAULT_PALETTE.dotYellow} strokeWidth={8} /> : null}
       {image ? (
         <KonvaImage image={image} width={inst.w} height={inst.h}
-          {...(pose ? { x: inst.w / 2 + pose.dx, y: inst.h / 2 + pose.dy, offsetX: inst.w / 2, offsetY: inst.h / 2, rotation: pose.rotation } : {})} />
+          {...(pose ? { x: inst.w / 2 + pose.dx, y: inst.h / 2 + pose.dy, offsetX: inst.w / 2, offsetY: inst.h / 2, rotation: pose.rotation } : mirrored ? { scaleX: -1, offsetX: inst.w } : {})} />
       ) : (
         <Rect width={inst.w} height={inst.h} cornerRadius={20} fill={fallbackColor(inst.assetId)} stroke={DEFAULT_PALETTE.ink} strokeWidth={3} />
       )}
