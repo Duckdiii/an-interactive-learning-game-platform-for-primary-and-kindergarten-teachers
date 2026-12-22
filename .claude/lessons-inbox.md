@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Mở thêm lựa chọn cho AI mà không kiểm đường lưu
+- Lỗi: đưa hình kho dự án vào prompt ODD_ONE_OUT trong khi schema DSL 1.1.0 chỉ nhận đường dẫn Noto; test chỉ kiểm chuỗi trong prompt nên vẫn xanh.
+- Phát hiện nhờ: agent `reviewer` chạy factory và schema thật.
+- Nguyên nhân gốc: kiểm tới `NotoEmojiCatalog.find()` rồi dừng, không đi tiếp qua Layer 1 và Layer 2.
+- Đề xuất chặn: đổi prompt hay danh mục thì có test đi từ đầu ra AI qua factory, schema, luật Layer 2 (đã thêm cho loại này).
+
 ### 2026-12-22 — Nói sai staging deploy từ nhánh nào
 - Lỗi: nói nhiều lần rằng staging chưa có thay đổi cho tới khi merge `main` → `staging`; thật ra `deploy-staging.yml` chạy khi push vào `main`.
 - Phát hiện nhờ: tự đọc workflow sau khi merge PR 166 và không thấy run deploy.

@@ -351,7 +351,8 @@ export default function CreateGamePage() {
       hasFile: file !== null,
       theme: deduceThemeFromText(lastInput.current.idea).theme,
       visualClozeMode,
-      oddOneOutMode,
+      // Thẻ "hiểu ý" của trợ lý không có màn chọn chế độ: Mầm non chơi bằng hình.
+      oddOneOutMode: fromCard.current ? (lastInput.current.gradeLevel === 'KINDERGARTEN' ? 'IMAGE' as const : 'TEXT' as const) : oddOneOutMode,
       sceneImageUrl,
       optionImages,
       reviewFrom,
@@ -794,7 +795,8 @@ export default function CreateGamePage() {
                 } else if (type === 'ODD_ONE_OUT') {
                   setVisualClozeSetupOpen(false)
                   setOddSetupOpen(true)
-                  setOddOneOutMode('TEXT')
+                  // Mầm non chưa đọc được chữ nên mặc định chơi bằng hình.
+                  setOddOneOutMode(lastInput.current.gradeLevel === 'KINDERGARTEN' ? 'IMAGE' : 'TEXT')
                 } else {
                   setVisualClozeSetupOpen(false)
                   setOddSetupOpen(false)

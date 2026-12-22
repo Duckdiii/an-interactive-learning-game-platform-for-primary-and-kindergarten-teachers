@@ -108,6 +108,16 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
     }
 
     /** Hình có từ khóa trong yêu cầu của giáo viên, đưa lên đầu danh mục để AI chọn đúng hình (thử nghiệm, sau cờ). */
+    /** Một dòng "mã | nhãn | nhóm" cho mỗi nhãn; bỏ mã mà schema không nhận và hình chưa có nhóm. */
+    private String projectCatalogWithGroups() {
+        return assets.entries().stream()
+                .filter(entry -> entry.id().matches("[a-z0-9-]{1,64}") && !entry.group().isBlank())
+                .collect(java.util.stream.Collectors.toMap(entry -> entry.label(),
+                        entry -> entry.id() + " | " + entry.label() + " | " + entry.group(),
+                        (first, second) -> first, java.util.LinkedHashMap::new))
+                .values().stream().collect(java.util.stream.Collectors.joining("\n"));
+    }
+
     private String shortlist(String topic) {
         if (!shortlistEnabled) return "";
         // Mỗi nhãn một dòng: cùng một vật nhiều phong cách thì chiếm hết 12 chỗ, đẩy vật khác ra ngoài.
@@ -141,8 +151,10 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     không phải nhãn hay URL. Chọn các hình cùng group, trừ đúng một hình thuộc group khác;
                     oddOneOutIndex trỏ vào hình khác. questionText nêu rõ tiêu chí phân loại để trẻ nhận ra.
                     Nếu catalog không hỗ trợ yêu cầu thì không thay chủ đề hoặc tự bịa asset.
+                    Được dùng cả DANH MỤC HÌNH CỦA DỰ ÁN ở cuối. Nhóm của mỗi hình là cột nhóm, không suy theo tên:
+                    hệ thống chỉ nhận câu có đúng một hình khác cột nhóm.
                     CATALOG (mã | nhãn đã biên tập | nhóm):
-                    """ + catalog;
+                    """ + catalog + "\n\nDANH MỤC HÌNH CỦA DỰ ÁN (mã | nhãn | nhóm):\n" + projectCatalogWithGroups();
         }
         if (attempt.avmCatalogMode()) {
             String catalog = notoCatalog.assets().stream()

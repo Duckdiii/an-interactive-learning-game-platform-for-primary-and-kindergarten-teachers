@@ -10,7 +10,7 @@ import { PresentationProvider } from '../../player/theme/PresentationContext'
 import { resolvePresentation } from '../../utils/presentation'
 import Button from '../Button'
 import Icon from '../ui/Icon'
-import { PLAY_TEST_RENDERERS, SCENE_PLAY_TEST_TYPES } from './play/playTestRegistry'
+import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
 import { SceneContext, sceneFor } from '../../games/common/sceneContext'
 import PlayerShell from '../../player/shells/PlayerShell'
 import { playerRootVars } from '../../player/theme/playerRootVars'
@@ -66,7 +66,8 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
     topic: game.metadata.topic,
   })
   const presentation = resolvePresentation(game.metadata.presentation, theme.id, seed ?? game.metadata.title)
-  const scene = SCENE_PLAY_TEST_TYPES.has(game.gameType) ? sceneFor(game.gameType, theme.id) : undefined
+  // Cùng khung và cảnh với xem thử và màn học sinh, để giáo viên thấy đúng thứ bé sẽ thấy.
+  const scene = sceneFor(game.gameType, theme.id)
   // Chơi thử có nhạc như màn học sinh; dừng khi xong bài hoặc game chưa chơi thử được.
   const music = useBackgroundMusic(Boolean(Player) && !state.finished, theme.id, game.metadata.presentation?.music)
 

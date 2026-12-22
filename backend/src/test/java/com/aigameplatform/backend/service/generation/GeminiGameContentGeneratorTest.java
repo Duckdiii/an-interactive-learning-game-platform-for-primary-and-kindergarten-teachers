@@ -102,6 +102,20 @@ class GeminiGameContentGeneratorTest {
     }
 
     @Test
+    void oddOneOutImageModeOffersClothesAndToysFromTheProjectCatalogToo() {
+        AtomicReference<ChatRequest> sent = new AtomicReference<>();
+        var strategies = new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER));
+
+        generatorOf(modelCapturing(sent), strategies, ASSETS).generate(new GenerationAttempt(GameType.ODD_ONE_OUT,
+                "Đồ ăn, đồ chơi và quần áo", Subject.VIETNAMESE, GradeLevel.KINDERGARTEN,
+                com.aigameplatform.backend.service.validation.ai.AiOutputSchemas.oddImageForLlm(), null, 1, null,
+                List.of(), null, true, false, null));
+        String prompt = ((SystemMessage) sent.get().messages().get(0)).text();
+
+        assertThat(prompt).contains("ODD_ONE_OUT IMAGE MODE", "DANH MỤC HÌNH CỦA DỰ ÁN", "fluent-clothes-tshirt | Áo thun | clothes");
+    }
+
+    @Test
     void theShortlistOfPicturesNamedInTheRequestComesFirstOnlyWhenEnabled() {
         AtomicReference<ChatRequest> sent = new AtomicReference<>();
         var strategies = new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER));

@@ -16,7 +16,7 @@ import type { PlayableRendererProps } from './types'
  * - Mỗi lần di chuyển phát âm thanh bong bóng pop
  * - Nút "Xong rồi!" để nộp bài và nhận phản hồi chấm điểm trực quan
  */
-export default function OrderingPlayable({ question, profile, onSubmit }: PlayableRendererProps<'ORDERING'>) {
+export default function OrderingPlayable({ question, profile, onSubmit, playAudio }: PlayableRendererProps<'ORDERING'>) {
   const compact = useDomLayout()
   const replay = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const [items, setItems] = useState(() => [...question.steps])
@@ -99,7 +99,7 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
         </p>
         </div>
         {compact && (question.audioText || question.audioUrl) && (
-          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={replay}>Đọc lại</button>
+          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={playAudio ?? replay}>Đọc lại</button>
         )}
       </div>
 

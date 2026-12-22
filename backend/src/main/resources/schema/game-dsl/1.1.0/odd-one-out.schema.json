@@ -160,7 +160,7 @@
         },
         "imageUrl": {
           "type": "string",
-          "pattern": "^/assets/noto/emoji_u[0-9a-f_]+\\.svg$"
+          "maxLength": 2048
         }
       }
     },
