@@ -620,6 +620,12 @@ Mẫu một mục:
 - Hậu quả: báo người dùng đã đạt, CI sẽ đỏ.
 - Đề xuất: sửa trong `src/games` hoặc `src/player` thì chạy `npx vitest run src/player src/games`, không chỉ thư mục vừa sửa.
 
+### 2026-12-23 — Đổi hành vi màn chơi mà không rà bài E2E
+
+- Lỗi: cho khung Bé tự chuyển câu, chỉ chạy vitest; `frontend/e2e/` vẫn bấm "Câu tiếp theo" nên CI đỏ.
+- Phát hiện: CI trên PR #171.
+- Đề xuất: đổi nút, chữ hay nhịp của màn chơi thì grep `frontend/e2e/` theo tên nút và chữ đó trước khi commit.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
