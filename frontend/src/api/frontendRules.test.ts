@@ -99,6 +99,7 @@ describe('luật frontend', () => {
       'utils/authStorage.ts',
       'utils/draftStorage.ts',
       'utils/preferencesStorage.ts',
+      'utils/stickerStorage.ts',
       'test/renderWithApp.tsx',
     ])
     const offenders = sourceFiles(SRC)

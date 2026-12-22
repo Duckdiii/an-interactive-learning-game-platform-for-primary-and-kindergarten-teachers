@@ -20,6 +20,7 @@ import RotatePrompt, { PORTRAIT_PHONE_QUERY } from '../device/RotatePrompt'
 import { useMediaQuery } from '../device/useMediaQuery'
 import { PLAYABLE_ORIENTATION, getPlayableRenderer } from '../renderers'
 import { RESULTS } from '../result'
+import EggReward from '../stickers/EggReward'
 import { buildReviewItems } from '../review/reviewItems'
 import StudentReview from '../review/StudentReview'
 import { publishErrorKind } from '../join/joinCode'
@@ -65,6 +66,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
     ? playReducer({ phase: 'starting' }, { type: 'STARTED', ...joined })
     : initialPlayState)
   const [transitioning, setTransitioning] = useState(false)
+  // Mã phiên của lượt đang chơi: tải lại trang dùng lại phiên nên vẫn một quả trứng, chơi lại là phiên mới.
+  const [playKey, setPlayKey] = useState(room?.session.sessionId ?? '')
   const endTransition = useCallback(() => setTransitioning(false), [])
   // Chỉ chạy khi máy không bật "giảm chuyển động".
   const motionAllowed = useMediaQuery('(prefers-reduced-motion: no-preference)')
@@ -166,6 +169,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
       game ??= await loaded.getGameForStudent(session!.sessionId)
 
       setTapPending(autoRead && isAudioLocked())
+      setPlayKey(session!.sessionId)
       dispatch({ type: 'STARTED', session: session!, game, progress })
     } catch (error) {
       fail(error)
@@ -246,6 +250,7 @@ export default function PlayController({ shareCode, info, room, covered = false 
           total={state.total}
           score={state.score}
           bestStreak={state.bestStreak}
+          reward={<EggReward playKey={playKey} />}
           onReplay={room ? undefined : replay}
           // Không có gì để xem lại (tiếp tục phiên đã nộp hết từ trước khi tải lại trang) thì không mở màn xem lại.
           onReview={state.history.length > 0 ? () => dispatch({ type: 'OPEN_REVIEW' }) : undefined}
@@ -284,6 +289,8 @@ export default function PlayController({ shareCode, info, room, covered = false 
           gameType={info.gameType}
           subject={info.metadata.subject}
           covered={blocksForRotation || covered}
+          // Cả lớp chơi cùng lúc: linh vật chỉ hiện chữ để hàng chục máy không cùng phát tiếng.
+          silentMascot={Boolean(room)}
           key={question.id}
           api={api}
           sessionId={state.session.sessionId}

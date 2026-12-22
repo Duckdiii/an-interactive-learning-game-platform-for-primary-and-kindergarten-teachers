@@ -24,6 +24,7 @@ import {
 import { resolveAssetUrl } from '../../utils/assetResolver'
 import { schoolbagDragScene } from '../../utils/schoolbag'
 import { useDomLayout } from '../common/useDomLayout'
+import { nearestWithin, SNAP_MARGIN } from '../../utils/snap'
 import DragDropLandscape from './DragDropLandscape'
 import { canSubmit, createDragDropState, dragDropReducer } from './dragDropReducer'
 import type { DragDropAnswerResult, DragDropDisplayItem, DragDropRendererProps, Point } from './dragDropTypes'
@@ -131,7 +132,12 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
     (itemId: string, pos: Point) => {
       if (state.locked || disabled) return
       const center: Point = { x: pos.x + layout.itemSize / 2, y: pos.y + layout.itemSize / 2 }
+      const home = layout.trayPositions[itemId]
       const targetZone = layout.zones.find((z) => isInsideZone(center, z.bounds))
+        // Vật còn quanh chỗ cũ trong khay thì chỉ là chạm trượt tay, không hút.
+        ?? (home && Math.hypot(pos.x - home.x, pos.y - home.y) < layout.itemSize
+          ? undefined
+          : nearestWithin(center.x, center.y, layout.zones, (z) => z.bounds, SNAP_MARGIN / 2))
 
       if (targetZone) {
         playOrchardCue('basket')
@@ -143,7 +149,7 @@ export default function DragDropRenderer(props: DragDropRendererProps) {
         }
       }
     },
-    [layout.zones, layout.itemSize, state.locked, state.placements, disabled],
+    [layout.zones, layout.itemSize, layout.trayPositions, state.locked, state.placements, disabled],
   )
 
   const handleItemTap = useCallback(

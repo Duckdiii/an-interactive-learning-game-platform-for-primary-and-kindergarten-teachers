@@ -11,6 +11,7 @@ import { getSceneScale } from './visualClozeImageLayout'
 import type { AnswerResult, StudentVisualClozeImagePlacement } from '../../types/game-student.types'
 import { useAnswerAudio } from '../common/useAnswerAudio'
 import { useDomLayout } from '../common/useDomLayout'
+import { nearestWithin } from '../../utils/snap'
 import { useQuestionAudio } from '../common/useQuestionAudio'
 import CompactVisualCloze from './CompactVisualCloze'
 
@@ -142,27 +143,29 @@ function VisualClozeImageRendererContent({ question, onSubmit }: Props) {
 
   const placeAt = (optionId: string, clientX: number, clientY: number) => {
     if (!optionId || pending || !question.options.some((option) => option.id === optionId) || (!compact && !scale)) return
-    const overlayId = compact ? document.elementFromPoint?.(clientX, clientY)?.closest<HTMLButtonElement>('[data-blank-id]')?.dataset.blankId : undefined
-    const overlay = overlayId && question.blanks.find((candidate) => candidate.id === overlayId && !filledBlanks[candidate.id])
-    if (overlay) {
+    const hit = compact ? document.elementFromPoint?.(clientX, clientY) : null
+    const place = (blankId: string | undefined) => {
+      if (!blankId || filledBlanks[blankId] || !question.blanks.some((candidate) => candidate.id === blankId)) return false
       setSelectedOptionId(optionId)
-      void submitPlacement({ blankId: overlay.id, optionId })
+      void submitPlacement({ blankId, optionId })
+      return true
+    }
+    if (place(hit?.closest<HTMLButtonElement>('[data-blank-id]')?.dataset.blankId)) return
+    const bounds = sceneRef.current?.getBoundingClientRect()
+    if (!bounds || bounds.width <= 0 || bounds.height <= 0) return
+    if (clientX >= bounds.left && clientX <= bounds.right && clientY >= bounds.top && clientY <= bounds.bottom) {
+      const sceneX = (clientX - bounds.left) * question.sceneWidth / bounds.width
+      const sceneY = (clientY - bounds.top) * question.sceneHeight / bounds.height
+      place(question.blanks
+        .filter((candidate) => !filledBlanks[candidate.id]
+          && Math.abs(sceneX - candidate.x) <= DROP_HITBOX_SIZE / 2
+          && Math.abs(sceneY - candidate.y) <= DROP_HITBOX_SIZE / 2)
+        .sort((first, second) => Math.hypot(sceneX - first.x, sceneY - first.y) - Math.hypot(sceneX - second.x, sceneY - second.y))[0]?.id)
       return
     }
-    const bounds = sceneRef.current?.getBoundingClientRect()
-    if (!bounds) return
-    if (bounds.width <= 0 || bounds.height <= 0) return
-    if (clientX < bounds.left || clientX > bounds.right || clientY < bounds.top || clientY > bounds.bottom) return
-    const sceneX = (clientX - bounds.left) * question.sceneWidth / bounds.width
-    const sceneY = (clientY - bounds.top) * question.sceneHeight / bounds.height
-    const blank = question.blanks
-      .filter((candidate) => !filledBlanks[candidate.id]
-        && Math.abs(sceneX - candidate.x) <= DROP_HITBOX_SIZE / 2
-        && Math.abs(sceneY - candidate.y) <= DROP_HITBOX_SIZE / 2)
-      .sort((first, second) => Math.hypot(sceneX - first.x, sceneY - first.y) - Math.hypot(sceneX - second.x, sceneY - second.y))[0]
-    if (!blank) return
-    setSelectedOptionId(optionId)
-    void submitPlacement({ blankId: blank.id, optionId })
+    // Ngoài tranh: thả hụt hàng nút ô trống một chút thì hút vào; không hút khi điểm thả nằm trên khay đáp án.
+    if (!hit || hit.closest('[data-cloze-tray]')) return
+    place(nearestWithin(clientX, clientY, [...document.querySelectorAll<HTMLButtonElement>('[data-blank-id]:not(:disabled)')], (node) => node.getBoundingClientRect())?.dataset.blankId)
   }
 
   const allowDrop = (event: DragEvent<HTMLDivElement>) => event.preventDefault()

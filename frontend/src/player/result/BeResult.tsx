@@ -12,7 +12,7 @@ const STARS = 5
 
 // Be-Result (máy tính bảng, cột giữa) và Be-Phone-Result (điện thoại ngang, hai cột) là một component: chỉ khác bố cục bằng CSS.
 // Không điểm, không số câu sai.
-export default function BeResult({ info, correctCount, total, onReplay }: ResultProps) {
+export default function BeResult({ info, correctCount, total, onReplay, reward }: ResultProps) {
   const { tokens } = useUiProfile()
   const { progress: icons } = useTheme()
   const stars = starCount(correctCount, total)
@@ -36,6 +36,7 @@ export default function BeResult({ info, correctCount, total, onReplay }: Result
               </span>
             ))}
           </p>
+          {reward}
           {onReplay ? <PlayButton className="min-h-[calc(var(--play-min-touch)*1.5)] w-full max-w-md text-2xl [@media(max-height:500px)]:min-h-[var(--play-min-touch)]" onClick={onReplay}>
             {viText.player.replay}
           </PlayButton> : null}

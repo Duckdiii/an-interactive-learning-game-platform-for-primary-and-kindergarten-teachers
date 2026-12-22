@@ -1183,6 +1183,14 @@ export const viText = {
     retry: 'Thử lại',
     pageTitle: 'Chơi',
     progressLabel: (current: number, total: number) => `Câu ${current}/${total}`,
+    streakPop: (count: number) => `🔥 Đúng ${count} câu liền!`,
+    stickers: {
+      open: 'Chạm để mở trứng',
+      isNew: 'Sticker mới!',
+      repeat: 'Bạn đã có sticker này rồi',
+      book: (count: number, total: number) => `📒 Bộ sưu tập: ${count}/${total}`,
+      locked: 'Chưa mở',
+    },
     mascotLines: {
       cheer: ['Hay quá bạn ơi!', 'Bạn làm được rồi!', 'Tuyệt vời!'],
       encourage: ['Không sao, mình cố tiếp nhé!', 'Gần được rồi, cố lên!'],

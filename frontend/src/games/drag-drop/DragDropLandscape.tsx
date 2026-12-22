@@ -5,6 +5,7 @@ import type { DropZone } from '../../types/game-dsl.types'
 import type { DragDropDisplayItem } from './dragDropTypes'
 import type { DragDropState } from './dragDropReducer'
 import { canSubmit } from './dragDropReducer'
+import { nearestWithin } from '../../utils/snap'
 
 interface DragDropLandscapeProps {
   prompt: string
@@ -101,7 +102,9 @@ export default function DragDropLandscape({
     }
     if (cancelled || locked) return
     draggedItem.current = gesture.item.id
-    const zone = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>('[data-drag-zone]')
+    const hit = document.elementFromPoint(event.clientX, event.clientY)
+    // Thả trên khay là cất lại, không hút.
+    const zone = hit?.closest<HTMLElement>('[data-drag-zone]') ?? (hit?.closest('[data-drag-tray]') ? undefined : nearestWithin(event.clientX, event.clientY, [...(surface.current?.querySelectorAll<HTMLElement>('[data-drag-zone]') ?? [])], (node) => node.getBoundingClientRect()))
     onDrop(gesture.item.id, zone && surface.current?.contains(zone) ? zone.dataset.dragZone : undefined)
   }
 
@@ -122,7 +125,7 @@ export default function DragDropLandscape({
         </button>}
       </div>
       <div className={`grid min-w-0 grid-cols-2 gap-3 ${tableId ? 'items-center' : 'items-stretch'}`}>
-        <div role="group" aria-label="Khay đồ vật"
+        <div role="group" aria-label="Khay đồ vật" data-drag-tray
           className={`grid min-w-0 auto-rows-fr gap-1.5 ${items.length > 6 ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {tray.map((item) => {
             const zone = zones.find((o) => o.id === (state.placements[item.id] ?? tableId))
