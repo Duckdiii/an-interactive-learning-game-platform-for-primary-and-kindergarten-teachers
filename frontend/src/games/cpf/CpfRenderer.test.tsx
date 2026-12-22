@@ -81,6 +81,16 @@ async function dragTo(game: CpfGame, choiceId: string, zoneId: string) {
   })
 }
 
+describe('CpfRenderer: vật tiến về đích', () => {
+  it('có đường đua và cờ đích để trẻ hiểu vật đang chạy đi đâu; game không đua thì không vẽ', () => {
+    const race = render(<CpfRenderer game={load('race-multiplication')} mode="preview" />)
+    expect(screen.getByText('🏁')).toBeInTheDocument()
+    race.unmount()
+    render(<CpfRenderer game={load('archery-addition')} mode="preview" />)
+    expect(screen.queryByText('🏁')).not.toBeInTheDocument()
+  })
+})
+
 describe('CpfRenderer', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => {
