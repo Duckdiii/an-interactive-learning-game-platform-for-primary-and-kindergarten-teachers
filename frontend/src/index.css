@@ -1150,6 +1150,40 @@
   }
 }
 
+/* Màn nghỉ giữa hai câu (QuestionTransition): quét vào từ phải, phủ cả màn. Component không dựng khi giảm chuyển động. */
+@keyframes transition-wipe {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.question-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--play-page);
+  background-position: center bottom;
+  background-size: cover;
+  animation: transition-wipe 250ms ease-out both;
+}
+
+.question-transition-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem 3rem;
+  border-radius: 2rem;
+  background: var(--play-surface);
+  color: var(--play-ink);
+}
+
 /* Thẻ lật 3D (Memory): .flip-inner xoay, hai mặt .flip-face chồng lên nhau, mặt sau quay sẵn 180 độ. */
 .flip-card {
   perspective: 800px;
