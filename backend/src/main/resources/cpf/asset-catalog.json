@@ -19,6 +19,7 @@
     { "id": "music.calm", "label": "nhạc êm dịu" },
     { "id": "music.playful", "label": "nhạc nhí nhảnh" },
     { "id": "music.energetic", "label": "nhạc sôi động" },
+    { "id": "music.none", "label": "không nhạc" },
     { "id": "animal.bird", "label": "con chim" },
     { "id": "animal.cat", "label": "con mèo" },
     { "id": "animal.dog", "label": "con chó" },
