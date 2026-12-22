@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Đổi giá trị gửi cho model mà không tìm hết test khẳng định nó
+- Lỗi: nâng sàn maxOutputTokens khi sinh cả game, chỉ chạy bộ lọc test `*Generation*`, `*Gemini*`, `AiConfig*` nên sót `db/AdminAiConfigPostgresTest` (khẳng định 3100 và 2200; bị skip khi không có Docker, sẽ đỏ trên CI).
+- Phát hiện nhờ: agent `reviewer`.
+- Nguyên nhân gốc: chọn test theo tên lớp thay vì grep chỗ khẳng định giá trị vừa đổi.
+- Đề xuất chặn: trước khi báo xong, grep `src/test` theo tên thuộc tính vừa đổi (`maxOutputTokens`, `maxTokens`).
+
 ### 2026-12-22 — Mở thêm lựa chọn cho AI mà không kiểm đường lưu
 - Lỗi: đưa hình kho dự án vào prompt ODD_ONE_OUT trong khi schema DSL 1.1.0 chỉ nhận đường dẫn Noto; test chỉ kiểm chuỗi trong prompt nên vẫn xanh.
 - Phát hiện nhờ: agent `reviewer` chạy factory và schema thật.

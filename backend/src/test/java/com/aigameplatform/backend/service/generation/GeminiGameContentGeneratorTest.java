@@ -218,9 +218,15 @@ class GeminiGameContentGeneratorTest {
             assertThat(config.path("responseMimeType").asString()).isEqualTo("application/json");
             assertThat(config.path("responseJsonSchema").path("type").asString()).isEqualTo("object");
             assertThat(config.has("responseSchema")).isFalse();
-            assertThat(config.path("maxOutputTokens").asInt()).isEqualTo(2400);
+            assertThat(config.path("maxOutputTokens").asInt()).isEqualTo(8192);
             assertThat(config.path("temperature").asDouble()).isEqualTo(0.55);
             assertThat(config.path("responseJsonSchema").toString()).doesNotContain("maxItems", "minItems");
+
+            // Làm lại một câu giữ nguyên giá trị quản trị đặt.
+            generator.generate(new GenerationAttempt(GameType.MATCHING, "Ghép từ", Subject.ENGLISH, GradeLevel.GRADE_3,
+                    strategies.get(GameType.MATCHING).getStructuredSchema(), "[en-g3-010] Đọc hiểu nghĩa từ", 1, null,
+                    List.of(), null, null, false, false, "Làm lại câu này.", true, null));
+            assertThat(MAPPER.readTree(body.get()).path("generationConfig").path("maxOutputTokens").asInt()).isEqualTo(2400);
         } finally { server.stop(0); }
     }
 

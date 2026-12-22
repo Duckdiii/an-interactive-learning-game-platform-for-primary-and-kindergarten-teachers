@@ -6047,6 +6047,7 @@ components:
           minimum: 500
           maximum: 4000
           default: 2000
+          description: Trần token khi làm lại một câu. Sinh cả game luôn được ít nhất 8192 để JSON không bị cắt giữa chừng.
         moderationThreshold:
           type: number
           minimum: 0

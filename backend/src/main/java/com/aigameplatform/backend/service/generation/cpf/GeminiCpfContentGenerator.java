@@ -57,7 +57,7 @@ public class GeminiCpfContentGenerator implements CpfContentGenerator {
             var parameters = ChatRequestParameters.builder()
                     .responseFormat(responseFormat)
                     .temperature(config.temperature())
-                    .maxOutputTokens(config.maxTokens())
+                    .maxOutputTokens(Math.max(config.maxTokens(), AiConfigService.MIN_GAME_OUTPUT_TOKENS))
                     .build();
             String systemPrompt = config.systemPrompt() + "\n\n" + prompts.systemPrompt(attempt);
             var response = model.chat(ChatRequest.builder()

@@ -208,7 +208,8 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     paramBuilder.temperature(activeConfig.temperature());
                 }
                 if (activeConfig.maxTokens() != null) {
-                    paramBuilder.maxOutputTokens(activeConfig.maxTokens());
+                    paramBuilder.maxOutputTokens(singleQuestion ? activeConfig.maxTokens()
+                            : Math.max(activeConfig.maxTokens(), AiConfigService.MIN_GAME_OUTPUT_TOKENS));
                 }
             }
         }
