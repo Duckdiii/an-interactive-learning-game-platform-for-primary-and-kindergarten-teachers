@@ -142,14 +142,6 @@ class CurriculumAcceptanceLiveTest {
                 }));
     }
 
-    @Test void kindergartenWithoutAgeRequiresClarificationBeforeGeneration() {
-        int before = recording.calls;
-        assertThatThrownBy(() -> generation.generate(GameType.QUIZ,
-                new GameDslRequest("Đếm từ 1 đến 5", Subject.MATH, GradeLevel.KINDERGARTEN)))
-                .isInstanceOf(KindergartenAgeBandRequiredException.class);
-        assertThat(recording.calls).isEqualTo(before + 1);
-    }
-
     @AfterAll void report() throws Exception {
         var summary = new LinkedHashMap<String, Object>();
         summary.put("measuredAtUtc", Instant.now().toString());

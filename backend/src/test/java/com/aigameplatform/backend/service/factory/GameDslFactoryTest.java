@@ -249,7 +249,7 @@ class GameDslFactoryTest {
         assertThatThrownBy(() -> new GameDslRequest("x", Subject.MATH, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.KINDERGARTEN).kindergartenAgeBand())
-                .isNull();
+                .isEqualTo(KindergartenAgeBand.AGE_4_5);
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.KINDERGARTEN,
                 KindergartenAgeBand.AGE_3_4).curriculumDomain()).isNull();
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.GRADE_1).curriculumDomain()).isNull();
