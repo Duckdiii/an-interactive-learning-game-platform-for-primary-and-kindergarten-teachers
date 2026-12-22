@@ -634,6 +634,35 @@ class GameGenerationServiceTest {
     private static final GameDslRequest ARITHMETIC_REQUEST = new GameDslRequest("Cộng nhẩm trong phạm vi 10", Subject.MATH, GradeLevel.GRADE_1);
 
     /** Trả lần lượt các kết quả đã định sẵn (chuỗi JSON hoặc lỗi) và ghi lại các yêu cầu nhận được. */
+    @Test
+    void repeatedQuestionIsSentBackOnceThenKeptForTheTeacher() throws Exception {
+        String pairs = "[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]";
+        String duplicated = "{\"questions\":[{\"pairs\":" + pairs + "},{\"audioText\":\"Lại nối nhé.\",\"pairs\":" + pairs + "}]}";
+        var generator = new ScriptedGenerator(duplicated, duplicated);
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Con vật", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(generator.attempts).hasSize(2);
+        assertThat(game.questions()).hasSize(2);
+    }
+
+    @Test
+    void firstGameWithRepeatedQuestionsSurvivesABrokenRetry() throws Exception {
+        String pairs = "[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]";
+        var generator = new ScriptedGenerator(
+                "{\"questions\":[{\"pairs\":" + pairs + "},{\"pairs\":" + pairs + "}]}", "không phải JSON");
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Con vật", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(game.questions()).hasSize(2);
+    }
+
     private static final class ScriptedGenerator implements GameContentGenerator {
 
         private final Queue<Object> script = new LinkedList<>();

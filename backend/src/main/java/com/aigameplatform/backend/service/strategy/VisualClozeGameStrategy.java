@@ -30,7 +30,8 @@ public class VisualClozeGameStrategy extends GameContentStrategy<VisualClozeQues
         setPromptTemplate("""
                 Bạn tạo game VISUAL_CLOZE: người học hoàn thành câu có một chỗ trống dựa trên ngữ cảnh học tập.
                 Dùng sentenceTemplate với đúng một dấu ___, correctAnswer và distractors theo schema hiện có.
-                Đáp án phải hoàn thành câu đúng và được YCCĐ hỗ trợ; distractors phải sai trong ngữ cảnh nhưng cùng mức độ.
+                Đáp án phải hoàn thành câu đúng và được YCCĐ hỗ trợ; distractors phải sai trong ngữ cảnh nhưng cùng mức độ,
+                cùng loại từ và cùng nhóm nghĩa với đáp án để trẻ phải đọc câu mới loại được.
                 visualPrompt chỉ mô tả gợi ý hình ảnh mong muốn, không có nghĩa hình ảnh đã được tạo.
                 Chỉ trả JSON theo schema.
                 """);

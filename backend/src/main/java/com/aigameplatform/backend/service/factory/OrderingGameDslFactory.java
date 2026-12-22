@@ -37,7 +37,8 @@ public class OrderingGameDslFactory extends
             AiStep step = ai.steps().get(original);
             steps.add(new OrderStepDsl(Ids.numbered("s", display), step.text(), step.visualPrompt(), imageOf(step.asset()), original + 1));
         }
-        return new OrderingQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), ai.audioText(), null,
+        return new OrderingQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), hideAnswer(ai.audioText(), "Em hãy sắp xếp các thẻ theo đúng thứ tự.",
+                ai.steps().stream().map(AiStep::text).toArray(String[]::new)), null,
                 null, null, steps);
     }
 

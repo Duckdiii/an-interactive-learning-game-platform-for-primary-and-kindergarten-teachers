@@ -383,6 +383,20 @@ class GameDslFactoryTest {
         assertThat(LAYERS_1_AND_2.validate(MAPPER.valueToTree(game)).valid()).isTrue();
     }
 
+    @Test
+    void instructionThatReadsOutTheAnswerIsReplacedAndAHarmlessOneIsKept() {
+        var leaked = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Bé hãy sắp xếp các chữ cái để tạo thành từ rose.", null)), null, null);
+        var harmless = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Đây là loài hoa có gai, em xếp tên tiếng Anh nhé.", null)), null, null);
+
+        var first = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, leaked, REQUEST);
+        var second = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, harmless, REQUEST);
+
+        assertThat(first.questions().get(0).audioText()).isEqualTo("Em hãy sắp xếp các chữ cái thành từ đúng.");
+        assertThat(second.questions().get(0).audioText()).startsWith("Đây là loài hoa");
+    }
+
     // ---- ORDERING ----
 
     @Test

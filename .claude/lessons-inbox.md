@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
+- Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
+- Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.
+- Nguyên nhân gốc: không dùng lại cơ chế `lastPassed` có sẵn, không thử nhánh lần sau hỏng.
+- Đề xuất chặn: mỗi lý do sinh lại mới phải có test "lần sau hỏng vẫn trả game trước" (đã thêm).
+
 ### 2026-12-22 — Đổi giá trị gửi cho model mà không tìm hết test khẳng định nó
 - Lỗi: nâng sàn maxOutputTokens khi sinh cả game, chỉ chạy bộ lọc test `*Generation*`, `*Gemini*`, `AiConfig*` nên sót `db/AdminAiConfigPostgresTest` (khẳng định 3100 và 2200; bị skip khi không có Docker, sẽ đỏ trên CI).
 - Phát hiện nhờ: agent `reviewer`.
