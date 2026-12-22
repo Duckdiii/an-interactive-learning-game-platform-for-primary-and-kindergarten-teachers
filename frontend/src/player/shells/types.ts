@@ -13,6 +13,12 @@ export interface ShellProps {
   answered?: boolean
   /** Câu này vừa trả lời đúng. */
   cheer?: boolean
+  /** Câu này vừa trả lời chưa đúng: linh vật động viên. Phòng thi đấu không truyền. */
+  encourage?: boolean
+  /** Đang tạm dừng: linh vật không gọi trẻ. */
+  quiet?: boolean
+  /** Linh vật nói thành tiếng. */
+  voice?: boolean
   /** Điểm hiện có; chỉ khung có điểm mới hiện. */
   score?: number
   /** Số giây còn lại của câu; `null` hoặc vắng là không đếm giờ. Chỉ khung có đồng hồ mới hiện. */

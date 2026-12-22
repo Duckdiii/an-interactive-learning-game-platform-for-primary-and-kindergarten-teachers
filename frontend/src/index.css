@@ -1430,3 +1430,7 @@ html[data-ambient-paused="true"] .feedback-plane-float {
   .journey-walker { transition: none; }
   .journey-step, .journey-spark, .journey[data-arrived] .journey-goal, .mascot-hop, .mascot-wave { animation: none; }
 }
+
+/* Linh vật góc màn (LivelyMascot): nghiêng theo tay, có bong bóng lời. */
+.mascot-look { display: inline-block; transition: transform 150ms ease-out; }
+.mascot-bubble { max-width: 11rem; margin-bottom: 0.25rem; padding: 0.375rem 0.75rem; border-radius: 1rem; border: 2px solid var(--color-play-outline); background: var(--color-play-surface); color: var(--color-play-ink); font-weight: 700; font-size: 0.875rem; }

@@ -14,6 +14,7 @@ import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
 import { SceneContext, sceneFor } from '../../games/common/sceneContext'
 import PlayerShell from '../../player/shells/PlayerShell'
 import JourneyTrack from '../../player/theme/JourneyTrack'
+import LivelyMascot from '../../player/theme/LivelyMascot'
 import { playerRootVars } from '../../player/theme/playerRootVars'
 import type { CSSProperties } from 'react'
 import MusicToggle from '../../player/audio/MusicToggle'
@@ -136,7 +137,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
           {scene ? (
             <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden lg:aspect-video lg:h-auto lg:max-w-5xl rounded-3xl border-4 border-ink"
               style={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties}>
-              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }} answered={state.answered} cheer={state.answered && lastResult === true}>
+              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }} answered={state.answered} cheer={state.answered && lastResult === true} encourage={state.answered && lastResult === false} voice>
                 <div className="flex w-full flex-1 flex-col justify-center">
                   <SceneContext.Provider value={scene}>
                     <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
@@ -177,11 +178,8 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
               </CloudFeedbackContext.Provider>
             </div>
 
-            {theme.mascotAvatar ? (
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-2 z-20 select-none animate-mascot-idle">
-                <img src={theme.mascotAvatar} alt="" className="h-14 w-14 drop-shadow-md" />
-              </div>
-            ) : null}
+            <LivelyMascot key={`${state.index}-${state.attempt}`} answered={state.answered} cheer={state.answered && lastResult === true} encourage={state.answered && lastResult === false} voice
+              className="absolute bottom-2 right-2 z-20 text-center" />
           </div>
           )}
 

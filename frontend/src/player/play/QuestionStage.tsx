@@ -341,7 +341,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
       <ConfettiEffect active={Boolean(result?.isCorrect)} />
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted} data-student-quiz={isQuiz && !toolsInHeader ? '' : undefined}>
-      <PlayerShell title={title} progress={progress} answered={Boolean(result && !result.retryable)} cheer={Boolean(result?.isCorrect)} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
+      <PlayerShell title={title} progress={progress} answered={Boolean(result && !result.retryable)} cheer={Boolean(result?.isCorrect)} encourage={Boolean(result && !result.retryable && !result.isCorrect)} quiet={halted} voice score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
         scene={scene}
         showHotkeyHint onPause={() => setPaused(true)}
         extraControls={toolsInHeader ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}

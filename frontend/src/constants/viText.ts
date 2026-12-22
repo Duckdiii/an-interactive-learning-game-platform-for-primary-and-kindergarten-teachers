@@ -1183,6 +1183,11 @@ export const viText = {
     retry: 'Thử lại',
     pageTitle: 'Chơi',
     progressLabel: (current: number, total: number) => `Câu ${current}/${total}`,
+    mascotLines: {
+      cheer: ['Hay quá bạn ơi!', 'Bạn làm được rồi!', 'Tuyệt vời!'],
+      encourage: ['Không sao, mình cố tiếp nhé!', 'Gần được rồi, cố lên!'],
+      call: ['Bạn ơi, mình chơi tiếp nhé!', 'Bạn chọn thử xem nào!'],
+    },
     journey: (done: number, total: number) => `Đã đi ${done} trên ${total} chặng tới đích`,
     secondsLeft: (seconds: number) => `${seconds} giây`,
     score: (points: number) => `${points} điểm`,
