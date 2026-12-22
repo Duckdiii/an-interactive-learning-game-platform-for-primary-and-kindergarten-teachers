@@ -383,6 +383,23 @@ describe('OrderingPlayable với MockPlayerApi', () => {
     expect(container.querySelectorAll('img')).toHaveLength(0)
   })
 })
+describe('OrderingPlayable đáp án đúng', () => {
+  it('bước chỉ có hình vẫn hiện hình trong đáp án, không hiện mã bước', async () => {
+    const Ordering = getPlayableRenderer('ORDERING')!
+    const steps = ['buoc1', 'buoc2'].map((id) => ({ id, imageUrl: `/assets/${id}.svg` }))
+    const { container } = render(
+      <Ordering question={{ id: 'q', steps } as never} profile={PROFILES.hocSinh}
+        onSubmit={vi.fn().mockResolvedValue({ isCorrect: false, correctAnswer: { order: ['buoc2', 'buoc1'] } })} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Xong rồi!/ }))
+    await waitFor(() => expect(container.querySelector('.landscape-order-answer')).not.toBeNull())
+
+    const answer = container.querySelector('.landscape-order-answer')!
+    expect([...answer.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(['/assets/buoc2.svg', '/assets/buoc1.svg'])
+    expect(answer.textContent).not.toContain('buoc')
+  })
+})
+
 describe('SpotTheTargetPlayable với MockPlayerApi', () => {
   const renderSpot = async (onSubmit = vi.fn()) => {
     const { game } = await startSession('MOCK06')

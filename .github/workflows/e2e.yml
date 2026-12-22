@@ -18,6 +18,7 @@ on:
       - "backend/src/test/java/com/aigameplatform/backend/db/AbstractPostgresTest.java"
       - "backend/src/test/resources/application-e2e.yml"
       - "backend/src/test/resources/ai-output-examples/**"
+      - "backend/src/test/resources/dsl-examples/**"
       - ".github/workflows/e2e.yml"
 
 permissions:

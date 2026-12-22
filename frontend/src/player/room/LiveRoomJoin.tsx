@@ -7,6 +7,7 @@ import { resolvePresentation } from '../../utils/presentation'
 import type { PlayerSession, StudentGame } from '../../types/game-student.types'
 import { RealPlayerApi } from '../api/realPlayerApi'
 import { resumeAudioContext } from '../audio/audioLock'
+import { useCompactLandscape } from '../../games/common/useCompactLandscape'
 import PlayController from '../play/PlayController'
 import { clearSession, loadSession, saveSession, type StoredProgress, type StoredSession } from '../play/sessionStore'
 import { PROFILES } from '../profile/profiles'
@@ -56,6 +57,8 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
   const participant = joined && room && joined.sessionId === room.sessionId
     ? (closed ? { ...joined, nickname: '' } : joined)
     : null
+  // Chỉ màn ngang thấp mới đưa mã vào thanh trên; màn dọc hẹp thì thanh trên không đủ chỗ, giữ dòng riêng.
+  const compact = useCompactLandscape()
   const tvName = participant && (room?.sessionType === 'SOLO' || room?.sessionType === 'DUEL')
     ? <p className="py-2 text-center text-sm">Mã của em trên TV <strong>{roomDisplayName(participant.participantId)}</strong></p>
     : null
@@ -147,8 +150,8 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
               </p>
             ) : null}
             <div inert={blocked} aria-hidden={blocked}>
-              {tvName}
-              <PlayController shareCode={storageKey} room={opened} covered={blocked} info={{
+              {compact ? null : tvName}
+              <PlayController badge={compact && tvName} shareCode={storageKey} room={opened} covered={blocked} info={{
                 gameTitle: title,
                 gameType: opened.game.gameType,
                 questionCount: opened.game.questions.length,
