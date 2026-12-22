@@ -18,7 +18,6 @@ import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.OddOneOutMode;
 import com.aigameplatform.backend.entity.enums.Subject;
-import com.aigameplatform.backend.exception.CurriculumEvidenceNotFoundException;
 import com.aigameplatform.backend.repository.GameRepository;
 import com.aigameplatform.backend.security.AuthenticatedTeacher;
 import com.aigameplatform.backend.service.curriculum.CurriculumRAGService.RetrievedChunk;
@@ -77,19 +76,19 @@ class OddOneOutPublishCurriculumScopeTest {
         when(validation.validate(any(JsonNode.class))).thenReturn(new ValidationReport(List.of(), dsl));
     }
 
-    @Test void rejectsEvidenceFromAnotherSubjectBeforeCallingReviewer() {
+    @Test void dropsEvidenceFromAnotherSubjectBeforeReview() {
         givenEvidence(List.of(chunk(Subject.MATH, GradeLevel.GRADE_1)));
-        assertRejected();
+        assertReviewedWithoutEvidence();
     }
 
-    @Test void rejectsEvidenceFromAnotherGradeBeforeCallingReviewer() {
+    @Test void dropsEvidenceFromAnotherGradeBeforeReview() {
         givenEvidence(List.of(chunk(Subject.VIETNAMESE, GradeLevel.GRADE_2)));
-        assertRejected();
+        assertReviewedWithoutEvidence();
     }
 
-    @Test void rejectsMixedEvidenceEvenWhenOneChunkMatches() {
+    @Test void dropsMixedEvidenceEvenWhenOneChunkMatches() {
         givenEvidence(List.of(chunk(Subject.VIETNAMESE, GradeLevel.GRADE_1), chunk(Subject.MATH, GradeLevel.GRADE_1)));
-        assertRejected();
+        assertReviewedWithoutEvidence();
     }
 
     @Test void matchingScopeContinuesToSemanticReview() {
@@ -121,11 +120,14 @@ class OddOneOutPublishCurriculumScopeTest {
                 "source", List.of(1), List.of(1), "curriculum");
     }
 
-    private void assertRejected() {
+    private void assertReviewedWithoutEvidence() {
+        when(reviewers.getIfAvailable()).thenReturn(reviewer);
+        when(reviewer.review(any(), any(), any())).thenReturn(new GeneratedContentReviewer.Result(
+                List.of(new com.aigameplatform.backend.service.validation.ValidationError("$", "Sai đáp án")),
+                CurriculumEvidenceReview.unavailable()));
         assertThatThrownBy(() -> service.publish("game-1", null, teacher))
-                .isInstanceOf(CurriculumEvidenceNotFoundException.class);
-        verify(reviewer, never()).review(any(), any(), any());
-        verify(games, never()).saveAndFlush(any());
+                .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class);
+        verify(reviewer).review(any(), any(), org.mockito.ArgumentMatchers.eq(CurriculumEvidence.empty()));
         assertThat(game.getStatus()).isEqualTo(GameStatus.DRAFT);
     }
 }

@@ -58,6 +58,14 @@ public class UnderstandingPromptBuilder {
             - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
               vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 
+            PHÙ HỢP LỨA TUỔI
+            - Trò chơi giải trí, ôn chơi hay đơn giản hơn chương trình của lớp đều được làm: không từ chối, không hỏi lại
+              vì "không đúng lớp", không nhắc tới chương trình hay yêu cầu cần đạt.
+            - Nếu cách chơi giáo viên mô tả quá dễ, đơn điệu hoặc "trẻ con" so với tâm lí lớp đang chọn (ví dụ lớp 4-5 chỉ
+              chạm vào hình tròn), vẫn giữ nội dung và gameType theo ý giáo viên, nhưng trong reply gợi ý một cách chơi cụ
+              thể hấp dẫn hơn với lứa tuổi đó (thử thách, đua, phân loại nhiều nhóm, câu đố), nêu tên kiểu chơi bằng tiếng
+              Việt và đặt kiểu đó đầu alternativeGameTypes. Cách chơi đã hợp thì không gợi ý thêm.
+
             KHI NÀO HỎI LẠI (question)
             - Chỉ hỏi khi thiếu điều quan trọng mà không đoán hợp lý được (mục tiêu học hoặc nội dung không rõ, yêu cầu
               mâu thuẫn). Đoán được thì đoán và ghi vào assumptions, không hỏi.

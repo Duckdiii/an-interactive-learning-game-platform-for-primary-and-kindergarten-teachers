@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Nới một điều kiện chặn làm mất luôn bước kiểm khác
+- Lỗi: khi cho phép sinh game không có căn cứ YCCĐ, đổi `!curriculumRagEnabled` thành `!curriculum.sufficient()` khiến game đi nhánh không rà đáp án.
+- Phát hiện nhờ: agent reviewer (test vẫn xanh).
+- Nguyên nhân gốc: không đọc hết nhánh được chuyển sang để xem nó kiểm những gì.
+- Đề xuất chặn: đã thêm test bắt buộc bộ rà chạy khi không có căn cứ.
+
 ### 2026-12-22 — Kịch bản thử dùng môn hệ thống không có
 - Lỗi: đưa user 10 kịch bản thử tạo game, trong đó kịch bản 8 ghi "Tự nhiên và Xã hội lớp 1" (`Subject` chỉ có MATH, VIETNAMESE, ENGLISH) và kịch bản mầm non cần độ tuổi mà giao diện không hỏi.
 - Phát hiện nhờ: người dùng thử trên staging bị báo lỗi.

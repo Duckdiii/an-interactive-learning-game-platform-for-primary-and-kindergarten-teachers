@@ -998,7 +998,7 @@ paths:
         Kết quả đối chiếu nội dung game với chương trình (GDPT 2018 / chương trình mầm non), ghi cùng lúc với game ở
         `POST /games/generate`. Chỉ giáo viên chủ game xem được; **không** đưa vào response cho học sinh.
 
-        `status`: `REVIEWED`/`PENDING` khi đã đối chiếu, `UNAVAILABLE` khi lúc sinh không bật truy xuất chương trình,
+        `status`: `REVIEWED`/`PENDING` khi đã đối chiếu, `UNAVAILABLE` khi lúc sinh không bật truy xuất chương trình hoặc không tìm được căn cứ (game vẫn được sinh),
         `STALE` khi giáo viên đã sửa game bằng `PUT /games/{gameId}` sau khi đối chiếu (kết quả cũ không còn đúng với
         nội dung hiện tại). Game `CUSTOM` (CPF) không qua đối chiếu nên trả 404.
 
