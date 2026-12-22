@@ -171,6 +171,40 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aNumberCardIsNotKeptJustBecauseTheQuestionSaysNumberAndAnInventedBlankIsNotReadAloud() throws IOException {
+        // Lỗi thật trên staging: câu "Trong các số 12,04; 12,4; 12,39..." hiện thẻ số 4 và đọc "các số chỗ trống".
+        var quiz = MAPPER.readValue("""
+                {"title": "Số thập phân", "questions": [
+                  {"text": "Trong các số 12,04; 12,4; 12,39, số nào lớn nhất?", "options": ["12,04", "12,4"], "correctIndex": 1, "visualPrompt": "các số", "audioText": "Trong các số chỗ trống, số nào lớn nhất?", "asset": "num-4"},
+                  {"text": "3 ... 8", "options": ["<", ">"], "correctIndex": 0, "visualPrompt": "so sánh", "audioText": "Ba chỗ trống tám"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).isNull();
+        assertThat(questions.get(0).audioText()).isNull();
+        assertThat(questions.get(1).audioText()).isEqualTo("Ba chỗ trống tám");
+    }
+
+    @Test
+    void aNumberCardStaysWhenTheQuestionIsAboutThatDigitAndARealBlankKeepsItsAudio() throws IOException {
+        var quiz = MAPPER.readValue("""
+                {"title": "Số", "questions": [
+                  {"text": "Đây là số mấy?", "options": ["5", "4"], "correctIndex": 1, "visualPrompt": "một chữ số màu đỏ", "asset": "num-4"},
+                  {"text": "Trong các số 4; 7; 9, số nào chẵn?", "options": ["4", "7"], "correctIndex": 0, "visualPrompt": "các số", "asset": "num-4"},
+                  {"text": "5 + ? = 8", "options": ["3", "2"], "correctIndex": 0, "visualPrompt": "phép cộng", "audioText": "Năm cộng chỗ trống bằng tám"},
+                  {"text": "Số nào lớn hơn? 12,4 hay 12,39", "options": ["12,4", "12,39"], "correctIndex": 0, "visualPrompt": "số", "audioText": "Số nào lớn hơn, chỗ trống hay chỗ trống"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).contains("number-4");
+        assertThat(questions.get(1).imageUrl()).isNull();
+        assertThat(questions.get(2).audioText()).isNotNull();
+        assertThat(questions.get(3).audioText()).isNull();
+    }
+
+    @Test
     @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
     void anUnknownAssetIdIsLoggedButFreeTextIsNot(org.springframework.boot.test.system.CapturedOutput output) throws IOException {
         var quiz = MAPPER.readValue("""

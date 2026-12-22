@@ -698,3 +698,10 @@ Mẫu một mục:
 - Nguyên nhân gốc: xem version mới nhất bằng `ls | tail`, sắp theo chữ nên V9 đứng cuối.
 - Cách chặn: tầng 2, đã có `check-migrations.mjs` (CI và pre-commit). Khi thêm migration thì xem bằng `ls | sort -V`.
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Luật bằng regex chỉ thử đúng câu trong ảnh lỗi
+- Lỗi: luật chặn hình ở câu so sánh số (STT 556) bắt từ khóa đứng trước con số; câu "Trong các số 12,04; 12,4; 12,39, số nào là số lớn nhất?" đặt sau nên lọt.
+- Phát hiện nhờ: user gửi ảnh staging.
+- Nguyên nhân gốc: test chỉ có một cách đặt câu, lấy từ ảnh lỗi.
+- Cách chặn: tầng 2. Regex đọc câu tiếng Việt thì test ít nhất hai trật tự câu, và cả chiều "không được chặn/bỏ".
+- Trạng thái: CHỜ DUYỆT
