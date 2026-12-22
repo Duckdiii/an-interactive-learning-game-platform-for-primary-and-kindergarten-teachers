@@ -304,3 +304,12 @@ describe('inferPedagogicalGamePlan & Không chứa thuật ngữ CPF', () => {
     }
   })
   })
+
+describe('Tìm đúng vật', () => {
+  const types = (idea: string) => selectSuggestions(new Map([['SPOT_THE_TARGET', { score: 0.9, reason: 'x' }]]), { idea, gradeLevel: 'KINDERGARTEN', subject: 'MATH' }).map((item) => item.type)
+
+  it('không tự gợi ý, chỉ gợi ý khi giáo viên ghi rõ tìm trong tranh', () => {
+    expect(types('đếm con vật')).toEqual([])
+    expect(types('cho bé tìm vật trong tranh')).toEqual(['SPOT_THE_TARGET'])
+  })
+})

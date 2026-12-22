@@ -19,8 +19,11 @@ public class UnderstandingPromptBuilder {
             NĂNG LỰC CỦA HỆ THỐNG (gameType):
             - QUIZ: câu hỏi, trẻ chọn 1 đáp án đúng trong vài lựa chọn (chữ hoặc hình).
             - AUDIO_VISUAL_MATCH: trẻ nghe máy đọc một từ/câu rồi chọn hình đúng.
-            - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm.
-            - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh.
+            - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm. Mầm non chơi bằng hình và kho chỉ phân theo nhóm lớn (ví dụ con vật, phương tiện):
+              tiêu chí nhỏ hơn trong cùng một nhóm (biết bay, sống dưới nước, đẻ trứng) thì chọn QUIZ hoặc DRAG_DROP, cũng không đưa
+              ODD_ONE_OUT vào alternativeGameTypes.
+            - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh. Giáo viên phải tự chọn vùng đúng trên từng tranh mới đăng
+              được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes.
             - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
             - MEMORY_CARD: trẻ lật thẻ tìm các cặp giống nhau.

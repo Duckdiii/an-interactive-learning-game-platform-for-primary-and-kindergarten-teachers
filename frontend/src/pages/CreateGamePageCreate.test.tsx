@@ -236,7 +236,7 @@ describe('tạo một game', () => {
 })
 
 describe('lỗi một phần và thử lại', () => {
-  it('lỗi tạm thời: hiện câu riêng và nút "Thử lại phần còn thiếu"; ở lại trang, tiêu điểm vào khối kết quả; KHÔNG tự thử lại', async () => {
+  it('lỗi tạm thời: hiện câu riêng và nút "Thử lại phần còn thiếu"; ở lại trang, tiêu điểm vào khối kết quả; quá hạn chỉ tự thử lại một lần', async () => {
     const user = userEvent.setup()
 
     setMockGenerateFailure(SUGGESTED[0], 'timeout')
@@ -255,7 +255,7 @@ describe('lỗi một phần và thử lại', () => {
     expect(listMockGames(NO_FILTERS)).toHaveLength(10)
 
     await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(getMockGenerateCalls()).toBe(1)
+    expect(getMockGenerateCalls()).toBe(2)
   })
 
   it('"Thử lại phần còn thiếu" tạo lại đúng kiểu đã chọn; xong thì vào trình soạn thảo', async () => {
@@ -271,7 +271,7 @@ describe('lỗi một phần và thử lại', () => {
     await user.click(screen.getByRole('button', { name: 'Thử lại phần còn thiếu' }))
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
-    expect(getMockGenerateCalls()).toBe(2)
+    expect(getMockGenerateCalls()).toBe(3)
     expect(getMockGame('mock-game-11').gameType).toBe(SUGGESTED[0])
   })
 
@@ -355,7 +355,7 @@ describe('lỗi một phần và thử lại', () => {
     await useOption(user, 1)
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
-    expect(getMockGenerateCalls()).toBe(2)
+    expect(getMockGenerateCalls()).toBe(3)
     expect(getMockGame('mock-game-11').gameType).toBe(SUGGESTED[1])
   })
 

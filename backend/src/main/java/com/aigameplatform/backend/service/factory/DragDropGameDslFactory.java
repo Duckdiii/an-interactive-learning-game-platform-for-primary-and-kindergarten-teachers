@@ -39,7 +39,7 @@ public class DragDropGameDslFactory extends
         List<DraggableItemDsl> items = new ArrayList<>();
         for (int i = 0; i < shuffled.size(); i++) {
             AiDragItem item = shuffled.get(i);
-            items.add(new DraggableItemDsl(Ids.numbered("i", i), item.text(), item.visualPrompt(), imageOf(item.asset()),
+            items.add(new DraggableItemDsl(Ids.numbered("i", i), item.text(), item.visualPrompt(), cardImageOf(item.asset(), item.text()),
                     Ids.numbered("z", item.zoneIndex())));
         }
         return new DragDropQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), ai.audioText(), null,

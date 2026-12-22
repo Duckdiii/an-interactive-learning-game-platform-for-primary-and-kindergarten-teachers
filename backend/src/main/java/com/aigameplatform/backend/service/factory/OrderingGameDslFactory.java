@@ -35,7 +35,7 @@ public class OrderingGameDslFactory extends
         for (int display = 0; display < order.size(); display++) {
             int original = order.get(display);
             AiStep step = ai.steps().get(original);
-            steps.add(new OrderStepDsl(Ids.numbered("s", display), step.text(), step.visualPrompt(), imageOf(step.asset()), original + 1));
+            steps.add(new OrderStepDsl(Ids.numbered("s", display), step.text(), step.visualPrompt(), cardImageOf(step.asset(), step.text()), original + 1));
         }
         return new OrderingQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), hideAnswer(ai.audioText(), "Em hãy sắp xếp các thẻ theo đúng thứ tự.",
                 ai.steps().stream().map(AiStep::text).toArray(String[]::new)), null,

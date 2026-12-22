@@ -53,6 +53,14 @@ describe('audioLock', () => {
     expect(resume).toHaveBeenCalledTimes(1)
   })
 
+  it('unlockAudio tạo AudioContext ngay trong cú chạm khi chưa có (iOS)', async () => {
+    state.lazyCtx = { state: 'suspended', resume }
+
+    await unlockAudio()
+
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
   it('unlockAudio xóa cờ và resume; resumeAudioContext resume nhưng không xóa cờ', async () => {
     state.ctx = { state: 'running', resume }
     setAudioLockSimulated(true)

@@ -71,6 +71,13 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return null;
     }
 
+    private static final Pattern EXPRESSION = Pattern.compile("\\d(\\s*[-+−–×÷*/xX]\\s*|\\s+:\\s+)\\d");
+
+    /** Thẻ là phép tính thì không gắn hình: hình số "10" trên thẻ "30+10" trông như đáp án. */
+    protected final String cardImageOf(String asset, String text) {
+        return text != null && EXPRESSION.matcher(text).find() ? null : imageOf(asset);
+    }
+
     public GameType supportedType() {
         return supportedType;
     }
@@ -120,8 +127,9 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
 
     /** Tên AI đặt nếu có; không có thì lấy chủ đề, cắt ở ranh giới từ (không cắt giữa chữ) và thêm "…". */
     static String titleOf(String aiTitle, String topic) {
-        if (aiTitle != null && !aiTitle.isBlank()) return truncate(nfc(aiTitle), MAX_TITLE_LENGTH);
-        String text = nfc(topic);
+        // AI đôi khi chép nguyên dòng "Mục tiêu: ..." của thẻ ý tưởng làm tên: bỏ và lấy tên ngắn từ ý tưởng.
+        if (aiTitle != null && !aiTitle.isBlank() && !GOAL_PREFIX.matcher(nfc(aiTitle)).find()) return truncate(nfc(aiTitle), MAX_TITLE_LENGTH);
+        String text = shortIdea(nfc(topic));
         if (text.codePointCount(0, text.length()) <= MAX_TITLE_LENGTH) return text;
         String cut = text.substring(0, text.offsetByCodePoints(0, MAX_TITLE_LENGTH - 1));
         // Chỉ bỏ từ cuối khi bị cắt giữa chữ; bỏ dấu câu thừa trước "…".
@@ -129,6 +137,16 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
             cut = cut.substring(0, cut.lastIndexOf(' '));
         }
         return cut.replaceAll("[\\p{Punct}\\s]+$", "") + "…";
+    }
+
+    private static final Pattern GOAL_PREFIX = Pattern.compile("^Mục tiêu\\s*:\\s*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /** Ý tưởng ghép từ thẻ mở đầu bằng "Mục tiêu: ..."; tên game chỉ lấy câu mục tiêu đầu tiên. */
+    private static String shortIdea(String topic) {
+        var goal = GOAL_PREFIX.matcher(topic);
+        if (!goal.find()) return topic;
+        String rest = topic.substring(goal.end()).split("\\.(?!\\d)|[\\n;]|Trẻ sẽ", 2)[0].strip();
+        return rest.isEmpty() ? topic : rest.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + rest.substring(1);
     }
 
     private static String nfc(String text) {

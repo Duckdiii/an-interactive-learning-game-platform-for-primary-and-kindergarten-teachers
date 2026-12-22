@@ -38,6 +38,27 @@ describe('màn chiếu phòng đang mở', () => {
     mocks.socket.mockClear()
   })
 
+  it('mọi bạn đã xong thì đợi một phút rồi đóng; còn bạn đang chơi thì không', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const done = participants.map((item) => ({ ...item, status: 'COMPLETED' }))
+    mocks.control.mockReset().mockResolvedValue(undefined)
+    mocks.getRoom.mockResolvedValue({ ...room, participants: done })
+    openRoom()
+    await screen.findByRole('heading', { name: 'Đếm số' })
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    expect(mocks.control).not.toHaveBeenCalled()
+
+    // Có bạn vào muộn: đồng hồ đóng phòng bị hủy.
+    mocks.getRoom.mockResolvedValue({ ...room, participants: [...done, participants[0]] })
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(mocks.control).not.toHaveBeenCalled()
+
+    mocks.getRoom.mockResolvedValue({ ...room, participants: done })
+    await act(() => vi.advanceTimersByTimeAsync(70_000))
+    expect(mocks.control).toHaveBeenCalledWith('s1', 'close')
+    vi.useRealTimers()
+  })
+
   it('phòng chờ: chưa ai vào thì chưa bắt đầu được', async () => {
     mocks.getRoom.mockResolvedValue({ ...room, status: 'WAITING', participants: [] })
     openRoom()

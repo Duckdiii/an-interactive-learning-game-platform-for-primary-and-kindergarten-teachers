@@ -48,6 +48,6 @@ public class MatchingGameDslFactory extends
     }
 
     private PairSideDsl side(AiSide ai) {
-        return new PairSideDsl(ai.text(), ai.visualPrompt(), imageOf(ai.asset()));
+        return new PairSideDsl(ai.text(), ai.visualPrompt(), cardImageOf(ai.asset(), ai.text()));
     }
 }

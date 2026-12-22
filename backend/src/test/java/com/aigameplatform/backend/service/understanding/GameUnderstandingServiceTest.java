@@ -24,7 +24,7 @@ class GameUnderstandingServiceTest {
     private static final String CARD = """
             "understanding": {"learningGoal": "So sánh số trong phạm vi 10", "childAction": "Chọn dấu đúng",
               "content": ["3 ... 5", "", "7 ... 2"], "setting": "Bầu trời, bóng bay", "gameType": "CUSTOM",
-              "alternativeGameTypes": ["CUSTOM", "QUIZ", "QUIZ", "MATCHING", "ORDERING"],
+              "alternativeGameTypes": ["SPOT_THE_TARGET", "CUSTOM", "QUIZ", "QUIZ", "MATCHING", "ORDERING"],
               "unsupported": [{"need": "Ghi âm giọng bé", "fallback": "Bé nghe rồi chọn"}, {"need": "", "fallback": "x"}],
               "assumptions": ["Phạm vi số trong 10"]}""";
 

@@ -1,6 +1,7 @@
 import { viText } from '../../constants/viText'
 import { gradeLevelLabel, subjectLabel } from '../../constants/labels'
 import PlayButton from '../components/PlayButton'
+import PlayScenery from '../theme/PlayScenery'
 import type { IntroProps } from './types'
 
 const text = viText.player.intro
@@ -8,8 +9,9 @@ const text = viText.player.intro
 // Hs-Intro: tên game, môn/lớp, số câu, cách chơi và công tắc tự đọc đề.
 export default function StudentIntro({ info, playable, autoRead, onAutoReadChange, onStart }: IntroProps) {
   return (
-    <main data-band="hocSinh" className="grid min-h-screen place-items-start bg-play-page play-safe-x play-safe-y text-play-ink md:place-items-center">
-      <div className="w-full min-w-0 md:max-w-md md:rounded-2xl md:border md:border-play-outline md:bg-play-surface md:p-8">
+    <main data-band="hocSinh" className="relative isolate grid min-h-screen place-items-start bg-play-page play-safe-x play-safe-y text-play-ink md:place-items-center">
+      <PlayScenery />
+      <div className="relative z-10 w-full min-w-0 md:max-w-md md:rounded-2xl md:border md:border-play-outline md:bg-play-surface md:p-8">
         <h1 className="font-display text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{info.gameTitle}</h1>
         <p className="mt-1 text-play-ink-soft">{text.meta(subjectLabel(info.metadata.subject), gradeLevelLabel(info.metadata.gradeLevel))}</p>
         <p className="text-play-ink-soft">{text.questionCount(info.questionCount)}</p>

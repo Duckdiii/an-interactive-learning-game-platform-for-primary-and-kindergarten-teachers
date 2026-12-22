@@ -442,6 +442,9 @@ export const LETTER_ASSOCIATION_MAP: Record<string, { name: string; url: string 
  * Ưu tiên tra cứu `visualPrompt`, nếu không có thì tra cứu `text`.
  */
 export function resolveAssetUrl(text?: string, visualPrompt?: string): string | null {
+  // Thẻ là phép tính thì không đoán hình: hình số "10" trên thẻ "30+10" trông như đáp án.
+  if (text && /\d(\s*[-+−–×÷*/xX]\s*|\s+:\s+)\d/.test(text)) return null
+
   const candidates = [visualPrompt, text].filter(Boolean) as string[]
 
   for (const raw of candidates) {

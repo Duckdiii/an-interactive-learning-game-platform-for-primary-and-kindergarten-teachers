@@ -15,6 +15,7 @@ export interface LiveArenaLeaderboardEntry {
   name: string
   score: number
   participantId?: string
+  avatar?: string
 }
 
 export interface LiveArenaQuestion {

@@ -8,6 +8,7 @@ import com.aigameplatform.backend.dto.dsl.TextChoiceDsl;
 import com.aigameplatform.backend.dto.dsl.ai.QuizAiOutput;
 import com.aigameplatform.backend.dto.dsl.ai.QuizAiQuestion;
 import com.aigameplatform.backend.entity.enums.GameType;
+import com.aigameplatform.backend.entity.enums.GradeLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -82,7 +83,25 @@ public class QuizGameDslFactory
 
     @Override
     protected QuizGameDsl assemble(GameMetadata metadata, GameplaySettings settings, List<QuizQuestionDsl> questions) {
+        if (metadata.gradeLevel() == GradeLevel.KINDERGARTEN) {
+            questions = questions.stream().map(QuizGameDslFactory::ascending).toList();
+        }
         return new QuizGameDsl(schemaVersion(), supportedType(), metadata, settings, questions);
+    }
+
+    /** Trẻ mầm non đếm theo thứ tự: đáp án toàn số thì xếp tăng dần (đánh lại id theo vị trí). */
+    private static QuizQuestionDsl ascending(QuizQuestionDsl q) {
+        if (!q.options().stream().allMatch(o -> o.text().strip().matches("\\d{1,6}"))) return q;
+        List<TextChoiceDsl> sorted = q.options().stream()
+                .sorted(java.util.Comparator.comparingInt((TextChoiceDsl o) -> Integer.parseInt(o.text().strip()))).toList();
+        List<TextChoiceDsl> options = new ArrayList<>();
+        String correct = null;
+        for (int i = 0; i < sorted.size(); i++) {
+            options.add(new TextChoiceDsl(Ids.positional(i), sorted.get(i).text()));
+            if (sorted.get(i).id().equals(q.correctOptionId())) correct = Ids.positional(i);
+        }
+        return new QuizQuestionDsl(q.id(), q.timeLimitSeconds(), q.points(), q.audioText(), q.audioUrl(), q.visualPrompt(),
+                q.imageUrl(), q.questionText(), options, correct, q.explanation());
     }
 
 }

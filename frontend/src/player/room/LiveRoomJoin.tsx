@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import axios from 'axios'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../routes/paths'
 import { resolvePresentation } from '../../utils/presentation'
@@ -18,6 +18,8 @@ import { PresentationProvider } from '../theme/PresentationContext'
 import { resolveTheme } from '../theme/resolveTheme'
 import { ThemeProvider } from '../theme/ThemeContext'
 import { changeLiveTeam, findLiveRoom, getLiveResult, joinLiveRoom, liveRoomError } from './liveRoomApi'
+import Mascot from '../theme/Mascot'
+import { roomAvatar, roomColor } from './roomAvatar'
 import { roomDisplayName } from './roomDisplayName'
 import TeamPicker from './TeamPicker'
 
@@ -60,8 +62,10 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
   // Chỉ màn ngang thấp mới đưa mã vào thanh trên; màn dọc hẹp thì thanh trên không đủ chỗ, giữ dòng riêng.
   const compact = useCompactLandscape()
   const tvName = participant && (room?.sessionType === 'SOLO' || room?.sessionType === 'DUEL')
-    ? <p className="py-2 text-center text-sm">Mã của em trên TV <strong>{roomDisplayName(participant.participantId)}</strong></p>
+    ? <p className="py-2 text-center text-sm">Mã của em trên TV <span aria-hidden="true">{roomAvatar(participant.participantId)} </span><strong>{roomDisplayName(participant.participantId)}</strong></p>
     : null
+  const [finished, setFinished] = useState(false)
+  const markFinished = useCallback(() => setFinished(true), [])
   const choosesTeam = room?.groupingStrategy === 'FREE_CHOICE'
   const paused = room?.status === 'PAUSED'
   // NFR-02: xóa biệt danh đã lưu trong sessionStorage ngay khi phòng đóng (vẫn giữ participantId trong bộ nhớ để hiện điểm cuối).
@@ -136,7 +140,7 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
   const identified = roster.length ? studentId !== '' : nickname.trim() !== ''
   const joinError = liveRoomError(join.error, 'Chưa vào được phòng. Hãy thử lại.')
 
-  if (opened && participant && !closed) {
+  if (opened && participant && (!closed || finished)) {
     const { title, subject, topic } = opened.game.metadata
     const theme = resolveTheme({ gameType: opened.game.gameType, subject, topic })
     const blocked = paused || disconnected
@@ -151,7 +155,7 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
             ) : null}
             <div inert={blocked} aria-hidden={blocked}>
               {compact ? null : tvName}
-              <PlayController badge={compact && tvName} shareCode={storageKey} room={opened} covered={blocked} info={{
+              <PlayController onFinished={markFinished} badge={compact && tvName} shareCode={storageKey} room={opened} covered={blocked} info={{
                 gameTitle: title,
                 gameType: opened.game.gameType,
                 questionCount: opened.game.questions.length,
@@ -222,6 +226,12 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
         ) : null}
         {participant && paused ? <p role="status">{pauseMessage}</p> : null}
         {tvName}
+        {participant && room?.status === 'WAITING' ? (
+          <div className="flex items-center justify-center gap-4">
+            <span aria-hidden="true" className={`grid size-28 place-items-center rounded-full text-7xl motion-safe:animate-bounce ${roomColor(participant.participantId)}`}>{roomAvatar(participant.participantId)}</span>
+            <Mascot state="greet" />
+          </div>
+        ) : null}
         {participant && room?.status === 'WAITING' ? <p role="status">Đang đợi giáo viên bắt đầu</p> : null}
         {participant && room?.status === 'WAITING' && choosesTeam ? (
           <>

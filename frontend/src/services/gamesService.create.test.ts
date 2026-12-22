@@ -128,3 +128,28 @@ describe('createGames: API thật (nhóm ai không mô phỏng)', () => {
   })
 })
 
+
+describe('AI quá hạn', () => {
+  // Thân có ngoặc: trả về chính mock thì vitest coi là hàm dọn dẹp và gọi nó.
+  beforeEach(() => {
+    mockedPost.mockReset()
+  })
+
+  it('tự gửi lại đúng một lần với cùng yêu cầu', async () => {
+    mockedPost.mockRejectedValueOnce(mockApiError(504, 'AI_GENERATION_TIMEOUT', 'x')).mockResolvedValueOnce(game('g1'))
+
+    await expect(createGames([requestFor('QUIZ')])).resolves.toEqual([{ ok: true, gameType: 'QUIZ', game: game('g1') }])
+    expect(mockedPost).toHaveBeenCalledTimes(2)
+  })
+
+  it('lỗi khác hoặc đã hủy thì không gửi lại', async () => {
+    mockedPost.mockRejectedValue(mockApiError(429, 'TOO_MANY_REQUESTS', 'x'))
+    await createGames([requestFor('QUIZ')])
+    const controller = new AbortController()
+    controller.abort()
+    mockedPost.mockRejectedValue(mockApiError(504, 'AI_GENERATION_TIMEOUT', 'x'))
+    await createGames([requestFor('QUIZ')], controller.signal)
+
+    expect(mockedPost).toHaveBeenCalledTimes(2)
+  })
+})

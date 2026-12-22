@@ -773,10 +773,28 @@ describe('màn trước khi chơi (P2.2)', () => {
     expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
   })
 
-  it('âm thanh bị chặn: khung Bé thấy "Chạm để bắt đầu", chạm xong thấy câu hỏi', async () => {
+  it('chạm Bắt đầu là đủ mở âm thanh, không hỏi chạm lần hai', async () => {
     setAudioLockSimulated(true)
     openPlay('MOCK00')
     await start()
+
+    expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
+    expect(screen.queryByText('Chạm để bắt đầu')).not.toBeInTheDocument()
+  })
+
+  it('tự vào chơi lại khi có mạng (không có cú chạm) mà âm thanh bị chặn: hiện "Chạm để bắt đầu", chạm xong thấy câu hỏi', async () => {
+    openPlay('MOCK00')
+    await screen.findByRole('button', { name: 'Bắt đầu' })
+    setMockScenario('error')
+    await start()
+    await screen.findByText(/mã lỗi NET-01/)
+
+    setMockScenario('normal')
+    setAudioLockSimulated(true)
+    await waitFor(() => {
+      if (screen.queryByText(/mã lỗi NET-01/)) fireEvent(window, new Event('online'))
+      expect(screen.getByRole('button', { name: /Chạm để bắt đầu/ })).toBeInTheDocument()
+    })
 
     fireEvent.click(await screen.findByRole('button', { name: /Chạm để bắt đầu/ }))
 
@@ -1233,7 +1251,7 @@ describe('phím tắt (P2.6)', () => {
     expect(await screen.findByText('Có đúng 3 con mèo đang đứng cạnh nhau.')).toBeInTheDocument()
   })
 
-  it('trên thiết bị cảm ứng: có lời giải thích (FLD-13) thì không tự chuyển câu sau 1.5s', async () => {
+  it('trên thiết bị cảm ứng: khung Bé có lời giải thích (FLD-13) thì chờ 5s rồi mới tự chuyển câu', async () => {
     vi.spyOn(MockPlayerApi.prototype, 'submitInteraction').mockResolvedValueOnce({
       status: 'CORRECT',
       isCorrect: true,
@@ -1250,12 +1268,13 @@ describe('phím tắt (P2.6)', () => {
     vi.useFakeTimers()
     fireEvent.click(option)
     await act(async () => { await Promise.resolve() })
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_900) })
 
     expect(screen.getByText('Hãy đếm chậm từng con vật để không sót nhé.')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
     expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
     rotate(false)
   })

@@ -39,7 +39,7 @@ export interface OpenLiveRoom {
   joinUrl?: string | null
 }
 
-interface LiveRoomDetail extends OpenLiveRoom {
+export interface LiveRoomDetail extends OpenLiveRoom {
   gameTitle: string
   participants: { participantId: string; nickname: string | null; status: string; score: number; answeredCount: number; teamId: string | null }[]
   teams: LiveTeam[]

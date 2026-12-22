@@ -6,12 +6,15 @@ import { useLiveArenaSocket } from '../../hooks/useLiveArenaSocket'
 import { localPresentPath, roomHostPath, roomJoinPath, ROUTES } from '../../routes/paths'
 import { useFullscreen } from '../present/useFullscreen'
 import { controlLiveRoom, getLiveRoom, getLiveTeamLeaderboard, liveRoomError } from '../room/liveRoomApi'
+import { everyoneDone } from '../room/everyoneDone'
+import { roomAvatar } from '../room/roomAvatar'
 import { roomDisplayName } from '../room/roomDisplayName'
 import { LeaderboardDisplayView } from './LeaderboardDisplayView'
 import { WaitingRoomView } from './WaitingRoomView'
 
 const REFRESH_MS = 3_000
 const TOP_COUNT = 5
+const AUTO_CLOSE_MS = 60_000
 const quietAction = 'inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-600 px-4 font-bold disabled:opacity-50'
 const statusText = {
   WAITING: 'Đang chờ học sinh',
@@ -50,6 +53,15 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
   }, [refetchTeam, status, teamRoom])
   // Có khi đi từ nút "Trình chiếu"; dùng cho các lối rẽ cần biết game.
   const gameId = useSearchParams()[0].get('game')
+  // Mọi bạn đã xong thì tự đóng phòng (chờ một nhịp cho bạn vào muộn); lần "Trình chiếu" sau không rơi lại vào phòng cũ.
+  const allDone = room ? everyoneDone(room) : false
+  useEffect(() => {
+    if (!allDone) return
+    const timer = window.setTimeout(() => {
+      void controlLiveRoom(sessionId, 'close').then(() => client.invalidateQueries({ queryKey: ['live-room', sessionId] })).catch(() => undefined)
+    }, AUTO_CLOSE_MS)
+    return () => window.clearTimeout(timer)
+  }, [allDone, client, sessionId])
   const navigate = useNavigate()
   const start = useMutation({
     mutationFn: () => controlLiveRoom(sessionId, 'start'),
@@ -97,7 +109,7 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
   const entries = responded.length === 0 ? [] : teamRoom
     ? (team.data ?? []).slice(0, TOP_COUNT).map(({ rank, teamName, score }) => ({ rank, name: teamName, score }))
     : responded.sort((a, b) => b.score - a.score).slice(0, TOP_COUNT)
-      .map(({ participantId, score }, index) => ({ rank: index + 1, name: roomDisplayName(participantId), score }))
+      .map(({ participantId, score }, index) => ({ rank: index + 1, name: roomDisplayName(participantId), avatar: roomAvatar(participantId), score }))
   const stale = detail.isRefetchError || detail.fetchStatus === 'paused' || (view === 'leaderboard' && (team.isError || team.fetchStatus === 'paused'))
 
   return (
@@ -136,7 +148,7 @@ function RoomPresentation({ sessionId }: { sessionId: string }) {
           ) : <LeaderboardDisplayView entries={entries} team={teamRoom} />
         ) : room.status === 'WAITING' ? (
           <div className="flex w-full flex-col items-center gap-3">
-            <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} duel={room.sessionType === 'DUEL'} />
+            <WaitingRoomView shareCode={room.accessCode} joinUrl={`${window.location.origin}${roomJoinPath(room.accessCode, room.joinUrl)}`} participantCount={room.participants.length} participantIds={room.participants.map(({ participantId }) => participantId)} duel={room.sessionType === 'DUEL'} />
             {start.isError || leave.isError ? <p role="alert" className="text-lg font-bold text-amber-300">{liveRoomError(start.error ?? leave.error, 'Chưa cập nhật được phòng. Hãy thử lại.')}</p> : null}
             <button type="button" onClick={() => start.mutate()} disabled={busy || room.participants.length < (room.sessionType === 'DUEL' ? 2 : 1)}
               className="min-h-16 min-w-64 rounded-2xl bg-amber-300 px-10 text-3xl font-extrabold text-slate-950 disabled:opacity-50">

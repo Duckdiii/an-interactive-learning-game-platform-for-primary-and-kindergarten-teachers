@@ -773,3 +773,9 @@ Mẫu một mục:
 - Lỗi: đưa dòng mã trên TV vào thanh trên để hết cắt ở màn ngang thấp, nhưng không đo màn dọc 360px; nút "Nghe các đáp án" bị đẩy ra ngoài.
 - Phát hiện: agent `reviewer`, trước khi commit.
 - Đề xuất: sửa bố cục dùng chung thì đo ít nhất ngang thấp, dọc hẹp và desktop trước khi báo xong.
+
+### 2026-12-23 — Tự động đổi trạng thái phía giáo viên mà không xét màn học sinh đang xem
+
+- Lỗi: thêm tự đóng phòng khi mọi bạn đã xong, không kiểm màn học sinh làm gì khi phòng đóng; bé vừa nộp mất màn kết quả.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm hành vi đổi trạng thái dùng chung (đóng phòng, khóa game) thì đọc mọi màn đang nghe trạng thái đó trước khi viết.

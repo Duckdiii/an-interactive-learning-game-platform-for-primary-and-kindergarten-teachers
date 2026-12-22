@@ -268,6 +268,8 @@ export function selectSuggestions(best: ReadonlyMap<string, Fit>, input: Suggest
   return [...best.entries()]
     .map(([type, fit], index) => ({ type, fit, index, score: round(fit.score + contextBonus(type, input)) }))
     .filter((item) => item.score >= MIN_FIT_SCORE)
+    // "Tìm đúng vật" tạo xong chưa chơi được (giáo viên phải tự chọn vùng đúng): chỉ gợi ý khi ghi rõ "trong tranh" hoặc là game tự do.
+    .filter((item) => item.type !== 'SPOT_THE_TARGET' || isCpf || /(trong|vào) (một )?(bức )?tranh/i.test(input.idea.normalize('NFC')))
     .sort((a, b) => b.score - a.score || a.index - b.index)
     .slice(0, SUGGESTION_MAX)
     .map(({ type, fit, score }) => {
