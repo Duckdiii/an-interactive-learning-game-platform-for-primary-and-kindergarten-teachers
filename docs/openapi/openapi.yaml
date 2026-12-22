@@ -5521,7 +5521,7 @@ components:
         music:
           type: [string, 'null']
           enum: [music.happy, music.cute, music.calm, music.playful, music.energetic, none, null]
-          description: `metadata.presentation.music` của game; null thì nhạc theo nền.
+          description: "`metadata.presentation.music` của game; null thì nhạc theo nền."
 
     PlayRequest:
       type: object
