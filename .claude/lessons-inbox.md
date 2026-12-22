@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Kịch bản thử dùng môn hệ thống không có
+- Lỗi: đưa user 10 kịch bản thử tạo game, trong đó kịch bản 8 ghi "Tự nhiên và Xã hội lớp 1" (`Subject` chỉ có MATH, VIETNAMESE, ENGLISH) và kịch bản mầm non cần độ tuổi mà giao diện không hỏi.
+- Phát hiện nhờ: người dùng thử trên staging bị báo lỗi.
+- Nguyên nhân gốc: viết kịch bản từ trí nhớ, không đối chiếu enum môn, lớp và dữ liệu chương trình.
+- Đề xuất chặn: trước khi đưa kịch bản hay dữ liệu thử, đối chiếu từng mục với enum và danh mục trong code.
+
 ### 2026-12-22 — Đổi constructor bean mà chỉ chạy một phần test
 - Lỗi: thêm `GameAssetCatalog` vào constructor `NotoEmojiCatalog` (commit 9706d2a6) nhưng chỉ chạy các lớp test liên quan; `GameValidationWiringTest` dựng context thủ công thiếu bean đó nên đỏ 5 test, và đã được push lên dev.
 - Phát hiện nhờ: chạy cả bộ test backend ở lượt làm việc sau.
