@@ -133,7 +133,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
 
           {/* Dựng lại renderer từ đầu khi sang câu khác hoặc thử lại câu này trong khung thế giới game */}
           {scene ? (
-            <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-ink"
+            <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden lg:aspect-video lg:h-auto lg:max-w-5xl rounded-3xl border-4 border-ink"
               style={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties}>
               <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }}>
                 <div className="flex w-full flex-1 flex-col justify-center">
