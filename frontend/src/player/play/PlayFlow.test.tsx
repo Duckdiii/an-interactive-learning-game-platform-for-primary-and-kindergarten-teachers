@@ -195,6 +195,39 @@ describe('tự chuyển câu khi học sinh tự chơi trên thiết bị cảm 
   })
 })
 
+describe('màn chuyển cảnh giữa hai câu', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media === '(prefers-reduced-motion: no-preference)', media, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('hiện số câu sắp tới, tự qua sau 800ms hoặc khi chạm; câu mới chỉ dựng sau đó', async () => {
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+
+    tap('3')
+    await screen.findByRole('button', { name: 'Câu tiếp theo' })
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    expect(screen.getByRole('button', { name: /Câu 2\/3/ })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Câu 2/3' })).not.toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(799) })
+    expect(screen.getByRole('button', { name: /Câu 2\/3/ })).toHaveFocus()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+    expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
+
+    vi.useRealTimers()
+    tap('4')
+    await next()
+    fireEvent.click(screen.getByRole('button', { name: /Câu 3\/3/ }))
+    expect(screen.getByRole('img', { name: 'Câu 3/3' })).toBeInTheDocument()
+  })
+})
+
 it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên chơi mô phỏng', async () => {
   openPlay('MOCK03')
   await start()

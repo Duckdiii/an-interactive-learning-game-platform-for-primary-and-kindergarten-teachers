@@ -1194,6 +1194,7 @@ export const viText = {
     speechUnavailable: 'Chưa phát được giọng đọc. Con thử lại nhé!',
     music: 'Nhạc nền',
     seeResult: 'Xem kết quả',
+    questionNumber: (current: number, total: number) => `Câu ${current}/${total}`,
     finishedTitle: 'Hoàn thành!',
     oddOneOutPrompt: 'Tìm thứ khác với các thứ còn lại',
     dragDropPrompt: 'Kéo thả các vật thể vào đúng rổ phân loại',

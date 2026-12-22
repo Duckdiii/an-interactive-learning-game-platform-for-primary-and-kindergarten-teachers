@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Nói sai staging deploy từ nhánh nào
+- Lỗi: nói nhiều lần rằng staging chưa có thay đổi cho tới khi merge `main` → `staging`; thật ra `deploy-staging.yml` chạy khi push vào `main`.
+- Phát hiện nhờ: tự đọc workflow sau khi merge PR 166 và không thấy run deploy.
+- Nguyên nhân gốc: suy từ tên nhánh `staging`, không đọc trigger của workflow.
+- Đề xuất chặn: trước khi nói "đã/chưa deploy", đọc `on:` của workflow deploy.
+
 ### 2026-12-22 — Nới một điều kiện chặn làm mất luôn bước kiểm khác
 - Lỗi: khi cho phép sinh game không có căn cứ YCCĐ, đổi `!curriculumRagEnabled` thành `!curriculum.sufficient()` khiến game đi nhánh không rà đáp án.
 - Phát hiện nhờ: agent reviewer (test vẫn xanh).
