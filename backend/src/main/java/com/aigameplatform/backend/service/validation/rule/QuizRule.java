@@ -36,7 +36,7 @@ public class QuizRule extends AbstractGameRule<QuizGameDsl, QuizQuestionDsl> {
             "\\d+(?:[.,]\\d+)?\\s*(?:[+\\-−–×x*÷:/]|cộng|trừ|nhân|chia)\\s*\\d+");
     /** Câu so sánh, sắp xếp, làm tròn các số ("số thập phân lớn nhất: 9,82; 9,8"): chỉ có con số, không có vật để vẽ. */
     private static final Pattern NUMBER_COMPARISON = Pattern.compile(
-            "(?<!\\p{L})(?:lớn nhất|bé nhất|nhỏ nhất|sắp xếp|so sánh|làm tròn|thập phân|phân số)(?!\\p{L})[\\s\\S]*\\d[\\s\\S]*\\d");
+            "^(?=[\\s\\S]*\\d[\\s\\S]*\\d)[\\s\\S]*(?<!\\p{L})(?:lớn nhất|bé nhất|nhỏ nhất|sắp xếp|so sánh|làm tròn|thập phân|phân số)(?!\\p{L})");
     /** Câu đổi đơn vị đo ("1 km bằng bao nhiêu mét?"): hỏi về quan hệ giữa các đơn vị, không có vật nào để vẽ. */
     private static final Pattern UNIT_CONVERSION = Pattern.compile(
             "(?<!\\p{L})(?:đổi|bằng bao nhiêu)(?!\\p{L}).*(?<!\\p{L})(?:km|hm|dam|dm|cm|mm|kg|mét|ki-lô-mét|héc-tô-mét|đề-xi-mét|xăng-ti-mét|mi-li-mét|"

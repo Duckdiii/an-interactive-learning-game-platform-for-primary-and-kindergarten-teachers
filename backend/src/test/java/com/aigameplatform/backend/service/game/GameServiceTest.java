@@ -546,7 +546,7 @@ class GameServiceTest {
         stored.setGrade(GradeLevel.GRADE_1);
         stored.setStatus(GameStatus.PUBLISHED);
         stored.setShareCode("A3F9K2");
-        stored.setPresentation(new com.aigameplatform.backend.entity.GamePresentation("farm", "fruit", "row"));
+        stored.setPresentation(new com.aigameplatform.backend.entity.GamePresentation("farm", "fruit", "row", "music.calm"));
         var clonedQuestion = new com.aigameplatform.backend.entity.question.QuizQuestion();
         when(games.findById("g1")).thenReturn(Optional.of(stored));
         when(dsl.duplicateQuestions(stored, "Đếm số đến 10 (bản sao)")).thenReturn(List.of(clonedQuestion));
@@ -568,6 +568,7 @@ class GameServiceTest {
         assertThat(copy.getQuestionNum()).isEqualTo(1);
         assertThat(copy.getPresentation()).isNotSameAs(stored.getPresentation());
         assertThat(copy.getPresentation().getWorld()).isEqualTo("farm");
+        assertThat(copy.getPresentation().getMusic()).isEqualTo("music.calm");
         // Bản gốc không bị thay đổi.
         assertThat(stored.getStatus()).isEqualTo(GameStatus.PUBLISHED);
         assertThat(stored.getShareCode()).isEqualTo("A3F9K2");

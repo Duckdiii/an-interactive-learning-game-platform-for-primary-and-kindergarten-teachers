@@ -56,5 +56,9 @@ public record GameDslRequest(String topic, Subject subject, GradeLevel gradeLeve
         if (gradeLevel != GradeLevel.KINDERGARTEN && kindergartenAgeBand != null) {
             throw new IllegalArgumentException("Age band may only be supplied for kindergarten");
         }
+        // Giao diện không hỏi độ tuổi (tạo, sửa, tạo lại đều vậy): mầm non mặc định mẫu giáo nhỡ.
+        if (gradeLevel == GradeLevel.KINDERGARTEN && kindergartenAgeBand == null) {
+            kindergartenAgeBand = KindergartenAgeBand.AGE_4_5;
+        }
     }
 }

@@ -291,7 +291,7 @@ class GameGenerationServiceTest {
         assertThatThrownBy(() -> service.generateResult(GameType.QUIZ,
                 new GameDslRequest("Cộng trong phạm vi 10", Subject.MATH, GradeLevel.GRADE_1)))
                 .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class)
-                .hasMessageContaining("QUESTION_NOT_MACHINE_CHECKABLE");
+                .extracting("reasonCode").isEqualTo("QUESTION_NOT_MACHINE_CHECKABLE");
     }
 
     @Test
@@ -906,7 +906,7 @@ class GameGenerationServiceTest {
                         exception -> {
                             assertThat(exception.getErrorCode()).isEqualTo(
                                     com.aigameplatform.backend.exception.ErrorCode.GENERATED_CONTENT_UNVERIFIED);
-                            assertThat(exception.getMessage()).contains("QUESTION_NOT_MACHINE_CHECKABLE");
+                            assertThat(exception.reasonCode()).isEqualTo("QUESTION_NOT_MACHINE_CHECKABLE");
                         });
         assertThat(generator.attempts).hasSize(1);
     }
@@ -950,16 +950,29 @@ class GameGenerationServiceTest {
         assertThat(generator.attempts).hasSize(1);
     }
     @Test
-    void insufficientCurriculumEvidenceStopsBeforeTheGeneratorIsCalled() throws IOException {
-        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
-        CurriculumContextProvider curriculum = (topic, subject, grade) ->
-                CurriculumContextProvider.Evidence.insufficient();
+    void missingCurriculumEvidenceStillGeneratesTheGameWithoutCurriculumContext() throws IOException {
+        for (CurriculumContextProvider curriculum : List.<CurriculumContextProvider>of(
+                (topic, subject, grade) -> CurriculumContextProvider.Evidence.insufficient(),
+                (topic, subject, grade) -> { throw new CurriculumEvidenceNotFoundException("not found"); },
+                (topic, subject, grade) -> {
+                    throw new com.aigameplatform.backend.exception.CurriculumClarificationRequiredException("unclear");
+                })) {
+            ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
 
-        assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
-                .generate(GameType.QUIZ, REQUEST))
-                .isInstanceOf(CurriculumEvidenceNotFoundException.class);
+            var service = service(generator, 0, moderation(false, false), curriculum, true);
+            var reviewed = new java.util.concurrent.atomic.AtomicInteger();
+            service.setGeneratedContentReviewer((game, topic, evidence) -> {
+                reviewed.incrementAndGet();
+                return new GeneratedContentReviewer.Result(List.of(),
+                        com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true);
+            });
 
-        assertThat(generator.attempts).isEmpty();
+            var result = service.generateResult(GameType.QUIZ, REQUEST);
+
+            assertThat(result.game()).isNotNull();
+            assertThat(reviewed).hasValue(1);
+            assertThat(generator.attempts).extracting(GenerationAttempt::curriculumContext).containsOnlyNulls();
+        }
     }
 
     @Test
@@ -977,18 +990,20 @@ class GameGenerationServiceTest {
     }
 
     @Test
-    void ragPilotRejectsSubjectsAndGradesOutsideItsReviewedDataset() {
-        ScriptedGenerator generator = new ScriptedGenerator();
+    void subjectsAndGradesWithoutADatasetAreGeneratedWithoutRetrieval() throws IOException {
+        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
         CurriculumContextProvider curriculum = (topic, subject, grade) -> {
             throw new AssertionError("Unsupported scope must not retrieve");
         };
         GameDslRequest outOfScope = new GameDslRequest("alphabet", Subject.ENGLISH, GradeLevel.GRADE_1);
 
-        assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
-                .generate(GameType.QUIZ, outOfScope))
-                .isInstanceOf(com.aigameplatform.backend.exception.GenerationScopeUnsupportedException.class)
-                .hasMessageContaining("chương trình");
-        assertThat(generator.attempts).isEmpty();
+        var service = service(generator, 0, moderation(false, false), curriculum, true);
+        service.setGeneratedContentReviewer((game, topic, evidence) -> new GeneratedContentReviewer.Result(
+                List.of(new com.aigameplatform.backend.service.validation.ValidationError("$", "Sai đáp án")),
+                com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable()));
+
+        assertThatThrownBy(() -> service.generate(GameType.QUIZ, outOfScope))
+                .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class);
     }
 
     @Test

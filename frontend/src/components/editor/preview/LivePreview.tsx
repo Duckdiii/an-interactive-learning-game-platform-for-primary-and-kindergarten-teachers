@@ -6,6 +6,8 @@ import { resolveUiProfile } from '../../../player/profile/resolveUiProfile'
 import { getPlayableRenderer } from '../../../player/renderers'
 import { playerRootVars } from '../../../player/theme/playerRootVars'
 import type { GamePresentation, GameType, PresentationCarrier, PresentationWorld, QuestionDsl, Subject } from '../../../types/game-dsl.types'
+import { musicUrlForTheme } from '../../../player/audio/backgroundMusic'
+import MusicPicker from '../MusicPicker'
 import { editorPresentation } from './editorPresentation'
 import GameTypeCover from '../../ui/GameTypeCover'
 import Dialog from '../../ui/Dialog'
@@ -101,6 +103,7 @@ export function PresentationControls({ gameType, subject, topic, presentation, s
         <ChipGroup title="Vật mang đáp án" label="Chọn vật mang đáp án" items={PREVIEW_CARRIER_ITEMS} active={resolved.carrier}
           onSelect={(carrier) => onPresentationChange?.({ carrier })} />
       ) : null}
+      <MusicPicker autoUrl={musicUrlForTheme(theme.id)} music={presentation?.music} onChange={(music) => onPresentationChange?.({ music })} />
     </div>
   )
 }

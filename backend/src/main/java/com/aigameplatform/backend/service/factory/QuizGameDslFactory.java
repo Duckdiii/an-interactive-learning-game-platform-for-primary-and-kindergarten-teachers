@@ -10,6 +10,8 @@ import com.aigameplatform.backend.dto.dsl.ai.QuizAiQuestion;
 import com.aigameplatform.backend.entity.enums.GameType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
@@ -23,6 +25,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuizGameDslFactory
         extends AbstractGameDslFactory<QuizAiOutput, QuizAiQuestion, QuizQuestionDsl, QuizGameDsl> {
+
+    /** Dấu để trống trong đề: "...", "___", ô vuông, "?" đứng vào chỗ một số hoặc dấu phép tính, hoặc đề tự gọi tên chỗ trống. */
+    private static final Pattern BLANK_IN_QUESTION = Pattern.compile("\\.{2,}|…|_{2,}|[□▢⬜☐]"
+            + "|\\?(?=\\s*[-+x×÷:=<>−])|(?<=[-+x×÷=<>−,]\\s{0,3})\\?|(?<=\\d\\s)\\?(?=\\s*\\d)"
+            + "|chỗ trống|ô trống|chỗ chấm|dấu (?:chấm )?hỏi");
 
     public QuizGameDslFactory(RandomGenerator random, GameAssetCatalog assets) {
         super(GameType.QUIZ, QuizAiOutput.class, random, assets);
@@ -55,13 +62,21 @@ public class QuizGameDslFactory
                 base.id(),
                 base.timeLimitSeconds(),
                 base.points(),
-                ai.audioText(),
+                audioTextOf(ai),
                 null,
                 ai.visualPrompt(),
                 imageUrl,
                 ai.text(),
                 options,
                 correctOptionId);
+    }
+
+    /** AI có lúc đọc "các số chỗ trống" thay cho các con số; bỏ lời đọc đó thì giọng đọc dùng nguyên câu hỏi. */
+    private static String audioTextOf(QuizAiQuestion ai) {
+        String audio = ai.audioText();
+        boolean inventedBlank = audio != null && audio.toLowerCase(Locale.ROOT).contains("chỗ trống")
+                && !BLANK_IN_QUESTION.matcher(ai.text().toLowerCase(Locale.ROOT)).find();
+        return inventedBlank ? null : audio;
     }
 
     @Override

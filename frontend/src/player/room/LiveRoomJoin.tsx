@@ -155,6 +155,7 @@ export default function LiveRoomJoin({ pin, rosterAccess }: { pin: string; roste
                 metadata: opened.game.metadata,
                 uiOverride: 'AUTO',
                 themeId: null,
+                music: opened.game.metadata.presentation?.music,
               }} />
             </div>
           </PresentationProvider>

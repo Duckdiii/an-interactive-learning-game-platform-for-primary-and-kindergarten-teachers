@@ -1,4 +1,5 @@
 import { beginNarration } from '../../games/common/narrationActivity'
+import { speechLangFor } from '../../utils/speechLang'
 import { isPreviewAudioMuted } from '../../utils/preferencesStorage'
 
 /** Đọc lựa chọn đáp án bằng giọng của trình duyệt (speechSynthesis): không gọi TTS máy chủ nên không tốn chi phí. */
@@ -28,8 +29,9 @@ export const speechAvailable = () =>
 
 let releaseSpeech: (() => void) | undefined
 
-export function speakText(text: string, lang: string): boolean {
+export function speakText(text: string, requested: string): boolean {
   if (isPreviewAudioMuted() || !speechAvailable() || text.trim() === '') return false
+  const lang = speechLangFor(text, requested)
   const language = lang.split('-')[0].toLowerCase()
   const voice = globalThis.speechSynthesis.getVoices().find(item =>
     item.lang.toLowerCase().split(/[-_]/)[0] === language)

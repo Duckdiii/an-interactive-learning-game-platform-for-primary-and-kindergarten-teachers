@@ -94,7 +94,8 @@
                 "row",
                 "arc"
               ]
-            }
+            },
+            "music": { "type": "string", "enum": ["music.happy", "music.cute", "music.calm", "music.playful", "music.energetic", "none"] }
           }
         }
       }

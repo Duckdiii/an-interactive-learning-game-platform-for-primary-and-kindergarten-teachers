@@ -375,7 +375,8 @@ public class GameService {
             copy.setPresentation(new GamePresentation(
                     source.getPresentation().getWorld(),
                     source.getPresentation().getCarrier(),
-                    source.getPresentation().getLayout()));
+                    source.getPresentation().getLayout(),
+                    source.getPresentation().getMusic()));
         }
         copy.setStatus(GameStatus.DRAFT);
         copy.setShareCode(null);
@@ -504,16 +505,19 @@ public class GameService {
 
     /**
      * Có danh mục chương trình (bật RAG) thì chọn ngẫu nhiên một yêu cầu cần đạt của đúng môn/lớp, để bước truy hồi có căn
-     * cứ thật; không có thì dùng câu chung, AI tự chọn chủ đề.
+     * cứ thật; không có (kể cả môn/lớp chưa có dữ liệu) thì dùng câu chung, AI tự chọn chủ đề.
      */
     private String randomTopic(GenerateGameRequest request) {
         CurriculumCatalog catalog = curriculumCatalog.getIfAvailable();
         if (catalog == null) return RANDOM_TOPIC;
-        List<CurriculumChunk> outcomes = catalog.requireDataset(request.subject(), request.gradeLevel()).chunks().stream()
-                .filter(chunk -> !chunk.control()).toList();
-        if (outcomes.isEmpty()) {
-            throw new ApiException(ErrorCode.CURRICULUM_EVIDENCE_NOT_FOUND, "Chưa có yêu cầu cần đạt nào cho môn và lớp đã chọn");
+        List<CurriculumChunk> outcomes;
+        try {
+            outcomes = catalog.requireDataset(request.subject(), request.gradeLevel()).chunks().stream()
+                    .filter(chunk -> !chunk.control()).toList();
+        } catch (com.aigameplatform.backend.exception.GenerationScopeUnsupportedException noDataset) {
+            return RANDOM_TOPIC;
         }
+        if (outcomes.isEmpty()) return RANDOM_TOPIC;
         return outcomes.get(random.nextInt(outcomes.size())).topic();
     }
 

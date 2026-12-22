@@ -47,3 +47,10 @@ test("INDEX.md trong repo khớp openapi.yaml hiện tại", () => {
   const actual = readFileSync(join(dir, "INDEX.md"), "utf8").replace(/\r\n/g, "\n");
   assert.equal(actual, expected, "Chạy: node scripts/openapi/build-index.mjs");
 });
+
+// YAML cấm giá trị không nháy bắt đầu bằng backtick (hay @): cả spec không đọc được. CI không lint nên chặn ở đây.
+test("openapi.yaml không có giá trị không nháy mở đầu bằng ký tự YAML dành riêng", () => {
+  const bad = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../../docs/openapi/openapi.yaml"), "utf8").split(/\r?\n/)
+    .filter((line) => /^\s*(- )?[\w$-]+:\s+[`@]/.test(line));
+  assert.deepEqual(bad, []);
+});
