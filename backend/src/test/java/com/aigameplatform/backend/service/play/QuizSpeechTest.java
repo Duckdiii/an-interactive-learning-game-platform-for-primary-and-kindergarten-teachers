@@ -36,4 +36,14 @@ class QuizSpeechTest {
         verify(en).synthesizeEnglish("2");
         verify(limiter, times(2)).acquire("quiz-tts");
     }
+
+    @Test
+    void vietnamesePromptOfAnEnglishQuizUsesTheVietnameseVoice() {
+        var quiz = new com.aigameplatform.backend.entity.question.QuizQuestion();
+        quiz.setText("Đây là bộ phận nào?");
+        quiz.setOptions(java.util.List.of("hand", "ear"));
+
+        assertThat(QuizSpeech.source(quiz, true, "prompt").english()).isFalse();
+        assertThat(QuizSpeech.source(quiz, true, "options").english()).isTrue();
+    }
 }

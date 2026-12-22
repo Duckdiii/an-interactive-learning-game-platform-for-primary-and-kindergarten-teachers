@@ -11,13 +11,13 @@ import java.util.Map;
 
 /** Checks every generated question's answer and support against the exact retrieved curriculum evidence. */
 public interface GeneratedContentReviewer {
-    record Result(List<ValidationError> errors, CurriculumEvidenceReview review, boolean visualOnlyAccepted) {
+    record Result(List<ValidationError> errors, CurriculumEvidenceReview review, boolean acceptedWithoutCurriculum) {
         public Result(List<ValidationError> errors, CurriculumEvidenceReview review) {
             this(errors, review, false);
         }
         public Result { errors = List.copyOf(errors); }
         public boolean accepted() {
-            return errors.isEmpty() && (visualOnlyAccepted || review != null && !review.claims().isEmpty()
+            return errors.isEmpty() && (acceptedWithoutCurriculum || review != null && !review.claims().isEmpty()
                     && (review.status() == CurriculumReviewStatus.PENDING
                         || review.status() == CurriculumReviewStatus.REVIEWED));
         }

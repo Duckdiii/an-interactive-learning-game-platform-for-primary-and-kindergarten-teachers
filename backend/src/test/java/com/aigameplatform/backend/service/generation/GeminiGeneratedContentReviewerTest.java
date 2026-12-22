@@ -126,11 +126,16 @@ class GeminiGeneratedContentReviewerTest {
     }
 
     @Test
-    void correctOrderingProjectionCannotOverrideMissingGroundingOrAnIncorrectSolutionVerdict() {
-        for (var response : List.of(orderingReview(true, false), orderingReview(false, true))) {
-            var reviewer = new GeminiGeneratedContentReviewer(model(new AtomicReference<>(), response), MAPPER, "fixture", new com.aigameplatform.backend.service.validation.rule.OddOneOutRule(new com.aigameplatform.backend.service.media.NotoEmojiCatalog()), new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
-            assertThat(reviewer.review(savedOrderingGame(), savedOrderingGame().metadata().topic(), orderingEvidence()).accepted()).isFalse();
-        }
+    void correctOrderingProjectionCannotOverrideAnIncorrectSolutionVerdictAndUngroundedIsNotCited() {
+        var odd = new com.aigameplatform.backend.service.validation.rule.OddOneOutRule(new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
+        var catalog = new com.aigameplatform.backend.service.media.NotoEmojiCatalog();
+        var wrong = new GeminiGeneratedContentReviewer(model(new AtomicReference<>(), orderingReview(false, true)), MAPPER, "fixture", odd, catalog);
+        assertThat(wrong.review(savedOrderingGame(), savedOrderingGame().metadata().topic(), orderingEvidence()).accepted()).isFalse();
+
+        var ungrounded = new GeminiGeneratedContentReviewer(model(new AtomicReference<>(), orderingReview(true, false)), MAPPER, "fixture", odd, catalog)
+                .review(savedOrderingGame(), savedOrderingGame().metadata().topic(), orderingEvidence());
+        assertThat(ungrounded.accepted()).isTrue();
+        assertThat(ungrounded.review().claims()).isEmpty();
     }
 
     @Test
@@ -211,14 +216,15 @@ class GeminiGeneratedContentReviewerTest {
     }
 
     @Test
-    void rejectsReviewThatCitesAChunkOutsideTheRetrievedEvidence() {
+    void neverRecordsGroundingThatCitesAChunkOutsideTheRetrievedEvidence() {
         String inventedChunk = REVIEW.replace("math-g1-001", "math-g2-001");
         var reviewer = new GeminiGeneratedContentReviewer(model(new AtomicReference<>(), inventedChunk), MAPPER, "review-model", new com.aigameplatform.backend.service.validation.rule.OddOneOutRule(new com.aigameplatform.backend.service.media.NotoEmojiCatalog()), new com.aigameplatform.backend.service.media.NotoEmojiCatalog());
 
         var result = reviewer.review(game(), "count to five", evidence());
 
-        assertThat(result.accepted()).isFalse();
-        assertThat(result.errors()).extracting(e -> e.path()).contains("$.questions[0].questionText");
+        assertThat(result.accepted()).isTrue();
+        assertThat(result.review().claims()).isEmpty();
+        assertThat(result.review().status()).isEqualTo(com.aigameplatform.backend.entity.enums.CurriculumReviewStatus.UNAVAILABLE);
     }
 
     @Test

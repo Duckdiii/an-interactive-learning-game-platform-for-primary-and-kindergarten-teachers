@@ -676,11 +676,11 @@ describe('Tạo game mới: khung chat với trợ lý (POST /games/understand)'
 
     await toChat(user, 'Đếm số trong phạm vi 20 cho học sinh lớp 1')
 
-    const notice = screen.getByText(/Chương trình sẽ được đối chiếu theo/).closest('[role="status"]') as HTMLElement
+    const notice = screen.getByText(/Game sẽ được soạn cho/).closest('[role="status"]') as HTMLElement
     expect(notice).toHaveTextContent('Lớp 1')
     expect(notice).toHaveTextContent('Mầm non')
     await user.click(within(notice).getByRole('button', { name: 'Đổi sang Lớp 1' }))
-    expect(screen.queryByText(/Chương trình sẽ được đối chiếu theo/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Game sẽ được soạn cho/)).not.toBeInTheDocument()
   })
 
   it('chưa chọn môn hoặc khối thì báo lỗi ở ô mô tả, không gọi trợ lý', async () => {

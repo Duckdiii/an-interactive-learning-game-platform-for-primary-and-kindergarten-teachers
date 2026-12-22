@@ -68,7 +68,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
   const presentation = resolvePresentation(game.metadata.presentation, theme.id, seed ?? game.metadata.title)
   const scene = SCENE_PLAY_TEST_TYPES.has(game.gameType) ? sceneFor(game.gameType, theme.id) : undefined
   // Chơi thử có nhạc như màn học sinh; dừng khi xong bài hoặc game chưa chơi thử được.
-  const music = useBackgroundMusic(Boolean(Player) && !state.finished, theme.id)
+  const music = useBackgroundMusic(Boolean(Player) && !state.finished, theme.id, game.metadata.presentation?.music)
 
   // Mở màn chơi thử, sang câu khác hoặc thử lại câu: đưa tiêu điểm về đầu màn (nút vừa bấm đã bị gỡ khỏi trang nên nếu không
   // người dùng bàn phím và trình đọc màn hình sẽ rơi về đầu trang). Không cuộn để câu hỏi giữ nguyên chỗ.
@@ -123,7 +123,7 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
           {text.questionProgress} {state.index + 1} {text.of} {total}
         </p>
         <div className="flex items-center gap-2">
-          <MusicToggle on={music.on} onToggle={music.toggle} />
+          {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
           <Button type="button" variant="secondary" onClick={onExit}>
             {text.exit}
           </Button>

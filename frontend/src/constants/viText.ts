@@ -488,7 +488,7 @@ export const viText = {
     retry: 'Thử lại',
     errorFallback: 'Trợ lý chưa trả lời được lúc này. Cô thử lại nhé.',
     gradeMismatch: {
-      message: 'Ý tưởng của cô nhắc {idea}, nhưng bài đang đặt cho {current}. Chương trình sẽ được đối chiếu theo {current}, nên có thể báo không tìm thấy căn cứ.',
+      message: 'Ý tưởng của cô nhắc {idea}, nhưng bài đang đặt cho {current}. Game sẽ được soạn cho {current}.',
       useIdeaGrade: 'Đổi sang {idea}',
     },
     card: {

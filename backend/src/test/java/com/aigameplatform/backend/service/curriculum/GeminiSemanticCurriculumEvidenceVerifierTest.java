@@ -29,7 +29,8 @@ class GeminiSemanticCurriculumEvidenceVerifierTest {
         String topic = "Tạo bài toán có lời văn về phép cộng trong phạm vi 10: gộp hai nhóm đồ vật, chỉ dùng chữ và không cần tranh.";
         var decision = verifier.verify(topic, Subject.MATH, GradeLevel.GRADE_1, null, chunks);
         var system = dev.langchain4j.data.message.SystemMessage.findFirst(captured.get().messages()).orElseThrow().text();
-        assertThat(system).contains("application", "student", "presentation", "compatible", "numeric", "listening");
+        assertThat(system).contains("application", "student", "presentation", "compatible", "numeric", "listening",
+                "For Vietnamese only, filling in or choosing a missing letter or rhyme");
         var input = dev.langchain4j.data.message.UserMessage.findLast(captured.get().messages()).orElseThrow().singleText();
         assertThat(MAPPER.readTree(input).path("teacherTopic").asString()).isEqualTo(topic);
         assertThat(input).contains("math-g1-010", "math-g1-007", "bài toán có lời văn");

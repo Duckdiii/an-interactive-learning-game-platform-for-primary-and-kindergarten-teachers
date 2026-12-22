@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { speechLangFor } from '../../utils/speechLang'
 import type { ReactNode } from 'react'
 import PlayButton from '../components/PlayButton'
 import { viText } from '../../constants/viText'
@@ -324,7 +325,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
           stopPrompt()
           stopSpeech()
           setSpeechUnavailable(false)
-          void playQuiz('options', () => quizFallback(optionsSpeechText(optionTexts, speechLang === 'en-US')))
+          void playQuiz('options', () => quizFallback(optionsSpeechText(optionTexts, speechLangFor(optionTexts.join(' '), speechLang) === 'en-US')))
         }}>
           <span aria-hidden="true">🎧</span> {viText.player.optionsReplay}
         </button>

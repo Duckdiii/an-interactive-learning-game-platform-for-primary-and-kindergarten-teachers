@@ -131,7 +131,8 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
   const applyAi = (next: CpfGame, needsSave: boolean) => {
     edits.current += 1
     setUndo(cpf)
-    setDraft(next)
+    // AI không sinh musicId: giữ bản nhạc giáo viên đã chọn khi áp bản AI sửa hoặc làm lại.
+    setDraft(cpf.world.musicId ? { ...next, world: { ...next.world, musicId: cpf.world.musicId } } : next)
     setManual(needsSave)
     setSaveError([])
     setSelected(0)

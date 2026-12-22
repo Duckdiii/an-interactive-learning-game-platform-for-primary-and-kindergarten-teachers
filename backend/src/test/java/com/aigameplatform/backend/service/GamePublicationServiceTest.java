@@ -285,16 +285,19 @@ class GamePublicationServiceTest {
     }
 
     @Test
-    void oddImageRagPublishFailsClosedWithoutCurriculumEvidence() {
+    void oddImageRagPublishWithoutCurriculumEvidenceStillNeedsContentReview() {
         game.setGameType(GameType.ODD_ONE_OUT);
         var odd = oddImageDsl("Hình nào không phải trái cây?");
         when(validation.validate(any(tools.jackson.databind.JsonNode.class))).thenReturn(new ValidationReport(List.of(), odd));
         when(strategies.get(GameType.ODD_ONE_OUT)).thenReturn(strategy);
+        when(reviewerProvider.getIfAvailable()).thenReturn(reviewer);
+        when(reviewer.review(eq(odd), any(), any())).thenReturn(new com.aigameplatform.backend.service.generation.GeneratedContentReviewer.Result(
+                List.of(new com.aigameplatform.backend.service.validation.ValidationError("$.questions[0]", "Mơ hồ")),
+                com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable()));
         var ragService = new GamePublicationService(games, validation, strategies, images, reviews, reviewerProvider,
                 mapper, true, "http://localhost:5173", "https://play.example/room/", new com.aigameplatform.backend.service.media.NotoEmojiCatalog(), imageSafety, imageMirror, org.mockito.Mockito.mock(com.aigameplatform.backend.repository.EditLogRepository.class));
         assertThatThrownBy(() -> ragService.publish("game-1", mapper.valueToTree(odd), teacher))
-                .isInstanceOf(com.aigameplatform.backend.exception.CurriculumEvidenceNotFoundException.class);
-        verify(reviewerProvider, never()).getIfAvailable();
+                .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class);
         assertThat(game.getStatus()).isEqualTo(GameStatus.DRAFT);
     }
 

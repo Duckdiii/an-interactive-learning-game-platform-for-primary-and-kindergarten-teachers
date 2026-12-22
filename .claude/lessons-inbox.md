@@ -17,6 +17,18 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Nới một điều kiện chặn làm mất luôn bước kiểm khác
+- Lỗi: khi cho phép sinh game không có căn cứ YCCĐ, đổi `!curriculumRagEnabled` thành `!curriculum.sufficient()` khiến game đi nhánh không rà đáp án.
+- Phát hiện nhờ: agent reviewer (test vẫn xanh).
+- Nguyên nhân gốc: không đọc hết nhánh được chuyển sang để xem nó kiểm những gì.
+- Đề xuất chặn: đã thêm test bắt buộc bộ rà chạy khi không có căn cứ.
+
+### 2026-12-22 — Kịch bản thử dùng môn hệ thống không có
+- Lỗi: đưa user 10 kịch bản thử tạo game, trong đó kịch bản 8 ghi "Tự nhiên và Xã hội lớp 1" (`Subject` chỉ có MATH, VIETNAMESE, ENGLISH) và kịch bản mầm non cần độ tuổi mà giao diện không hỏi.
+- Phát hiện nhờ: người dùng thử trên staging bị báo lỗi.
+- Nguyên nhân gốc: viết kịch bản từ trí nhớ, không đối chiếu enum môn, lớp và dữ liệu chương trình.
+- Đề xuất chặn: trước khi đưa kịch bản hay dữ liệu thử, đối chiếu từng mục với enum và danh mục trong code.
+
 ### 2026-12-22 — Đổi constructor bean mà chỉ chạy một phần test
 - Lỗi: thêm `GameAssetCatalog` vào constructor `NotoEmojiCatalog` (commit 9706d2a6) nhưng chỉ chạy các lớp test liên quan; `GameValidationWiringTest` dựng context thủ công thiếu bean đó nên đỏ 5 test, và đã được push lên dev.
 - Phát hiện nhờ: chạy cả bộ test backend ở lượt làm việc sau.
@@ -690,4 +702,18 @@ Mẫu một mục:
 - Phát hiện nhờ: user gửi ảnh staging.
 - Nguyên nhân gốc: bỏ phép "hình phải khớp danh từ" nhưng không hỏi "loại hình nào trong danh mục không phải vật để đếm?" (thẻ số, chữ, dấu, nền).
 - Cách chặn: đã có test cho thẻ số; khi nới một điều kiện lọc thì liệt kê các loại đầu vào từng bị điều kiện cũ loại ra và thêm test cho từng loại.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Đặt version migration theo danh sách xếp theo chữ
+- Lỗi: tạo `V10__game_music.sql` trong khi repo đã tới V43 (V10 đã tồn tại).
+- Phát hiện nhờ: `node scripts/db/check-migrations.mjs` trước khi commit; `./mvnw test` vẫn xanh vì test không chạy Flyway.
+- Nguyên nhân gốc: xem version mới nhất bằng `ls | tail`, sắp theo chữ nên V9 đứng cuối.
+- Cách chặn: tầng 2, đã có `check-migrations.mjs` (CI và pre-commit). Khi thêm migration thì xem bằng `ls | sort -V`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Luật bằng regex chỉ thử đúng câu trong ảnh lỗi
+- Lỗi: luật chặn hình ở câu so sánh số (STT 556) bắt từ khóa đứng trước con số; câu "Trong các số 12,04; 12,4; 12,39, số nào là số lớn nhất?" đặt sau nên lọt.
+- Phát hiện nhờ: user gửi ảnh staging.
+- Nguyên nhân gốc: test chỉ có một cách đặt câu, lấy từ ảnh lỗi.
+- Cách chặn: tầng 2. Regex đọc câu tiếng Việt thì test ít nhất hai trật tự câu, và cả chiều "không được chặn/bỏ".
 - Trạng thái: CHỜ DUYỆT

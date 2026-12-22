@@ -15,9 +15,10 @@ class PresentationDslTest {
 
     @Test
     void keepsKnownValuesCaseInsensitivelyAndDropsUnknownOnes() {
-        assertThat(PresentationDsl.normalize(" Ocean ", "fish", "orbit")).isEqualTo(new PresentationDsl("ocean", "fish", null));
+        assertThat(PresentationDsl.normalize(" Ocean ", "fish", "orbit")).isEqualTo(new PresentationDsl("ocean", "fish", null, null));
         assertThat(PresentationDsl.normalize("mars", "rocket", null)).isNull();
         assertThat(PresentationDsl.normalize(null, null, null)).isNull();
+        assertThat(PresentationDsl.normalize(null, null, null, "none").music()).isEqualTo("none");
     }
 
     @ParameterizedTest
@@ -31,6 +32,7 @@ class PresentationDslTest {
             assertThat(values(presentation.path("world").path("enum"))).isEqualTo(PresentationDsl.WORLDS);
             assertThat(values(presentation.path("carrier").path("enum"))).isEqualTo(PresentationDsl.CARRIERS);
             assertThat(values(presentation.path("layout").path("enum"))).isEqualTo(PresentationDsl.LAYOUTS);
+            assertThat(values(presentation.path("music").path("enum"))).isEqualTo(PresentationDsl.MUSIC);
         }
     }
 

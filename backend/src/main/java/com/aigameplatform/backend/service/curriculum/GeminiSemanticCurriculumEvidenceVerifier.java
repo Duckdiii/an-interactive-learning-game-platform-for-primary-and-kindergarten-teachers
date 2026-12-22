@@ -47,6 +47,9 @@ public final class GeminiSemanticCurriculumEvidenceVerifier implements SemanticC
             Do not infer a numerical limit from the grade label or silently discard an unsupported part of a compound request.
             For Vietnamese preserve accents and distinguish reading, writing, listening and speaking; ambiguous unaccented words
             or missing reference passages require clarification when they change the learning objective.
+            For Vietnamese only, filling in or choosing a missing letter or rhyme (âm, vần such as an, ăn) practises reading
+            or spelling sounds correctly: a supplied candidate outcome about that directly supports the rhymes or letters the
+            teacher names, although it does not list each of them.
             For English distinguish listening, speaking, reading and writing. Do not replace a requested oral/listening skill
             with a vocabulary or written exercise just because some words match. Explicit length and complexity limits must hold.
             For Kindergarten use only the supplied COGNITIVE/LANGUAGE outcomes for the exact selected age. Subject is a legacy

@@ -145,7 +145,7 @@ class GameDslSchemaTest {
 
         assertThat(errorsOf(type, json)).isEmpty();
         GameDsl game = MAPPER.treeToValue(json, GAME_CLASSES.get(type));
-        assertThat(game.metadata().presentation()).isEqualTo(new PresentationDsl("ocean", "fish", "arc"));
+        assertThat(game.metadata().presentation()).isEqualTo(new PresentationDsl("ocean", "fish", "arc", null));
     }
 
     @ParameterizedTest

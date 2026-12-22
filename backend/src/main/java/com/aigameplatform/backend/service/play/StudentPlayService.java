@@ -96,6 +96,7 @@ public class StudentPlayService {
                 game.getTopic() == null || game.getTopic().isBlank() ? game.getTitle() : game.getTopic()));
         result.put("uiOverride", "AUTO");
         result.put("themeId", null);
+        result.put("music", game.getPresentation() == null ? null : game.getPresentation().getMusic());
         return result;
     }
 
