@@ -31,6 +31,13 @@ class UnderstandingPromptBuilderTest {
     }
 
     @Test
+    void arrangingWordsIntoASentenceIsOrderingNotLetterScramble() {
+        // Lỗi thật trên staging: "sắp xếp các từ thành câu" ra game xếp chữ cái thành một từ.
+        assertThat(prompts.systemPrompt()).contains("- ORDERING: trẻ sắp xếp các mục theo đúng thứ tự, kể cả xếp các từ thành câu",
+                "không dùng để xếp các từ thành câu");
+    }
+
+    @Test
     void shootingToHitTheAnswerIsOfferedAsArcheryNotRefusedAsViolence() {
         // Lỗi thật trên staging: cô viết "bắn trúng kết quả đúng", trợ lý từ chối thay vì gợi ý bắn cung.
         assertThat(prompts.systemPrompt()).contains("KHÔNG phải bạo lực", "bắn cung", "ná bắn bóng");

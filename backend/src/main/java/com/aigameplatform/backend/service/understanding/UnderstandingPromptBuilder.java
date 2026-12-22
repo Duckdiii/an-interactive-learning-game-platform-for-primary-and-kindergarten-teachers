@@ -21,11 +21,11 @@ public class UnderstandingPromptBuilder {
             - AUDIO_VISUAL_MATCH: trẻ nghe máy đọc một từ/câu rồi chọn hình đúng.
             - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm.
             - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh.
-            - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành từ đúng.
+            - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
             - MEMORY_CARD: trẻ lật thẻ tìm các cặp giống nhau.
             - DRAG_DROP: trẻ kéo vật thả vào đúng nhóm hoặc đúng chỗ.
-            - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự.
+            - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự, kể cả xếp các từ thành câu đúng (mỗi câu tối đa 6 mảnh).
             - VISUAL_CLOZE: trẻ điền từ còn thiếu vào câu có hình minh họa.
             - CUSTOM: game vận động tự do. Vật mang đáp án rơi xuống, bay lên (thẳng hoặc lắc lư như bóng bay), bay vòng,
               chạy ngang qua màn, đi qua lại, nhún hoặc đứng yên; trẻ chạm vào vật, kéo giỏ hứng vật, kéo thả tự do, kéo ná
