@@ -67,6 +67,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "explanation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
           }
         },
         "required": [

@@ -51,6 +51,15 @@ class OddOneOutImageValidationTest {
     }
 
     @Test
+    void imageRuleRejectsAnOutsideUrlOnACatalogAsset() {
+        var bad = input();
+        ((ObjectNode) bad.path("questions").get(0).path("items").get(0)).put("imageUrl", "https://evil.example/x.png");
+        var context = new GameValidationContext(bad);
+        assertThat(validator.validate(context)).isEmpty();
+        assertThat(new OddOneOutRule(new com.aigameplatform.backend.service.media.NotoEmojiCatalog()).check(context.getGame())).isNotEmpty();
+    }
+
+    @Test
     void imageRuleRequiresOneOddCatalogGroupAndCorrectAnswer() {
         var bad = input();
         ((ObjectNode) bad.path("questions").get(0)).put("oddOneOutId", "a");

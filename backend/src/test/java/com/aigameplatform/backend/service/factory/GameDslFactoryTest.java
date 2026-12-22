@@ -171,6 +171,18 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void theExplanationWrittenByTheAiReachesTheQuizQuestion() throws IOException {
+        var output = AI_VALIDATOR.validate(GameType.QUIZ, """
+                {"questions": [{"text": "Chu vi hình chữ nhật dài 8cm, rộng 5cm?", "options": ["13cm", "26cm"], "correctIndex": 1,
+                  "explanation": "Lấy (8 + 5) x 2 = 26cm."}]}""");
+        assertThat(output.valid()).isTrue();
+
+        var question = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, output.output(), REQUEST)).questions().getFirst();
+
+        assertThat(question.explanation()).isEqualTo("Lấy (8 + 5) x 2 = 26cm.");
+    }
+
+    @Test
     void aNumberCardIsNotKeptJustBecauseTheQuestionSaysNumberAndAnInventedBlankIsNotReadAloud() throws IOException {
         // Lỗi thật trên staging: câu "Trong các số 12,04; 12,4; 12,39..." hiện thẻ số 4 và đọc "các số chỗ trống".
         var quiz = MAPPER.readValue("""

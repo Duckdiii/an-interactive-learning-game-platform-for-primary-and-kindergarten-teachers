@@ -68,7 +68,8 @@ public class QuizGameDslFactory
                 imageUrl,
                 ai.text(),
                 options,
-                correctOptionId);
+                correctOptionId,
+                ai.explanation());
     }
 
     /** AI có lúc đọc "các số chỗ trống" thay cho các con số; bỏ lời đọc đó thì giọng đọc dùng nguyên câu hỏi. */

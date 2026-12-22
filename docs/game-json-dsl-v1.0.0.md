@@ -34,7 +34,7 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 
 | Loại game | Mỗi màn chơi gồm |
 |---|---|
-| QUIZ | `text`, `options` (2–4), `correctIndex`; tùy chọn `visualPrompt`, `audioText` |
+| QUIZ | `text`, `options` (2–4), `correctIndex`; tùy chọn `visualPrompt`, `audioText`, `explanation` (lời giải thích hiện sau khi trả lời) |
 | AUDIO_VISUAL_MATCH | `audioText`, `correct{visualPrompt}`, `distractors[{visualPrompt}]` (1–3) |
 | ODD_ONE_OUT | `items` (3–5 chuỗi), `oddOneOutIndex`; tùy chọn `audioText` |
 | SPOT_THE_TARGET | `visualPrompt`, `targetDescription`; tùy chọn `audioText` (vùng bấm do giáo viên chọn) |
