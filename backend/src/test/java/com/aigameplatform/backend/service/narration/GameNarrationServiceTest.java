@@ -256,6 +256,27 @@ class GameNarrationServiceTest {
     }
 
     @Test
+    void readsAVietnameseSentenceOfAnEnglishGameWithTheVietnameseVoice() {
+        GameRepository games = mock(GameRepository.class);
+        ViettelTtsClient viettel = mock(ViettelTtsClient.class);
+        ElevenLabsTtsClient elevenLabs = mock(ElevenLabsTtsClient.class);
+        GameNarrationAssetRepository assets = mock(GameNarrationAssetRepository.class);
+        Game game = gameWithAudioText("Nối các bộ phận cơ thể nhé.");
+        game.setSubject(Subject.ENGLISH);
+        when(games.findByIdAndAuthor_IdForUpdate("game-1", "teacher-1")).thenReturn(Optional.of(game));
+        when(viettel.synthesizeVietnamese("Nối các bộ phận cơ thể nhé."))
+                .thenReturn(new SynthesizedAudio(new byte[] {1}, 1.0));
+        when(assets.saveAndFlush(any(GameNarrationAsset.class))).thenAnswer(call -> call.getArgument(0));
+
+        new GameNarrationService(games, assets, viettel, elevenLabs, mock(SupabaseNarrationStorage.class),
+                TransactionOperations.withoutTransaction())
+                .generate("game-1", "q1", new AuthenticatedTeacher("teacher-1", "teacher@test", "session"));
+
+        org.mockito.Mockito.verify(viettel).synthesizeVietnamese("Nối các bộ phận cơ thể nhé.");
+        org.mockito.Mockito.verifyNoInteractions(elevenLabs);
+    }
+
+    @Test
     void usesEnglishProviderAndDoesNotReuseLegacyVietnameseFingerprintForEnglishGame() {
         GameRepository games = mock(GameRepository.class);
         GameNarrationAssetRepository assets = mock(GameNarrationAssetRepository.class);

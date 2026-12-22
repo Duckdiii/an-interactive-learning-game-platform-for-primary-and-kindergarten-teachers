@@ -2,7 +2,6 @@ package com.aigameplatform.backend.service.narration;
 
 import com.aigameplatform.backend.entity.Game;
 import com.aigameplatform.backend.entity.GameNarrationAsset;
-import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
@@ -120,7 +119,7 @@ public class GameNarrationService {
         if (normalizedText.codePointCount(0, normalizedText.length()) > ViettelTtsClient.MAX_TEXT_CODEPOINTS)
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Narration text exceeds 300 Unicode characters");
 
-        boolean english = game.getSubject() == Subject.ENGLISH;
+        boolean english = SpeechLanguage.isEnglish(game.getSubject(), text);
         String fingerprint = fingerprint(game, text);
         GameNarrationAsset current = assets.findByGame_IdAndQuestion_Id(gameId, question.getId()).orElse(null);
         List<GameNarrationAsset> existing = assets.findAllByGame_Id(gameId);
@@ -200,7 +199,7 @@ public class GameNarrationService {
     }
 
     private String fingerprint(Game game, String sourceText) {
-        boolean english = game.getSubject() == Subject.ENGLISH;
+        boolean english = SpeechLanguage.isEnglish(game.getSubject(), sourceText);
         return fingerprint(sourceText, english ? "elevenlabs" : "viettel-ai",
                 english ? englishTts.voiceId() : ViettelTtsClient.DEFAULT_VOICE,
                 english ? englishTts.modelId() : "viettel-default");
