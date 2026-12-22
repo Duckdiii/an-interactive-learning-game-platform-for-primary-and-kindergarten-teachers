@@ -84,7 +84,7 @@ export default function CompactVisualCloze({
           })}
         </div>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-col justify-center gap-2">
+        <div data-cloze-tray className="flex min-h-0 min-w-0 flex-col justify-center gap-2">
           {complete
             ? <p className="landscape-paper rounded-xl px-2 py-2 text-center font-black">Hoàn thành!</p>
             : <div className="grid min-w-0 gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(available.length, available.length > 6 ? 4 : 3)}, minmax(0,1fr))` }}>

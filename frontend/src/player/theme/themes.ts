@@ -9,6 +9,7 @@ export const DEFAULT_THEME: Theme = {
   mascotAvatar: '/assets/mascots/pippy.svg',
   bgUrl: '/assets/themes/farm/bg-farm.svg',
   progress: { filled: '★', empty: '☆' },
+  journeyGoal: '🏁',
 }
 
 export const PLATFORM_MASCOT = '🙂'
@@ -24,6 +25,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/pippy.svg',
       bgUrl: '/assets/themes/farm/orchard-depth-v1.svg',
       progress: { filled: '🌽', empty: '⚪' },
+      journeyGoal: '🏡',
     },
     {
       id: 'ocean',
@@ -32,6 +34,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/sam.svg',
       bgUrl: '/assets/themes/ocean/bg-ocean.svg',
       progress: { filled: '🐚', empty: '⚪' },
+      journeyGoal: '🏝️',
     },
     {
       id: 'jungle',
@@ -40,6 +43,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/mimi.svg',
       bgUrl: '/assets/themes/jungle/bg-jungle.svg',
       progress: { filled: '🍃', empty: '⚪' },
+      journeyGoal: '⛺',
     },
     {
       id: 'space',
@@ -48,6 +52,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/leo.svg',
       bgUrl: '/assets/themes/space/bg-space.svg',
       progress: { filled: '⭐', empty: '⚪' },
+      journeyGoal: '🪐',
     },
     // Chủ đề theo nơi chốn quen thuộc, chọn bằng cụm từ trong chủ đề bài (resolveTheme.ts).
     {
@@ -57,6 +62,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/mimi.svg',
       bgUrl: '/assets/custom/bg-schoolyard.svg',
       progress: { filled: '✏️', empty: '⚪' },
+      journeyGoal: '🏫',
     },
     {
       id: 'traffic',
@@ -65,6 +71,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/sam.svg',
       bgUrl: '/assets/custom/bg-road.svg',
       progress: { filled: '🚗', empty: '⚪' },
+      journeyGoal: '🏁',
     },
     {
       id: 'market',
@@ -73,6 +80,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/pippy.svg',
       bgUrl: '/assets/custom/bg-village-market.svg',
       progress: { filled: '🧺', empty: '⚪' },
+      journeyGoal: '🏪',
     },
 
     // Legacy themes & aliases
@@ -83,6 +91,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/mimi.svg',
       bgUrl: '/assets/themes/jungle/bg-jungle.svg',
       progress: { filled: '🍯', empty: '⚪' },
+      journeyGoal: '🌻',
     },
     {
       id: 'rabbit',
@@ -91,6 +100,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/mascots/pippy.svg',
       bgUrl: '/assets/themes/farm/bg-farm.svg',
       progress: { filled: '🥕', empty: '⚪' },
+      journeyGoal: '🥕',
     },
     {
       id: 'owl',
@@ -99,6 +109,7 @@ export const THEMES: ReadonlyMap<string, Theme> = new Map(
       mascotAvatar: '/assets/fluent/animal-owl.svg',
       bgUrl: '/assets/themes/space/bg-space.svg',
       progress: { filled: '⭐', empty: '☆' },
+      journeyGoal: '🌳',
     },
   ].map((theme) => [theme.id, theme]),
 )

@@ -17,6 +17,12 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+### 2026-12-22 — Chạy script tạm sau khi lệnh ghi file bị từ chối
+- Lỗi: Write đè script tạm bị từ chối (chưa Read) nhưng lệnh Bash cùng lượt vẫn chạy bản cũ, chèn trùng import, key và field.
+- Phát hiện nhờ: script báo không khớp mẫu.
+- Nguyên nhân gốc: gửi Write và lệnh chạy file trong cùng một lượt, dùng lại tên file cũ.
+- Đề xuất chặn: script tạm sửa mã dùng tên mới, chỉ chạy sau khi Write thành công.
+
 ### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
 - Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
 - Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.
@@ -740,4 +746,18 @@ Mẫu một mục:
 - Phát hiện nhờ: user gửi ảnh staging.
 - Nguyên nhân gốc: test chỉ có một cách đặt câu, lấy từ ảnh lỗi.
 - Cách chặn: tầng 2. Regex đọc câu tiếng Việt thì test ít nhất hai trật tự câu, và cả chiều "không được chặn/bỏ".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Biến CSS của `@theme inline` làm nền và viền trong suốt
+- Lỗi: đường hành trình và bong bóng linh vật (đã commit, b5f9ae99 và 8421e331) dùng `var(--color-play-*)`; Tailwind không phát các biến này nên nền, viền trong suốt. Test, build và lượt xem ảnh đều không bắt được.
+- Phát hiện nhờ: ảnh chụp nhãn chuỗi đúng có chữ đè lên đề.
+- Nguyên nhân gốc: viết theo tên class Tailwind mà không đọc khối `@theme inline`; trang thử không gọi `usePlayerRootStyle` nên màu thiếu trông giống lỗi của trang thử.
+- Cách chặn: tầng 2, `frontend/src/index.css.test.ts` cấm `var(--color-play-`. Trang thử màn chơi phải gọi `usePlayerRootStyle`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Sửa và báo cáo dựa trên một màn không được dùng
+- Lỗi: tính năng linh vật (đã commit 8421e331) coi `RoomStudentScreen` là màn phòng thi đấu; phòng thật đi qua `LiveRoomJoin` rồi `PlayController`, nên máy trong lớp vẫn phát tiếng trong khi báo cáo nói chỉ hiện chữ.
+- Phát hiện nhờ: agent `reviewer` ở lượt sticker grep nơi gọi.
+- Nguyên nhân gốc: đoán theo tên file, không tra nơi gọi.
+- Cách chặn: tầng 3. Trước khi sửa một màn, grep nơi import nó; chỉ có test import thì không phải đường chạy thật. Tầng 2 cho lỗi này: test `silentMascot` trong `QuestionStageJourney.test.tsx`.
 - Trạng thái: CHỜ DUYỆT
