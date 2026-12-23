@@ -31,6 +31,7 @@ import com.aigameplatform.backend.service.game.GenerationProgressStep;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import com.aigameplatform.backend.service.validation.ai.AiOutputReport;
 import com.aigameplatform.backend.service.validation.ai.AiOutputValidator;
+import com.aigameplatform.backend.service.validation.ai.TeacherPassage;
 import java.util.List;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
@@ -309,6 +310,7 @@ public class GameGenerationService {
         String lastUnverifiedReason = null;
         GenerationResult lastPassed = null;
         List<ValidationError> previousErrors = List.of();
+        boolean offPassage = false;
         for (int attemptNumber = 1; attemptNumber <= maxRetries + 1; attemptNumber++) {
             if (attemptNumber == 1) {
                 progressListener.onProgress(GenerationProgressStep.ANALYZING, 25);
@@ -328,8 +330,14 @@ public class GameGenerationService {
             progressListener.onProgress(GenerationProgressStep.VALIDATING, attemptNumber == 1 ? 55 : 60);
             AiOutputReport aiReport = aiOutputValidator.validate(type, raw, imageInput != null || oddImageMode);
             List<ValidationError> errors;
+            // Chỉ lần sinh đầu: khi sửa, ý tưởng lấy từ metadata đã bị cắt ngắn.
+            List<ValidationError> offText = aiReport.valid() && revision == null && instruction == null
+                    ? TeacherPassage.check(request.topic(), aiReport.output()) : List.of();
+            offPassage = !offText.isEmpty();
             if (!aiReport.valid()) {
                 errors = aiReport.errors();
+            } else if (offPassage) {
+                errors = offText;
             } else if (request.questionCount() != null && aiReport.output().questions().size() > request.questionCount()) {
                 // Giáo viên đã chốt số câu : sinh vượt thì cho AI làm lại, ít hơn thì chấp nhận.
                 errors = List.of(new ValidationError("$.questions", "Chỉ sinh tối đa " + request.questionCount() + " câu"));
@@ -445,6 +453,9 @@ public class GameGenerationService {
             if (lastUnverifiedReason.matches("[A-Z_]+")) log.info("Chưa xác minh được nội dung: {}", lastUnverifiedReason);
             throw new GeneratedContentUnverifiedException(lastUnverifiedReason);
         }
+        if (offPassage)
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Chưa tạo được câu nào cũng trích đúng đoạn văn đã cho;"
+                    + " thầy/cô giảm số câu (không quá số câu trong đoạn) rồi thử lại");
         if (oddImageMode || avmCatalogMode)
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
                     "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"

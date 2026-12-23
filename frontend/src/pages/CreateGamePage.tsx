@@ -19,7 +19,7 @@ import UnderstandingCard from '../components/create/UnderstandingCard'
 import type { UnderstandingPanelSize } from '../components/create/UnderstandingCard'
 import { useRequestChat } from '../hooks/useRequestChat'
 import { useIsDesktop } from '../hooks/useIsDesktop'
-import { composeIdea } from '../utils/understandingIdea'
+import { composeIdea, oddOneOutModeFor } from '../utils/understandingIdea'
 import { deduceThemeFromText } from '../utils/assetResolver'
 import FileDropZone from '../components/ui/FileDropZone'
 import FormField from '../components/ui/FormField'
@@ -300,11 +300,14 @@ export default function CreateGamePage() {
     deferScrollTopAndFocus(() => stepHeadingRef.current)
   }
 
+  // Mọi lời giáo viên đã nói, kể cả ở các lượt sau: đoạn văn hay yêu cầu có hình có thể nằm ở đó.
+  const teacherSaid = () => [idea, ...chat.messages.filter((turn) => turn.role === 'TEACHER').map((turn) => turn.text)].join('\n\n')
+
   // Giáo viên xác nhận thẻ: ghép thẻ thành ý tưởng rồi tạo đúng kiểu chơi đang chọn trên thẻ.
   const confirmUnderstanding = () => {
     const card = chat.understanding
     if (!card) return
-    lastInput.current = { idea: composeIdea(card, idea), gradeLevel: lesson.gradeLevel, subject: lesson.subject }
+    lastInput.current = { idea: composeIdea(card, idea, teacherSaid()), gradeLevel: lesson.gradeLevel, subject: lesson.subject }
     setSelectedTypes([card.gameType])
     fromCard.current = { questionCount: card.questionCount, timerEnabled: card.timerEnabled }
     void createSelected([card.gameType])
@@ -352,7 +355,7 @@ export default function CreateGamePage() {
       theme: deduceThemeFromText(lastInput.current.idea).theme,
       visualClozeMode,
       // Thẻ "hiểu ý" của trợ lý không có màn chọn chế độ: Mầm non chơi bằng hình.
-      oddOneOutMode: fromCard.current ? (lastInput.current.gradeLevel === 'KINDERGARTEN' ? 'IMAGE' as const : 'TEXT' as const) : oddOneOutMode,
+      oddOneOutMode: fromCard.current ? oddOneOutModeFor(lastInput.current.gradeLevel, teacherSaid()) : oddOneOutMode,
       sceneImageUrl,
       optionImages,
       reviewFrom,

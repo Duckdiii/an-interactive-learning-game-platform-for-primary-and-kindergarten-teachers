@@ -78,6 +78,12 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return text != null && EXPRESSION.matcher(text).find() ? null : imageOf(asset);
     }
 
+    /** Nhãn của hình trong kho theo URL; null nếu hình không thuộc kho. */
+    protected final String imageLabelOf(String url) {
+        var entry = assets.findByUrl(url);
+        return entry == null ? null : entry.label();
+    }
+
     public GameType supportedType() {
         return supportedType;
     }

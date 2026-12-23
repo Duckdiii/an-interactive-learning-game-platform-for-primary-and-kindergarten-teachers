@@ -20,6 +20,16 @@ final class MediaCarryOver {
         Map<String, String> sounds = new HashMap<>();
         collect(current, images, sounds);
         fill(revised, images, sounds);
+        dropTwinPictures(revised);
+    }
+
+    /** Nối cặp: không để việc lấy lại hình cũ đặt cùng một hình vào cả hai vế (bé sẽ nối theo hình). */
+    private static void dropTwinPictures(JsonNode node) {
+        if (node.path("left").has("imageUrl") && node.path("right") instanceof ObjectNode right
+                && node.path("left").path("imageUrl").equals(right.path("imageUrl"))) {
+            right.remove("imageUrl");
+        }
+        if (node.isObject() || node.isArray()) node.forEach(MediaCarryOver::dropTwinPictures);
     }
 
     private static void collect(JsonNode node, Map<String, String> images, Map<String, String> sounds) {

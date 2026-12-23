@@ -446,6 +446,19 @@ class GameDslFactoryTest {
     // ---- các loại chỉ chép và đánh id ----
 
     @Test
+    void matchingDropsRightColumnImagesWhenBothSidesShowTheSamePicture() {
+        var factory = new MatchingGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\\n]")[0].strip();
+        var same = new com.aigameplatform.backend.dto.dsl.ai.AiSide("Bác sĩ", null, asset);
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MatchingAiQuestion(
+                java.util.List.of(new com.aigameplatform.backend.dto.dsl.ai.AiPair(same, same)), "Nối"),
+                new QuestionBase("q1", 30, 10));
+
+        assertThat(question.pairs().getFirst().right().imageUrl()).isNull();
+        assertThat(question.pairs().getFirst().left().imageUrl()).isNotNull();
+    }
+
+    @Test
     void matchingAndMemoryGetSequentialPairIds() throws IOException {
         MatchingGameDsl matching = (MatchingGameDsl) create(GameType.MATCHING, 1);
         MemoryCardGameDsl memory = (MemoryCardGameDsl) create(GameType.MEMORY_CARD, 1);

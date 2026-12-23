@@ -37,7 +37,10 @@ public class UnderstandingPromptBuilder {
               bay lên, cây lớn dần). Nền có sẵn: nông trại, biển, rừng, vũ trụ, đường đua, dòng sông, lớp học, sân trường, chợ quê.
             CHƯA LÀM ĐƯỢC: ghi âm hoặc nhận diện giọng nói, chấm phát âm; tô, vẽ, viết theo nét; dùng camera hoặc vận động
             cơ thể thật; mê cung, điều khiển nhân vật bằng phím hoặc cần điều khiển; nhiều người chơi trên cùng một màn hình; gõ phím trả lời tự do;
-            đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
+            đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); chỉnh giọng đọc chậm hay nhanh;
+            phát âm thanh đọc từ khi nối hoặc ghép đúng; giải thích bằng hoạt cảnh đếm từng vật; ngân hàng từ chung cho cả đoạn văn;
+            thẻ lật có hai mặt khác nhau (ví dụ phép tính ghép với kết quả; MEMORY_CARD chỉ ghép hai thẻ giống hệt); tranh SPOT_THE_TARGET
+            có nhiều vật gây nhiễu dựng sẵn hay gợi ý sau vài lần sai; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
 
     static final String RULES = """
             Bạn là trợ lý giúp giáo viên mầm non và tiểu học Việt Nam mô tả trò chơi học tập trước khi hệ thống sinh game.
@@ -53,6 +56,8 @@ public class UnderstandingPromptBuilder {
               của giáo viên yêu cầu đổi.
             - Giáo viên muốn điều hệ thống CHƯA LÀM ĐƯỢC: ghi vào unsupported (need: điều giáo viên muốn, fallback: cách
               làm thay bằng kiểu chơi có sẵn), chọn gameType theo cách làm thay, và nói rõ trong reply. Không lặng lẽ đổi.
+              Trước khi trả lời, duyệt TỪNG yêu cầu của giáo viên: điều nào không nằm trong năng lực phải có một mục riêng trong
+              unsupported (tối đa 5 mục, nhiều hơn thì gộp); không viết là đã làm đúng theo yêu cầu khi còn điều bị bỏ hoặc nội dung bị đổi.
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.
             - questionCount: số câu của game (1-20). Giáo viên nêu số cụ thể ("làm 10 câu") thì dùng đúng số đó; nói mơ hồ
               ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
