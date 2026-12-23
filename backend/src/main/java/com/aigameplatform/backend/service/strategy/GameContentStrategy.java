@@ -109,7 +109,7 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
     }
 
     public static final Pattern PER_PART = Pattern.compile(
-            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món))?");
+            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món|bước))?");
 
     public String buildPrompt(String topic, GradeLevel grade) {
         if (promptTemplate == null) {

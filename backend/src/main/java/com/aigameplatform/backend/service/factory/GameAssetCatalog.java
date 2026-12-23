@@ -58,6 +58,13 @@ public class GameAssetCatalog {
                         List<String> exactKeywords) {
     }
 
+    /** Hình cùng nhãn thuộc bộ vẽ {@code family}; null nếu bộ đó không có. */
+    public String urlInFamily(String label, String family) {
+        return assets.values().stream()
+                .filter(entry -> entry.family().equals(family) && entry.label().equalsIgnoreCase(label))
+                .map(Entry::url).findFirst().orElse(null);
+    }
+
     private final Map<String, Entry> assets = new LinkedHashMap<>();
     /** URL cũ {@code /assets/...} của hình repo → id (chỉ khi có kho): để game đã lưu vẫn tra ngược được về hình đang dùng URL kho. */
     private final Map<String, String> repoUrls = new HashMap<>();

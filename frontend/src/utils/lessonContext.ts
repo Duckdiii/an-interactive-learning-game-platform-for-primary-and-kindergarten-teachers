@@ -14,9 +14,12 @@ const GRADE_KEYWORDS: ReadonlyArray<[string, ReadonlyArray<string>]> = [
 
 const SUBJECT_KEYWORDS: ReadonlyArray<[string, ReadonlyArray<string>]> = [
   ['MATH', ['mon toan', 'bai toan', 'toan hoc', 'dem so', 'dem den', 'so luong', 'phep cong', 'phep tru', 'hinh tron', 'hinh vuong', 'tam giac', 'so sanh so', 'bang cuu chuong', 'chu so']],
-  ['VIETNAMESE', ['tieng viet', 'chu cai', 'hoc van', 'ghep van', 'tap doc', 'chinh ta', 'tu ngu', 'cau van', 'dau thanh']],
+  ['VIETNAMESE', ['tieng viet', 'chu cai', 'hoc van', 'ghep van', 'tap doc', 'chinh ta', 'tu ngu', 'cau van', 'dau thanh', 'danh tu', 'dong tu', 'tinh tu', 'tu loai']],
   ['ENGLISH', ['tieng anh', 'english', 'colors', 'colours', 'animals', 'vocabulary']],
 ]
+
+// Chỉ xét khi không khớp môn nào ở trên: phân loại, xếp nhóm thuộc làm quen với toán.
+const FALLBACK_SUBJECT_KEYWORDS: typeof SUBJECT_KEYWORDS = [['MATH', ['phan loai', 'phan nhom', 'xep nhom']]]
 
 const GRADE_NUMBER = /\blop ([1-5])\b/
 
@@ -33,5 +36,5 @@ export function inferLessonContext(idea: string): LessonContext {
   const numbered = GRADE_NUMBER.exec(text)
   const gradeLevel = numbered ? `GRADE_${numbered[1]}` : firstMatch(text, GRADE_KEYWORDS)
 
-  return { gradeLevel, subject: firstMatch(text, SUBJECT_KEYWORDS) }
+  return { gradeLevel, subject: firstMatch(text, SUBJECT_KEYWORDS) || firstMatch(text, FALLBACK_SUBJECT_KEYWORDS) }
 }

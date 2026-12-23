@@ -644,6 +644,12 @@ Mẫu một mục:
 - Phát hiện: agent reviewer.
 - Đề xuất: khi bỏ một trường, grep mọi chỗ ghi lại trường đó; regex đọc lời người dùng phải có test câu phủ định và câu gần giống; test "bỏ X" phải chứng minh X có mặt khi không bỏ.
 
+### 2026-12-23 — Đổi dữ liệu AI theo giả định về chiều của nó
+
+- Lỗi: xoá chữ vế trái khi giả định vế trái là tiếng Việt; vế đó có thể là từ tiếng Anh. Đổi chiều cao khung mà không tính các cỡ màn thấp hơn.
+- Phát hiện: agent reviewer.
+- Đề xuất: bước xoá dữ liệu phải kiểm điều kiện trên chính dữ liệu và có test chiều ngược lại; đổi kích thước khung thì tính ở ít nhất 1366x657.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau

@@ -41,11 +41,11 @@ export default function MemoryCardFaces({ content, cardStyle, flipped, showConte
         {showContent ? (
           <>
             {assetUrl ? (
-              <img src={assetUrl} alt="" aria-hidden="true" className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 object-contain drop-shadow-2xs" />
+              <img src={assetUrl} alt="" aria-hidden="true" className="h-12 w-12 sm:h-16 sm:w-16 md:h-20 md:w-20 object-contain drop-shadow-2xs" />
             ) : null}
             {content.text || !assetUrl ? (
               // Không có chữ lẫn hình thì hiện mô tả hình, để thẻ không trắng.
-              <span className="line-clamp-2 text-center text-xs sm:text-sm font-black text-play-ink leading-tight">{content.text || content.visualPrompt}</span>
+              <span className={`line-clamp-2 text-center ${(content.text?.length ?? 99) <= 8 ? 'text-base sm:text-xl' : 'text-xs sm:text-sm'} font-black text-play-ink leading-tight`}>{content.text || content.visualPrompt}</span>
             ) : null}
           </>
         ) : null}

@@ -117,7 +117,8 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         GameMetadata metadata = new GameMetadata(
                 titleOf(output.title(), request.topic()), request.subject(), request.gradeLevel(),
                 TeacherWishes.keepInTopic(request.topic().strip(), MAX_TOPIC_LENGTH), presentationOf(output.presentation()));
-        return assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+        G game = assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+        return OnePictureSet.apply(game, assets);
     }
 
     protected abstract List<A> aiQuestionsOf(O output);

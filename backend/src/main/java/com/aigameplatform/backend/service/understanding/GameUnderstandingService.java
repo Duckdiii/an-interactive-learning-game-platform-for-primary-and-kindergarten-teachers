@@ -18,6 +18,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -280,9 +281,26 @@ public class GameUnderstandingService {
         return text == null || text.isBlank();
     }
 
+    // Cùng tên với GAME_TYPE_LABELS ở frontend/src/constants/labels.ts.
+    private static final Map<String, String> TYPE_NAMES = Map.ofEntries(
+            Map.entry("QUIZ", "Trắc nghiệm"), Map.entry("AUDIO_VISUAL_MATCH", "Nghe và chọn hình"),
+            Map.entry("ODD_ONE_OUT", "Tìm vật khác loại"), Map.entry("SPOT_THE_TARGET", "Tìm đúng vật"),
+            Map.entry("WORD_SCRAMBLE", "Sắp xếp chữ cái"), Map.entry("MATCHING", "Nối cặp"),
+            Map.entry("MEMORY_CARD", "Lật thẻ ghi nhớ"), Map.entry("DRAG_DROP", "Kéo thả"),
+            Map.entry("ORDERING", "Sắp xếp thứ tự"), Map.entry("VISUAL_CLOZE", "Điền vào chỗ trống"),
+            Map.entry("CUSTOM", "Game tự do"), Map.entry("KINDERGARTEN", "mầm non"));
+    private static final Pattern CODE = Pattern.compile("(?<![A-Za-z_])(?:GRADE_([1-5])|("
+            + String.join("|", TYPE_NAMES.keySet()) + "))(?![A-Za-z_])");
+
+    /** AI hay chép mã nội bộ (QUIZ, GRADE_4) vào lời cho giáo viên; giáo viên không hiểu nên đổi thành tên gọi. */
+    static String plainWords(String text) {
+        return CODE.matcher(text).replaceAll(
+                match -> match.group(1) != null ? "lớp " + match.group(1) : TYPE_NAMES.get(match.group(2)));
+    }
+
     private static String cut(String text, int max) {
         if (text == null) return "";
-        String trimmed = text.strip();
+        String trimmed = plainWords(text.strip());
         return trimmed.length() <= max ? trimmed : trimmed.substring(0, max);
     }
 

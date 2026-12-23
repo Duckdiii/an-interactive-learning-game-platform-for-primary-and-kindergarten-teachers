@@ -36,6 +36,13 @@ class TeacherWishesInUnderstandingTest {
     }
 
     @Test
+    void internalCodesBecomeNamesTeachersKnow() {
+        assertThat(GameUnderstandingService.plainWords("màn WORD_SCRAMBLE, em dùng kiểu QUIZ cho GRADE_4."))
+                .isEqualTo("màn Sắp xếp chữ cái, em dùng kiểu Trắc nghiệm cho lớp 4.");
+        assertThat(GameUnderstandingService.plainWords("QUIZZES")).isEqualTo("QUIZZES");
+    }
+
+    @Test
     void onlyARealScrambleRequestForcesTheType() {
         assertThat(honor("bé ghép chữ với hình con vật", GameType.MATCHING).understanding().gameType())
                 .isEqualTo(GameType.MATCHING);

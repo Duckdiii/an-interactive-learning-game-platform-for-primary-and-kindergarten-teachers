@@ -66,3 +66,9 @@ Cập nhật harness 2026-11-16: #16 đã được chặn bằng fake kịch b�
 ## "Không dùng hình" chưa áp cho hình màn chơi tự đoán (2026-12-23)
 
 Thẻ lật một mặt, kéo thả và sắp xếp vẫn đoán hình từ chữ (`resolveAssetUrl`), game CPF/CUSTOM không đi qua `TeacherWishes`. Chặn hẳn cần một cờ "không hình" trong DSL (contract đã freeze, phải hỏi trước).
+
+## Giao diện mức C còn lại (2026-12-23)
+
+- Lỗi tải giọng đọc phản hồi (kịch bản #1) chưa rõ nguyên nhân: máy chủ không ghi log; đã thêm log cảnh báo để tra lần sau.
+- Người duyệt AI có thể từ chối cặp nối có vế trái chỉ còn hình; chưa thử với AI thật.
+- Đoán môn chỉ theo từ khoá; bài không có từ khoá vẫn phải tự chọn.

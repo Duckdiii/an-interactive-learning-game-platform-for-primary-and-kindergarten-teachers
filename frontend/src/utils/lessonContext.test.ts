@@ -26,6 +26,11 @@ describe('inferLessonContext (mock theo từ khóa)', () => {
     expect(inferLessonContext(idea).subject).toBe('')
   })
 
+  it('phân loại, xếp nhóm mà không nêu môn thì đoán là Toán', () => {
+    expect(inferLessonContext('Bé phân loại rau và quả vào 2 giỏ').subject).toBe('MATH')
+    expect(inferLessonContext('Tiếng Anh: phân nhóm con vật').subject).toBe('ENGLISH')
+  })
+
   it('không nhầm số lớp ngoài 1 đến 5 (lớp 7 không phải khối của hệ thống)', () => {
     expect(inferLessonContext('bài toán lớp 7').gradeLevel).toBe('')
   })

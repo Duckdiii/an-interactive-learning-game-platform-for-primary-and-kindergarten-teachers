@@ -58,6 +58,8 @@ public class UnderstandingPromptBuilder {
               của giáo viên yêu cầu đổi.
             - Giáo viên muốn điều hệ thống CHƯA LÀM ĐƯỢC: ghi vào unsupported (need: điều giáo viên muốn, fallback: cách
               làm thay bằng kiểu chơi có sẵn), chọn gameType theo cách làm thay, và nói rõ trong reply. Không lặng lẽ đổi.
+            - reply, question, need, fallback và mọi chữ cho giáo viên đọc dùng tên tiếng Việt của kiểu chơi (trắc nghiệm, nối
+              cặp, xếp chữ…), không viết mã như QUIZ, WORD_SCRAMBLE, GRADE_4. Mã chỉ ghi ở gameType, alternativeGameTypes.
               Trước khi trả lời, duyệt TỪNG yêu cầu của giáo viên: điều nào không nằm trong năng lực phải có một mục riêng trong
               unsupported (tối đa 5 mục, nhiều hơn thì gộp); không viết là đã làm đúng theo yêu cầu khi còn điều bị bỏ hoặc nội dung bị đổi.
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.
