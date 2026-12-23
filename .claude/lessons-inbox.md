@@ -638,6 +638,12 @@ Mẫu một mục:
 - Phát hiện: agent `reviewer`, chạy trên bản sao đã phá.
 - Đề xuất: viết test cho một rào chắn thì liệt kê mọi cách làm nó mất tác dụng và phá thử từng cách.
 
+### 2026-12-23 — Bỏ dữ liệu ở một bước mà bước sau gắn lại; regex ý người dùng không thử câu phản ví dụ
+
+- Lỗi: bỏ `imageUrl` ở factory nhưng enricher gắn ảnh lại; regex "xếp chữ" nhận cả câu phủ định; test dùng id hình không tồn tại nên luôn xanh.
+- Phát hiện: agent reviewer.
+- Đề xuất: khi bỏ một trường, grep mọi chỗ ghi lại trường đó; regex đọc lời người dùng phải có test câu phủ định và câu gần giống; test "bỏ X" phải chứng minh X có mặt khi không bỏ.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau

@@ -29,7 +29,7 @@ public class GameDslFactoryRegistry {
     }
 
     public GameDsl create(GameType type, AiGameOutput output, GameDslRequest request) {
-        return factories.get(type).create(output, request);
+        return honorWishes(factories.get(type).create(output, request), request);
     }
 
     public GameDsl create(GameType type, AiGameOutput output, GameDslRequest request,
@@ -40,6 +40,10 @@ public class GameDslFactoryRegistry {
         if (type == GameType.AUDIO_VISUAL_MATCH
                 && request.effectiveVisualClozeMode() == com.aigameplatform.backend.entity.enums.VisualClozeMode.IMAGE)
             return ((AudioVisualMatchGameDslFactory) factories.get(type)).createCatalog(output, request);
-        return factories.get(type).create(output, request, imageInput);
+        return honorWishes(factories.get(type).create(output, request, imageInput), request);
+    }
+
+    private static GameDsl honorWishes(GameDsl game, GameDslRequest request) {
+        return TeacherWishes.noPictures(request.topic()) ? TeacherWishes.withoutPictures(game) : game;
     }
 }

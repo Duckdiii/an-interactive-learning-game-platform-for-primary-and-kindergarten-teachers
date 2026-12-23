@@ -68,3 +68,14 @@ describe('ô màu', () => {
     }
   })
 })
+
+describe('composeIdea giữ lời dặn của giáo viên', () => {
+  const card = { learningGoal: 'Ôn luật giao thông', childAction: '', content: [], setting: '', gameType: 'QUIZ' as const, alternativeGameTypes: [], unsupported: [], assumptions: [] }
+
+  it('không dùng hình và giải thích sau mỗi câu đi sang bước sinh game', () => {
+    const idea = composeIdea(card, 'đúng sai giao thông, không dùng hình, giải thích sau mỗi câu')
+    expect(idea).toContain('Không dùng hình ảnh.')
+    expect(idea).toContain('Giải thích ngắn sau mỗi câu.')
+    expect(composeIdea(card, 'đừng dùng hình tròn')).not.toContain('Không dùng hình ảnh.')
+  })
+})

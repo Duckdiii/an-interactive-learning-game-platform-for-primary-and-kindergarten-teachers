@@ -8,12 +8,14 @@ import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
+import com.aigameplatform.backend.service.factory.TeacherWishes;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
 import com.aigameplatform.backend.service.pedagogy.GamePlannerService;
 import com.aigameplatform.backend.service.pedagogy.QuestionBudgetPolicy;
 import com.aigameplatform.backend.service.strategy.GameContentStrategy;
 import com.aigameplatform.backend.service.strategy.GameContentStrategyRegistry;
 import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -100,7 +102,8 @@ public class GameUnderstandingService {
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
             AiOutput output = parse(call(generator, system, user));
             if (output != null) {
-                GameUnderstandingResponse response = applyBudget(normalize(output, questionsLeft > 0), request);
+                GameUnderstandingResponse response = applyBudget(
+                        honorTeacherWishes(normalize(output, questionsLeft > 0), request), request);
                 if (plannerService != null && request.subject() != null && request.gradeLevel() != null) {
                     var planned = buildValidatedPlan(request, response.understanding());
                     log.info("Planner GDD [group={}, pattern={}, gameType={}, ageTier={}, valid={}, warnings={}]",
@@ -112,6 +115,54 @@ public class GameUnderstandingService {
             log.info("Lần thử {} phân tích yêu cầu trả JSON không đọc được", attempt);
         }
         throw new AiGenerationTimeoutException("AI chưa phân tích được yêu cầu, vui lòng thử lại");
+    }
+
+    // "ghép chữ" không tính vì thường là nối ("ghép chữ với hình"); cùng mệnh đề mà nói thứ tự, thành câu là xếp thứ tự.
+    private static final Pattern ASKS_SCRAMBLE = Pattern.compile(
+            "(?<!(?:không|đừng|ko) (?:làm |dùng |chơi )?(?:game |kiểu |trò )?)xếp chữ(?! số)(?![\\p{L}\\p{M}])"
+                    + "(?![^.,;\n]*(?:thứ tự|bảng chữ cái|thành câu))");
+    private static final Pattern ASKS_WORD_BANK = Pattern.compile("(?<!(?:không|đừng|ko) (?:cần |dùng )?)ngân hàng (?:từ|chữ)");
+
+    /** Sửa phần AI làm khác lời giáo viên nói rõ: đổi kiểu chơi, báo "chưa hỗ trợ" sai, hoặc bỏ lặng một yêu cầu. */
+    static GameUnderstandingResponse honorTeacherWishes(GameUnderstandingResponse response, UnderstandGameRequest request) {
+        List<String> turns = request.messages().stream()
+                .filter(turn -> turn.role() == ChatTurn.Role.TEACHER)
+                .map(turn -> TeacherWishes.normalized(turn.text())).toList();
+        String said = String.join("\n", turns);
+        GameUnderstanding card = response.understanding();
+        String reply = response.reply();
+        GameType type = card.gameType();
+        String childAction = card.childAction();
+        List<GameType> alternatives = card.alternativeGameTypes();
+        List<GameUnderstanding.UnsupportedNeed> unsupported = new ArrayList<>(card.unsupported());
+
+        // Đã có thẻ thì giáo viên đã thấy và có thể đã tự đổi kiểu chơi: không ép lại.
+        if (request.understanding() == null && type != GameType.WORD_SCRAMBLE
+                && ASKS_SCRAMBLE.matcher(said).find()) {
+            type = GameType.WORD_SCRAMBLE;
+            childAction = "Trẻ xếp các chữ cái thành từ đúng.";
+            alternatives = alternatives.stream().filter(other -> other != GameType.WORD_SCRAMBLE).toList();
+            unsupported.removeIf(item -> ASKS_SCRAMBLE.matcher(TeacherWishes.normalized(item.need())).find());
+            reply = "Em chọn kiểu xếp chữ đúng như thầy/cô nêu, thầy/cô xem lại thẻ bên cạnh giúp em nhé.";
+        }
+        if (type == GameType.QUIZ) {
+            unsupported.removeIf(item -> {
+                String need = TeacherWishes.normalized(item.need());
+                return need.contains("giải thích") && !need.matches("(?s).*(?:hoạt cảnh|video|hoạt hình|giọng).*");
+            });
+        }
+        if (ASKS_WORD_BANK.matcher(said).find() && unsupported.size() < 5 && unsupported.stream()
+                .noneMatch(item -> ASKS_WORD_BANK.matcher(TeacherWishes.normalized(item.need())).find())) {
+            unsupported.add(new GameUnderstanding.UnsupportedNeed("Ngân hàng từ chung cho cả đoạn văn",
+                    "Mỗi chỗ trống có vài từ riêng để trẻ chọn"));
+            // Chỉ nói ở lượt giáo viên vừa nhắc, không lặp lại mỗi lượt chat.
+            if (!turns.isEmpty() && ASKS_WORD_BANK.matcher(turns.getLast()).find()) {
+                reply = reply + " Em chưa làm được ngân hàng từ chung, mỗi chỗ trống sẽ có vài từ riêng để chọn.";
+            }
+        }
+        GameUnderstanding honored = new GameUnderstanding(card.learningGoal(), childAction, card.content(), card.setting(),
+                type, alternatives, List.copyOf(unsupported), card.assumptions(), card.questionCount(), card.timerEnabled());
+        return new GameUnderstandingResponse(cut(reply, REPLY_MAX), response.question(), honored, response.ready());
     }
 
     /**
