@@ -373,6 +373,18 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aMultiSyllableWordKeepsItsSpaceButDoesNotScrambleIt() {
+        WordScrambleAiOutput output = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("bác sĩ", null, null, null)), null, null);
+
+        WordScrambleGameDsl game = (WordScrambleGameDsl) registry(new Random(1))
+                .create(GameType.WORD_SCRAMBLE, output, REQUEST);
+
+        assertThat(game.questions().get(0).correctWord()).isEqualTo("bác sĩ");
+        assertThat(game.questions().get(0).scrambledLetters()).containsExactlyInAnyOrder("b", "á", "c", "s", "ĩ");
+        assertThat(LAYERS_1_AND_2.validate(MAPPER.valueToTree(game)).valid()).isTrue();
+    }
+
+    @Test
     void aWordOfIdenticalLettersIsLeftAsIs() {
         WordScrambleAiOutput output = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("AA", null, null, null)), null, null);
 

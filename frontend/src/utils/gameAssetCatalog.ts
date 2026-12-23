@@ -92,6 +92,7 @@ export const GROUP_BY_MEANING: Readonly<Record<string, AssetGroup>> = {
 // Theo tiền tố id; thứ tự không quan trọng vì các tiền tố không chồng nhau. Hình mới có tiền tố lạ thì báo lỗi để phải phân nhóm.
 const GROUP_BY_ID: ReadonlyArray<readonly [RegExp, AssetGroup]> = [
   [/^num-/, 'number'],
+  [/^color-/, 'object'],
   [/^(fruit-|(fluent|custom)-food-)/, 'food'],
   [/^(anim-|fluent-animal-|kenney-animal-)/, 'animal'],
   [/^(fluent|custom)-body-/, 'body'],

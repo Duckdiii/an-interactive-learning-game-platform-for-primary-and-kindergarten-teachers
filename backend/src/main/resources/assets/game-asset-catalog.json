@@ -1,6 +1,14 @@
 {
   "description": "Danh mục hình cho game DSL v1.0.0: AI chọn id (trường asset của đầu ra AI), backend gán imageUrl = url. SINH TỰ ĐỘNG từ ASSET_CATALOG trong frontend/src/utils/assetResolver.ts (bỏ nhóm themes) bằng `node scripts/assets/build-game-asset-catalog.mjs`; không sửa tay (test gameAssetCatalog.test.ts kiểm khớp). group: nhóm nghĩa; family: họ phong cách; keywords: từ khóa không dấu; exactKeywords: từ khóa có dấu, khớp nguyên từ.",
   "assets": [
+    { "id": "color-red", "label": "Màu đỏ", "url": "/assets/shapes/circle-red.svg", "group": "object", "family": "openmoji", "keywords": ["mau do"], "exactKeywords": [] },
+    { "id": "color-blue", "label": "Màu xanh dương", "url": "/assets/shapes/circle-blue.svg", "group": "object", "family": "openmoji", "keywords": ["mau xanh duong"], "exactKeywords": [] },
+    { "id": "color-yellow", "label": "Màu vàng", "url": "/assets/shapes/circle-yellow.svg", "group": "object", "family": "openmoji", "keywords": ["mau vang"], "exactKeywords": [] },
+    { "id": "color-green", "label": "Màu xanh lá", "url": "/assets/shapes/circle-green.svg", "group": "object", "family": "openmoji", "keywords": ["mau xanh la"], "exactKeywords": [] },
+    { "id": "color-orange", "label": "Màu cam", "url": "/assets/shapes/circle-orange.svg", "group": "object", "family": "openmoji", "keywords": ["mau cam"], "exactKeywords": [] },
+    { "id": "color-purple", "label": "Màu tím", "url": "/assets/shapes/circle-purple.svg", "group": "object", "family": "openmoji", "keywords": ["mau tim"], "exactKeywords": [] },
+    { "id": "color-pink", "label": "Màu hồng", "url": "/assets/shapes/circle-pink.svg", "group": "object", "family": "openmoji", "keywords": ["mau hong"], "exactKeywords": [] },
+    { "id": "color-black", "label": "Màu đen", "url": "/assets/shapes/circle-black.svg", "group": "object", "family": "openmoji", "keywords": ["mau den"], "exactKeywords": [] },
     { "id": "num-1", "label": "Số 1", "url": "/assets/numbers/number-1.svg", "group": "number", "family": "openmoji", "keywords": ["so 1", "1", "so mot", "one", "first"], "exactKeywords": [] },
     { "id": "num-2", "label": "Số 2", "url": "/assets/numbers/number-2.svg", "group": "number", "family": "openmoji", "keywords": ["so 2", "2", "so hai", "two", "second"], "exactKeywords": [] },
     { "id": "num-3", "label": "Số 3", "url": "/assets/numbers/number-3.svg", "group": "number", "family": "openmoji", "keywords": ["so 3", "3", "so ba", "three", "third"], "exactKeywords": [] },

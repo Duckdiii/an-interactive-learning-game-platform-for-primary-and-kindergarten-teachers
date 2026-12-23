@@ -205,7 +205,12 @@ function wordScrambleRule(q: WordScrambleQuestion, c: Collector) {
   const limits = TYPE_LIMITS.WORD_SCRAMBLE
 
   checkText(c, 'correctWord', L.correctWord, q.correctWord, limits.correctWord)
-  if (typeof q.correctWord === 'string' && /\s/.test(q.correctWord.trim())) c.add('correctWord', 'hasSpace', { label: L.correctWord })
+  if (typeof q.correctWord === 'string' && /\s\s|[^\S ]/.test(q.correctWord.trim())) c.add('correctWord', 'hasSpace', { label: L.correctWord })
+
+  // Khoảng trắng không phải chữ: giới hạn chữ cái tính riêng với giới hạn ký tự của từ.
+  const wordLetters = typeof q.correctWord === 'string' ? [...nfc(q.correctWord).replace(/\s/g, '')].length : 0
+  if (wordLetters > limits.letters.max && [...nfc(String(q.correctWord).trim())].length <= limits.correctWord.max)
+    c.add('correctWord', 'tooLong', { label: L.correctWord, max: limits.letters.max })
 
   const letters = checkCount(c, 'scrambledLetters', L.letters, q.scrambledLetters, limits.letters)
 
@@ -217,7 +222,7 @@ function wordScrambleRule(q: WordScrambleQuestion, c: Collector) {
 
   // Như Backend: chuẩn hóa NFC rồi so không phân biệt hoa thường.
   const upper = (value: string) => nfc(value).toUpperCase()
-  const expected = [...upper(q.correctWord.trim())]
+  const expected = [...upper(q.correctWord)].filter((letter) => !/\s/.test(letter))
   const given = (letters as unknown[]).map((letter) => (typeof letter === 'string' ? upper(letter) : ''))
   const sorted = (list: string[]) => [...list].sort().join('')
 

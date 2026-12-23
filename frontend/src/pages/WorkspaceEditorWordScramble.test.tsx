@@ -81,7 +81,7 @@ describe('form sửa câu WORD_SCRAMBLE', () => {
     expect(screen.getByRole('heading', { name: 'Sửa câu 1' })).toBeInTheDocument()
     expect(wordBox()).toHaveValue('mẹ')
     expect(shown()).toEqual(['ẹ', 'm'])
-    expect(wordBox()).toHaveAccessibleDescription(/Từ từ 2 đến 10 chữ/)
+    expect(wordBox()).toHaveAccessibleDescription(/tối đa 10 chữ cái/)
     openQuestionSettings('audio')
     expect(screen.getByRole('textbox', { name: /^Lời đọc/ })).toHaveValue('Ghép chữ thành từ chỉ người sinh ra con')
     expect(timingBox(/Thời gian trả lời/)).toHaveValue('30')
@@ -164,7 +164,7 @@ describe('form sửa câu WORD_SCRAMBLE', () => {
     fireEvent.change(wordBox(), { target: { value: 'mẹ' } })
 
     // Đếm sau NFC: "mẹ" là 2 chữ, không phải 3 code point.
-    expect(screen.getByText('2/10 ký tự')).toBeInTheDocument()
+    expect(screen.getByText('2/14 ký tự')).toBeInTheDocument()
 
     fireEvent.blur(wordBox())
     await waitFor(() => expect(screen.queryByText('Đang áp dụng chỉnh sửa...')).not.toBeInTheDocument())
@@ -205,15 +205,21 @@ describe('form sửa câu WORD_SCRAMBLE', () => {
     expect(shown()).toEqual(before)
   })
 
-  it('từ dán có khoảng trắng: báo "không được có khoảng trắng" đúng một lần (lỗi của các chữ xáo được ẩn) và danh sách đánh dấu "Cần sửa"', async () => {
+  it('gõ "bác " rồi ngừng tay: ô giữ nguyên dấu cách để gõ tiếp tiếng sau', async () => {
+    await openLoaded()
+    fireEvent.change(wordBox(), { target: { value: 'bác ' } })
+    await new Promise((resolve) => setTimeout(resolve, 600))
+
+    expect(wordBox()).toHaveValue('bác ')
+  })
+
+  it('từ nhiều tiếng ("con mèo"): không báo lỗi, chữ xáo không chứa khoảng trắng', async () => {
     await openLoaded()
     type(wordBox(), 'con mèo')
 
-    expect(await within(editPane()).findByText(/không được có khoảng trắng/)).toBeInTheDocument()
-    expect(within(editPane()).getAllByText(/không được có khoảng trắng/)).toHaveLength(1)
-    expect(screen.queryByText(/phải đúng là các chữ của từ đáp án/)).not.toBeInTheDocument()
-    expect(shown().some((letter) => /\s/.test(letter))).toBe(false)
-    expect(listItems()[0]).toHaveTextContent('Cần sửa')
+    await waitFor(() => expect(sortedKey(shown())).toBe(sortedWord('conmèo')))
+    expect(within(editPane()).queryByText(/khoảng trắng giữa các tiếng\./)).not.toBeInTheDocument()
+    expect(listItems()[0]).not.toHaveTextContent('Cần sửa')
   })
 
   it('từ quá 10 chữ hoặc chỉ 1 chữ bị báo đúng ô', async () => {

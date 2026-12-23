@@ -48,3 +48,23 @@ describe('nội dung giáo viên cho sẵn', () => {
     }
   })
 })
+
+import { resolveAssetUrl } from './assetResolver'
+
+describe('composeIdea số lượng giáo viên yêu cầu', () => {
+  const card = { learningGoal: 'Cộng trong phạm vi 10', childAction: 'Lật thẻ', content: [], setting: '', unsupported: [] } as unknown as Parameters<typeof composeIdea>[0]
+  it('giữ tổng số cặp, bỏ số mỗi màn', () => {
+    expect(composeIdea(card, 'Tạo đúng 6 cặp')).toContain('Số lượng: 6 cặp')
+    expect(composeIdea(card, 'mỗi màn 4 cặp')).not.toContain('Số lượng')
+    expect(composeIdea(card, '4 cặp mỗi màn')).not.toContain('Số lượng')
+    expect(composeIdea(card, 'tạo 6 cặp\n\nthôi 4 cặp')).toContain('Số lượng: 4 cặp')
+  })
+})
+
+describe('ô màu', () => {
+  it('không chen vào việc khớp hình theo chữ', () => {
+    for (const text of ['con mèo màu đen', 'ô tô màu xanh dương', 'quả bóng màu vàng']) {
+      expect(resolveAssetUrl(text) ?? '').not.toContain('/assets/shapes/circle-')
+    }
+  })
+})

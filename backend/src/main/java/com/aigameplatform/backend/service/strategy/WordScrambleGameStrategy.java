@@ -24,6 +24,8 @@ public class WordScrambleGameStrategy extends GameContentStrategy<WordScrambleQu
                 Dùng correctWord và scrambledLetters đúng schema. scrambledLetters phải chứa chính xác các chữ cái của
                 correctWord, không thêm/bớt/thay chữ; correctWord phải là từ có nghĩa và thuộc nội dung được dạy.
                 Giữ đúng dấu và chữ cái tiếng Việt nếu môn học yêu cầu. Không dùng định nghĩa cần kiến thức ngoài YCCĐ.
+                Từ có nhiều tiếng ("bác sĩ", "giáo viên") giữ một khoảng trắng giữa các tiếng; tổng không quá 10 chữ cái,
+                khoảng trắng không phải chữ cái.
                 Chỉ trả JSON theo schema.
                 """);
     }

@@ -97,7 +97,9 @@ public class GameAssetCatalog {
             String id = asset.path("id").asString();
             String path = storePaths.get(id);
             repoUrls.put(asset.path("url").asString(), id);
-            if (path == null) deferredIds.add(id);
+            // Ô màu chỉ là SVG nhỏ của frontend, không cần bản sao trên kho.
+            if (path == null && asset.path("url").asString().startsWith("/assets/shapes/")) put(asset, asset.path("url").asString());
+            else if (path == null) deferredIds.add(id);
             else put(asset, base + "/" + path);
         }
         for (String resource : List.of(STORE_RESOURCE, SOFT_CARTOON_RESOURCE)) {

@@ -66,7 +66,10 @@ export const LOCAL_GRADERS: Record<GameType, LocalGrader> = {
   }),
 
   WORD_SCRAMBLE: define<'WORD_SCRAMBLE'>({
-    toStudent: ({ correctWord: _drop, ...rest }) => rest,
+    toStudent: ({ correctWord, ...rest }) => {
+      const wordLengths = correctWord.normalize('NFC').trim().split(/\s+/).map((word) => [...word].length)
+      return wordLengths.length > 1 ? { ...rest, wordLengths } : rest
+    },
     correct: (q) => ({ word: q.correctWord }),
     isCorrect: (q, _seed, a) => normalize(a.word) === normalize(q.correctWord),
   }),

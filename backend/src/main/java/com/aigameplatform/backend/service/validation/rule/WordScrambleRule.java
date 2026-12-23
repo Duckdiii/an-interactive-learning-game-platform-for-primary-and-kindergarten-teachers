@@ -42,7 +42,8 @@ public class WordScrambleRule extends AbstractGameRule<WordScrambleGameDsl, Word
     }
 
     private static List<String> letters(String word) {
-        return normalize(word).codePoints().mapToObj(Character::toString).collect(Collectors.toList());
+        // Khoảng trắng ngăn các tiếng ("bác sĩ"), không phải chữ để xáo.
+        return normalize(word).codePoints().filter(c -> !Character.isWhitespace(c)).mapToObj(Character::toString).collect(Collectors.toList());
     }
 
     private static String letter(String value) {

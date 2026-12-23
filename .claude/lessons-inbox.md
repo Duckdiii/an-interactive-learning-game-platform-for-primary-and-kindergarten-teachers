@@ -797,3 +797,15 @@ Mẫu một mục:
 - Lỗi: thêm tự đóng phòng khi mọi bạn đã xong, không kiểm màn học sinh làm gì khi phòng đóng; bé vừa nộp mất màn kết quả.
 - Phát hiện: agent `reviewer`, trước khi commit.
 - Đề xuất: thêm hành vi đổi trạng thái dùng chung (đóng phòng, khóa game) thì đọc mọi màn đang nghe trạng thái đó trước khi viết.
+
+### 2026-12-23 — Thêm luật/dữ liệu dùng chung mà không grep bộ kiểm và bộ khớp đang đọc nó
+
+- Lỗi: thêm luật prompt "mọi màn hỏi cùng một đối tượng" trái luật `CpfRuleValidator` cấm cùng đáp án; thêm hình ô màu vào danh mục mà không xét bộ khớp chữ → hình ("con mèo màu đen" ra chấm đen).
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm luật cho AI thì grep validator cùng chủ đề; thêm mục vào danh mục dùng chung thì liệt kê mọi nơi đọc danh mục.
+
+### 2026-12-23 — Cho ô chữ nhận dấu cách mà không thử gõ từng phần
+
+- Lỗi: mở cho từ đáp án có khoảng trắng, nhưng ô chữ tự áp sau 350 ms và nơi nhận cắt khoảng trắng cuối: gõ "bác " ngừng tay rồi "sĩ" thành "bácsĩ". Test chỉ đưa cả chuỗi vào một lần.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: đổi luật nhập liệu thì test cả trạng thái gõ dở, không chỉ giá trị cuối.

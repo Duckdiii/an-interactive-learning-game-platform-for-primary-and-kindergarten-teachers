@@ -151,11 +151,9 @@ public class GameUnderstandingService {
             var screens = SCREEN_COUNT.matcher(text);
             if (screens.find()) return Math.max(1, Math.min(20, number(screens.group(1) != null ? screens.group(1) : screens.group(2))));
             // "mỗi màn/thùng N" là số mục mỗi phần, không phải tổng.
-            var perPart = PER_PART.matcher(text);
+            var perPart = GameContentStrategy.PER_PART.matcher(text);
             boolean hasPerPart = perPart.find();
-            var matcher = strategy.itemCountPattern().matcher(PER_PART.matcher(text).replaceAll(" "));
-            int items = 0;
-            while (matcher.find()) items = Math.max(items, Integer.parseInt(matcher.group(1)));
+            int items = strategy.requestedItems(text);
             if (items >= 2) return Math.min(20, (items + strategy.itemsPerScreen() - 1) / strategy.itemsPerScreen());
             if (hasPerPart) return fallback;
         }
@@ -167,8 +165,6 @@ public class GameUnderstandingService {
     private static final String NUMBER = "(\\d{1,3}|" + String.join("|", NUMBER_WORDS) + ")";
     private static final Pattern SCREEN_COUNT = Pattern.compile("(?<!mỗi )(?<![\\p{L}\\p{M}\\d])(?:"
             + NUMBER + "\\s*(?:câu|màn(?! hình)|vòng)|số (?:câu|màn)\\s*:?\\s*" + NUMBER + ")(?![\\p{L}\\p{M}])");
-    private static final Pattern PER_PART = Pattern.compile(
-            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món))?");
 
     private static int number(String value) {
         int index = NUMBER_WORDS.indexOf(value);

@@ -37,6 +37,11 @@ public class DragDropGameStrategy extends GameContentStrategy<DragDropQuestionDs
     }
 
     @Override
+    public int itemCount(com.aigameplatform.backend.dto.dsl.GameDsl game) {
+        return ((com.aigameplatform.backend.dto.dsl.DragDropGameDsl) game).questions().stream().mapToInt(q -> q.items().size()).sum();
+    }
+
+    @Override
     public int itemsPerScreen() {
         return 8;
     }

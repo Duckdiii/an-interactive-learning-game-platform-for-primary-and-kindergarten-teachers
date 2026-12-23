@@ -663,6 +663,21 @@ class GameGenerationServiceTest {
         assertThat(game.questions()).hasSize(2);
     }
 
+    @Test
+    void fewerPairsThanTheTeacherAskedForIsRetriedAndKeptIfTheRetryBreaks() throws Exception {
+        String three = "{\"questions\":[{\"pairs\":[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]}]}";
+        var generator = new ScriptedGenerator(three, "không phải JSON");
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Nối con vật\nSố lượng: 4 cặp", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(generator.attempts).hasSize(2);
+        assertThat(generator.attempts.get(1).previousErrors().getFirst().message()).contains("4 mục");
+        assertThat(game.questions()).hasSize(1);
+    }
+
     private static final class ScriptedGenerator implements GameContentGenerator {
 
         private final Queue<Object> script = new LinkedList<>();

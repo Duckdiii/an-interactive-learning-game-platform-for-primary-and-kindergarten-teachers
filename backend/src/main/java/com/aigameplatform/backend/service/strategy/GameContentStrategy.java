@@ -93,6 +93,24 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         return null;
     }
 
+    /** Số mục (cặp, vật) của một game; chỉ loại có {@link #itemsPerScreen()} cần cài. */
+    public int itemCount(GameDsl game) {
+        return 0;
+    }
+
+    /** Số mục giáo viên nêu trong {@code text}, 0 nếu không nêu. "mỗi màn N" là số mục một phần, không tính. */
+    public final int requestedItems(String text) {
+        if (itemCountPattern() == null) return 0;
+        String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC).toLowerCase(java.util.Locale.ROOT);
+        var matcher = itemCountPattern().matcher(PER_PART.matcher(normalized).replaceAll(" "));
+        int items = 0;
+        while (matcher.find()) items = Math.max(items, Integer.parseInt(matcher.group(1)));
+        return items;
+    }
+
+    public static final Pattern PER_PART = Pattern.compile(
+            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món))?");
+
     public String buildPrompt(String topic, GradeLevel grade) {
         if (promptTemplate == null) {
             throw new IllegalStateException("promptTemplate chưa được cấu hình cho " + getSupportedType());

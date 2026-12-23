@@ -39,6 +39,11 @@ public class MatchingGameStrategy extends GameContentStrategy<MatchingQuestionDs
     }
 
     @Override
+    public int itemCount(com.aigameplatform.backend.dto.dsl.GameDsl game) {
+        return ((com.aigameplatform.backend.dto.dsl.MatchingGameDsl) game).questions().stream().mapToInt(q -> q.pairs().size()).sum();
+    }
+
+    @Override
     public int itemsPerScreen() {
         return 6;
     }

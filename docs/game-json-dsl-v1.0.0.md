@@ -172,7 +172,7 @@ Trả lời: `x`, `y` (0–1). Backend so khoảng cách với `radius`.
 | `audioText` / `visualPrompt` | (tùy chọn) gợi ý |
 | `scrambledLetters` | **Backend tự xáo**, AI không sinh |
 
-Layer 2: 2–10 chữ cái, không khoảng trắng; chuỗi xáo khác chuỗi gốc. Mỗi phần tử là một chữ cái (giữ nguyên dấu tiếng Việt).
+`correctWord` dài 2–14 ký tự; từ nhiều tiếng ("bác sĩ") cách nhau đúng một khoảng trắng. Layer 2: 2–10 chữ cái (không tính khoảng trắng), `scrambledLetters` không chứa khoảng trắng; chuỗi xáo khác chuỗi gốc. Mỗi phần tử là một chữ cái (giữ nguyên dấu tiếng Việt).
 Trả lời: `word`.
 
 ```json

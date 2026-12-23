@@ -62,6 +62,11 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return url;
     }
 
+    /** Nhãn danh mục của một id đã biết là có hình. */
+    protected final String colorLabel(String asset) {
+        return assets.find(asset).label();
+    }
+
     /** Như {@link #imageOf} nhưng chỉ giữ hình khi tên hoặc từ khóa của nó có trong chữ của câu ({@link AssetRelevance}). */
     protected final String imageOf(String asset, String... context) {
         String url = imageOf(asset);
