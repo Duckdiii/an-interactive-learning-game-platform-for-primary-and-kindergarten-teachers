@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.entity;
 
+import org.hibernate.annotations.BatchSize;
 import com.aigameplatform.backend.entity.enums.FeedbackCategory;
 import com.aigameplatform.backend.entity.enums.FeedbackStatus;
 import jakarta.persistence.CollectionTable;
@@ -51,6 +52,7 @@ public class UserFeedback {
     private Instant createdAt;
 
     @ElementCollection
+    @BatchSize(size = 100) // gộp truy vấn ảnh của cả trang admin, tránh N+1
     @CollectionTable(name = "user_feedback_images", joinColumns = @JoinColumn(name = "feedback_id"))
     @OrderColumn(name = "position")
     @Column(name = "image_url", nullable = false, length = 2048)

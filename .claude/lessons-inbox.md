@@ -821,3 +821,9 @@ Mẫu một mục:
 - Lỗi: mở cho từ đáp án có khoảng trắng, nhưng ô chữ tự áp sau 350 ms và nơi nhận cắt khoảng trắng cuối: gõ "bác " ngừng tay rồi "sĩ" thành "bácsĩ". Test chỉ đưa cả chuỗi vào một lần.
 - Phát hiện: agent `reviewer`, trước khi commit.
 - Đề xuất: đổi luật nhập liệu thì test cả trạng thái gõ dở, không chỉ giá trị cuối.
+
+### 2026-12-23 — Danh sách con tải lười trong màn phân trang
+
+- Lỗi: thêm `@ElementCollection` ảnh vào góp ý mà không gộp truy vấn, trang admin bị N+1.
+- Phát hiện: bot review trên PR 184.
+- Đề xuất: thêm quan hệ một-nhiều vào entity có API phân trang thì thêm `@BatchSize` hoặc fetch gộp.

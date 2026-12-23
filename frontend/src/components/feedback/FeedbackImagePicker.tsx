@@ -36,7 +36,7 @@ export default function FeedbackImagePicker({ files, onChange }: Props) {
       <ul className="flex flex-wrap items-start gap-3">
         {files.map((file, index) => (
           <li key={previews[index]} className="w-28 space-y-1">
-            <img src={previews[index]} alt={`Ảnh đính kèm ${index + 1}: ${file.name}`} className="h-20 w-28 rounded-xl border-2 border-line object-cover" />
+            <img src={encodeURI(previews[index])} alt={`Ảnh đính kèm ${index + 1}: ${file.name}`} className="h-20 w-28 rounded-xl border-2 border-line object-cover" />
             <p className="text-xs font-semibold text-ink-soft">{formatFileSize(file.size)}</p>
             <button
               type="button"
