@@ -11,6 +11,7 @@ Chọn tài liệu theo tác vụ. Mở đúng mục cần đọc trước khi t
 | Sửa game CPF hoặc thông điệp WebSocket | [Hợp đồng CPF](cpf-game-v2.0.0.md), [schema CPF](../backend/src/main/resources/schema/cpf), [test schema CPF](../backend/src/test/java/com/aigameplatform/backend/dto/cpf/CpfGameSchemaTest.java) hoặc [định dạng WebSocket](websocket-message-format-v1.0.0.md). |
 | Thêm hoặc chạy test, xếp test vào tầng | [Các tầng test](testing/strategy.md). |
 | Xem cách chọn ca test cho vào phòng và chấm điểm (BVA, bảng quyết định, chuyển trạng thái) | [Test design](testing/test-design-vao-phong-cham-diem.md). |
+| Đo tải một lớp cùng chơi (k6) | [Load test](testing/performance.md). |
 | Tra yêu cầu, trường dữ liệu và chỉ số | [FR](srs/FR-summary.md), [NFR](srs/NFR.md), [FLD](srs/FLD.md) và [KPI](srs/KPI.md). |
 | Tra màn hình, kiến trúc hoặc quyết định | [Đặc tả giao diện](ui/SPEC.md), [wireframe](ui/wireframes/), [sơ đồ hệ thống](<wiki/Sơ đồ hệ thống.md>) và [nhật ký quyết định](decisions.md). |
 | Đọc bối cảnh nghiên cứu hoặc bản gốc | [Wiki](wiki/index.md), [Định hướng v10](Dinh_huong_de_tai.md) và [SRS v3 gốc](SRS-full.md). |
