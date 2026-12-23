@@ -53,6 +53,7 @@ describe('Trang Gửi góp ý', () => {
     await user.upload(screen.getByLabelText('+ Thêm ảnh'), png)
     expect(await screen.findByRole('img', { name: /loi.png/ })).toBeInTheDocument()
 
+    await user.click(screen.getByRole('checkbox', { name: 'Tôi là giáo viên' }))
     await user.click(screen.getByRole('button', { name: 'Gửi góp ý' }))
     await screen.findByRole('alert')
     await user.click(screen.getByRole('button', { name: 'Gửi góp ý' }))
@@ -60,6 +61,7 @@ describe('Trang Gửi góp ý', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Đã nhận góp ý')
     expect(upload).toHaveBeenCalledTimes(1)
     expect(send.mock.calls[0][0].imageUrls).toEqual(['/media/uploads/a.png'])
+    expect(send.mock.calls[0][0].fromTeacher).toBe(true)
     expect(send.mock.calls[1][0]).toEqual(send.mock.calls[0][0])
     expect(screen.queryByRole('img', { name: /loi.png/ })).not.toBeInTheDocument()
   })

@@ -11,6 +11,7 @@ interface FeedbackFields {
 export interface FeedbackInput extends FeedbackFields {
   requestId: string
   imageUrls?: string[]
+  fromTeacher?: boolean
 }
 
 interface FeedbackItem extends Omit<FeedbackFields, 'rating'> {
@@ -19,6 +20,7 @@ interface FeedbackItem extends Omit<FeedbackFields, 'rating'> {
   status: FeedbackStatus
   createdAt: string
   imageUrls?: string[]
+  fromTeacher?: boolean
 }
 
 interface FeedbackPage {

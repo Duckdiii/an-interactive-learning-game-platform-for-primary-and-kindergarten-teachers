@@ -63,6 +63,7 @@ export default function AdminFeedbackPage() {
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 className="text-lg font-bold">{FEEDBACK_CATEGORIES[item.category]}</h2>
             <time dateTime={item.createdAt} className="text-sm text-ink-soft">{dateFormat.format(new Date(item.createdAt))}</time>
+            {item.fromTeacher ? <span className="rounded-full bg-brand-soft px-3 py-1 text-sm font-semibold text-brand-strong">Giáo viên</span> : null}
             {item.rating != null ? <span className="text-sm font-semibold">{item.rating}/5 sao</span> : null}
           </div>
           <p className="my-3 whitespace-pre-wrap break-words">{item.message}</p>
