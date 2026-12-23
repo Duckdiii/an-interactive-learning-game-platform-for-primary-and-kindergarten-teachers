@@ -1,0 +1,62 @@
+# Quét API bằng OWASP ZAP trên backend E2E (AI giả, Postgres tạm). Chỉ báo cáo, không chặn PR. Xem docs/testing/security-scan.md.
+# Đây là quét chủ động (gửi payload tấn công): không bao giờ đổi đích sang staging hay production.
+name: security-scan
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * 0'
+permissions:
+  contents: read
+jobs:
+  zap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+      # Token phải sống lâu hơn lượt quét (mặc định 15 phút).
+      APP_JWT_ACCESSTOKENTTLMINUTES: '60'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Start E2E backend
+        working-directory: backend
+        run: |
+          ./mvnw --batch-mode -q spring-boot:test-run \
+            -Dspring-boot.run.main-class=com.aigameplatform.backend.e2e.E2eBackendApplication \
+            -Dspring-boot.run.profiles=seed-review-fixtures > "$RUNNER_TEMP/backend.log" 2>&1 &
+          # 401 khi chưa đăng nhập nghĩa là app đã lên.
+          for i in $(seq 1 100); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/games)" = 401 ] && exit 0
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/backend.log"; exit 1
+      # Kéo image trước khi đăng nhập để thời gian tải không ăn vào hạn token.
+      - run: docker pull -q "$ZAP_IMAGE"
+      - name: Run ZAP API scan
+        run: |
+          # Tài khoản giáo viên dùng một lần để ZAP vào được các endpoint cần đăng nhập.
+          zap_pass="Zap-$(openssl rand -hex 8)-Aa1!"
+          account="{\"email\":\"zap-$GITHUB_RUN_ID@gmail.com\",\"password\":\"${zap_pass}\",\"fullName\":\"zap\",\"acceptedPolicy\":true}"
+          curl -sf -o /dev/null -H 'Content-Type: application/json' -d "$account" http://localhost:18080/api/auth/register
+          access_jwt=$(curl -sf -H 'Content-Type: application/json' -d "$account" http://localhost:18080/api/auth/login | jq -er .data.accessToken)
+          echo "::add-mask::$access_jwt"
+          mkdir zap && chmod 777 zap
+          # Trỏ bản sao của spec vào backend tạm, giữ tiền tố /api.
+          sed 's#http://localhost:8080/api#http://localhost:18080/api#' docs/openapi/openapi.yaml > zap/openapi.yaml
+          grep -q 'url: http://localhost:18080/api' zap/openapi.yaml
+          docker run --rm --network host -e ZAP_AUTH_HEADER_VALUE="Bearer $access_jwt" -v "$PWD/zap:/zap/wrk:rw" \
+            "$ZAP_IMAGE" zap-api-scan.py -t openapi.yaml -f openapi -r report.html -J report.json -I
+          # Token hết hạn giữa chừng thì phần cần đăng nhập chỉ nhận 401: không được coi là quét sạch.
+          curl -sf -o /dev/null -H "Authorization: Bearer $access_jwt" http://localhost:18080/api/games
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: zap-report
+          path: |
+            zap/report.html
+            zap/report.json
+          retention-days: 14
