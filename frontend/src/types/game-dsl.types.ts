@@ -159,8 +159,10 @@ export interface MatchingQuestion extends QuestionBase {
 
 export interface MemoryPair {
   pairId: string
-  /** Nội dung của cặp; renderer nhân đôi thành 2 thẻ. */
+  /** Mặt thẻ; không có `match` thì renderer nhân đôi thành 2 thẻ giống nhau. */
   content: PairSide
+  /** Mặt của thẻ thứ hai (ví dụ kết quả của phép tính). */
+  match?: PairSide
 }
 
 export interface MemoryCardQuestion extends QuestionBase {

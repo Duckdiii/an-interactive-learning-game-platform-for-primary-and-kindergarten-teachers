@@ -171,6 +171,10 @@
         },
         "content": {
           "$ref": "#/$defs/side"
+        },
+        "match": {
+          "$ref": "#/$defs/side",
+          "description": "Mặt của thẻ thứ hai trong cặp, ví dụ kết quả của phép tính. Thiếu thì hai thẻ giống nhau."
         }
       }
     },

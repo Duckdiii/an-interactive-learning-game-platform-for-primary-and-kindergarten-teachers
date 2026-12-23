@@ -40,7 +40,7 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 | SPOT_THE_TARGET | `visualPrompt`, `targetDescription`; tùy chọn `audioText` (vùng bấm do giáo viên chọn) |
 | WORD_SCRAMBLE | `correctWord`; tùy chọn `visualPrompt`, `audioText` |
 | MATCHING | `pairs[{left{text,visualPrompt?}, right{text,visualPrompt?}}]` (3–6) |
-| MEMORY_CARD | `pairs[{visualPrompt, text?}]` (2–8) |
+| MEMORY_CARD | `pairs[{visualPrompt, text?, match?{visualPrompt, text?}}]` (2–8) |
 | DRAG_DROP | `dropZones[{label}]` (2–4), `items[{text, visualPrompt?, zoneIndex}]` (3–8) |
 | ORDERING | `steps[{text, visualPrompt?}]` (2–6) **liệt kê theo thứ tự đúng**, Backend tự xáo và gán `correctPosition` |
 | VISUAL_CLOZE | `sentenceTemplate`, `visualPrompt`, `correctAnswer`, `distractors` (1–3 chuỗi) |
@@ -201,9 +201,9 @@ Trả lời: `matches[{leftPairId, rightPairId}]`, đúng khi hai id bằng nhau
 
 | Trường | Ghi chú |
 |---|---|
-| `pairs[{pairId, content{text?, visualPrompt?}}]` | 2–8 cặp. Renderer nhân đôi mỗi cặp thành 2 thẻ, nên tổng số thẻ luôn chẵn |
+| `pairs[{pairId, content{text?, visualPrompt?}, match?{text?, visualPrompt?}}]` | 2–8 cặp, mỗi cặp 2 thẻ nên tổng số thẻ luôn chẵn. Không có `match` thì hai thẻ giống nhau (`content`); có `match` thì thẻ thứ hai hiện `match` (phép tính ↔ kết quả, hình ↔ chữ) |
 
-Layer 2: `pairId` không trùng; nội dung không trùng.
+Layer 2: `pairId` không trùng; một mặt thẻ (`content` hoặc `match`) không xuất hiện ở hai cặp.
 Trả lời: `matchedPairIds[]`, `flips`.
 
 ```json

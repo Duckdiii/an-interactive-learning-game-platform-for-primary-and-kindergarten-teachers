@@ -301,7 +301,7 @@ describe('MEMORY_CARD: dùng được bằng bàn phím', () => {
     expect(document.activeElement?.id).toMatch(/^memory-p\d+-text$/)
   })
 
-  it('thứ tự Tab đi theo thứ tự trên màn hình: nút Xóa cặp, chữ trên thẻ, mô tả hình trên thẻ, thẻ mẫu, rồi sang cặp kế', async () => {
+  it('thứ tự Tab đi theo thứ tự trên màn hình: nút Xóa cặp, chữ trên thẻ, mô tả hình trên thẻ, thẻ mẫu, nút thêm mặt thứ hai, rồi sang cặp kế', async () => {
     const user = userEvent.setup()
 
     await openLoaded()
@@ -309,12 +309,12 @@ describe('MEMORY_CARD: dùng được bằng bàn phím', () => {
 
     const order: string[] = []
 
-    for (let step = 0; step < 5; step += 1) {
+    for (let step = 0; step < 6; step += 1) {
       await user.tab()
       order.push((document.activeElement as HTMLElement).id || (document.activeElement as HTMLElement).getAttribute('aria-label') || '')
     }
 
-    expect(order).toEqual(['memory-p1-text', 'memory-p1-image', 'Lật thẻ mẫu', 'Xóa cặp 2', 'memory-p2-text'])
+    expect(order).toEqual(['memory-p1-text', 'memory-p1-image', 'Lật thẻ mẫu', '', 'Xóa cặp 2', 'memory-p2-text'])
   })
 
   it('mỗi cặp là một nhóm có tên riêng và mặt thẻ là nhóm con', async () => {

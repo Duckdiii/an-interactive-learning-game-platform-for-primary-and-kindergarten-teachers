@@ -19,6 +19,7 @@ interface CardItem {
   id: string
   pairId: string
   content: PairSide
+  twoFaced: boolean
 }
 
 /**
@@ -45,8 +46,9 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
   const cards = useMemo<CardItem[]>(() => {
     const list: CardItem[] = []
     for (const pair of question.pairs) {
-      list.push({ id: `${pair.pairId}-a`, pairId: pair.pairId, content: pair.content })
-      list.push({ id: `${pair.pairId}-b`, pairId: pair.pairId, content: pair.content })
+      const twoFaced = Boolean(pair.match)
+      list.push({ id: `${pair.pairId}-a`, pairId: pair.pairId, content: pair.content, twoFaced })
+      list.push({ id: `${pair.pairId}-b`, pairId: pair.pairId, content: pair.match ?? pair.content, twoFaced })
     }
 
     return seededShuffle(list, question.id)
@@ -158,7 +160,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
                 isFlipped ? (isMatched ? 'scale-95' : '-translate-y-1') : 'cursor-pointer hover:scale-105 active:scale-95',
               ].filter(Boolean).join(' ')}
             >
-              <MemoryCardFaces content={card.content} cardStyle={cardStyle} flipped={isFlipped} showContent={showContent} matched={isMatched} />
+              <MemoryCardFaces content={card.content} guessPicture={!card.twoFaced} cardStyle={cardStyle} flipped={isFlipped} showContent={showContent} matched={isMatched} />
             </button>
           )
         })}

@@ -40,7 +40,7 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
             You are a strict verifier for a children's learning game. Check every question independently.
             Judge the answer using the structure and mechanics of game.gameType, not an assumed multiple-choice format:
             QUIZ uses correctOptionId against options; MATCHING uses the left/right members of pairs;
-            MEMORY_CARD uses each unique pairId and its single content as the face/value of that matching card pair;
+            MEMORY_CARD uses each unique pairId: content is the card face, and the optional match is the face of the second card (when present, check that match really corresponds to content, e.g. the correct result of a sum);
             check that different pairs are distinguishable. DRAG_DROP uses each item's targetZoneId and the matching
             drop-zone label; ORDERING uses correctPosition; WORD_SCRAMBLE checks correctWord against the exact letters
             in scrambledLetters; ODD_ONE_OUT checks oddOneOutId against the item's stated common category;
@@ -58,7 +58,8 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
             When a game's answer depends on audio/image/scene that is not actually included, mark answerCorrect false rather
             than assuming the media will later be created, except for the curated catalog case and the card/draft cases below.
             MATCHING, MEMORY_CARD and ODD_ONE_OUT TEXT cards that carry text are playable with it; visualPrompt only asks the
-            system to add a decorative picture later, so never reject them because no picture is attached.
+            system to add a decorative picture later, so never reject them because no picture is attached. A MEMORY_CARD
+            pair with a match may have one picture face without text; the same rule applies to it.
             SPOT_THE_TARGET without a supplied scene is a draft: the teacher adds the picture and the target area before
             publishing. For answerCorrect judge whether targetDescription names one clear target that fits visualPrompt;
             still judge matchesTeacherRequest as usual.

@@ -52,14 +52,6 @@ public class MatchingGameDslFactory extends
         return new MatchingGameDsl(schemaVersion(), supportedType(), metadata, settings, questions);
     }
 
-    /** Cùng tệp hình, hoặc hai hình khác bộ của cùng một vật (cùng nhãn). */
-    private boolean samePicture(String left, String right) {
-        if (left == null || right == null) return false;
-        if (left.equals(right)) return true;
-        String label = imageLabelOf(left);
-        return label != null && label.equalsIgnoreCase(imageLabelOf(right));
-    }
-
     private PairSideDsl side(AiSide ai) {
         return new PairSideDsl(ai.text(), ai.visualPrompt(), cardImageOf(ai.asset(), ai.text()));
     }

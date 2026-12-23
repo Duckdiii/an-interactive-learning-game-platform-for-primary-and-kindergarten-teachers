@@ -7,5 +7,10 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public record AiMemoryCard(
         String visualPrompt,
         String text,
-        String asset) {
+        String asset,
+        AiSide match) {
+
+    public AiMemoryCard(String visualPrompt, String text, String asset) {
+        this(visualPrompt, text, asset, null);
+    }
 }

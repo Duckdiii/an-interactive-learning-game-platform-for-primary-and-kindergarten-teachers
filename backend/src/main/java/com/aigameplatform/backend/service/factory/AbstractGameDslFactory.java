@@ -78,10 +78,13 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return text != null && EXPRESSION.matcher(text).find() ? null : imageOf(asset);
     }
 
-    /** Nhãn của hình trong kho theo URL; null nếu hình không thuộc kho. */
-    protected final String imageLabelOf(String url) {
-        var entry = assets.findByUrl(url);
-        return entry == null ? null : entry.label();
+    /** Cùng tệp hình, hoặc hai hình khác bộ của cùng một vật (cùng nhãn). */
+    protected final boolean samePicture(String left, String right) {
+        if (left == null || right == null) return false;
+        if (left.equals(right)) return true;
+        var first = assets.findByUrl(left);
+        var second = assets.findByUrl(right);
+        return first != null && second != null && first.label().equalsIgnoreCase(second.label());
     }
 
     public GameType supportedType() {

@@ -561,4 +561,33 @@ class GameDslFactoryTest {
         assertThat(title).endsWith("…").hasSizeLessThanOrEqualTo(100);
         assertThat(topic).startsWith(title.substring(0, title.length() - 1) + " ");
     }
+
+    @Test
+    void memorySecondFaceDoesNotReuseThePictureOfTheFirst() {
+        var factory = new MemoryCardGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\\n]")[0].strip();
+        var card = new com.aigameplatform.backend.dto.dsl.ai.AiMemoryCard("Bác sĩ", null, asset,
+                new com.aigameplatform.backend.dto.dsl.ai.AiSide("Bác sĩ", "Bác sĩ", asset));
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MemoryCardAiQuestion(
+                java.util.List.of(card), "Lật thẻ"), new QuestionBase("q1", 30, 10));
+
+        var pair = question.pairs().getFirst();
+        assertThat(pair.content().imageUrl()).isNotNull();
+        assertThat(pair.match().text()).isEqualTo("Bác sĩ");
+        assertThat(pair.match().imageUrl()).isNull();
+    }
+
+    @Test
+    void memoryPictureFaceKeepsThePictureWhenItIsTheSecondCard() {
+        var factory = new MemoryCardGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\n]")[0].strip();
+        var card = new com.aigameplatform.backend.dto.dsl.ai.AiMemoryCard("Bác sĩ", "Bác sĩ", asset,
+                new com.aigameplatform.backend.dto.dsl.ai.AiSide(null, "Bác sĩ", asset));
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MemoryCardAiQuestion(
+                java.util.List.of(card), "Lật thẻ"), new QuestionBase("q1", 30, 10));
+
+        var pair = question.pairs().getFirst();
+        assertThat(pair.content().imageUrl()).isNull();
+        assertThat(pair.match().imageUrl()).isNotNull();
+    }
 }

@@ -22,11 +22,12 @@ public class UnderstandingPromptBuilder {
             - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm. Mầm non chơi bằng hình và kho chỉ phân theo nhóm lớn (ví dụ con vật, phương tiện):
               tiêu chí nhỏ hơn trong cùng một nhóm (biết bay, sống dưới nước, đẻ trứng) thì chọn QUIZ hoặc DRAG_DROP, cũng không đưa
               ODD_ONE_OUT vào alternativeGameTypes.
-            - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh. Giáo viên phải tự chọn vùng đúng trên từng tranh mới đăng
-              được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes.
+            - SPOT_THE_TARGET: trẻ chạm một vùng trên bức ảnh của giáo viên. Mỗi tranh chỉ có một ảnh và giáo viên phải tự chọn vùng đúng
+              mới đăng được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes. Muốn trẻ tìm vật
+              đúng giữa NHIỀU vật (vật gây nhiễu, "tìm con vịt trong đàn vật ở nông trại") thì chọn CUSTOM với cử chỉ chạm.
             - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
-            - MEMORY_CARD: trẻ lật thẻ tìm các cặp giống nhau.
+            - MEMORY_CARD: trẻ lật thẻ tìm các cặp: hai thẻ giống nhau, hoặc hai thẻ đi với nhau (phép tính và kết quả, hình và chữ).
             - DRAG_DROP: trẻ kéo vật thả vào đúng nhóm hoặc đúng chỗ.
             - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự, kể cả xếp các từ thành câu đúng (mỗi câu tối đa 6 mảnh).
             - VISUAL_CLOZE: trẻ điền từ còn thiếu vào câu có hình minh họa.
@@ -39,8 +40,7 @@ public class UnderstandingPromptBuilder {
             cơ thể thật; mê cung, điều khiển nhân vật bằng phím hoặc cần điều khiển; nhiều người chơi trên cùng một màn hình; gõ phím trả lời tự do;
             đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); chỉnh giọng đọc chậm hay nhanh;
             phát âm thanh đọc từ khi nối hoặc ghép đúng; giải thích bằng hoạt cảnh đếm từng vật; ngân hàng từ chung cho cả đoạn văn;
-            thẻ lật có hai mặt khác nhau (ví dụ phép tính ghép với kết quả; MEMORY_CARD chỉ ghép hai thẻ giống hệt); tranh SPOT_THE_TARGET
-            có nhiều vật gây nhiễu dựng sẵn hay gợi ý sau vài lần sai; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
+            tranh vẽ liền một cảnh có vật giấu lẫn trong đó, hay gợi ý sau vài lần sai; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
 
     static final String RULES = """
             Bạn là trợ lý giúp giáo viên mầm non và tiểu học Việt Nam mô tả trò chơi học tập trước khi hệ thống sinh game.

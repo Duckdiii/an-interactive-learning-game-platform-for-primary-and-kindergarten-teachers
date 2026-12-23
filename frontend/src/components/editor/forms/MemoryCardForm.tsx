@@ -12,7 +12,7 @@ import CheckedTextField from './CheckedTextField'
 import type { QuestionFormProps } from './formTypes'
 import { cleanMessage, fieldMessage } from './issueText'
 import { firstUnusedPairNumber } from './matchingEditing'
-import { addPair, canAddPair, canRemovePair, removePairById, setContentFieldById } from './memoryEditing'
+import { addPair, canAddPair, canRemovePair, removePairById, setContentFieldById, type CardFace } from './memoryEditing'
 
 const LIMITS = TYPE_LIMITS.MEMORY_CARD
 
@@ -100,7 +100,7 @@ export default function MemoryCardForm({ question: raw, issues, onUpdate }: Ques
                   pair={pair}
                   index={index}
                   issues={issues}
-                  onCommit={(field, value) => onUpdate((current) => setContentFieldById(current as MemoryCardQuestion, pair.pairId, field, value))}
+                  onCommit={(field, value, face) => onUpdate((current) => setContentFieldById(current as MemoryCardQuestion, pair.pairId, field, value, face))}
                 />
               </fieldset>
             </li>
@@ -136,7 +136,7 @@ interface CardFieldsProps {
   pair: MemoryPair
   index: number
   issues: QuestionFormProps['issues']
-  onCommit: (field: 'text' | 'visualPrompt', value: string) => void
+  onCommit: (field: 'text' | 'visualPrompt', value: string, face?: CardFace) => void
 }
 
 // Mặt thẻ của một cặp: chữ HOẶC mô tả hình (cần ít nhất một). Lỗi "cần chữ hoặc mô tả hình" hiện ngay dưới tiêu đề và cả hai ô được đánh dấu
@@ -145,12 +145,16 @@ function CardFields({ pair, index, issues, onCommit }: CardFieldsProps) {
   const text = viText.editor.form
   const base = `pairs[${index}].content`
   const needError = fieldMessage(issues, base)
+  const matchError = fieldMessage(issues, `pairs[${index}].match`)
   const prefix = idPrefix(pair.pairId)
-  const assetUrl = pair.content.imageUrl || resolveAssetUrl(pair.content.text, pair.content.visualPrompt)
+  const assetUrl = pair.content.imageUrl
+    || (pair.match && pair.content.text ? null : resolveAssetUrl(pair.content.text, pair.content.visualPrompt))
   const cardStyle = cardStyleOf(usePresentation()?.world)
   // Thẻ mẫu mở sẵn mặt ngửa; giáo viên bấm để xem mặt úp như bé thấy khi bắt đầu.
   const [faceUp, setFaceUp] = useState(true)
   const hasFace = Boolean(pair.content.text || assetUrl)
+  const [matchOpened, setMatchOpened] = useState(false)
+  const showMatch = matchOpened || Boolean(pair.match)
 
   return (
     <fieldset
@@ -199,11 +203,48 @@ function CardFields({ pair, index, issues, onCommit }: CardFieldsProps) {
             className="flip-card relative aspect-[4/5] w-20 shrink-0 select-none focus:outline-none focus-visible:ring-4 focus-visible:ring-brand"
             style={{ borderRadius: cardStyle.radius }}
           >
-            <MemoryCardFaces content={pair.content} cardStyle={cardStyle} flipped={faceUp} showContent={faceUp} />
+            <MemoryCardFaces content={pair.content} cardStyle={cardStyle} flipped={faceUp} showContent={faceUp} guessPicture={!pair.match} />
           </button>
+          {pair.match ? (
+            <div className="flip-card relative aspect-[4/5] w-20 shrink-0 select-none">
+              <MemoryCardFaces content={pair.match} cardStyle={cardStyle} flipped={faceUp} showContent={faceUp} guessPicture={false} />
+            </div>
+          ) : null}
           <p className="text-sm text-ink-soft">{text.cardPreviewHint}</p>
         </div>
       ) : null}
+      {showMatch ? (
+        <>
+        <p className="text-sm font-bold text-ink">{text.cardMatchLegend}</p>
+        <p className="text-sm text-ink-soft">{text.cardMatchHint}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <CheckedTextField
+            id={`${prefix}-match-text`}
+            label={`${text.cardMatchTextLabel} (${text.pairLabel.toLowerCase()} ${index + 1})`}
+            required={false}
+            invalid={Boolean(matchError)}
+            value={pair.match?.text ?? ''}
+            limits={LIMITS.sideText}
+            error={fieldMessage(issues, `pairs[${index}].match.text`) ?? matchError}
+            onCommit={(next) => onCommit('text', next, 'match')}
+          />
+          <CheckedTextField
+            id={`${prefix}-match-image`}
+            label={`${text.cardMatchImageLabel} (${text.pairLabel.toLowerCase()} ${index + 1})`}
+            required={false}
+            invalid={Boolean(matchError)}
+            value={pair.match?.visualPrompt ?? ''}
+            limits={QUESTION_LIMITS.visualPrompt}
+            error={fieldMessage(issues, `pairs[${index}].match.visualPrompt`)}
+            onCommit={(next) => onCommit('visualPrompt', next, 'match')}
+          />
+        </div>
+        </>
+      ) : (
+        <Button type="button" variant="secondary" onClick={() => setMatchOpened(true)}>
+          {text.addCardMatch} ({text.pairLabel.toLowerCase()} {index + 1})
+        </Button>
+      )}
       {assetUrl ? (
         <div className="flex items-center gap-2.5 rounded-xl border border-purple-200/70 bg-white/90 p-2 shadow-2xs">
           <img src={assetUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg bg-surface object-contain p-0.5 border border-ink/5" aria-hidden="true" />

@@ -298,4 +298,12 @@ class GameDslSchemaTest {
         assertThat(errorsOf(GameType.QUIZ, tooLong)).isNotEmpty();
         assertThat(errorsOf(GameType.QUIZ, maxLen)).isEmpty();
     }
+
+    @Test
+    void acceptsAMemoryPairWithADifferentSecondFace() throws IOException {
+        JsonNode json = mutated(GameType.MEMORY_CARD,
+                g -> ((ObjectNode) question(g, 0).get("pairs").get(0)).putObject("match").put("text", "7"));
+
+        assertThat(errorsOf(GameType.MEMORY_CARD, json)).isEmpty();
+    }
 }

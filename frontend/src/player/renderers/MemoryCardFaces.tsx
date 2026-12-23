@@ -10,6 +10,8 @@ interface MemoryCardFacesProps {
   /** Có đưa hình và chữ vào DOM không: thẻ úp không được lộ đáp án. */
   showContent: boolean
   matched?: boolean
+  /** false: mặt chữ chỉ hiện hình đã gắn, không đoán hình theo từ khóa (cặp hai mặt khác nhau sẽ lộ đáp án). */
+  guessPicture?: boolean
 }
 
 /**
@@ -17,8 +19,8 @@ interface MemoryCardFacesProps {
  * chơi (MemoryCardPlayable) và trình soạn của giáo viên, để thẻ giáo viên thấy đúng là thẻ bé sẽ thấy. Bọc ngoài cần
  * class .flip-card (phối cảnh 3D, index.css).
  */
-export default function MemoryCardFaces({ content, cardStyle, flipped, showContent, matched = false }: MemoryCardFacesProps) {
-  const assetUrl = content.imageUrl || resolveAssetUrl(content.text, content.visualPrompt)
+export default function MemoryCardFaces({ content, cardStyle, flipped, showContent, matched = false, guessPicture = true }: MemoryCardFacesProps) {
+  const assetUrl = content.imageUrl || (guessPicture || !content.text ? resolveAssetUrl(content.text, content.visualPrompt) : null)
   return (
     <div className={`flip-inner${flipped ? ' is-flipped' : ''}`}>
       <div
@@ -41,8 +43,9 @@ export default function MemoryCardFaces({ content, cardStyle, flipped, showConte
             {assetUrl ? (
               <img src={assetUrl} alt="" aria-hidden="true" className="h-10 w-10 sm:h-12 sm:w-12 md:h-14 md:w-14 object-contain drop-shadow-2xs" />
             ) : null}
-            {content.text ? (
-              <span className="line-clamp-2 text-center text-xs sm:text-sm font-black text-play-ink leading-tight">{content.text}</span>
+            {content.text || !assetUrl ? (
+              // Không có chữ lẫn hình thì hiện mô tả hình, để thẻ không trắng.
+              <span className="line-clamp-2 text-center text-xs sm:text-sm font-black text-play-ink leading-tight">{content.text || content.visualPrompt}</span>
             ) : null}
           </>
         ) : null}

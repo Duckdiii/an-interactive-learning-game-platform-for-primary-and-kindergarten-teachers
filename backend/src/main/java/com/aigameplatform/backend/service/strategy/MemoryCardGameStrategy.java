@@ -26,9 +26,12 @@ public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuesti
         super(MemoryCardQuestionDsl.class, MemoryCardQuestion.class, jsonMapper);
         setPromptTemplate("""
                 Bạn tạo game MEMORY_CARD để người chơi lật thẻ và tìm hai thẻ tạo thành một cặp.
-                Sinh DTO nội dung AI: mỗi phần tử pairs là một object phẳng chứa visualPrompt và text tùy chọn,
-                mô tả mặt hiển thị chung của một cặp thẻ. Factory tự tạo định danh và cấu trúc DSL; không tự sinh ID
-                hoặc bọc thêm object. Nội dung giữa các cặp khác nhau cần phân biệt rõ để tránh ghép mơ hồ.
+                Sinh DTO nội dung AI: mỗi phần tử pairs là một object chứa visualPrompt và text tùy chọn, mô tả mặt
+                của thẻ. Bình thường hai thẻ của cặp giống hệt nhau, KHÔNG sinh match. Chỉ khi giáo viên muốn ghép hai
+                thứ khác nhau (phép tính với kết quả, hình với chữ, từ với nghĩa) thì thêm match là mặt của thẻ thứ
+                hai: mặt chữ phải có text; mặt hình không có text và phải có asset trong danh mục (không có hình phù hợp thì dùng chữ). Ví dụ {"visualPrompt":"phép cộng 3 + 4","text":"3 + 4",
+                "match":{"visualPrompt":"số bảy","text":"7"}}. Factory tự tạo định danh và cấu trúc DSL; không tự sinh ID.
+                Không mặt nào được xuất hiện ở hai cặp (hai phép tính cùng kết quả sẽ ghép mơ hồ).
                 Nội dung ngắn gọn, phù hợp độ tuổi; không tạo câu hỏi trắc nghiệm. Chỉ trả JSON theo schema.
                 """);
     }
@@ -57,6 +60,7 @@ public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuesti
             MemoryPair pair = new MemoryPair();
             pair.setPairId(pairDsl.pairId());
             pair.setContent(ChoiceMapping.toEntity(pairDsl.content()));
+            if (pairDsl.match() != null) pair.setMatch(ChoiceMapping.toEntity(pairDsl.match()));
             pairs.add(pair);
         }
         MemoryCardQuestion question = new MemoryCardQuestion();
@@ -67,7 +71,8 @@ public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuesti
     @Override
     protected MemoryCardQuestionDsl toDsl(MemoryCardQuestion entity, String questionId) {
         List<MemoryPairDsl> pairs = entity.getPairs().stream()
-                .map(pair -> new MemoryPairDsl(pair.getPairId(), ChoiceMapping.toDsl(pair.getContent())))
+                .map(pair -> new MemoryPairDsl(pair.getPairId(), ChoiceMapping.toDsl(pair.getContent()),
+                        pair.getMatch() == null ? null : ChoiceMapping.toDsl(pair.getMatch())))
                 .toList();
         return new MemoryCardQuestionDsl(questionId, entity.getTimeLimit(), entity.getPoint(), entity.getAudioText(),
                 entity.getAudioUrl(), entity.getVisualPrompt(), entity.getImageUrl(), pairs,
