@@ -17,6 +17,8 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+- 2026-12-23: sửa tên game ở một hàm chung (`titleOf`) rồi báo xong, trong khi hai factory khác tự cắt tên riêng nên lỗi còn nguyên trên staging. Bài học: sửa một giá trị đầu ra thì grep mọi chỗ GÁN giá trị đó (`new GameMetadata`), không chỉ chỗ gọi hàm mình sửa.
+
 ### 2026-12-23 — Script tạo game hàng loạt làm rác tài khoản người dùng
 - Lỗi: tạo game liên tiếp trên staging bằng script mà không làm sạch màn tạo sau lần lỗi, và chạy hai hàng đợi trong cùng trang; sinh bản nháp thừa, nội dung lẫn lớp/dạng.
 - Phát hiện nhờ: game mang ý tưởng của kịch bản trước.

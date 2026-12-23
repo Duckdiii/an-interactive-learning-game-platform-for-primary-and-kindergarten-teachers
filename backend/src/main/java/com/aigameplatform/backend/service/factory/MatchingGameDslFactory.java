@@ -35,6 +35,11 @@ public class MatchingGameDslFactory extends
             var pair = ai.pairs().get(i);
             pairs.add(new MatchingPairDsl(Ids.numbered("p", i), side(pair.left()), side(pair.right())));
         }
+        // Hai vế cùng một hình thì bé nối theo hình, không cần đọc chữ: bỏ hình cả cột phải.
+        if (pairs.stream().anyMatch(pair -> samePicture(pair.left().imageUrl(), pair.right().imageUrl()))) {
+            pairs.replaceAll(pair -> new MatchingPairDsl(pair.pairId(), pair.left(),
+                    new PairSideDsl(pair.right().text(), pair.right().visualPrompt(), null)));
+        }
         boolean leaked = ai.pairs().stream().anyMatch(pair -> reveals(ai.audioText(), pair.left().text(), pair.right().text()));
         return new MatchingQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(),
                 leaked ? "Em hãy nối mỗi mục bên trái với mục phù hợp ở bên phải." : ai.audioText(), null,

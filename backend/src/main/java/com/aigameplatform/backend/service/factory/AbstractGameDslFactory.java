@@ -78,6 +78,15 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return text != null && EXPRESSION.matcher(text).find() ? null : imageOf(asset);
     }
 
+    /** Cùng tệp hình, hoặc hai hình khác bộ của cùng một vật (cùng nhãn). */
+    protected final boolean samePicture(String left, String right) {
+        if (left == null || right == null) return false;
+        if (left.equals(right)) return true;
+        var first = assets.findByUrl(left);
+        var second = assets.findByUrl(right);
+        return first != null && second != null && first.label().equalsIgnoreCase(second.label());
+    }
+
     public GameType supportedType() {
         return supportedType;
     }
@@ -139,7 +148,7 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return cut.replaceAll("[\\p{Punct}\\s]+$", "") + "…";
     }
 
-    private static final Pattern GOAL_PREFIX = Pattern.compile("^Mục tiêu\\s*:\\s*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern GOAL_PREFIX = Pattern.compile("^[^\\p{L}\\p{N}]*Mục tiêu\\s*:[\\s*\"']*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Ý tưởng ghép từ thẻ mở đầu bằng "Mục tiêu: ..."; tên game chỉ lấy câu mục tiêu đầu tiên. */
     private static String shortIdea(String topic) {

@@ -31,7 +31,7 @@ public class MemoryCardHandler implements StudentGameHandler {
 
     @Override
     public void redact(RedactContext context, ObjectNode node, QuestionGame question, int index) {
-        // Both cards are copies of the same face. Pair IDs are part of the student board.
+        // Both faces (content, and match when present) and pair IDs are part of the student board.
     }
 
     @Override

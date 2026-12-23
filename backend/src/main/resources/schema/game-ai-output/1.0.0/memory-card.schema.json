@@ -54,6 +54,30 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 100
+                },
+                "match": {
+                  "type": "object",
+                  "properties": {
+                    "visualPrompt": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "asset": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "required": [
+                    "visualPrompt"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [

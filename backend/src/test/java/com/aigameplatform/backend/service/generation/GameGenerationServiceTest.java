@@ -1007,7 +1007,9 @@ class GameGenerationServiceTest {
     @Test
     void curriculumRetrievalErrorsFailClosedBeforeCallingTheGenerator() throws IOException {
         ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
         CurriculumContextProvider curriculum = (topic, subject, grade) -> {
+            calls.incrementAndGet();
             throw new IllegalStateException("database unavailable");
         };
 
@@ -1016,6 +1018,35 @@ class GameGenerationServiceTest {
                 .isInstanceOf(CurriculumServiceUnavailableException.class)
                 .hasMessageContaining("chưa tra được chương trình học");
         assertThat(generator.attempts).isEmpty();
+        assertThat(calls).hasValue(2);
+    }
+
+    @Test
+    void clozeSentencesOutsideTheTeachersPassageAreRefused() throws IOException {
+        String output = validOutput(GameType.VISUAL_CLOZE);
+        ScriptedGenerator generator = new ScriptedGenerator(output, output);
+        var request = new GameDslRequest("Đoạn văn cho sẵn: Sáng nay em đến trường thật sớm. Sân trường rộng và sạch.",
+                Subject.VIETNAMESE, GradeLevel.GRADE_2);
+
+        assertThatThrownBy(() -> service(generator, 1, moderation(false, false)).generate(GameType.VISUAL_CLOZE, request))
+                .hasMessageContaining("đoạn văn");
+        assertThat(generator.attempts).hasSize(2);
+    }
+
+    @Test
+    void oneTransientCurriculumFailureIsRetried() throws IOException {
+        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        CurriculumContextProvider curriculum = (topic, subject, grade) -> {
+            if (calls.incrementAndGet() == 1) throw new IllegalStateException("database blip");
+            return CurriculumContextProvider.Evidence.insufficient();
+        };
+        var service = service(generator, 0, moderation(false, false), curriculum, true);
+        service.setGeneratedContentReviewer((game, topic, evidence) -> new GeneratedContentReviewer.Result(List.of(),
+                com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true));
+
+        assertThat(service.generate(GameType.QUIZ, REQUEST)).isNotNull();
+        assertThat(calls).hasValue(2);
     }
 
     @Test

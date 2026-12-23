@@ -641,10 +641,11 @@ export function enrichGameWithAssets<T extends { gameType: string; questions: un
       })
     }
   } else if (game.gameType === 'MEMORY_CARD') {
-    for (const q of game.questions as Array<{ pairs?: Array<{ content: { text?: string; visualPrompt?: string; imageUrl?: string } }> }>) {
+    for (const q of game.questions as Array<{ pairs?: Array<{ content: { text?: string; visualPrompt?: string; imageUrl?: string }; match?: unknown }> }>) {
       if (!Array.isArray(q.pairs)) continue
       q.pairs.forEach((pair, idx) => {
-        if (!pair.content.imageUrl) {
+        // Cặp hai mặt khác nhau: hình đoán hay hình dự phòng trên mặt chữ sẽ gây nhiễu, giữ nguyên.
+        if (!pair.content.imageUrl && !pair.match) {
           const url = resolveAssetUrl(pair.content.text, pair.content.visualPrompt)
           pair.content.imageUrl = url || pool[idx % pool.length]
         }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameUnderstanding } from '../types/understanding.types'
-import { composeIdea } from './understandingIdea'
+import { composeIdea, oddOneOutModeFor, teacherPassage } from './understandingIdea'
 
 const CARD: GameUnderstanding = {
   learningGoal: 'So sánh số trong phạm vi 10',
@@ -25,5 +25,26 @@ describe('composeIdea', () => {
     const empty = { ...CARD, learningGoal: '', childAction: '', content: [], setting: '', unsupported: [] }
     expect(composeIdea(empty, '  Đếm con vật cho bé  ')).toBe('Đếm con vật cho bé')
     expect(composeIdea({ ...CARD, content: Array(20).fill('a'.repeat(100)) }, 'x')).toHaveLength(2000)
+  })
+})
+
+describe('nội dung giáo viên cho sẵn', () => {
+  const passage = 'Sáng nay, em đến trường sớm. Sân trường rộng và sạch.'
+
+  it('nhận đoạn văn trong ngoặc kép hoặc sau "đoạn văn:"', () => {
+    expect(teacherPassage(`Điền từ: "${passage}"`)).toBe(passage)
+    expect(teacherPassage(`Đoạn văn cho sẵn: ${passage}`)).toBe(passage)
+    expect(teacherPassage('Yêu cầu đoạn văn: Nói về trường lớp. Mỗi câu một chỗ trống, dễ đọc.')).toBeNull()
+    expect(teacherPassage('Dùng từ "rộng" trong các câu nói về sân trường thân yêu. Viết ngắn. Không dùng từ "sạch"')).toBeNull()
+    const card = { learningGoal: 'Điền từ', childAction: '', content: [], setting: '', unsupported: [] } as never
+    expect(composeIdea(card, 'Điền từ', `Điền từ\n\nĐoạn văn sau: ${passage}`)).toContain(`«${passage}»`)
+  })
+
+  it('khác loại dùng hình khi là mầm non hoặc giáo viên đòi hình', () => {
+    expect(oddOneOutModeFor('GRADE_2', 'Con vật khác nhóm, mỗi lựa chọn có hình')).toBe('IMAGE')
+    expect(oddOneOutModeFor('KINDERGARTEN', 'Con vật khác nhóm')).toBe('IMAGE')
+    for (const text of ['Tìm số khác loại, hoàn thành nhanh', 'hình tròn, hình vuông', 'không cần hình', 'tình hình thời tiết']) {
+      expect(oddOneOutModeFor('GRADE_2', text)).toBe('TEXT')
+    }
   })
 })

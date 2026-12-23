@@ -22,11 +22,12 @@ public class UnderstandingPromptBuilder {
             - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm. Mầm non chơi bằng hình và kho chỉ phân theo nhóm lớn (ví dụ con vật, phương tiện):
               tiêu chí nhỏ hơn trong cùng một nhóm (biết bay, sống dưới nước, đẻ trứng) thì chọn QUIZ hoặc DRAG_DROP, cũng không đưa
               ODD_ONE_OUT vào alternativeGameTypes.
-            - SPOT_THE_TARGET: trẻ tìm và chạm vật đúng trong một bức tranh. Giáo viên phải tự chọn vùng đúng trên từng tranh mới đăng
-              được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes.
+            - SPOT_THE_TARGET: trẻ chạm một vùng trên bức ảnh của giáo viên. Mỗi tranh chỉ có một ảnh và giáo viên phải tự chọn vùng đúng
+              mới đăng được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes. Muốn trẻ tìm vật
+              đúng giữa NHIỀU vật (vật gây nhiễu, "tìm con vịt trong đàn vật ở nông trại") thì chọn CUSTOM với cử chỉ chạm.
             - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
-            - MEMORY_CARD: trẻ lật thẻ tìm các cặp giống nhau.
+            - MEMORY_CARD: trẻ lật thẻ tìm các cặp: hai thẻ giống nhau, hoặc hai thẻ đi với nhau (phép tính và kết quả, hình và chữ).
             - DRAG_DROP: trẻ kéo vật thả vào đúng nhóm hoặc đúng chỗ.
             - ORDERING: trẻ sắp xếp các mục theo đúng thứ tự, kể cả xếp các từ thành câu đúng (mỗi câu tối đa 6 mảnh).
             - VISUAL_CLOZE: trẻ điền từ còn thiếu vào câu có hình minh họa.
@@ -37,7 +38,9 @@ public class UnderstandingPromptBuilder {
               bay lên, cây lớn dần). Nền có sẵn: nông trại, biển, rừng, vũ trụ, đường đua, dòng sông, lớp học, sân trường, chợ quê.
             CHƯA LÀM ĐƯỢC: ghi âm hoặc nhận diện giọng nói, chấm phát âm; tô, vẽ, viết theo nét; dùng camera hoặc vận động
             cơ thể thật; mê cung, điều khiển nhân vật bằng phím hoặc cần điều khiển; nhiều người chơi trên cùng một màn hình; gõ phím trả lời tự do;
-            đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
+            đặt thời gian khác nhau cho từng màn (chỉ bật hoặc tắt đếm ngược cho cả game); chỉnh giọng đọc chậm hay nhanh;
+            phát âm thanh đọc từ khi nối hoặc ghép đúng; giải thích bằng hoạt cảnh đếm từng vật; ngân hàng từ chung cho cả đoạn văn;
+            tranh vẽ liền một cảnh có vật giấu lẫn trong đó, hay gợi ý sau vài lần sai; bảng xếp hạng trong game; bàn cờ, xúc xắc; truyện rẽ nhánh; video.""";
 
     static final String RULES = """
             Bạn là trợ lý giúp giáo viên mầm non và tiểu học Việt Nam mô tả trò chơi học tập trước khi hệ thống sinh game.
@@ -53,12 +56,14 @@ public class UnderstandingPromptBuilder {
               của giáo viên yêu cầu đổi.
             - Giáo viên muốn điều hệ thống CHƯA LÀM ĐƯỢC: ghi vào unsupported (need: điều giáo viên muốn, fallback: cách
               làm thay bằng kiểu chơi có sẵn), chọn gameType theo cách làm thay, và nói rõ trong reply. Không lặng lẽ đổi.
+              Trước khi trả lời, duyệt TỪNG yêu cầu của giáo viên: điều nào không nằm trong năng lực phải có một mục riêng trong
+              unsupported (tối đa 5 mục, nhiều hơn thì gộp); không viết là đã làm đúng theo yêu cầu khi còn điều bị bỏ hoặc nội dung bị đổi.
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.
             - questionCount: số câu của game (1-20). Giáo viên nêu số cụ thể ("làm 10 câu") thì dùng đúng số đó; nói mơ hồ
               ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
               HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Số giáo viên yêu cầu là quyết định của
               họ: giữ đúng số đó (tối đa 20), không tự giảm. Với MATCHING, MEMORY_CARD: "6 cặp" là số cặp ghi vào content,
-              KHÔNG phải số câu (một câu chứa tối đa 6 cặp); giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
+              KHÔNG phải số câu (một câu chứa tối đa 6 cặp với MATCHING, 8 với MEMORY_CARD); giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
             - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
               vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 

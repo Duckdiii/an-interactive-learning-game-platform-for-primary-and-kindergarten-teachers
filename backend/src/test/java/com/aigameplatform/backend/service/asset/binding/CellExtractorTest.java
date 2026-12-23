@@ -269,4 +269,10 @@ class CellExtractorTest {
         assertThat(cells.get(0).path()).isEqualTo("/questions/0");
         assertThat(cells.get(0).query()).isEqualTo("con chó");
     }
+
+    @Test
+    void theSecondFaceOfAMemoryCardIsAlsoACell() {
+        assertThat(extractor.extract(parse("{\"pairs\":[{\"visualPrompt\":\"a\",\"match\":{\"visualPrompt\":\"b\"}}]}")))
+                .hasSize(2);
+    }
 }

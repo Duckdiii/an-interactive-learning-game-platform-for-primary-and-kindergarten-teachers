@@ -22,15 +22,16 @@ export default function StudentIntro({ info, playable, autoRead, onAutoReadChang
           ))}
         </ul>
         {playable ? (
-          <>
-            <label className="mt-6 flex min-h-[var(--play-min-touch)] cursor-pointer items-center gap-3 text-lg">
+          // Dính đáy cả công tắc lẫn nút: điện thoại ngang thấp vẫn thấy mà không phải cuộn.
+          <div className="sticky bottom-0 mt-4 bg-play-page pb-3 md:bg-play-surface">
+            <label className="flex min-h-[var(--play-min-touch)] cursor-pointer items-center gap-3 text-lg">
               <input type="checkbox" role="switch" checked={autoRead} onChange={(event) => onAutoReadChange(event.target.checked)} className="size-6" />
               {text.autoRead}
             </label>
-            <PlayButton className="mt-6 w-full" onClick={onStart}>
+            <PlayButton className="mt-2 w-full" onClick={onStart}>
               {viText.player.startButton}
             </PlayButton>
-          </>
+          </div>
         ) : (
           <p role="alert" className="mt-6 text-lg text-play-ink-soft">
             {viText.player.unsupported}

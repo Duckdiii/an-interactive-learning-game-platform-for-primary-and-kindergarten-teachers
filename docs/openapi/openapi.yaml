@@ -2469,7 +2469,7 @@ paths:
         | SPOT_THE_TARGET | Bỏ `hitRegion`; giữ `targetDescription`, `imageUrl` |
         | WORD_SCRAMBLE | Bỏ `correctWord`; giữ `scrambledLetters` |
         | MATCHING | Tách `leftItems` và `rightItems` đã xáo, **cả hai bên dùng mã mờ** (`l1, l2...` và `r1, r2...`), không dùng `pairId` thật; bỏ `pairs`. Schema: `MatchingStudentQuestion`. `[ĐỀ XUẤT]` cột phải nên xáo theo thứ tự cột trái sao cho không cặp nào nằm cùng hàng ở hai cột, vì vị trí cùng hàng sẽ tiết lộ đáp án |
-        | MEMORY_CARD | Giữ nguyên `pairs` (không có bí mật); Frontend nhân đôi và xáo thẻ |
+        | MEMORY_CARD | Giữ nguyên `pairs` kể cả `match` (bàn thẻ cần cả hai mặt); mỗi cặp là hai thẻ (`content` và `match`, thiếu `match` thì nhân đôi `content`), Frontend xáo thẻ |
         | DRAG_DROP | Giữ `dropZones`; bỏ `targetZoneId` ở từng vật |
         | ORDERING | Bỏ `correctPosition`; thứ tự mảng `steps` là thứ tự hiển thị đã xáo |
         | VISUAL_CLOZE TEXT | Bỏ `correctAnswer`; thay `distractors` bằng `options: [chuỗi]` đã xáo (đáp án đúng và gây nhiễu) |

@@ -33,6 +33,9 @@ public class VisualClozeGameStrategy extends GameContentStrategy<VisualClozeQues
                 Đáp án phải hoàn thành câu đúng và được YCCĐ hỗ trợ; distractors phải sai trong ngữ cảnh nhưng cùng mức độ,
                 cùng loại từ và cùng nhóm nghĩa với đáp án để trẻ phải đọc câu mới loại được.
                 visualPrompt chỉ mô tả gợi ý hình ảnh mong muốn, không có nghĩa hình ảnh đã được tạo.
+                Nếu giáo viên cho sẵn đoạn văn: mỗi sentenceTemplate là nguyên một câu trích từ đoạn đó, chỉ thay đáp án bằng ___
+                (được giữ hoặc thêm dấu chấm cuối câu), không viết thêm hay sửa câu; đoạn ít câu hơn số câu cần tạo thì dùng lại
+                câu với chỗ trống khác.
                 Chỉ trả JSON theo schema.
                 """);
     }

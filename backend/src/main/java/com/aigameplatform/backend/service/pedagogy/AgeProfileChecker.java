@@ -127,6 +127,8 @@ public class AgeProfileChecker {
                     // MemoryCard dùng trường content.text thay vì left/right.
                     checkOptionWordCount(pair.path("content").path("text").asString(""),
                             qPath + ".pairs[" + j + "].content.text", profile, findings);
+                    checkOptionWordCount(pair.path("match").path("text").asString(""),
+                            qPath + ".pairs[" + j + "].match.text", profile, findings);
                 }
             }
         }

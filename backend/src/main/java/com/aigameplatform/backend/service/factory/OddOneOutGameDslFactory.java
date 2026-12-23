@@ -76,8 +76,7 @@ public class OddOneOutGameDslFactory extends
                     items, oddId, source.questionText()));
         }
         String topic = request.topic().strip();
-        String title = topic.codePointCount(0, topic.length()) <= 100 ? topic
-                : topic.substring(0, topic.offsetByCodePoints(0, 100)).strip();
+        String title = titleOf(odd.title(), topic);
         String limitedTopic = topic.codePointCount(0, topic.length()) <= 200 ? topic
                 : topic.substring(0, topic.offsetByCodePoints(0, 200)).strip();
         return new OddOneOutGameDsl("1.1.0", GameType.ODD_ONE_OUT,

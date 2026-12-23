@@ -9,7 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Một cặp thẻ giống nhau; renderer nhân đôi thành 2 thẻ. */
+/** Một cặp thẻ: không có {@code match} thì renderer nhân đôi {@code content} thành 2 thẻ. */
 @Embeddable
 @Getter
 @Setter
@@ -26,4 +26,12 @@ public class MemoryPair {
         @AttributeOverride(name = "imageUrl", column = @Column(name = "content_image_url", length = 2048))
     })
     private PairSide content;
+
+    @Embedded
+    @AttributeOverrides({
+        @AttributeOverride(name = "text", column = @Column(name = "match_text")),
+        @AttributeOverride(name = "visualPrompt", column = @Column(name = "match_visual_prompt")),
+        @AttributeOverride(name = "imageUrl", column = @Column(name = "match_image_url", length = 2048))
+    })
+    private PairSide match;
 }

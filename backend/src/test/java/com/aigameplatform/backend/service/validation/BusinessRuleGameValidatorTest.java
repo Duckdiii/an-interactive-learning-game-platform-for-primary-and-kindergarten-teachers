@@ -746,4 +746,12 @@ class BusinessRuleGameValidatorTest {
 
         assertThat(report.errors()).extracting(ValidationError::path).containsExactly("$.gameType");
     }
+
+    @Test
+    void aMemoryFaceMustNotAppearInTwoPairs() throws IOException {
+        assertThat(errorPaths(GameType.MEMORY_CARD, g -> {
+            element(question(g, 0), "pairs", 0).putObject("match").put("text", "7");
+            element(question(g, 0), "pairs", 1).putObject("match").put("text", "7");
+        })).containsExactly("$.questions[0].pairs[1].match");
+    }
 }

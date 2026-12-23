@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.strategy;
 
+import java.util.regex.Pattern;
 import com.aigameplatform.backend.dto.dsl.DragDropGameDsl;
 import com.aigameplatform.backend.dto.dsl.DragDropQuestionDsl;
 import com.aigameplatform.backend.dto.dsl.DraggableItemDsl;
@@ -21,6 +22,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DragDropGameStrategy extends GameContentStrategy<DragDropQuestionDsl, DragDropQuestion> {
 
+    private static final Pattern ITEM_COUNT = Pattern.compile("(\\d{1,3})\\s*(đồ vật|con vật|vật|món)(?![\\p{L}\\p{M}])");
+
     public DragDropGameStrategy(JsonMapper jsonMapper) {
         super(DragDropQuestionDsl.class, DragDropQuestion.class, jsonMapper);
         setPromptTemplate("""
@@ -34,9 +37,20 @@ public class DragDropGameStrategy extends GameContentStrategy<DragDropQuestionDs
     }
 
     @Override
+    public int itemsPerScreen() {
+        return 8;
+    }
+
+    @Override
+    public Pattern itemCountPattern() {
+        return ITEM_COUNT;
+    }
+
+    @Override
     protected String buildTypeSpecificInstruction(String topic, GradeLevel grade) {
         return "Chủ đề: " + topic + ". Chọn thao tác kéo-thả có ý nghĩa với kỹ năng trong YCCĐ ở " + grade
-                + "; không yêu cầu phân loại theo tiêu chí chưa được dạy hoặc không có trong căn cứ.";
+                + "; không yêu cầu phân loại theo tiêu chí chưa được dạy hoặc không có trong căn cứ."
+                + " Mỗi vật cần kéo chỉ xuất hiện một lần trong cả game, không lặp lại giữa các câu.";
     }
 
     @Override

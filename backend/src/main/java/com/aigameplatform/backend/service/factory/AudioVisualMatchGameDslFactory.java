@@ -64,8 +64,7 @@ public class AudioVisualMatchGameDslFactory extends AbstractGameDslFactory<Audio
                     new ImageChoiceDsl(correct.label(), correct.imageUrl()), distractors));
         }
         String topic = request.topic().strip();
-        String title = topic.codePointCount(0, topic.length()) <= 100 ? topic
-                : topic.substring(0, topic.offsetByCodePoints(0, 100)).strip();
+        String title = titleOf(avm.title(), topic);
         String limitedTopic = topic.codePointCount(0, topic.length()) <= 200 ? topic
                 : topic.substring(0, topic.offsetByCodePoints(0, 200)).strip();
         return new AudioVisualMatchGameDsl(schemaVersion(), supportedType(),
