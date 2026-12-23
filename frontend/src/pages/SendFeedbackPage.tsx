@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, ReactNode } from 'react'
 import { sendFeedback } from '../api/feedbackApi'
 import type { FeedbackInput } from '../api/feedbackApi'
+import FeedbackImagePicker from '../components/feedback/FeedbackImagePicker'
+import { uploadMedia } from '../services/mediaService'
 import Button from '../components/Button'
 import Card from '../components/ui/Card'
 import ErrorNotice from '../components/ui/ErrorNotice'
@@ -147,6 +149,8 @@ export default function SendFeedbackPage() {
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
   const [sentHistory, setSentHistory] = useState<SentRecord[]>([])
+  const [images, setImages] = useState<File[]>([])
+  const uploaded = useRef(new Map<File, string>())
   const sending = useRef(false)
   const lastAttempt = useRef<FeedbackInput | null>(null)
 
@@ -183,10 +187,21 @@ export default function SendFeedbackPage() {
     setSuccess(false)
     try {
       const text = composeFeedbackMessage(message, area, selectedTags)
+      // Giữ mediaUrl đã tải để gửi lại không tải trùng và vẫn dùng đúng requestId cũ.
+      const imageUrls: string[] = []
+      for (const file of images) {
+        let url = uploaded.current.get(file)
+        if (!url) {
+          url = (await uploadMedia(file, 'image')).mediaUrl
+          uploaded.current.set(file, url)
+        }
+        imageUrls.push(url)
+      }
       const last = lastAttempt.current
       const requestId = last?.category === category && last.message === text && last.rating === rating
+        && last.imageUrls?.join() === imageUrls.join()
         ? last.requestId : newRequestId()
-      const input: FeedbackInput = { category, message: text, rating, requestId }
+      const input: FeedbackInput = { category, message: text, rating, requestId, imageUrls }
       lastAttempt.current = input
       await sendFeedback(input)
       lastAttempt.current = null
@@ -206,6 +221,8 @@ export default function SendFeedbackPage() {
       ])
 
       setMessage('')
+      setImages([])
+      uploaded.current.clear()
       setRating(null)
       setHoveredRating(null)
       setArea(null)
@@ -396,6 +413,8 @@ export default function SendFeedbackPage() {
                   </p>
                 ) : null}
               </FormField>
+
+              <FeedbackImagePicker files={images} onChange={(next) => { setImages(next); setSuccess(false) }} />
 
               {/* 5. Đánh giá trải nghiệm 1-5 sao tương tác có cảm xúc */}
               <div className="space-y-2 rounded-2xl border border-line/80 bg-paper/60 p-4">

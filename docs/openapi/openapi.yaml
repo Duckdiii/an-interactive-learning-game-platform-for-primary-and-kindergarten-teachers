@@ -4723,6 +4723,11 @@ components:
           maxLength: 2000
           description: Nội dung phải có ký tự khác khoảng trắng và không được chứa ký tự NUL.
         rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
+        imageUrls:
+          type: array
+          maxItems: 3
+          items: { type: string, maxLength: 2048 }
+          description: Ảnh bằng chứng (không bắt buộc), là mediaUrl do POST /media/upload trả về. Đường dẫn khác bị từ chối (400).
 
     FeedbackReceipt:
       type: object
@@ -4735,7 +4740,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/FeedbackReceipt'
         - type: object
-          required: [category, message, status]
+          required: [category, message, status, imageUrls]
           properties:
             category:
               $ref: '#/components/schemas/FeedbackCategory'
@@ -4743,6 +4748,10 @@ components:
             rating: { type: [integer, 'null'], minimum: 1, maximum: 5 }
             status:
               $ref: '#/components/schemas/FeedbackStatus'
+            imageUrls:
+              type: array
+              maxItems: 3
+              items: { type: string }
 
     FeedbackPage:
       type: object

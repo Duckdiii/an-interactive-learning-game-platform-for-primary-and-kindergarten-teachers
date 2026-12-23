@@ -60,4 +60,18 @@ class LocalMediaStorageServiceTest {
         assertThatThrownBy(() -> storage.upload("file.mp3", null, "audio/mpeg"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("Chỉ nhận đường dẫn ảnh đã tải lên kho này")
+    void acceptsOnlyOwnUploadedImages(@TempDir Path tempDir) {
+        LocalMediaStorageService storage = new LocalMediaStorageService(tempDir.toString(), "http://localhost/media");
+        String image = storage.upload("uploads/12345678-1234-1234-1234-123456789abc.png", new byte[] {1}, "image/png");
+        String audio = storage.upload("uploads/12345678-1234-1234-1234-123456789abc.mp3", new byte[] {1}, "audio/mpeg");
+
+        assertThat(storage.isUploadedImage(image)).isTrue();
+        assertThat(storage.isUploadedImage(audio)).isFalse();
+        assertThat(storage.isUploadedImage(image.replace("localhost", "evil.test"))).isFalse();
+        assertThat(storage.isUploadedImage(image.replace("12345678", "87654321"))).isFalse();
+        assertThat(storage.isUploadedImage("http://localhost/media/uploads/../uploads/x.png")).isFalse();
+    }
 }

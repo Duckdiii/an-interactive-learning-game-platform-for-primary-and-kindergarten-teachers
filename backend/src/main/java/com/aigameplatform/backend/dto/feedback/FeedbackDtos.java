@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public final class FeedbackDtos {
@@ -18,16 +19,18 @@ public final class FeedbackDtos {
 
     public record Input(@NotNull UUID requestId, @NotNull @Pattern(regexp = "BUG|SUGGESTION|GENERAL") String category,
             @NotBlank @Size(max = 2000) @Pattern(regexp = "[^\\x00]*") String message,
-            @Min(1) @Max(5) @Digits(integer = 1, fraction = 0) BigDecimal rating) {
+            @Min(1) @Max(5) @Digits(integer = 1, fraction = 0) BigDecimal rating,
+            @Size(max = 3) List<@NotNull @Size(max = 2048) String> imageUrls) {
         public Input {
             rating = rating == null ? null : rating.stripTrailingZeros();
+            imageUrls = imageUrls == null ? List.of() : imageUrls;
         }
     }
 
     public record Receipt(UUID id, Instant createdAt) { }
 
     public record Item(UUID id, FeedbackCategory category, String message, Integer rating,
-            FeedbackStatus status, Instant createdAt) { }
+            FeedbackStatus status, Instant createdAt, List<String> imageUrls) { }
 
     public record StatusUpdate(@NotNull @Pattern(regexp = "NEW|IN_REVIEW|RESOLVED") String status) { }
 }

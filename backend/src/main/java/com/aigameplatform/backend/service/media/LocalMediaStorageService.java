@@ -86,6 +86,14 @@ public class LocalMediaStorageService implements MediaStorageService {
         return Optional.of(new StoredMedia(new FileSystemResource(file), type));
     }
 
+    @Override
+    public boolean isUploadedImage(String url) {
+        String prefix = baseUrl + "/uploads/";
+        return url.startsWith(prefix) && getPublicMedia("uploads", url.substring(prefix.length()))
+                .filter(media -> media.contentType().startsWith("image/"))
+                .isPresent();
+    }
+
     Optional<StoredMedia> ownUploadedImage(URI uri) {
         String prefix = baseUrl + "/uploads/";
         String source = uri.toString();
