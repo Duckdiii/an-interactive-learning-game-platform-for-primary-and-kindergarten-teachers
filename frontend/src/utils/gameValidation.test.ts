@@ -281,10 +281,11 @@ describe('SPOT_THE_TARGET', () => {
 })
 
 describe('WORD_SCRAMBLE', () => {
-  it('từ đáp án 2 đến 10 ký tự, không khoảng trắng', () => {
+  it('từ đáp án tối đa 10 chữ cái, nhiều tiếng cách nhau một khoảng trắng', () => {
     expect(has(run('WORD_SCRAMBLE', (q) => ((q.correctWord = 'a'), (q.scrambledLetters = ['a', 'b']))), 'tooShort', 'correctWord')).toBe(true)
     expect(has(run('WORD_SCRAMBLE', (q) => (q.correctWord = text(11))), 'tooLong', 'correctWord')).toBe(true)
-    expect(has(run('WORD_SCRAMBLE', (q) => (q.correctWord = 'a b')), 'hasSpace', 'correctWord')).toBe(true)
+    expect(has(run('WORD_SCRAMBLE', (q) => (q.correctWord = 'a  b')), 'hasSpace', 'correctWord')).toBe(true)
+    expect(run('WORD_SCRAMBLE', (q) => ((q.correctWord = 'bác sĩ'), (q.scrambledLetters = ['s', 'á', 'b', 'ĩ', 'c'])))).toEqual([])
   })
 
   it('chữ cái xáo trộn: 2 đến 10 phần tử, mỗi phần tử một chữ, đúng các chữ của từ đáp án và khác thứ tự gốc', () => {

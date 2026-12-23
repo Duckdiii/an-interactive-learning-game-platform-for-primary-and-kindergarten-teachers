@@ -2498,7 +2498,7 @@ Dạng đầu ra của AI được kiểm tra bằng AiOutputValidator: đúng s
 | AUDIO_VISUAL_MATCH | audioText; correct{visualPrompt} \[ĐA\]; distractors\[{visualPrompt}\] (1–3) | 1–3 hình nhiễu; các hình không trùng nhau. | selectedOptionId |
 | ODD_ONE_OUT | items\[{id, text}\] (3–5); oddOneOutId \[ĐA\] | oddOneOutId thuộc items; các phần tử không trùng nhau. | selectedItemId |
 | SPOT_THE_TARGET | visualPrompt; targetDescription; hitRegion{x, y, radius} \[ĐA\], tỉ lệ 0–1, có thể null khi còn là bản nháp | Nếu có: x, y trong \[0,1\], radius trong (0,1\]. Chưa có hitRegion thì không cho xuất bản. | x, y (0–1) |
-| WORD_SCRAMBLE | correctWord \[ĐA\]; audioText?, visualPrompt?; scrambledLetters (Backend xáo) | 2–10 chữ cái, không khoảng trắng; chuỗi xáo là hoán vị đúng và khác chuỗi gốc; giữ nguyên dấu tiếng Việt. | word |
+| WORD_SCRAMBLE | correctWord \[ĐA\]; audioText?, visualPrompt?; scrambledLetters (Backend xáo) | 2–10 chữ cái, từ tối đa 14 ký tự, các tiếng cách nhau một khoảng trắng (không tính là chữ cái); chuỗi xáo là hoán vị đúng và khác chuỗi gốc; giữ nguyên dấu tiếng Việt. | word |
 | MATCHING | pairs\[{pairId, left, right}\] (3–6); left, right có dạng {text?, visualPrompt?} | pairId không trùng; nội dung mỗi phía không trùng; quan hệ 1-1. | matches\[{leftPairId, rightPairId}\] |
 | MEMORY_CARD | pairs\[{pairId, content{text?, visualPrompt?}}\] (2–8); renderer nhân đôi mỗi cặp thành 2 thẻ | pairId không trùng; nội dung không trùng. | matchedPairIds\[\], flips |
 | DRAG_DROP | dropZones\[{id, label}\] (2–4); items\[{id, text?, visualPrompt?, targetZoneId}\] (3–8) | Mọi targetZoneId tồn tại; mỗi vùng có ít nhất 1 vật; id và nhãn vùng không trùng. | placements\[{itemId, zoneId}\] |
@@ -2729,7 +2729,7 @@ Mỗi hướng dẫn được nối sau tiền tố: "Môn: {môn học}, {khố
 
 |  |
 |:---|
-| Mỗi câu tạo một correctWord dài 2–10 ký tự. Chỉ dùng dạng từ và chính tả phù hợp chủ đề; không dùng dấu cách hoặc ký hiệu trong từ. |
+| Mỗi câu tạo một correctWord có 2–10 chữ cái, dài tối đa 14 ký tự. Chỉ dùng dạng từ và chính tả phù hợp chủ đề; từ nhiều tiếng cách nhau một dấu cách, không dùng ký hiệu trong từ. |
 
 **B.3.6. MATCHING**
 

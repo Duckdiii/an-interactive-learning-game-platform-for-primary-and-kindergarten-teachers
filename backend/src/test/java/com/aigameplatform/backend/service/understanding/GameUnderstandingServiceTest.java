@@ -165,6 +165,10 @@ class GameUnderstandingServiceTest {
         assertThat(screens(memory, false, "Lật thẻ bảng nhân 2: 8 cặp, mỗi lượt bé lật 2 thẻ")).isEqualTo(1);
         assertThat(screens(drag, false, "3 thùng rác. 9 vật, mỗi thùng đúng 3 vật")).isEqualTo(2);
         assertThat(screens(memory, false, "16 cặp", "thôi 8 cặp")).isEqualTo(1);
+        assertThat(screens(new com.aigameplatform.backend.service.strategy.OrderingGameStrategy(MAPPER), false,
+                "Sắp xếp 5 bước rửa tay")).isEqualTo(1);
+        assertThat(screens(new com.aigameplatform.backend.service.strategy.OrderingGameStrategy(MAPPER), false,
+                "mỗi màn 4 bước")).isEqualTo(7);
         // Giáo viên nói rõ số màn thì dùng đúng số đó.
         assertThat(screens(matching, false, "Làm 3 màn, mỗi màn 4 cặp")).isEqualTo(3);
         assertThat(screens(matching, false, "Làm ba màn, tổng 6 cặp")).isEqualTo(3);

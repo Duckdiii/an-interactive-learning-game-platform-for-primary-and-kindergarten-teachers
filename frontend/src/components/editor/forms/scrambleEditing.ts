@@ -26,7 +26,7 @@ export function seededRandom(seed: number): Random {
   }
 }
 
-/** Tách các chữ của từ theo code point sau NFC, bỏ khoảng trắng (khoảng trắng không phải chữ để xáo; từ có khoảng trắng đã bị báo lỗi ở ô từ đáp án). */
+/** Tách các chữ của từ theo code point sau NFC, bỏ khoảng trắng (khoảng trắng ngăn các tiếng, không phải chữ để xáo). */
 export function splitLetters(word: string): string[] {
   return [...nfc(word.trim())].filter((letter) => !/\s/.test(letter))
 }
@@ -135,7 +135,7 @@ export function isValidScramble(word: string, letters: ReadonlyArray<string>): b
 
 /** Đặt từ đáp án (đã NFC, cắt khoảng trắng hai đầu) và xáo lại các chữ theo từ mới: không bao giờ để chữ đã xáo lệch với từ. */
 export function setCorrectWord(question: WordScrambleQuestion, value: string, random: Random): WordScrambleQuestion {
-  const correctWord = nfc(value).trim()
+  const correctWord = nfc(value).trim().replace(/\s+/g, ' ')
 
   // Từ không đổi thật (chỉ khác khoảng trắng đầu/cuối hoặc dạng NFC) và chữ xáo hiện tại còn hợp lệ: giữ nguyên, không xáo lại không cần thiết.
   if (correctWord === question.correctWord && isValidScramble(correctWord, question.scrambledLetters)) return question

@@ -17,7 +17,8 @@ public class UnderstandingPromptBuilder {
     // Bảng năng lực: thêm loại game hay khối CPF mới thì cập nhật ở đây để AI biết hệ thống làm được gì.
     static final String CAPABILITIES = """
             NĂNG LỰC CỦA HỆ THỐNG (gameType):
-            - QUIZ: câu hỏi, trẻ chọn 1 đáp án đúng trong vài lựa chọn (chữ hoặc hình).
+            - QUIZ: câu hỏi, trẻ chọn 1 đáp án đúng trong vài lựa chọn (chữ hoặc hình); có thể kèm lời giải thích ngắn hiện sau khi
+              trẻ trả lời (đã hỗ trợ, không ghi vào unsupported).
             - AUDIO_VISUAL_MATCH: trẻ nghe máy đọc một từ/câu rồi chọn hình đúng.
             - ODD_ONE_OUT: trẻ tìm vật khác loại trong nhóm. Mầm non chơi bằng hình và kho chỉ phân theo nhóm lớn (ví dụ con vật, phương tiện):
               tiêu chí nhỏ hơn trong cùng một nhóm (biết bay, sống dưới nước, đẻ trứng) thì chọn QUIZ hoặc DRAG_DROP, cũng không đưa
@@ -25,7 +26,7 @@ public class UnderstandingPromptBuilder {
             - SPOT_THE_TARGET: trẻ chạm một vùng trên bức ảnh của giáo viên. Mỗi tranh chỉ có một ảnh và giáo viên phải tự chọn vùng đúng
               mới đăng được, nên CHỈ chọn khi giáo viên yêu cầu rõ kiểu này; không đưa vào alternativeGameTypes. Muốn trẻ tìm vật
               đúng giữa NHIỀU vật (vật gây nhiễu, "tìm con vịt trong đàn vật ở nông trại") thì chọn CUSTOM với cử chỉ chạm.
-            - WORD_SCRAMBLE: trẻ xếp chữ cái hoặc tiếng thành MỘT từ đúng; không dùng để xếp các từ thành câu.
+            - WORD_SCRAMBLE: trẻ xếp chữ cái thành MỘT từ hoặc tên gọi đúng, kể cả tên nhiều tiếng ("bác sĩ"), tối đa 10 chữ cái; không dùng để xếp các từ thành câu.
             - MATCHING: trẻ nối mỗi mục cột trái với mục tương ứng cột phải.
             - MEMORY_CARD: trẻ lật thẻ tìm các cặp: hai thẻ giống nhau, hoặc hai thẻ đi với nhau (phép tính và kết quả, hình và chữ).
             - DRAG_DROP: trẻ kéo vật thả vào đúng nhóm hoặc đúng chỗ.
@@ -51,11 +52,14 @@ public class UnderstandingPromptBuilder {
             - content: nội dung cụ thể. Giáo viên đã nêu thì giữ đúng như vậy; chưa nêu thì đề xuất 3-6 mục ví dụ đúng
               tuyệt đối, đúng lứa tuổi.
             - setting: bối cảnh, nhân vật, đồ vật trong game; không nêu vật không có trong game.
+            - Giáo viên nêu tên kiểu chơi ("xếp chữ", "nối", "lật thẻ") thì dùng đúng kiểu đó; không tự đổi.
             - gameType: kiểu chơi hợp nhất với ý giáo viên; alternativeGameTypes: tối đa 2 kiểu khác, khác gameType.
             - THẺ HIỆN TẠI (nếu có) là bản giáo viên đã xem hoặc tự sửa: giữ nguyên mọi trường, chỉ đổi trường mà tin mới
               của giáo viên yêu cầu đổi.
             - Giáo viên muốn điều hệ thống CHƯA LÀM ĐƯỢC: ghi vào unsupported (need: điều giáo viên muốn, fallback: cách
               làm thay bằng kiểu chơi có sẵn), chọn gameType theo cách làm thay, và nói rõ trong reply. Không lặng lẽ đổi.
+            - reply, question, need, fallback và mọi chữ cho giáo viên đọc dùng tên tiếng Việt của kiểu chơi (trắc nghiệm, nối
+              cặp, xếp chữ…), không viết mã như QUIZ, WORD_SCRAMBLE, GRADE_4. Mã chỉ ghi ở gameType, alternativeGameTypes.
               Trước khi trả lời, duyệt TỪNG yêu cầu của giáo viên: điều nào không nằm trong năng lực phải có một mục riêng trong
               unsupported (tối đa 5 mục, nhiều hơn thì gộp); không viết là đã làm đúng theo yêu cầu khi còn điều bị bỏ hoặc nội dung bị đổi.
             - assumptions: những điều bạn tự đoán khi giáo viên chưa nói (ví dụ phạm vi số), để giáo viên xem lại.

@@ -34,12 +34,24 @@ export function oddOneOutModeFor(gradeLevel: string, teacherText: string): 'TEXT
  */
 export function composeIdea(card: GameUnderstanding, originalIdea: string, teacherText = originalIdea): string {
   const passage = teacherPassage(teacherText)
+  // Lượt nói sau thắng lượt trước; "4 cặp mỗi màn" và "mỗi màn 4 cặp" không phải tổng số.
+  const amount = teacherText.normalize('NFC').toLowerCase()
+    .replace(/mỗi\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\s+(đúng|có|gồm|chứa))?(\s+\d{1,3}\s*(cặp|đồ vật|con vật|vật|món))?/g, ' mỗi ')
+    .replace(/\d{1,3}\s*(cặp|đồ vật|con vật|vật|món)\s+(trên |trong )?mỗi/g, ' ')
+    .match(/\d{1,3}\s*(cặp|đồ vật|con vật|vật|món)(?![\p{L}\p{M}])/gu)?.at(-1)
+  // Lời dặn phải đi nguyên sang bước sinh game (cùng quy tắc không hình với TeacherWishes.java).
+  const said = teacherText.normalize('NFC').toLowerCase()
+  const noPictures = /(?<![\p{L}\p{M}])(?:không|đừng|ko) (?:cần |dùng |kèm |chèn |thêm )?(?:tranh ảnh|hình ảnh|hình|ảnh|tranh)(?=\s*(?:$|[.,;:!?)\n»]|(?:nào|gì|nhé|nha|đâu|vẽ|minh họa|minh hoạ|trang trí|trên|trong)(?![\p{L}\p{M}])))/u.test(said)
+  const explain = card.gameType === 'QUIZ' && /(?<!(?:không|đừng|ko)[^.,;\n]{0,15})giải thích/u.test(said)
   const lines = [
     card.learningGoal && `Mục tiêu: ${card.learningGoal}`,
     card.childAction && `Trẻ sẽ: ${card.childAction}`,
     // Thẻ chỉ giữ mỗi mục nội dung ngắn: đoạn văn giáo viên chép vào phải đi nguyên văn sang bước sinh game.
     passage && `Đoạn văn giữ nguyên: «${passage}»`,
     card.content.length > 0 && `Nội dung: ${card.content.join('; ')}`,
+    amount && `Số lượng: ${amount}`,
+    noPictures && 'Không dùng hình ảnh.',
+    explain && 'Giải thích ngắn sau mỗi câu.',
     card.setting && `Bối cảnh: ${card.setting}`,
     card.unsupported.length > 0 && `Làm thay phần chưa hỗ trợ: ${card.unsupported.map((item) => item.fallback).join('; ')}`,
   ].filter((line): line is string => Boolean(line && line.trim()))

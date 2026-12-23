@@ -62,3 +62,13 @@ Cập nhật harness 2026-11-16: #16 đã được chặn bằng fake kịch b�
 | 51 | `PublishedImageAudit` chỉ quét VISUAL_CLOZE và ODD_ONE_OUT (loại duy nhất được dùng https tùy ý) và không xét phiên chơi đang mở của game bị đưa về nháp; không khóa khi hai yêu cầu xuất bản chạy đồng thời (2026-12-02). | `C/service/media/PublishedImageAudit.java` | Chấp nhận tạm |
 | 53 | Kho hình tĩnh trong repo có 0 ảnh chụp thật (OpenMoji, Fluent, Noto, Kenney, tự vẽ đều kiểu hoạt hình). Ảnh thật hiện chỉ đến từ Pexels lúc chạy: giáo viên tự chọn trong trình sửa (`ImagePickerModal`), hoặc tự gắn khi sinh game lần đầu, sinh lại game hay sinh lại một câu (`QuestionIllustrationEnricher`, cần `PEXELS_API_KEY`); game CPF chỉ dùng danh mục asset nên không có ảnh thật (2026-12-04). | `frontend/public/assets/LICENSES.md`, `C/service/media/PexelsClient.java`, `C/service/media/QuestionIllustrationEnricher.java` | Chấp nhận tạm (người dùng chọn giữ kiểu hoạt hình cho kho tĩnh và CPF) |
 | 54 | Từ khóa của danh mục hình kho Supabase (`game-asset-store-catalog.json`, sinh từ `index.csv` ngoài repo) không có test chống khớp nhầm: bộ đánh giá `AssetRetrieverEvalTest` chỉ chạy trên danh mục repo. Từ khóa cờ đợt 1 từng khớp cụm thường ("ba lan" trong "ba lần", "hà lan" trong "đậu Hà Lan", "áo"); đã sửa tay: tên nước một tiếng hoặc trùng cụm thường đổi nhãn thành "Cờ nước X", tên khác giữ "Cờ X" (2026-12-05). | `backend/src/test/resources/assets/retrieval-eval.csv`, `scripts/assets/build-store-asset-catalog.mjs` | Chưa sửa |
+
+## "Không dùng hình" chưa áp cho hình màn chơi tự đoán (2026-12-23)
+
+Thẻ lật một mặt, kéo thả và sắp xếp vẫn đoán hình từ chữ (`resolveAssetUrl`), game CPF/CUSTOM không đi qua `TeacherWishes`. Chặn hẳn cần một cờ "không hình" trong DSL (contract đã freeze, phải hỏi trước).
+
+## Giao diện mức C còn lại (2026-12-23)
+
+- Lỗi tải giọng đọc phản hồi (kịch bản #1) chưa rõ nguyên nhân: máy chủ không ghi log; đã thêm log cảnh báo để tra lần sau.
+- Người duyệt AI có thể từ chối cặp nối có vế trái chỉ còn hình; chưa thử với AI thật.
+- Đoán môn chỉ theo từ khoá; bài không có từ khoá vẫn phải tự chọn.

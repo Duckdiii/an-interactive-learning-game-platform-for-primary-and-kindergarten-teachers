@@ -140,12 +140,12 @@ describe('setCorrectWord: đổi từ thì xáo lại', () => {
     expect(setCorrectWord(base(), 'mẹ', seededRandom(1)).correctWord).toBe('mẹ')
   })
 
-  it('từ dán có khoảng trắng: lưu nguyên để báo lỗi "không được có khoảng trắng"; chữ xáo không chứa khoảng trắng', () => {
-    const q = setCorrectWord(base(), 'con mèo', seededRandom(1))
+  it('từ nhiều tiếng hợp lệ: thừa khoảng trắng thì gộp còn một; chữ xáo không chứa khoảng trắng', () => {
+    const q = setCorrectWord(base(), 'con   mèo', seededRandom(1))
 
     expect(q.correctWord).toBe('con mèo')
     expect(q.scrambledLetters.some((letter) => /\s/.test(letter))).toBe(false)
-    expect(issuesOf(q).some((issue) => issue.field === 'correctWord' && issue.code === 'hasSpace')).toBe(true)
+    expect(issuesOf(q)).toEqual([])
   })
 
   it('từ trống thì không có chữ xáo; từ 1 chữ hay quá 10 chữ thì bị báo đúng ô', () => {

@@ -10,8 +10,10 @@ import com.aigameplatform.backend.dto.dsl.ai.AiSide;
 import com.aigameplatform.backend.dto.dsl.ai.MatchingAiOutput;
 import com.aigameplatform.backend.dto.dsl.ai.MatchingAiQuestion;
 import com.aigameplatform.backend.entity.enums.GameType;
+import com.aigameplatform.backend.entity.enums.Subject;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
 
@@ -49,7 +51,29 @@ public class MatchingGameDslFactory extends
     @Override
     protected MatchingGameDsl assemble(
             GameMetadata metadata, GameplaySettings settings, List<MatchingQuestionDsl> questions) {
+        if (metadata.subject() == Subject.ENGLISH && TeacherWishes.normalized(metadata.topic()).contains("hình")
+                && !TeacherWishes.noPictures(metadata.topic())) {
+            questions = questions.stream().map(MatchingGameDslFactory::pictureColumnWithoutWords).toList();
+        }
         return new MatchingGameDsl(schemaVersion(), supportedType(), metadata, settings, questions);
+    }
+
+    private static final Pattern ASCII = Pattern.compile("\\p{ASCII}*");
+
+    /** Nối hình với từ tiếng Anh: chữ tiếng Việt cạnh hình làm bé nối theo nghĩa mà không cần nhìn hình. */
+    private static MatchingQuestionDsl pictureColumnWithoutWords(MatchingQuestionDsl q) {
+        boolean pictureToWord = q.pairs().stream().allMatch(pair -> pair.left().imageUrl() != null
+                && pair.right().imageUrl() == null && pair.right().text() != null)
+                && q.pairs().stream().map(pair -> pair.left().imageUrl()).distinct().count() == q.pairs().size()
+                // Chỉ xoá khi chắc cột phải là tiếng Anh (không dấu) còn cột hình là tiếng Việt, không xoá mất từ cần học.
+                && q.pairs().stream().allMatch(pair -> ASCII.matcher(pair.right().text()).matches())
+                && q.pairs().stream().anyMatch(pair -> pair.left().text() != null && !ASCII.matcher(pair.left().text()).matches());
+        if (!pictureToWord) return q;
+        List<MatchingPairDsl> pairs = q.pairs().stream().map(pair -> new MatchingPairDsl(pair.pairId(),
+                new PairSideDsl(null,
+                pair.left().text() == null ? pair.right().text() : pair.left().text(), pair.left().imageUrl()), pair.right())).toList();
+        return new MatchingQuestionDsl(q.id(), q.timeLimitSeconds(), q.points(), q.audioText(), q.audioUrl(),
+                q.visualPrompt(), q.imageUrl(), pairs);
     }
 
     private PairSideDsl side(AiSide ai) {

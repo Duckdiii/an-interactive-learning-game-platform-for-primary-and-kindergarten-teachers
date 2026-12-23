@@ -48,7 +48,7 @@ export const TYPE_LIMITS = {
     targetDescription: { min: 1, max: 100 },
   },
   WORD_SCRAMBLE: {
-    correctWord: { min: 2, max: 10 },
+    correctWord: { min: 2, max: 14 },
     letters: { min: 2, max: 10 },
   },
   MATCHING: {

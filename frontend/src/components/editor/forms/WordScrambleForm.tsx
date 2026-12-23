@@ -13,14 +13,14 @@ const LIMITS = TYPE_LIMITS.WORD_SCRAMBLE
 // Hạt giống lấy MỘT lần ở nơi bấm/gõ xong (sự kiện của người dùng), rồi bản vá dùng `seededRandom(seed)`: bản vá thuần và lặp lại được, kể cả khi React chạy nó hai lần.
 const newSeed = () => Math.floor(Math.random() * 4294967296)
 
-// Form sửa câu WORD_SCRAMBLE: giáo viên chỉ nhập TỪ ĐÁP ÁN (2 đến 10 chữ, không khoảng trắng); các chữ đã xáo được tạo tự động từ từ đó (luôn là hoán vị hợp lệ và khác
+// Form sửa câu WORD_SCRAMBLE: giáo viên chỉ nhập TỪ ĐÁP ÁN (tối đa 10 chữ cái, nhiều tiếng cách nhau một khoảng trắng); các chữ đã xáo được tạo tự động từ từ đó (luôn là hoán vị hợp lệ và khác
 // thứ tự gốc) nên không thể lệch với từ. Đổi từ thì xáo lại; nút "Xáo lại" đổi cách xáo. Chữ đã xáo chỉ để xem (không sửa từng chữ). Dùng được bằng bàn phím và ở màn
 // hình hẹp (một cột).
 export default function WordScrambleForm({ question: raw, issues, onUpdate }: QuestionFormProps) {
   const text = viText.editor.form
   const question = raw as WordScrambleQuestion
   const wordError = fieldMessage(issues, 'correctWord')
-  // Từ đáp án đã sai (quá dài, có khoảng trắng...) thì lỗi của các chữ xáo chỉ là hệ quả: chỉ hiện lỗi của từ để không báo hai lần một chuyện.
+  // Từ đáp án đã sai (quá dài, thừa khoảng trắng...) thì lỗi của các chữ xáo chỉ là hệ quả: chỉ hiện lỗi của từ để không báo hai lần một chuyện.
   const lettersError = wordError ? undefined : fieldMessage(issues, 'scrambledLetters')
   const reshuffleOk = canReshuffle(question)
   const describedBy = ['scramble-letters-hint', lettersError ? 'scramble-letters-error' : '', reshuffleOk ? '' : 'scramble-reshuffle-note'].filter(Boolean).join(' ')
@@ -38,6 +38,7 @@ export default function WordScrambleForm({ question: raw, issues, onUpdate }: Qu
     <div className="space-y-5">
       <CheckedTextField
         id="scramble-word"
+        waitAfterSpace
         label={text.scrambleWordLabel}
         hint={text.scrambleWordHint.replace('{min}', String(LIMITS.correctWord.min)).replace('{max}', String(LIMITS.correctWord.max))}
         value={question.correctWord}

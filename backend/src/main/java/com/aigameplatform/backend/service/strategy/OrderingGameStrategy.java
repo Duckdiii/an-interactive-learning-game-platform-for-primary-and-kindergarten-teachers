@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -33,6 +34,24 @@ public class OrderingGameStrategy extends GameContentStrategy<OrderingQuestionDs
                 audioText chỉ là lời yêu cầu, không đọc trước câu đúng.
                 Chỉ trả JSON theo schema.
                 """);
+    }
+
+    // "5 bước" là một màn xếp 5 bước, không phải 5 câu.
+    private static final Pattern ITEM_COUNT = Pattern.compile("(\\d{1,3})\\s*bước(?![\\p{L}\\p{M}])");
+
+    @Override
+    public int itemCount(GameDsl game) {
+        return ((OrderingGameDsl) game).questions().stream().mapToInt(q -> q.steps().size()).sum();
+    }
+
+    @Override
+    public int itemsPerScreen() {
+        return 6;
+    }
+
+    @Override
+    public Pattern itemCountPattern() {
+        return ITEM_COUNT;
     }
 
     @Override

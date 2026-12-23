@@ -638,6 +638,18 @@ Mẫu một mục:
 - Phát hiện: agent `reviewer`, chạy trên bản sao đã phá.
 - Đề xuất: viết test cho một rào chắn thì liệt kê mọi cách làm nó mất tác dụng và phá thử từng cách.
 
+### 2026-12-23 — Bỏ dữ liệu ở một bước mà bước sau gắn lại; regex ý người dùng không thử câu phản ví dụ
+
+- Lỗi: bỏ `imageUrl` ở factory nhưng enricher gắn ảnh lại; regex "xếp chữ" nhận cả câu phủ định; test dùng id hình không tồn tại nên luôn xanh.
+- Phát hiện: agent reviewer.
+- Đề xuất: khi bỏ một trường, grep mọi chỗ ghi lại trường đó; regex đọc lời người dùng phải có test câu phủ định và câu gần giống; test "bỏ X" phải chứng minh X có mặt khi không bỏ.
+
+### 2026-12-23 — Đổi dữ liệu AI theo giả định về chiều của nó
+
+- Lỗi: xoá chữ vế trái khi giả định vế trái là tiếng Việt; vế đó có thể là từ tiếng Anh. Đổi chiều cao khung mà không tính các cỡ màn thấp hơn.
+- Phát hiện: agent reviewer.
+- Đề xuất: bước xoá dữ liệu phải kiểm điều kiện trên chính dữ liệu và có test chiều ngược lại; đổi kích thước khung thì tính ở ít nhất 1366x657.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
@@ -797,3 +809,15 @@ Mẫu một mục:
 - Lỗi: thêm tự đóng phòng khi mọi bạn đã xong, không kiểm màn học sinh làm gì khi phòng đóng; bé vừa nộp mất màn kết quả.
 - Phát hiện: agent `reviewer`, trước khi commit.
 - Đề xuất: thêm hành vi đổi trạng thái dùng chung (đóng phòng, khóa game) thì đọc mọi màn đang nghe trạng thái đó trước khi viết.
+
+### 2026-12-23 — Thêm luật/dữ liệu dùng chung mà không grep bộ kiểm và bộ khớp đang đọc nó
+
+- Lỗi: thêm luật prompt "mọi màn hỏi cùng một đối tượng" trái luật `CpfRuleValidator` cấm cùng đáp án; thêm hình ô màu vào danh mục mà không xét bộ khớp chữ → hình ("con mèo màu đen" ra chấm đen).
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm luật cho AI thì grep validator cùng chủ đề; thêm mục vào danh mục dùng chung thì liệt kê mọi nơi đọc danh mục.
+
+### 2026-12-23 — Cho ô chữ nhận dấu cách mà không thử gõ từng phần
+
+- Lỗi: mở cho từ đáp án có khoảng trắng, nhưng ô chữ tự áp sau 350 ms và nơi nhận cắt khoảng trắng cuối: gõ "bác " ngừng tay rồi "sĩ" thành "bácsĩ". Test chỉ đưa cả chuỗi vào một lần.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: đổi luật nhập liệu thì test cả trạng thái gõ dở, không chỉ giá trị cuối.

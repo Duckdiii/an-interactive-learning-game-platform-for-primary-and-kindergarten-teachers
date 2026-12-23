@@ -28,6 +28,8 @@ interface CheckedTextFieldProps {
   compact?: boolean
   placeholder?: string
   onTextChange?: () => void
+  // Từ nhiều tiếng: đang gõ dở sau dấu cách thì chưa áp, nếu không nơi nhận cắt mất dấu cách ("bác " rồi "sĩ" thành "bácsĩ").
+  waitAfterSpace?: boolean
   onCommit: (text: string) => void
 }
 
@@ -39,7 +41,7 @@ const COMMIT_DELAY_MS = 350
 // Ô chữ của form sửa tay (UC-05). Giáo viên gõ thì chữ nằm ở ô; ngừng gõ (hoặc rời ô) thì chữ được KIỂM TRA TỪ NGỮ rồi mới áp
 // vào cấu hình game. Từ ngữ chưa phù hợp thì dừng cập nhật, GIỮ NGUYÊN nội dung cũ trong game, hiện đúng câu của SRS, và để
 // nguyên chữ vừa gõ trong ô cho giáo viên sửa lại.
-export default function CheckedTextField({ id, label, value, limits, error, invalid = false, hint, multiline = false, required = true, disabled = false, compact = false, placeholder, onTextChange, onCommit }: CheckedTextFieldProps) {
+export default function CheckedTextField({ id, label, value, limits, error, invalid = false, hint, multiline = false, required = true, disabled = false, compact = false, placeholder, onTextChange, waitAfterSpace = false, onCommit }: CheckedTextFieldProps) {
   const text = viText.editor.form
   const [typed, setTyped] = useState<string | null>(null)
   const [verdict, setVerdict] = useState<Verdict>('idle')
@@ -147,14 +149,14 @@ export default function CheckedTextField({ id, label, value, limits, error, inva
   )
 
   useEffect(() => {
-    if (typed === null) return
+    if (typed === null || (waitAfterSpace && /\s$/.test(typed))) return
 
     const timer = setTimeout(() => {
       if (submittedRef.current !== typed) void commitRef.current(typed)
     }, COMMIT_DELAY_MS)
 
     return () => clearTimeout(timer)
-  }, [typed])
+  }, [typed, waitAfterSpace])
 
   useEffect(() => {
     if (!applying) return

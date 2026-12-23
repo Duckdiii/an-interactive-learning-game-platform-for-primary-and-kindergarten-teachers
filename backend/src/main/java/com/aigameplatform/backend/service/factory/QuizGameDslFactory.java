@@ -12,6 +12,7 @@ import com.aigameplatform.backend.entity.enums.GradeLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.random.RandomGenerator;
 import org.springframework.stereotype.Component;
@@ -44,7 +45,9 @@ public class QuizGameDslFactory
     @Override
     protected QuizQuestionDsl createQuestion(QuizAiQuestion ai, QuestionBase base) {
         // AI hay đặt đáp án đúng ở đầu, nên xáo rồi tính lại id của đáp án đúng.
-        List<Integer> order = ShuffleSupport.shuffledIndices(ai.options().size(), random);
+        // Nút Đúng/Sai, Có/Không đổi chỗ giữa các câu thì trẻ dễ bấm nhầm: luôn để Đúng, Có bên trái.
+        List<Integer> order = yesNoOrder(ai.options())
+                .orElseGet(() -> ShuffleSupport.shuffledIndices(ai.options().size(), random));
         List<TextChoiceDsl> options = new ArrayList<>();
         String correctOptionId = null;
         for (int position = 0; position < order.size(); position++) {
@@ -71,6 +74,15 @@ public class QuizGameDslFactory
                 options,
                 correctOptionId,
                 ai.explanation());
+    }
+
+    private static final List<List<String>> YES_NO = List.of(
+            List.of("đúng", "sai"), List.of("có", "không"), List.of("true", "false"), List.of("yes", "no"));
+
+    private static Optional<List<Integer>> yesNoOrder(List<String> options) {
+        List<String> plain = options.stream().map(o -> TeacherWishes.normalized(o).strip()).toList();
+        return YES_NO.stream().filter(pair -> plain.size() == 2 && plain.containsAll(pair))
+                .map(pair -> pair.stream().map(plain::indexOf).toList()).findFirst();
     }
 
     /** AI có lúc đọc "các số chỗ trống" thay cho các con số; bỏ lời đọc đó thì giọng đọc dùng nguyên câu hỏi. */

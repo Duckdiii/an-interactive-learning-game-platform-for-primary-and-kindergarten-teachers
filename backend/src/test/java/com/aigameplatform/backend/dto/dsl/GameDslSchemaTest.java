@@ -249,10 +249,12 @@ class GameDslSchemaTest {
     }
 
     @Test
-    void rejectsWordWithSpaces() throws IOException {
-        JsonNode json = mutated(GameType.WORD_SCRAMBLE, g -> question(g, 0).put("correctWord", "CON BÒ"));
+    void rejectsLeadingTrailingOrDoubledSpacesInTheWord() throws IOException {
+        for (String word : new String[] {" BÒ", "BÒ ", "CON  BÒ"}) {
+            JsonNode json = mutated(GameType.WORD_SCRAMBLE, g -> question(g, 0).put("correctWord", word));
 
-        assertThat(errorsOf(GameType.WORD_SCRAMBLE, json)).isNotEmpty();
+            assertThat(errorsOf(GameType.WORD_SCRAMBLE, json)).as(word).isNotEmpty();
+        }
     }
 
     @Test

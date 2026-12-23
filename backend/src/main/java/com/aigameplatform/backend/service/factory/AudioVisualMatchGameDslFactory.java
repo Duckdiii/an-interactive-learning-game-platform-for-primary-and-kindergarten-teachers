@@ -43,7 +43,10 @@ public class AudioVisualMatchGameDslFactory extends AbstractGameDslFactory<Audio
     }
 
     private ImageChoiceDsl image(AiImage ai) {
-        return new ImageChoiceDsl(ai.visualPrompt(), imageOf(ai.asset()));
+        String url = imageOf(ai.asset());
+        // Ô màu: dùng đúng nhãn của danh mục để bước rà biết chắc hình là màu gì.
+        String label = url != null && url.startsWith("/assets/shapes/") ? colorLabel(ai.asset()) : ai.visualPrompt();
+        return new ImageChoiceDsl(label, url);
     }
 
     public AudioVisualMatchGameDsl createCatalog(com.aigameplatform.backend.dto.dsl.ai.AiGameOutput output,

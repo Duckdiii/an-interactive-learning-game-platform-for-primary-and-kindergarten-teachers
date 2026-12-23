@@ -140,6 +140,18 @@ class StudentPlayQuizWordScrambleTest {
     }
 
     @Test
+    void multiSyllableScrambleRevealsOnlyTheSyllableLengths() {
+        var question = scramble();
+        question.setCorrectWord("bác sĩ");
+        play(GameType.WORD_SCRAMBLE, question);
+
+        JsonNode view = service.questions("session", "participant").get("questions").get(0);
+
+        assertThat(view.has("correctWord")).isFalse();
+        assertThat(view.get("wordLengths").toString()).isEqualTo("[3,2]");
+    }
+
+    @Test
     void wordScrambleRejectsAnAbsurdlyLongWord() {
         play(GameType.WORD_SCRAMBLE, scramble());
 

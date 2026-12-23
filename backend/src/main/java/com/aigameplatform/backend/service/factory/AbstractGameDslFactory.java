@@ -62,6 +62,11 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return url;
     }
 
+    /** Nhãn danh mục của một id đã biết là có hình. */
+    protected final String colorLabel(String asset) {
+        return assets.find(asset).label();
+    }
+
     /** Như {@link #imageOf} nhưng chỉ giữ hình khi tên hoặc từ khóa của nó có trong chữ của câu ({@link AssetRelevance}). */
     protected final String imageOf(String asset, String... context) {
         String url = imageOf(asset);
@@ -111,8 +116,9 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         }
         GameMetadata metadata = new GameMetadata(
                 titleOf(output.title(), request.topic()), request.subject(), request.gradeLevel(),
-                truncate(request.topic().strip(), MAX_TOPIC_LENGTH), presentationOf(output.presentation()));
-        return assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+                TeacherWishes.keepInTopic(request.topic().strip(), MAX_TOPIC_LENGTH), presentationOf(output.presentation()));
+        G game = assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+        return OnePictureSet.apply(game, assets);
     }
 
     protected abstract List<A> aiQuestionsOf(O output);
@@ -163,7 +169,7 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
     }
 
     /** Cắt theo ký tự Unicode để không làm hỏng chữ có dấu. */
-    private static String truncate(String text, int maxLength) {
+    static String truncate(String text, int maxLength) {
         if (text.codePointCount(0, text.length()) <= maxLength) {
             return text;
         }

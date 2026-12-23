@@ -175,8 +175,8 @@
         "correctWord": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 10,
-          "pattern": "^\\S+$"
+          "maxLength": 14,
+          "pattern": "^\\S+( \\S+)*$"
         },
         "scrambledLetters": {
           "type": "array",

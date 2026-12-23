@@ -652,7 +652,7 @@ export const viText = {
       imageAssigned: 'Hình đã gán sẵn',
       imageFromKeyword: 'Hình nhận diện từ chữ và mô tả',
       scrambleWordLabel: 'Từ đáp án',
-      scrambleWordHint: 'Từ từ {min} đến {max} chữ, không có khoảng trắng. Các chữ đã xáo được tạo tự động từ từ này.',
+      scrambleWordHint: 'Từ {min} đến {max} ký tự, tối đa 10 chữ cái; tên nhiều tiếng cách nhau một khoảng trắng. Các chữ đã xáo được tạo tự động.',
       scrambledLegend: 'Các chữ đã xáo',
       scrambledHint: 'Học sinh ghép các chữ này thành từ đáp án. Đổi từ đáp án thì các chữ được xáo lại; bấm "Xáo lại" để đổi thứ tự.',
       scrambledEmpty: 'Nhập từ đáp án để tạo các chữ đã xáo.',

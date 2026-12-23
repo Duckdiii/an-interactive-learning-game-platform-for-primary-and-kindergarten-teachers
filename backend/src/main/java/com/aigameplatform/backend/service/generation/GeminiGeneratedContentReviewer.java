@@ -42,9 +42,10 @@ public class GeminiGeneratedContentReviewer implements GeneratedContentReviewer 
             QUIZ uses correctOptionId against options; MATCHING uses the left/right members of pairs;
             MEMORY_CARD uses each unique pairId: content is the card face, and the optional match is the face of the second card (when present, check that match really corresponds to content, e.g. the correct result of a sum);
             check that different pairs are distinguishable. DRAG_DROP uses each item's targetZoneId and the matching
-            drop-zone label; ORDERING uses correctPosition; WORD_SCRAMBLE checks correctWord against the exact letters
+            drop-zone label; ORDERING uses correctPosition; WORD_SCRAMBLE checks correctWord (spaces between syllables are allowed and are not letters) against the exact letters
             in scrambledLetters; ODD_ONE_OUT checks oddOneOutId against the item's stated common category;
-            VISUAL_CLOZE TEXT checks correctAnswer in sentenceTemplate and against distractors;
+            VISUAL_CLOZE TEXT checks correctAnswer in sentenceTemplate and against distractors: put each distractor into the
+            blank, and if any also yields a true, natural sentence set uniqueCorrectAnswer false;
             AUDIO_VISUAL_MATCH checks correct against the supplied distractors and any actual supplied audio/image asset;
             SPOT_THE_TARGET checks whether targetDescription names a unique target visible in an actually supplied scene.
             For ORDERING, steps[] is display order and may be shuffled. correctPosition is the 1-based answer position.

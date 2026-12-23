@@ -95,6 +95,11 @@ public class CpfPromptBuilder {
             - ADVANCE chỉ trong onCorrect, subject là vật role PROGRESS.
             - Khi sai chỉ dùng phản hồi nhẹ: EFFECT WIGGLE và SOUND GENTLE_WRONG; không phạt. Runtime tự chuyển màn và tự chỉ đáp án đúng.
 
+            BÁM SỐ LIỆU CỦA GIÁO VIÊN
+            - Giáo viên nêu số lượt/màn và số vật mỗi màn thì sinh đúng số đó (vẫn trong giới hạn ở trên).
+            - Vị trí đáp án đúng trong choices khác nhau giữa các màn, không luôn đứng đầu. Riêng hai nút Đúng/Sai, Có/Không
+              giữ nguyên thứ tự ở mọi màn.
+
             MẪU CƠ CHẾ (chọn hoặc ghép cho đúng ý giáo viên)
             - Chạm: vật bindTo choices (BOB, PATROL_X, FLOAT_UP, SWAY_UP, ORBIT hoặc CROSS), luật TAP vào nó -> CHECK. Bóng bay/bong bóng: SWAY_UP;
               ong, chim, hành tinh: ORBIT; xe, con vật chạy: CROSS.

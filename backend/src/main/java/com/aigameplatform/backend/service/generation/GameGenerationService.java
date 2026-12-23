@@ -311,6 +311,8 @@ public class GameGenerationService {
         GenerationResult lastPassed = null;
         List<ValidationError> previousErrors = List.of();
         boolean offPassage = false;
+        // Chỉ lần sinh đầu mới đòi đủ số mục giáo viên nêu: khi sửa, họ có thể vừa bớt đi.
+        String countedTopic = revision == null && instruction == null ? request.topic() : null;
         for (int attemptNumber = 1; attemptNumber <= maxRetries + 1; attemptNumber++) {
             if (attemptNumber == 1) {
                 progressListener.onProgress(GenerationProgressStep.ANALYZING, 25);
@@ -357,7 +359,7 @@ public class GameGenerationService {
                             com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable());
                     List<ValidationError> reviewErrors = new java.util.ArrayList<>();
                     if (attemptNumber <= maxRetries) {
-                        reviewErrors.addAll(repeatedOnFirstTry(report.game(), attemptNumber));
+                        reviewErrors.addAll(retryReasons(type, countedTopic, report.game(), attemptNumber));
                         reviewErrors.addAll(reviewWording(report.game(), request.topic()));
                         reviewErrors.addAll(critiquePedagogy(report.game(), request.topic(), null));
                     }
@@ -408,7 +410,7 @@ public class GameGenerationService {
                                     com.aigameplatform.backend.entity.enums.CurriculumReviewStatus.REVIEWED,
                                     claims, List.of(), "math-g1-quiz-deterministic-v1");
                             var checked = new GenerationResult(report.game(), curriculum.evidence(), review);
-                            errors = repeatedOnFirstTry(report.game(), attemptNumber);
+                            errors = retryReasons(type, countedTopic, report.game(), attemptNumber);
                             if (errors.isEmpty()) return checked;
                             lastPassed = checked;
                         }
@@ -430,7 +432,7 @@ public class GameGenerationService {
                             errors = decision == null ? List.of(new ValidationError("$", lastUnverifiedReason)) : decision.errors();
                         } else {
                             var checked = new GenerationResult(report.game(), curriculum.evidence(), decision.review());
-                            errors = repeatedOnFirstTry(report.game(), attemptNumber);
+                            errors = retryReasons(type, countedTopic, report.game(), attemptNumber);
                             if (errors.isEmpty()) return checked;
                             lastPassed = checked;
                         }
@@ -461,6 +463,20 @@ public class GameGenerationService {
                     "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"
                             + " hãy chọn kiểu khác, ví dụ Trắc nghiệm, hoặc đổi chủ đề");
         throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
+    }
+
+    /**
+     * Lý do cho làm lại một game đã đạt: câu trùng (chỉ lần đầu) hoặc thiếu cặp/vật so với số giáo viên nêu (AI hay bỏ bớt khi
+     * nội dung trùng). Nơi gọi giữ game đó làm {@code lastPassed} nên các lần sau hỏng vẫn còn game để trả.
+     */
+    private List<ValidationError> retryReasons(GameType type, String countedTopic, GameDsl game, int attemptNumber) {
+        var repeated = repeatedOnFirstTry(game, attemptNumber);
+        if (!repeated.isEmpty() || countedTopic == null || attemptNumber > maxRetries) return repeated;
+        var strategy = strategies.get(type);
+        int asked = strategy.requestedItems(countedTopic);
+        if (asked < 2 || strategy.itemCount(game) >= asked) return List.of();
+        return List.of(new ValidationError("$.questions", "Phải đủ " + asked + " mục như giáo viên yêu cầu (đang có "
+                + strategy.itemCount(game) + "). Mục nào trùng nội dung hoặc trùng kết quả thì thay bằng mục khác, không bỏ bớt."));
     }
 
     /** Chỉ nhắc AI về câu trùng một lần; vẫn trùng thì giữ game để giáo viên tự sửa. */

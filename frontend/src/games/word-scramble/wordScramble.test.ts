@@ -1,3 +1,4 @@
+import { wordStarts, spaceWords } from './wordScrambleLogic'
 import { describe, expect, it } from 'vitest'
 import {
   computeWordScrambleLayout,
@@ -228,5 +229,16 @@ describe('Word Scramble Layout & Sizing', () => {
         expect(pos.y + layout.tileSize).toBeLessThanOrEqual(trayBottom)
       }
     }
+  })
+})
+
+describe('từ nhiều tiếng', () => {
+  it('chèn lại khoảng trắng và tách mỗi tiếng một hàng ô', () => {
+    const starts = wordStarts([3, 2])
+    expect(spaceWords('bácsĩ', starts)).toBe('bác sĩ')
+    const tiles = [...'bácsĩ'].map((character, index) => ({ tileId: `t${index}`, character }))
+    const { slotBounds } = computeWordScrambleLayout({ tiles, wordLength: 5, wordStarts: [...starts], hasAudio: false, hasIllustration: false })
+    expect(slotBounds).toHaveLength(5)
+    expect(slotBounds[3].y).toBeGreaterThan(slotBounds[2].y)
   })
 })

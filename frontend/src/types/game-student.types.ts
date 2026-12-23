@@ -75,6 +75,8 @@ export interface StudentSpotTheTargetQuestion extends StudentQuestionBase {
 
 export interface StudentWordScrambleQuestion extends StudentQuestionBase {
   scrambledLetters: string[]
+  /** Số chữ của từng tiếng; chỉ có khi từ gồm nhiều tiếng. */
+  wordLengths?: number[]
 }
 
 export interface StudentMemoryCardQuestion extends StudentQuestionBase {

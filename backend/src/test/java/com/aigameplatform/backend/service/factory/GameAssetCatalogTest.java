@@ -86,7 +86,7 @@ class GameAssetCatalogTest {
         // Mỗi hình repo hoặc có mặt với URL kho, hoặc chưa dùng được: không mất hình nào âm thầm.
         repo.forEach(entry -> assertThat(withStore.find(entry.id()) != null ^ withStore.isDeferred(entry.id())).as(entry.id()).isTrue());
         assertThat(all.size()).isGreaterThan((int) repo.stream().filter(entry -> withStore.find(entry.id()) != null).count());
-        all.forEach(entry -> {
+        all.stream().filter(entry -> !entry.id().startsWith("color-")).forEach(entry -> {
             assertThat(entry.url()).as(entry.id()).startsWith(STORE + "/graphics/").doesNotContain("..", "//graphics");
             assertThat(entry.label()).as(entry.id()).isNotBlank();
             assertThat(entry.group()).as(entry.id()).isNotBlank();
@@ -98,6 +98,8 @@ class GameAssetCatalogTest {
         // Hình repo có bản sao trên kho: cùng id, URL kho.
         assertThat(withStore.urlOf("fluent-animal-ant")).isEqualTo(STORE + "/graphics/cartoon/animals/ant/fluent-ant.svg");
         assertThat(withStore.promptList()).doesNotContain("/assets/");
+        // Ô màu là ngoại lệ: phục vụ thẳng từ frontend, không cần bản sao trên kho.
+        assertThat(withStore.urlOf("color-red")).isEqualTo("/assets/shapes/circle-red.svg");
     }
 
     @Test
@@ -106,7 +108,7 @@ class GameAssetCatalogTest {
 
         assertThat(withStore.find("fruit-apple")).isNull();
         assertThat(withStore.isDeferred("fruit-apple")).isTrue();
-        assertThat(withStore.entries()).noneMatch(entry -> entry.url().startsWith("/assets/"));
+        assertThat(withStore.entries()).noneMatch(entry -> entry.url().startsWith("/assets/") && !entry.url().startsWith("/assets/shapes/"));
         // Hình chưa có trên kho không có trong chỉ mục chọn hình: tra theo URL cũ cho null để kiểm nghĩa theo chữ không báo sai.
         assertThat(withStore.findByUrl(apple.url())).isNull();
         assertThat(withStore.findByUrl("/assets/fluent/animal-ant.svg")).isSameAs(withStore.find("fluent-animal-ant"));

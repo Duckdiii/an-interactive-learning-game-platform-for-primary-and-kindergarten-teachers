@@ -14,11 +14,13 @@ import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 import java.util.HexFormat;
 import java.util.List;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.dao.DataIntegrityViolationException;
 
 @Service
+@Slf4j
 public class NarrationFeedbackService {
     private static final String DEFAULT_PHRASE_VERSION = "1";
     private static final String VIETNAMESE_PROVIDER = "viettel-ai";
@@ -60,6 +62,7 @@ public class NarrationFeedbackService {
                     english ? "Not quite." : "Chưa đúng.", english);
             return new FeedbackAudioUrls(correct, wrong);
         } catch (RuntimeException failure) {
+            log.warn("Không tạo được lời đọc phản hồi của game {}", game.getId(), failure);
             if (failure instanceof ApiException apiException
                     && apiException.getErrorCode() == ErrorCode.NARRATION_UNAVAILABLE) throw apiException;
             throw narrationUnavailable(failure);

@@ -8,6 +8,7 @@ interface WordScrambleLandscapeProps {
   imageUrl?: string
   onReplay?: () => void
   tiles: LetterTile[]
+  wordStarts: ReadonlySet<number>
   state: WordScrambleState
   disabled: boolean
   onTile: (tile: string) => void
@@ -17,7 +18,7 @@ interface WordScrambleLandscapeProps {
 }
 
 export default function WordScrambleLandscape({
-  prompt, imageUrl, onReplay, tiles, state, disabled, onTile, onPlace, onSlot, onSubmit,
+  prompt, imageUrl, onReplay, tiles, wordStarts, state, disabled, onTile, onPlace, onSlot, onSubmit,
 }: WordScrambleLandscapeProps) {
   const dense = tiles.length > 6
   const locked = state.locked || state.submitting || disabled
@@ -26,7 +27,10 @@ export default function WordScrambleLandscape({
       : state.result.correctWord ? viText.player.wordScramble.correctWordLabel(state.result.correctWord) : viText.player.wordScramble.tryAgain
     : state.submitFailed ? viText.player.wordScramble.submitFailed
       : state.selectedTileId ? 'Chạm vào một ô để đặt chữ.' : undefined
-  const columns = dense ? Math.ceil(tiles.length / 2) : tiles.length
+  // Một tiếng không bị ngắt hàng, nếu không trẻ đếm sai số tiếng.
+  const starts = [0, ...wordStarts, tiles.length]
+  const longestWord = wordStarts.size ? Math.max(...starts.slice(1).map((end, word) => end - starts[word])) : 0
+  const columns = Math.max(longestWord, dense ? Math.ceil(tiles.length / 2) : tiles.length)
   const grid = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }
 
   return (
@@ -51,6 +55,8 @@ export default function WordScrambleLandscape({
             return (
               <button type="button" key={index} data-letter-slot={index} aria-label={`Ô ${index + 1}${tile ? `: ${tile.character}` : ''}`}
                 className={`landscape-tile min-h-16 min-w-16 rounded-xl border-2 text-2xl font-black ${!tile ? 'border-dashed opacity-80' : !state.result ? 'landscape-pop' : state.result.isCorrect ? 'landscape-correct' : 'landscape-wrong'}`}
+                // Tiếng mới bắt đầu ở hàng mới.
+                style={wordStarts.has(index) ? { gridColumnStart: 1 } : undefined}
                 disabled={locked} onClick={() => onSlot(index)}>
                 {tile?.character ?? <span aria-hidden="true">·</span>}
               </button>

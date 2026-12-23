@@ -2467,7 +2467,7 @@ paths:
         | ODD_ONE_OUT IMAGE | Bỏ `oddOneOutId`; thay ID bằng mã riêng theo phiên, xáo ảnh và giữ `questionText`, `renderMode: IMAGE` |
         | AUDIO_VISUAL_MATCH | Gộp `correct` và `distractors` thành `options: [{ id, imageUrl, visualPrompt }]` đã xáo (`id` là `a, b, c...` gán sau khi xáo); bỏ `correct`, `distractors` |
         | SPOT_THE_TARGET | Bỏ `hitRegion`; giữ `targetDescription`, `imageUrl` |
-        | WORD_SCRAMBLE | Bỏ `correctWord`; giữ `scrambledLetters` |
+        | WORD_SCRAMBLE | Bỏ `correctWord`; giữ `scrambledLetters`; từ nhiều tiếng thêm `wordLengths` (số chữ mỗi tiếng) |
         | MATCHING | Tách `leftItems` và `rightItems` đã xáo, **cả hai bên dùng mã mờ** (`l1, l2...` và `r1, r2...`), không dùng `pairId` thật; bỏ `pairs`. Schema: `MatchingStudentQuestion`. `[ĐỀ XUẤT]` cột phải nên xáo theo thứ tự cột trái sao cho không cặp nào nằm cùng hàng ở hai cột, vì vị trí cùng hàng sẽ tiết lộ đáp án |
         | MEMORY_CARD | Giữ nguyên `pairs` kể cả `match` (bàn thẻ cần cả hai mặt); mỗi cặp là hai thẻ (`content` và `match`, thiếu `match` thì nhân đôi `content`), Frontend xáo thẻ |
         | DRAG_DROP | Giữ `dropZones`; bỏ `targetZoneId` ở từng vật |
