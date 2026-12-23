@@ -11,8 +11,13 @@ import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
 import com.aigameplatform.backend.service.pedagogy.GamePlannerService;
 import com.aigameplatform.backend.service.pedagogy.QuestionBudgetPolicy;
+import com.aigameplatform.backend.service.strategy.GameContentStrategy;
+import com.aigameplatform.backend.service.strategy.GameContentStrategyRegistry;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -41,6 +46,7 @@ public class GameUnderstandingService {
     private volatile GamePlannerService plannerService;
     // Spring tiêm qua setter; dựng tay (test) không có thì không có thời gian ước tính (timing null), thẻ giữ nguyên số AI trả.
     private volatile QuestionBudgetPolicy budget;
+    private volatile GameContentStrategyRegistry strategies;
 
     public GameUnderstandingService(ObjectProvider<GameUnderstandingGenerator> generatorProvider,
             UnderstandingPromptBuilder prompts, JsonMapper jsonMapper) {
@@ -52,6 +58,11 @@ public class GameUnderstandingService {
     @Autowired(required = false)
     public void setPlannerService(GamePlannerService plannerService) {
         this.plannerService = plannerService;
+    }
+
+    @Autowired(required = false)
+    public void setStrategies(GameContentStrategyRegistry strategies) {
+        this.strategies = strategies;
     }
 
     @Autowired(required = false)
@@ -116,12 +127,52 @@ public class GameUnderstandingService {
         } else {
             count = budget.clamp(card.questionCount());
         }
+        count = screensForItems(strategies == null ? null : strategies.get(card.gameType()), request.messages(),
+                request.understanding() != null, count);
         boolean timer = card.timerEnabled() != null ? card.timerEnabled() : budget.defaultTimerEnabled(request.gradeLevel());
         GameUnderstanding finalCard = new GameUnderstanding(card.learningGoal(), card.childAction(), card.content(),
                 card.setting(), card.gameType(), card.alternativeGameTypes(), card.unsupported(), card.assumptions(),
                 count, timer);
         return new GameUnderstandingResponse(response.reply(), response.question(), finalCard, response.ready(),
                 new GameUnderstandingResponse.Timing(budget.timing(card.gameType(), request.gradeLevel()).secondsPerQuestion()));
+    }
+
+    /**
+     * "6 cặp", "9 vật" là số mục chứ không phải số câu, AI hay hiểu nhầm rồi lặp lại mục cho đủ câu. Xét lượt giáo viên từ mới
+     * về cũ (lời sau thắng); đã có thẻ thì chỉ xét lượt mới nhất để không đè số giáo viên đã chỉnh. Nói rõ "N màn/câu" thì dùng N.
+     */
+    static int screensForItems(GameContentStrategy<?, ?> strategy, List<ChatTurn> messages, boolean hasCard, int fallback) {
+        if (strategy == null || strategy.itemsPerScreen() == 0) return fallback;
+        List<String> turns = messages.stream()
+                .filter(turn -> turn.role() == ChatTurn.Role.TEACHER)
+                .map(turn -> Normalizer.normalize(turn.text(), Normalizer.Form.NFC).toLowerCase(Locale.ROOT))
+                .toList().reversed();
+        for (String text : hasCard ? turns.stream().limit(1).toList() : turns) {
+            var screens = SCREEN_COUNT.matcher(text);
+            if (screens.find()) return Math.max(1, Math.min(20, number(screens.group(1) != null ? screens.group(1) : screens.group(2))));
+            // "mỗi màn/thùng N" là số mục mỗi phần, không phải tổng.
+            var perPart = PER_PART.matcher(text);
+            boolean hasPerPart = perPart.find();
+            var matcher = strategy.itemCountPattern().matcher(PER_PART.matcher(text).replaceAll(" "));
+            int items = 0;
+            while (matcher.find()) items = Math.max(items, Integer.parseInt(matcher.group(1)));
+            if (items >= 2) return Math.min(20, (items + strategy.itemsPerScreen() - 1) / strategy.itemsPerScreen());
+            if (hasPerPart) return fallback;
+        }
+        return fallback;
+    }
+
+    private static final List<String> NUMBER_WORDS =
+            List.of("một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười");
+    private static final String NUMBER = "(\\d{1,3}|" + String.join("|", NUMBER_WORDS) + ")";
+    private static final Pattern SCREEN_COUNT = Pattern.compile("(?<!mỗi )(?<![\\p{L}\\p{M}\\d])(?:"
+            + NUMBER + "\\s*(?:câu|màn(?! hình)|vòng)|số (?:câu|màn)\\s*:?\\s*" + NUMBER + ")(?![\\p{L}\\p{M}])");
+    private static final Pattern PER_PART = Pattern.compile(
+            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món))?");
+
+    private static int number(String value) {
+        int index = NUMBER_WORDS.indexOf(value);
+        return index >= 0 ? index + 1 : Integer.parseInt(value);
     }
 
     private static String call(GameUnderstandingGenerator generator, String system, String user) {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { seededShuffle } from '../src/games/common/seededDerangement'
 import type { GameDsl, GameType, QuizQuestion, MatchingQuestion, DragDropQuestion, WordScrambleQuestion, OrderingQuestion, MemoryCardQuestion, SpotTheTargetQuestion, AudioVisualMatchQuestion, OddOneOutQuestion, VisualClozeQuestion } from '../src/types/game-dsl.types'
 import { API, createGame, getPageAccessToken } from './gameplay-helpers'
 
@@ -60,10 +61,13 @@ async function answer(page: Page, game: GameDsl, index: number) {
     case 'MEMORY_CARD': {
       const memory = q as MemoryCardQuestion
       const cards = page.getByRole('button', { name: /Thẻ (?:chưa lật số|\d+:)/ })
-      for (let i = 0; i < memory.pairs.length; i++) {
-        await cards.nth(i).click()
-        await cards.nth(i + memory.pairs.length).click()
-        await expect(cards.nth(i)).toBeDisabled()
+      // Thẻ được xáo theo id câu: dựng lại thứ tự đó để biết hai thẻ của từng cặp nằm đâu.
+      const order = seededShuffle(Array.from({ length: memory.pairs.length * 2 }, (_, i) => Math.floor(i / 2)), memory.id)
+      for (let pair = 0; pair < memory.pairs.length; pair++) {
+        const [first, second] = order.flatMap((value, position) => (value === pair ? [position] : []))
+        await cards.nth(first).click()
+        await cards.nth(second).click()
+        await expect(cards.nth(first)).toBeDisabled()
       }
       return
     }

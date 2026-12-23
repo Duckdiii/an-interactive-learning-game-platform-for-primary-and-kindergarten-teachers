@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.strategy;
 
+import java.util.regex.Pattern;
 import com.aigameplatform.backend.dto.dsl.GameDsl;
 import com.aigameplatform.backend.dto.dsl.GameMetadata;
 import com.aigameplatform.backend.dto.dsl.GameplaySettings;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class MatchingGameStrategy extends GameContentStrategy<MatchingQuestionDsl, MatchingQuestion> {
 
+    private static final Pattern ITEM_COUNT = Pattern.compile("(\\d{1,3})\\s*cặp(?![\\p{L}\\p{M}])");
+
     public MatchingGameStrategy(JsonMapper jsonMapper) {
         super(MatchingQuestionDsl.class, MatchingQuestion.class, jsonMapper);
         setPromptTemplate("""
@@ -36,6 +39,16 @@ public class MatchingGameStrategy extends GameContentStrategy<MatchingQuestionDs
     }
 
     @Override
+    public int itemsPerScreen() {
+        return 6;
+    }
+
+    @Override
+    public Pattern itemCountPattern() {
+        return ITEM_COUNT;
+    }
+
+    @Override
     protected String buildTypeSpecificInstruction(String topic, GradeLevel grade) {
         return "Chủ đề: " + topic + ". Tạo các cặp để người học nối khái niệm, từ, hình-mô tả hoặc biểu diễn tương đương "
                 + "chỉ khi quan hệ đó nằm trong YCCĐ; dùng từ ngữ phù hợp " + grade + ". "
@@ -43,7 +56,8 @@ public class MatchingGameStrategy extends GameContentStrategy<MatchingQuestionDs
                 + "Hai vế của một cặp phải khác nhau về nội dung (từ ↔ nghĩa, số ↔ số lượng, chữ hoa ↔ chữ thường của một chữ cái); "
                 + "text của hai vế không được là cùng một từ ('head' ↔ 'Head' là sai). Vế có visualPrompt vẫn bắt buộc có "
                 + "text, và text đó phải khác vế kia (ví dụ 'cái đầu' ↔ 'head'). Khi bài là đếm hoặc nhận biết qua hình, "
-                + "viết vế hình dạng 'N + tên vật' (ví dụ '3 con vịt') để hệ thống vẽ đúng N hình.";
+                + "viết vế hình dạng 'N + tên vật' (ví dụ '3 con vịt') để hệ thống vẽ đúng N hình."
+                + " Mỗi cặp chỉ xuất hiện một lần trong cả game, không lặp lại giữa các câu.";
     }
 
     @Override

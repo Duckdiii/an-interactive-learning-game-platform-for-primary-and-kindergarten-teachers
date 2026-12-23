@@ -160,7 +160,7 @@ public class GameGenerationService {
         if (generator == null) {
             throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
         }
-        var curriculum = curriculumRagEnabled ? retrieveCurriculumContext(type, request) : CurriculumContextProvider.Evidence.insufficient();
+        var curriculum = curriculumRagEnabled ? retrieveCurriculumWithRetry(type, request) : CurriculumContextProvider.Evidence.insufficient();
         String curriculumContext = curriculumRagEnabled ? promptContext(curriculum, request.gradeLevel()) : null;
 
         VisualClozeImageGenerationInput imageInput = loadImageInput(type, request);
@@ -293,7 +293,7 @@ public class GameGenerationService {
 
     private GenerationResult generateGame(GameType type, GameDslRequest request, Revision revision, String instruction,
             GenerationProgressListener progressListener) {
-        var curriculum = curriculumRagEnabled ? retrieveCurriculumContext(type, request) : CurriculumContextProvider.Evidence.insufficient();
+        var curriculum = curriculumRagEnabled ? retrieveCurriculumWithRetry(type, request) : CurriculumContextProvider.Evidence.insufficient();
         String curriculumContext = curriculumRagEnabled ? promptContext(curriculum, request.gradeLevel()) : null;
         GameContentGenerator generator = generatorProvider.getIfAvailable();
         if (generator == null) {
@@ -611,6 +611,16 @@ public class GameGenerationService {
     private static boolean supportsPilotArithmetic(String topic) {
         return new com.aigameplatform.backend.service.curriculum.CurriculumTopicParser().parse(topic)
                 .supportsPilotArithmetic();
+    }
+
+    /** Kho chương trình hay lỗi thoáng qua: thử lại một lần trước khi bắt giáo viên bấm tạo lại. */
+    private CurriculumContextProvider.Evidence retrieveCurriculumWithRetry(GameType type, GameDslRequest request) {
+        try {
+            return retrieveCurriculumContext(type, request);
+        } catch (CurriculumServiceUnavailableException transientFailure) {
+            log.warn("Curriculum retrieval failed, retrying once"); // loại lỗi đã được logAiFailure ghi, không ghi message
+            return retrieveCurriculumContext(type, request);
+        }
     }
 
     private CurriculumContextProvider.Evidence retrieveCurriculumContext(GameType type, GameDslRequest request) {

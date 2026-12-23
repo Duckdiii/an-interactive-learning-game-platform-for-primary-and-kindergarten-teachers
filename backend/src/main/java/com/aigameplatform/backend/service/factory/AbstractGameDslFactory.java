@@ -139,7 +139,7 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return cut.replaceAll("[\\p{Punct}\\s]+$", "") + "…";
     }
 
-    private static final Pattern GOAL_PREFIX = Pattern.compile("^Mục tiêu\\s*:\\s*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern GOAL_PREFIX = Pattern.compile("^[^\\p{L}\\p{N}]*Mục tiêu\\s*:[\\s*\"']*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Ý tưởng ghép từ thẻ mở đầu bằng "Mục tiêu: ..."; tên game chỉ lấy câu mục tiêu đầu tiên. */
     private static String shortIdea(String topic) {

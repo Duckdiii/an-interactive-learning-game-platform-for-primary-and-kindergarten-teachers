@@ -1,4 +1,5 @@
 import { feedbackSound } from '../../services/pipeline/soundCatalog'
+import { seededShuffle } from '../../games/common/seededDerangement'
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { playSound } from '../../games/common/sound'
@@ -48,16 +49,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
       list.push({ id: `${pair.pairId}-b`, pairId: pair.pairId, content: pair.content })
     }
 
-    let seed = 0
-    for (let i = 0; i < question.id.length; i++) {
-      seed = (seed * 31 + question.id.charCodeAt(i)) & 0xffffffff
-    }
-
-    return [...list].sort((a, b) => {
-      const valA = (a.id.charCodeAt(0) * 17 + a.id.charCodeAt(a.id.length - 1) + seed) % 23
-      const valB = (b.id.charCodeAt(0) * 17 + b.id.charCodeAt(b.id.length - 1) + seed) % 23
-      return valA - valB
-    })
+    return seededShuffle(list, question.id)
   }, [question.id, question.pairs])
 
   const submitAnswer = async (matched: string[], flipCount: number) => {

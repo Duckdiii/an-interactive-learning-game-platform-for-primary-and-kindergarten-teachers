@@ -504,6 +504,7 @@ class GameDslFactoryTest {
         String idea = "Mục tiêu: đếm đến 5. Trẻ sẽ: chạm vào đáp án\nNội dung: quả táo";
 
         assertThat(AbstractGameDslFactory.titleOf("Mục tiêu: đếm đến 5. Trẻ sẽ…", idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf("**Mục tiêu:** đếm", idea)).isEqualTo("Đếm đến 5");
         assertThat(AbstractGameDslFactory.titleOf(null, idea)).isEqualTo("Đếm đến 5");
         assertThat(AbstractGameDslFactory.titleOf(null, "Mục tiêu: đếm đến 1.000. Trẻ sẽ: đếm")).isEqualTo("Đếm đến 1.000");
     }

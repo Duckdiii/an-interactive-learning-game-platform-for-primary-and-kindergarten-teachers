@@ -58,7 +58,7 @@ public class UnderstandingPromptBuilder {
               ("ít thôi", "nhiều hơn") thì tăng hoặc giảm vừa phải so với THẺ HIỆN TẠI; chưa nói gì thì giữ số trong THẺ
               HIỆN TẠI, thẻ chưa có thì đề xuất trong khung câu/màn của lứa tuổi. Số giáo viên yêu cầu là quyết định của
               họ: giữ đúng số đó (tối đa 20), không tự giảm. Với MATCHING, MEMORY_CARD: "6 cặp" là số cặp ghi vào content,
-              KHÔNG phải số câu (một câu chứa tối đa 6 cặp); giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
+              KHÔNG phải số câu (một câu chứa tối đa 6 cặp với MATCHING, 8 với MEMORY_CARD); giao diện sẽ tự nhắc nếu thời gian chơi dài hơn mức nên chơi.
             - timerEnabled: true nếu mỗi câu có đếm ngược; false khi giáo viên muốn không tính giờ, không đếm ngược, không
               vội. Chưa nói gì thì giữ THẺ HIỆN TẠI; thẻ chưa có thì Mầm non là false, các lớp khác là true.
 

@@ -16,6 +16,7 @@ import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -80,6 +81,16 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         this.dslType = dslType;
         this.entityType = entityType;
         this.jsonMapper = jsonMapper;
+    }
+
+    /** Sức chứa một màn với loại game đếm theo mục (cặp, vật); 0 nếu số câu không suy ra từ số mục. */
+    public int itemsPerScreen() {
+        return 0;
+    }
+
+    /** Mẫu bắt "N mục" trong lời giáo viên (nhóm 1 là N); chỉ có ý nghĩa khi {@link #itemsPerScreen()} lớn hơn 0. */
+    public Pattern itemCountPattern() {
+        return null;
     }
 
     public String buildPrompt(String topic, GradeLevel grade) {

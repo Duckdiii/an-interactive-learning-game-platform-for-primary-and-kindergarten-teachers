@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.strategy;
 
+import java.util.regex.Pattern;
 import com.aigameplatform.backend.dto.dsl.GameDsl;
 import com.aigameplatform.backend.dto.dsl.GameMetadata;
 import com.aigameplatform.backend.dto.dsl.GameplaySettings;
@@ -19,6 +20,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuestionDsl, MemoryCardQuestion> {
 
+    private static final Pattern ITEM_COUNT = Pattern.compile("(\\d{1,3})\\s*cặp(?![\\p{L}\\p{M}])");
+
     public MemoryCardGameStrategy(JsonMapper jsonMapper) {
         super(MemoryCardQuestionDsl.class, MemoryCardQuestion.class, jsonMapper);
         setPromptTemplate("""
@@ -31,9 +34,20 @@ public class MemoryCardGameStrategy extends GameContentStrategy<MemoryCardQuesti
     }
 
     @Override
+    public int itemsPerScreen() {
+        return 8;
+    }
+
+    @Override
+    public Pattern itemCountPattern() {
+        return ITEM_COUNT;
+    }
+
+    @Override
     protected String buildTypeSpecificInstruction(String topic, GradeLevel grade) {
         return "Chủ đề: " + topic + ". Mỗi cặp thẻ phải giúp luyện đúng một quan hệ hoặc nội dung thuộc YCCĐ ở " + grade
-                + "; không dùng kiến thức ngoài căn cứ để tạo cặp.";
+                + "; không dùng kiến thức ngoài căn cứ để tạo cặp."
+                + " Mỗi cặp chỉ xuất hiện một lần trong cả game, không lặp lại giữa các câu.";
     }
 
     @Override

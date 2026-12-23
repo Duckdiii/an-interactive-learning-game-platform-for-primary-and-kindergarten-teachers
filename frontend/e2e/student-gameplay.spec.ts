@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
+import { seededShuffle } from '../src/games/common/seededDerangement'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { API } from './gameplay-helpers'
@@ -145,10 +146,13 @@ async function answer(page: Page, teacher: GameDsl, student: StudentGame, index:
       const cards = page.getByRole('button', { name: /Thẻ (?:chưa lật số|\d+:)/ })
       const count = student.questions[index].pairs.length
       await expect(cards).toHaveCount(count * 2)
-      for (let i = 0; i < count; i++) {
-        await cards.nth(i).click()
-        await cards.nth(i + count).click()
-        await expect(cards.nth(i)).toBeDisabled()
+      // Thẻ được xáo theo id câu: dựng lại thứ tự đó để biết hai thẻ của từng cặp nằm đâu.
+      const order = seededShuffle(Array.from({ length: count * 2 }, (_, i) => Math.floor(i / 2)), student.questions[index].id)
+      for (let pair = 0; pair < count; pair++) {
+        const [first, second] = order.flatMap((value, position) => (value === pair ? [position] : []))
+        await cards.nth(first).click()
+        await cards.nth(second).click()
+        await expect(cards.nth(first)).toBeDisabled()
       }
       return
     }

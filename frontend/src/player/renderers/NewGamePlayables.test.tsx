@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { seededShuffle } from '../../games/common/seededDerangement'
 import { GAME_TYPES } from '../../types/game-dsl.types'
 import { getSelfPracticeRenderer } from './index'
 import { PROFILES } from '../profile/profiles'
@@ -45,8 +46,11 @@ describe('the remaining three self-practice game renderers', () => {
       ],
     }} profile={PROFILES.hocSinh} onSubmit={onSubmit} />)
 
-    for (const position of [1, 3, 2, 4]) {
-      fireEvent.click(screen.getByRole('button', { name: `Thẻ chưa lật số ${position}` }))
+    const order = seededShuffle(['p1', 'p1', 'p2', 'p2'], 'q1')
+    for (const pair of ['p1', 'p2']) {
+      for (const [index, id] of order.entries()) {
+        if (id === pair) fireEvent.click(screen.getByRole('button', { name: `Thẻ chưa lật số ${index + 1}` }))
+      }
     }
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ matchedPairIds: ['p1', 'p2'], flips: 4, wrongPairs: [] }))
