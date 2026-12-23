@@ -44,6 +44,9 @@ public class UserFeedback {
 
     private Integer rating;
 
+    @Column(nullable = false)
+    private boolean fromTeacher;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private FeedbackStatus status;
@@ -59,7 +62,9 @@ public class UserFeedback {
     private List<String> imageUrls = new ArrayList<>();
 
     public UserFeedback(String teacherId, UUID requestId, FeedbackCategory category,
-            String message, Integer rating, List<String> imageUrls, Instant createdAt) {
+            String message, Integer rating, List<String> imageUrls, boolean fromTeacher,
+            Instant createdAt) {
+        this.fromTeacher = fromTeacher;
         this.id = UUID.randomUUID();
         this.teacherId = teacherId;
         this.requestId = requestId;

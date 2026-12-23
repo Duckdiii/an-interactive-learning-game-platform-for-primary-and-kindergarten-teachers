@@ -4728,6 +4728,10 @@ components:
           maxItems: 3
           items: { type: string, maxLength: 2048 }
           description: Ảnh bằng chứng (không bắt buộc), là mediaUrl do POST /media/upload trả về. Đường dẫn khác bị từ chối (400).
+        fromTeacher:
+          type: boolean
+          default: false
+          description: Người gửi tự đánh dấu "Tôi là giáo viên".
 
     FeedbackReceipt:
       type: object
@@ -4740,7 +4744,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/FeedbackReceipt'
         - type: object
-          required: [category, message, status, imageUrls]
+          required: [category, message, status, imageUrls, fromTeacher]
           properties:
             category:
               $ref: '#/components/schemas/FeedbackCategory'
@@ -4752,6 +4756,7 @@ components:
               type: array
               maxItems: 3
               items: { type: string }
+            fromTeacher: { type: boolean }
 
     FeedbackPage:
       type: object

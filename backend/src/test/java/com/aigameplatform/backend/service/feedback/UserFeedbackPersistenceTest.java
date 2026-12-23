@@ -35,7 +35,7 @@ class UserFeedbackPersistenceTest extends AbstractPostgresTest {
         assertThat(service.list(FeedbackCategory.BUG, FeedbackStatus.NEW, 0).items().stream()
                 .filter(item -> item.id().equals(sent.id())))
                 .containsExactly(new FeedbackDtos.Item(sent.id(), FeedbackCategory.BUG, "Gặp lỗi khi lưu",
-                        3, FeedbackStatus.NEW, sent.createdAt(), List.of()));
+                        3, FeedbackStatus.NEW, sent.createdAt(), List.of(), false));
 
         assertThatThrownBy(() -> service.submit(teacher, new FeedbackDtos.Input(
                 input.requestId(), input.category(), "Thay đổi nội dung", null, null)))
@@ -71,6 +71,12 @@ class UserFeedbackPersistenceTest extends AbstractPostgresTest {
         var sent = service.submit(teacher, new FeedbackDtos.Input(UUID.randomUUID(), "BUG", "Có ảnh", null, images));
         assertThat(service.list(null, null, 0).items()).filteredOn(item -> item.id().equals(sent.id()))
                 .singleElement().satisfies(item -> assertThat(item.imageUrls()).isEqualTo(images));
+
+        var marked = service.submit(teacher,
+                new FeedbackDtos.Input(UUID.randomUUID(), "GENERAL", "Tôi là giáo viên", null, null, true));
+        assertThat(service.list(FeedbackCategory.GENERAL, FeedbackStatus.NEW, 0).items())
+                .filteredOn(item -> item.id().equals(marked.id()))
+                .singleElement().satisfies(item -> assertThat(item.fromTeacher()).isTrue());
 
         var requestId = UUID.randomUUID();
         service.submit(teacher, new FeedbackDtos.Input(requestId, "BUG", "Đổi ảnh", null, images));

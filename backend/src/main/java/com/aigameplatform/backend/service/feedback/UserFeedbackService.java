@@ -58,7 +58,8 @@ public class UserFeedbackService {
         if (existing.isPresent()) {
             var sent = existing.get();
             if (sent.getCategory() != category || !sent.getMessage().equals(message)
-                    || !Objects.equals(sent.getRating(), rating) || !sent.getImageUrls().equals(input.imageUrls())) {
+                    || !Objects.equals(sent.getRating(), rating) || !sent.getImageUrls().equals(input.imageUrls())
+                    || sent.isFromTeacher() != input.fromTeacher()) {
                 throw new ApiException(ErrorCode.CONFLICT, "Mã gửi đã được dùng cho góp ý khác");
             }
             return new FeedbackDtos.Receipt(sent.getId(), sent.getCreatedAt());
@@ -68,7 +69,8 @@ public class UserFeedbackService {
         if (feedback.countByTeacherIdAndCreatedAtAfter(teacherId, now.minus(SUBMISSION_WINDOW)) >= MAX_SUBMISSIONS) {
             throw new RateLimitedException("Bạn đã gửi 5 góp ý trong 10 phút. Vui lòng thử lại sau.", SUBMISSION_WINDOW.toSeconds());
         }
-        var sent = feedback.save(new UserFeedback(teacherId, input.requestId(), category, message, rating, input.imageUrls(), now));
+        var sent = feedback.save(new UserFeedback(teacherId, input.requestId(), category, message, rating, input.imageUrls(),
+                input.fromTeacher(), now));
         return new FeedbackDtos.Receipt(sent.getId(), sent.getCreatedAt());
     }
 
@@ -77,7 +79,8 @@ public class UserFeedbackService {
         var ordered = PageRequest.of(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
         var result = feedback.findFiltered(category, status, ordered);
         var items = result.map(item -> new FeedbackDtos.Item(item.getId(), item.getCategory(), item.getMessage(),
-                item.getRating(), item.getStatus(), item.getCreatedAt(), List.copyOf(item.getImageUrls()))).getContent();
+                item.getRating(), item.getStatus(), item.getCreatedAt(), List.copyOf(item.getImageUrls()),
+                item.isFromTeacher())).getContent();
         return new PageResultDto<>(result.getNumber(), result.getSize(), result.getTotalElements(),
                 result.getTotalPages(), items);
     }

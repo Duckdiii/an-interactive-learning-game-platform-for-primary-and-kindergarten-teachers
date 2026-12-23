@@ -150,6 +150,7 @@ export default function SendFeedbackPage() {
   const [error, setError] = useState('')
   const [sentHistory, setSentHistory] = useState<SentRecord[]>([])
   const [images, setImages] = useState<File[]>([])
+  const [fromTeacher, setFromTeacher] = useState(false)
   const uploaded = useRef(new Map<File, string>())
   const sending = useRef(false)
   const lastAttempt = useRef<FeedbackInput | null>(null)
@@ -200,8 +201,9 @@ export default function SendFeedbackPage() {
       const last = lastAttempt.current
       const requestId = last?.category === category && last.message === text && last.rating === rating
         && last.imageUrls?.join() === imageUrls.join()
+        && last.fromTeacher === fromTeacher
         ? last.requestId : newRequestId()
-      const input: FeedbackInput = { category, message: text, rating, requestId, imageUrls }
+      const input: FeedbackInput = { category, message: text, rating, requestId, imageUrls, fromTeacher }
       lastAttempt.current = input
       await sendFeedback(input)
       lastAttempt.current = null
@@ -222,6 +224,7 @@ export default function SendFeedbackPage() {
 
       setMessage('')
       setImages([])
+      setFromTeacher(false)
       uploaded.current.clear()
       setRating(null)
       setHoveredRating(null)
@@ -413,6 +416,12 @@ export default function SendFeedbackPage() {
                   </p>
                 ) : null}
               </FormField>
+
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-extrabold text-ink">
+                <input type="checkbox" checked={fromTeacher} className="size-5 accent-brand-strong"
+                  onChange={(event) => { setFromTeacher(event.target.checked); setSuccess(false) }} />
+                Tôi là giáo viên
+              </label>
 
               <FeedbackImagePicker files={images} onChange={(next) => { setImages(next); setSuccess(false) }} />
 
