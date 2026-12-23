@@ -28,6 +28,7 @@ import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -39,6 +40,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Opt-in FR-17 list smoke against the explicitly approved Supabase database. */
 @EnabledIfEnvironmentVariable(named = "RUN_FR17_SUPABASE_LIVE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate",

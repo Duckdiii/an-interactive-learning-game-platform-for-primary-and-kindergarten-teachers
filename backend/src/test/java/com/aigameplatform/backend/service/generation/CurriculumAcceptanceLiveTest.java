@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.*;
@@ -21,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Explicit opt-in acceptance artifacts for synthetic inputs; never claims independent human labels. */
 @EnabledIfEnvironmentVariable(named = "RUN_LIVE_RAG_ACCEPTANCE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {"app.moderation.required=false", "app.curriculum-rag.enabled=true",
         "app.ai.gemini.game-generation.enabled=true", "app.generation.max-retries=2"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)

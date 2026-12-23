@@ -16,6 +16,7 @@ import com.aigameplatform.backend.service.strategy.GameContentStrategyRegistry;
 import jakarta.persistence.EntityManager;
 import java.io.InputStream;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,6 +25,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:fr08_ordering_persistence;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE",
         "spring.datasource.username=sa",

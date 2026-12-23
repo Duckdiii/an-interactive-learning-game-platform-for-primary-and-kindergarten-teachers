@@ -65,7 +65,7 @@ Người dùng chốt: backend thật với AI giả; job chạy khi PR đổi `
 | Backend | `backend/src/test/java/.../e2e/E2eBackendApplication.java`, chạy bằng `./mvnw spring-boot:test-run`: app thật, Postgres qua Testcontainers (`AbstractPostgresTest.Containers`), AI giả `flow/FakeAiConfiguration` (profile `verify-flow`), cấu hình `application-e2e.yml` (cổng 18080, tắt Gemini, RAG, OpenAI). Nằm trong `src/test` nên không có trong bản build chạy thật. Bộ lọc scan bỏ lớp test và `@TestConfiguration` (có test riêng). |
 | Frontend | Vite dev ở cổng 15173 với `VITE_API_BASE_URL` trỏ backend e2e. Cổng riêng để không đụng server dev trên máy. |
 | Test | `frontend/e2e/teacher-flow.spec.ts`: đăng ký, đăng nhập, bấm "Tạo trò chơi" ở trang chủ, mô tả ý tưởng ở `/games/new`, chọn khối lớp, xác nhận với AI (`Trắc nghiệm` được chọn), sinh game, review `UNAVAILABLE`, sửa bằng trò chuyện ("con chó" → "con gà"), chờ tự lưu, review `STALE`, thấy game trong danh sách. Chạy: `npm run e2e` (cần Docker). |
-| CI | `.github/workflows/e2e.yml`, Chromium, không secret, không retry; hỏng thì tải lên `playwright-report`. |
+| CI | job `e2e` trong `.github/workflows/ci-pr.yml`, Chromium, không secret, không retry; hỏng thì tải lên `playwright-report`. |
 
 Khác với lúc đi tay ở nấc 1:
 - Từ ô ý tưởng ở trang tạo game, app chỉ đoán môn học. Khối lớp phải chọn, nếu không nút "Để AI soạn giúp" báo cần chọn trước.

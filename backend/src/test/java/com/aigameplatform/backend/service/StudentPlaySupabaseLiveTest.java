@@ -26,6 +26,7 @@ import java.util.UUID;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -42,6 +43,7 @@ import javax.sql.DataSource;
 
 /** Opt-in smoke against an explicitly approved Supabase database and the real SELF-play endpoints. */
 @EnabledIfEnvironmentVariable(named = "RUN_FR08_SUPABASE_LIVE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=validate",
