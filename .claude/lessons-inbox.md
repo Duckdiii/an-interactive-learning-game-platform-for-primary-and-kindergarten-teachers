@@ -631,6 +631,11 @@ Mẫu một mục:
 - Phát hiện: agent `reviewer`, trước khi commit.
 - Đề xuất: câu khẳng định "chỉ/mọi" trong tài liệu thì grep toàn repo để kiểm trước khi viết.
 
+### 2026-12-23 — Test giữ cổng CI chỉ kiểm một nửa hành vi
+- Lỗi: `ci-pr-gate.test.mjs` chỉ so `needs`; bỏ `if: always()` hoặc bước fail test vẫn xanh.
+- Phát hiện: agent `reviewer`, chạy trên bản sao đã phá.
+- Đề xuất: viết test cho một rào chắn thì liệt kê mọi cách làm nó mất tác dụng và phá thử từng cách.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau

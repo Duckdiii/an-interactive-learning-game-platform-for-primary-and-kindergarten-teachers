@@ -6,7 +6,19 @@ Static ─┐
 Unit ───┘
 ```
 
-Đây là phân tầng đích. **CI chưa chạy đúng thứ tự này**: `ci-pr.yml` vẫn chạy toàn bộ test backend trong một job, E2E ở `e2e.yml`.
+`ci-pr.yml` chạy đúng thứ tự này trên mỗi PR vào `dev` hoặc `main`:
+
+| Tầng | Job trong `ci-pr.yml` |
+|---|---|
+| Static | `static-frontend`, `docs-scripts`, `secret-scan` |
+| Unit | `unit-backend`, `unit-frontend` |
+| Integration | `integration` (chờ mọi job Static và Unit) |
+| E2E | `e2e` (chờ Integration; chỉ chạy khi PR đụng phần liên quan) |
+| Cổng gộp | `ci-ok` (gom kết quả mọi job) |
+
+Branch protection chỉ nên bắt buộc `ci-ok`: job bị bỏ qua vì tầng trước đỏ vẫn được GitHub tính là đạt.
+
+Ngưỡng coverage 70% được chặn ở `integration`, trên số đo gộp của Unit và Integration.
 
 | Tầng | Trả lời câu hỏi | Gồm gì | Cần gì |
 |---|---|---|---|
