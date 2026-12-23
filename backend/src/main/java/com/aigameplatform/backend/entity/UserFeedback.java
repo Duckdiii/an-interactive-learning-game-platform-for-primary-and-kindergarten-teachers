@@ -2,13 +2,19 @@ package com.aigameplatform.backend.entity;
 
 import com.aigameplatform.backend.entity.enums.FeedbackCategory;
 import com.aigameplatform.backend.entity.enums.FeedbackStatus;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -44,8 +50,14 @@ public class UserFeedback {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @ElementCollection
+    @CollectionTable(name = "user_feedback_images", joinColumns = @JoinColumn(name = "feedback_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "image_url", nullable = false, length = 2048)
+    private List<String> imageUrls = new ArrayList<>();
+
     public UserFeedback(String teacherId, UUID requestId, FeedbackCategory category,
-            String message, Integer rating, Instant createdAt) {
+            String message, Integer rating, List<String> imageUrls, Instant createdAt) {
         this.id = UUID.randomUUID();
         this.teacherId = teacherId;
         this.requestId = requestId;
@@ -53,6 +65,7 @@ public class UserFeedback {
         this.message = message;
         this.rating = rating;
         this.createdAt = createdAt;
+        this.imageUrls.addAll(imageUrls);
         this.status = FeedbackStatus.NEW;
     }
 
