@@ -66,6 +66,18 @@ export default function AdminFeedbackPage() {
             {item.rating != null ? <span className="text-sm font-semibold">{item.rating}/5 sao</span> : null}
           </div>
           <p className="my-3 whitespace-pre-wrap break-words">{item.message}</p>
+          {item.imageUrls?.length ? (
+            <ul className="mb-3 flex flex-wrap gap-3">
+              {item.imageUrls.map((url, index) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noreferrer">
+                    <img src={url} alt={`Ảnh đính kèm ${index + 1}, mở trong thẻ mới`} loading="lazy"
+                      className="h-28 w-40 rounded-xl border-2 border-line object-cover" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <label className="block max-w-56 text-sm font-semibold">
             Trạng thái xử lý
             <select className={inputClass(false)} value={item.status} disabled={update.isPending}
