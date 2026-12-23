@@ -33,7 +33,7 @@ Phát hiện lớn nhất: CI chỉ chạy 5 trong 22 file test của script, n�
 | L1 | Code có `\` ghi bằng Write/Edit, không qua `node -e`/heredoc | 10-13, 10-30, 11-12, 11-13, 11-14 (khoảng 9 lần kể cả dòng lặp) | 2 một phần | `BNE` (PreToolUse trong `.claude/settings.json`): `node -e` dài/nhiều dòng kể cả `$'...'` và đối số ghép, heredoc không nháy có `\\` `\$` `` \` `` hay `\` cuối dòng; test `block-node-eval.test.mjs` | Lỗ không chặn được bằng máy: công cụ Bash gộp `\\` thành `\` trước khi tới hook (KNOWN-GAPS #20); chỉ còn quy tắc ghi file qua Write/Edit |
 | L2 | Sửa nhiều dòng bằng Edit, không thay chuỗi bằng script trên file CRLF | 11-11, 11-14 (2) | 3 | (gián tiếp: `BNE` chặn `node -e` nhiều dòng) | `.gitattributes` ép `eol=lf` toàn repo: cỡ M vì phải chuẩn hoá lại file |
 | L3 | Test phải đỏ khi chưa sửa, đỏ đúng lý do; biến thể sai chỉ sai một chỗ | 10-14, 10-27, 10-30, 11-07, 11-09, 11-14 ×2 (7) | 4 (đo được bằng máy cho 3 module) | `reviewer` mục Test; `mutation-checker` khi được yêu cầu; PIT (`pitest-maven`, chạy tay) cho Layer 2, đầu ra AI, Layer 3: 97% mutant bị giết sau khi lấp (lần đầu 93%), xem `docs/harness-evals/D-pit-baseline.md` | Chặn CI bằng `mutationThreshold` (đã lấp các mutant sống thật, cần người dùng chốt job CI); Stryker cho frontend chưa làm |
-| L4 | Sửa thư mục nào cũng chạy test toàn bộ trước khi báo xong | 11-01, 11-09 (2) | 2 (CI) | `CI:48` `./mvnw test`, `CI:84-88` lint/test/build frontend | Đủ |
+| L4 | Sửa thư mục nào cũng chạy test toàn bộ trước khi báo xong | 11-01, 11-09 (2) | 2 (CI) | job `unit-backend`, `integration` (`./mvnw test`), `static-frontend`, `unit-frontend` của `CI` | Đủ |
 | L5 | Thêm tham số constructor cho bean thì sửa cả cấu hình test liệt kê bean tay | 11-11 | 2 (CI) | `./mvnw test` đỏ | Đủ |
 | L6 | Bean trong chuỗi `@Order` không trùng giá trị | 11-13 | 2 | `AssetMeaningGameValidatorTest.java:52-54` | Đủ |
 | L7 | So nhãn tiếng Việt giữ dấu/theo ranh giới từ; hàm đoán có test âm tính | 10-14, 11-13 (3) | 2 một phần | `frontend/src/utils/assetResolver.catalog.test.ts:20,52,62` | Thói quen thêm test cho mỗi hàm mới, không có kiểm chung |
@@ -62,7 +62,7 @@ Phát hiện lớn nhất: CI chỉ chạy 5 trong 22 file test của script, n�
 
 | # | Nguồn | Luật | Tầng | Thứ cưỡng chế | Đẩy lên được? |
 |---|---|---|---|---|---|
-| R1 | backend.md | `ddl-auto` luôn `validate`; migration chỉ thêm mới, version tăng | 2 | `CM:25-48`, `CI:106` | Đủ |
+| R1 | backend.md | `ddl-auto` luôn `validate`; migration chỉ thêm mới, version tăng | 2 | `CM:25-48`, `CI` job `docs-scripts` | Đủ |
 | R2 | backend.md | Không cổng 6543; Hikari pool = 5 | 2 | `CC` | Đủ |
 | R3 | backend.md | `moderation.required` không tắt trong file dùng chung; `.env.example` để trống `OPENAI_API_KEY` | 2 | `CC`; `ModerationRequiredDefaultTest` | Đủ |
 | R4 | backend.md | `@MockitoBean`, không `@MockBean` | 1 | Spring Boot 4.1.1 đã gỡ `@MockBean` (jar `spring-boot-test-4.1.1` không còn `org/springframework/boot/test/mock/mockito/`), dùng là lỗi biên dịch | Đủ |
@@ -102,7 +102,7 @@ Phát hiện lớn nhất: CI chỉ chạy 5 trong 22 file test của script, n�
 | R38 | rules | Ghi `lessons-inbox`, `corrections` khi có lỗi | 3 | quy trình | Không máy hoá |
 | R39 | CLAUDE.md (bảng định tuyến, `migration-checker`) | Entity khớp migration | 2 một phần | `PostgresMigrationTest` (Testcontainers, `ddl-auto: validate`, có chạy trên CI): bắt entity có cột/bảng mà migration không có, và sai kiểu. Chưa bắt: cột thừa trong migration, `nullable`/độ dài, an toàn dữ liệu | Phần còn lại: `migration-checker` |
 | R40 | frontend.md, canvas-engine.md | Ranh giới import frontend: không vòng, `pages/` và `player/pages/` chỉ từ `App.tsx`, tầng đáy và `api/services` (trừ `player/api`) không phụ thuộc UI, `games/` chỉ là renderer, không import test/devDependency vào code chạy thật | 2 | `frontend/.dependency-cruiser.cjs` (`npm run depcruise`, `CI` job frontend); mỗi luật đã thử đỏ bằng file vi phạm tạm | Đủ (chỉ xét import chạy thật) |
-| R41 | frontend.md | Luồng giáo viên (đăng ký, tạo game bằng AI, sửa bằng trò chuyện, danh sách) chạy được trên giao diện thật với backend thật | 2 | `frontend/e2e/teacher-flow.spec.ts` (Playwright, backend AI giả + Postgres Testcontainers), `.github/workflows/e2e.yml` khi PR đổi `frontend/` hoặc `backend/src/main/`; đã thử đỏ bằng tắt tự lưu | Phòng chơi, kết quả, tải tệp còn mock; canvas chưa chơi được bằng e2e |
+| R41 | frontend.md | Luồng giáo viên (đăng ký, tạo game bằng AI, sửa bằng trò chuyện, danh sách) chạy được trên giao diện thật với backend thật | 2 | `frontend/e2e/teacher-flow.spec.ts` (Playwright, backend AI giả + Postgres Testcontainers), `.github/workflows/ci-pr.yml` khi PR đổi `frontend/` hoặc `backend/src/main/`; đã thử đỏ bằng tắt tự lưu | Phòng chơi, kết quả, tải tệp còn mock; canvas chưa chơi được bằng e2e |
 
 ## C. `corrections.md`: thứ chặn còn tồn tại?
 

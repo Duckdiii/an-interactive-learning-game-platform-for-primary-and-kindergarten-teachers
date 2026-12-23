@@ -2,6 +2,7 @@ package com.aigameplatform.backend.flow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -12,6 +13,7 @@ import tools.jackson.databind.JsonNode;
  * {@code node scripts/verify-flow.mjs --live} (cần GEMINI_API_KEY). DB vẫn là H2 như bản AI giả.
  */
 @EnabledIfEnvironmentVariable(named = "RUN_LIVE_TEACHER_FLOW", matches = "true")
+@Tag("integration")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.moderation.required=false",
         "spring.jpa.hibernate.ddl-auto=create-drop",
