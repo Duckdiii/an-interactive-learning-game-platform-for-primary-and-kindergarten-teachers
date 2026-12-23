@@ -85,8 +85,8 @@ public class VisualClozeImageHandler implements StudentGameHandler {
         Map<String, String> expected = publicMapping(question, c.salt(), c.index());
         ObjectNode progress = storedProgress(detail);
         Map<String, String> accepted = progressPlacements(progress);
-        if (c.outcome() != null || PlayRecorder.isOverTime(question, c.timeSpentMs())) {
-            InteractionStatus terminal = "TIMEOUT".equals(c.outcome()) || PlayRecorder.isOverTime(question, c.timeSpentMs())
+        if (c.outcome() != null || PlayRecorder.isOverTime(c)) {
+            InteractionStatus terminal = "TIMEOUT".equals(c.outcome()) || PlayRecorder.isOverTime(c)
                     ? InteractionStatus.TIMEOUT : InteractionStatus.SKIPPED;
             PlayInteractionDetail saved = prepareDetail(detail, question, c.timeSpentMs());
             saved.setStatus(terminal);
@@ -127,7 +127,7 @@ public class VisualClozeImageHandler implements StudentGameHandler {
                 : placementCorrect ? InteractionStatus.IN_PROGRESS : InteractionStatus.INCORRECT;
         PlayInteractionDetail saved = prepareDetail(detail, question, c.timeSpentMs());
         saved.setStatus(complete ? InteractionStatus.CORRECT : InteractionStatus.IN_PROGRESS);
-        saved.setPointsEarned(complete ? PlayRecorder.points(question, c.timeSpentMs()) : 0);
+        saved.setPointsEarned(complete ? PlayRecorder.points(c) : 0);
         progress.set("placements", mapper.valueToTree(placements(accepted)));
         saved.setAnswerJson(progress.toString());
         saved.setCorrectAnswerJson(complete ? mapper.valueToTree(Map.of("placements", placements(expected))).toString() : null);

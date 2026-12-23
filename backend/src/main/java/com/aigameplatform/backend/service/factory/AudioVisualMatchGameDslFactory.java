@@ -43,7 +43,10 @@ public class AudioVisualMatchGameDslFactory extends AbstractGameDslFactory<Audio
     }
 
     private ImageChoiceDsl image(AiImage ai) {
-        return new ImageChoiceDsl(ai.visualPrompt(), imageOf(ai.asset()));
+        String url = imageOf(ai.asset());
+        // Ô màu: dùng đúng nhãn của danh mục để bước rà biết chắc hình là màu gì.
+        String label = url != null && url.startsWith("/assets/shapes/") ? colorLabel(ai.asset()) : ai.visualPrompt();
+        return new ImageChoiceDsl(label, url);
     }
 
     public AudioVisualMatchGameDsl createCatalog(com.aigameplatform.backend.dto.dsl.ai.AiGameOutput output,
@@ -64,8 +67,7 @@ public class AudioVisualMatchGameDslFactory extends AbstractGameDslFactory<Audio
                     new ImageChoiceDsl(correct.label(), correct.imageUrl()), distractors));
         }
         String topic = request.topic().strip();
-        String title = topic.codePointCount(0, topic.length()) <= 100 ? topic
-                : topic.substring(0, topic.offsetByCodePoints(0, 100)).strip();
+        String title = titleOf(avm.title(), topic);
         String limitedTopic = topic.codePointCount(0, topic.length()) <= 200 ? topic
                 : topic.substring(0, topic.offsetByCodePoints(0, 200)).strip();
         return new AudioVisualMatchGameDsl(schemaVersion(), supportedType(),

@@ -16,6 +16,7 @@ import com.aigameplatform.backend.service.pedagogy.AgeProfileCatalog;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -81,6 +82,34 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         this.entityType = entityType;
         this.jsonMapper = jsonMapper;
     }
+
+    /** Sức chứa một màn với loại game đếm theo mục (cặp, vật); 0 nếu số câu không suy ra từ số mục. */
+    public int itemsPerScreen() {
+        return 0;
+    }
+
+    /** Mẫu bắt "N mục" trong lời giáo viên (nhóm 1 là N); chỉ có ý nghĩa khi {@link #itemsPerScreen()} lớn hơn 0. */
+    public Pattern itemCountPattern() {
+        return null;
+    }
+
+    /** Số mục (cặp, vật) của một game; chỉ loại có {@link #itemsPerScreen()} cần cài. */
+    public int itemCount(GameDsl game) {
+        return 0;
+    }
+
+    /** Số mục giáo viên nêu trong {@code text}, 0 nếu không nêu. "mỗi màn N" là số mục một phần, không tính. */
+    public final int requestedItems(String text) {
+        if (itemCountPattern() == null) return 0;
+        String normalized = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC).toLowerCase(java.util.Locale.ROOT);
+        var matcher = itemCountPattern().matcher(PER_PART.matcher(normalized).replaceAll(" "));
+        int items = 0;
+        while (matcher.find()) items = Math.max(items, Integer.parseInt(matcher.group(1)));
+        return items;
+    }
+
+    public static final Pattern PER_PART = Pattern.compile(
+            "mỗi\\s+(câu|màn|nhóm|thùng|giỏ|hộp|rổ|cột)(\\s+(đúng|có|gồm|chứa))?(\\s+\\d{1,3}\\s*(cặp|đồ vật|con vật|vật|món|bước))?");
 
     public String buildPrompt(String topic, GradeLevel grade) {
         if (promptTemplate == null) {
@@ -205,7 +234,7 @@ public abstract class GameContentStrategy<D extends QuestionDsl, E extends Quest
         requireSupportedType(game.getGameType());
         GameMetadata metadata = new GameMetadata(game.getTitle(), game.getSubject(), game.getGrade(),
                 game.getTopic() == null || game.getTopic().isBlank() ? game.getTitle() : game.getTopic(),
-                PresentationDsl.fromEntity(game.getPresentation()));
+                PresentationDsl.fromEntity(game.getPresentation()), game.isTimerEnabled() ? null : Boolean.FALSE);
         GameplaySettings settings = new GameplaySettings(GameDefaults.hitboxScale(game.getGrade()));
         return assemble(game, metadata, settings, toQuestionDsls(game.getQuestions()));
     }

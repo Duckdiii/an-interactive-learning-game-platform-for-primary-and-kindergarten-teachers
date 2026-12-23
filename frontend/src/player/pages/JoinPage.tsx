@@ -7,6 +7,7 @@ import { ROUTES, roomJoinPath } from '../../routes/paths'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import { publishInfoQuery } from '../api/publishInfoQuery'
 import PlayButton from '../components/PlayButton'
+import StickerBook from '../stickers/StickerBook'
 import { isJoinCodeFormat, isRoomPin, normalizeJoinCode, publishErrorKind } from '../join/joinCode'
 import { PROFILES } from '../profile/profiles'
 import { findLiveRoom } from '../room/liveRoomApi'
@@ -124,6 +125,7 @@ export default function JoinPage() {
             {busy ? text.join.searching : ''}
           </p>
         </form>
+        <div className="mt-6"><StickerBook /></div>
         <p className="mt-6 text-play-ink-soft">{text.join.noAccount}</p>
         {/* Máy tính thường không quét QR (wireframe Hs-Desk-Join). */}
         <p className="mt-2 text-play-ink-soft md:hidden">{text.join.qrHint}</p>

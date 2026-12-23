@@ -33,6 +33,7 @@ import java.util.regex.Pattern;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -55,6 +56,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Opt-in FR-11 end-to-end smoke using the real Supabase database, ElevenLabs TTS, and Storage. */
 @EnabledIfSystemProperty(named = "fr11.supabase.live", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "spring.jpa.hibernate.ddl-auto=validate",
         "spring.datasource.hikari.maximum-pool-size=3",

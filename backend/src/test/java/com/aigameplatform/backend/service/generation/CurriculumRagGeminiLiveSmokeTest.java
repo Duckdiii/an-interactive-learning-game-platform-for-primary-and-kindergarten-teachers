@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 /** Opt-in smoke against the configured Supabase corpus and Gemini API; disabled in normal test runs. */
 @EnabledIfEnvironmentVariable(named = "RUN_LIVE_RAG_GENERATION_SMOKE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {
         "app.moderation.required=false",
         "app.curriculum-rag.enabled=true",

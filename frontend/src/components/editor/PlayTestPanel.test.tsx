@@ -38,6 +38,7 @@ vi.mock('react-konva', () => ({
 }))
 vi.mock('use-image', () => ({ default: () => canvas.loaded ? [{ width: 800, height: 480 }, 'loaded'] : [undefined, 'loading'] }))
 vi.mock('howler', () => ({ Howl: class { play = vi.fn(); stop = vi.fn(); unload = vi.fn() } }))
+vi.mock('../../player/audio/backgroundMusic', () => ({ createBackgroundMusic: () => ({ start: vi.fn(), stop: vi.fn() }), musicUrlForTheme: () => '/x.ogg' }))
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 vi.mock('../../games/common/useQuestionAudio', () => ({
   useQuestionAudio: (_url: string | undefined, options: unknown) => {
@@ -68,6 +69,23 @@ beforeEach(() => {
   playedAudioUrls.length = 0
   vi.stubGlobal('Audio', TestHtmlAudio)
   vi.stubGlobal('fetch', fetchSpy)
+})
+
+describe('PlayTestPanel: khung cảnh của học sinh', () => {
+  it('chơi thử Trắc nghiệm chạy trong khung và cảnh giống màn học sinh (giống xem thử), không phải bản canvas', () => {
+    render(<PlayTestPanel game={gameOf('QUIZ')} onExit={vi.fn()} />)
+
+    const frame = screen.getByTestId('play-test-scene')
+
+    expect(frame.querySelector('[data-scene]')).not.toBeNull()
+    expect(frame.querySelector('[data-game-landscape="quiz"]')).not.toBeNull()
+  })
+
+  it.each(['ODD_ONE_OUT', 'MATCHING'] as const)('chơi thử %s cũng dùng khung và cảnh của xem thử', (type) => {
+    render(<PlayTestPanel game={gameOf(type)} onExit={vi.fn()} />)
+
+    expect(screen.getByTestId('play-test-scene').querySelector('[data-scene]')).not.toBeNull()
+  })
 })
 
 describe('PlayTestPanel: AVM TTS language', () => {
@@ -269,6 +287,8 @@ describe('PlayTestPanel: tiêu điểm bàn phím', () => {
 })
 
 describe('PlayTestPanel: MATCHING', () => {
+  // Bàn nối trong cảnh có dòng đếm cặp riêng (role=status); thanh phản hồi của panel đứng sau cùng.
+  const verdict = () => screen.getAllByRole('status').at(-1)!
   const link = (left: string, right: string) => {
     click(left)
     click(right)
@@ -282,31 +302,31 @@ describe('PlayTestPanel: MATCHING', () => {
     link('â', 'ấm')
     click('Xong rồi!')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Đúng rồi!')
+    expect(verdict()).toHaveTextContent('Đúng rồi!')
     expectNoRequests()
   })
 
   it('nối sai thì phản hồi nhẹ nhàng và có thể thử lại câu này để nối lại', () => {
-    render(<PlayTestPanel game={gameOf('MATCHING')} onExit={() => {}} />)
+    const { container } = render(<PlayTestPanel game={gameOf('MATCHING')} onExit={() => {}} />)
 
     link('a', 'ăn')
     link('ă', 'ao')
     link('â', 'ấm')
     click('Xong rồi!')
 
-    expect(screen.getByRole('status')).toHaveTextContent('chưa đúng')
-    // Hiện đáp án đúng cho người học: có đường nét đứt nối những cặp còn thiếu.
-    expect(screen.getAllByTestId('line').some((line) => line.getAttribute('data-dashed') === 'yes')).toBe(true)
+    expect(verdict()).toHaveTextContent('chưa đúng')
+    // Thẻ nối sai được đánh dấu (đường nối cần đo kích thước thật nên jsdom không vẽ).
+    expect(container.querySelector('.landscape-wrong')).not.toBeNull()
 
     fireEvent.click(button('Thử lại câu này'))
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Đúng rồi|chưa đúng/)).not.toBeInTheDocument()
 
     link('a', 'ao')
     link('ă', 'ăn')
     link('â', 'ấm')
     click('Xong rồi!')
 
-    expect(screen.getByRole('status')).toHaveTextContent('Đúng rồi!')
+    expect(verdict()).toHaveTextContent('Đúng rồi!')
   })
 
   it('chơi hết 3 câu rồi xem tổng kết; không có yêu cầu nào tới máy chủ', () => {
@@ -387,16 +407,16 @@ describe('PlayTestPanel: ODD_ONE_OUT', () => {
     const question = { id: 'odd-image', timeLimitSeconds: 30, points: 10, renderMode: 'IMAGE' as const, oddOneOutId: '1',
       items: ['Mèo', 'Chó', 'Mèo', 'Mèo'].map((text, i) => ({ id: String(i), text, imageUrl: '/mock/cat.png' })) }
     render(<PlayTestPanel game={{ ...gameOf('ODD_ONE_OUT'), questions: [question] } as GameDsl} onExit={vi.fn()} />)
-    fireEvent.click(screen.getByTestId('avm-option-0'))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mèo' })[0])
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('chưa đúng'))
-    fireEvent.click(screen.getByTestId('avm-option-1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Chó' }))
     expect(screen.getByRole('status')).toHaveTextContent('chưa đúng')
     fireEvent.click(button('Thử lại câu này'))
-    fireEvent.click(screen.getByTestId('avm-option-1'))
+    fireEvent.click(screen.getByRole('button', { name: 'Chó' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Đúng rồi!'))
     fireEvent.click(button('Xem kết quả'))
     fireEvent.click(button('Chơi lại'))
-    fireEvent.click(screen.getByTestId('avm-option-0'))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mèo' })[0])
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('chưa đúng'))
     expectNoRequests()
   })

@@ -36,6 +36,8 @@ export interface GameMetadata {
   gradeLevel: GradeLevel
   /** 1 đến 200 ký tự. */
   topic: string
+  /** `false` = cả game không đếm ngược (không hết giờ, không trừ điểm theo tốc độ). Thiếu = bật. */
+  timerEnabled?: boolean
   /** Cách trình bày; trường nào thiếu thì frontend tự chọn (xem utils/presentation.ts). */
   presentation?: GamePresentation
 }
@@ -44,7 +46,11 @@ export type PresentationWorld = 'farm' | 'ocean' | 'jungle' | 'space'
 export type PresentationCarrier = 'balloon' | 'bubble' | 'planet' | 'fruit' | 'card' | 'fish' | 'flower'
 export type PresentationLayout = 'scatter' | 'row' | 'arc'
 
+export type PresentationMusic = 'music.happy' | 'music.cute' | 'music.calm' | 'music.playful' | 'music.energetic' | 'none'
+
 export interface GamePresentation {
+  /** Nhạc nền giáo viên chọn; thiếu thì theo nền. */
+  music?: PresentationMusic
   world?: PresentationWorld
   carrier?: PresentationCarrier
   layout?: PresentationLayout
@@ -153,8 +159,10 @@ export interface MatchingQuestion extends QuestionBase {
 
 export interface MemoryPair {
   pairId: string
-  /** Nội dung của cặp; renderer nhân đôi thành 2 thẻ. */
+  /** Mặt thẻ; không có `match` thì renderer nhân đôi thành 2 thẻ giống nhau. */
   content: PairSide
+  /** Mặt của thẻ thứ hai (ví dụ kết quả của phép tính). */
+  match?: PairSide
 }
 
 export interface MemoryCardQuestion extends QuestionBase {

@@ -27,6 +27,8 @@ public class AiConfigService {
             "Bạn là trợ lý AI sư phạm chuyên tạo trò chơi học tập tương tác cho học sinh tiểu học và mầm non theo Chương trình GDPT 2018.";
     public static final double DEFAULT_TEMPERATURE = 0.3;
     public static final int DEFAULT_MAX_TOKENS = 2000;
+    /** Sinh cả game cần ít nhất chừng này: trần thấp hơn làm JSON bị cắt giữa chừng và lần thử nào cũng hỏng. */
+    public static final int MIN_GAME_OUTPUT_TOKENS = 8192;
     public static final double DEFAULT_MODERATION_THRESHOLD = 0.85;
 
     private final AiConfigVersionRepository aiConfigVersionRepository;

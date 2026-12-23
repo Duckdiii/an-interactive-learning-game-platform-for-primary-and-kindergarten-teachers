@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import { useState } from 'react'
@@ -14,8 +15,9 @@ import PresentLobby from '../present/PresentLobby'
 import PresentPlay from '../present/PresentPlay'
 import { useFullscreen } from '../present/useFullscreen'
 import { usePresentKeys } from '../present/usePresentKeys'
+import { everyoneDone } from '../room/everyoneDone'
 import { canHostRoom } from '../room/canHostRoom'
-import { findOpenLiveRoom, liveRoomError } from '../room/liveRoomApi'
+import { controlLiveRoom, findOpenLiveRoom, getLiveRoom, liveRoomError } from '../room/liveRoomApi'
 import { primaryButton, quietButton } from '../present/presentStyles'
 import { PROFILES } from '../profile/profiles'
 import { resolveUiProfile } from '../profile/resolveUiProfile'
@@ -29,7 +31,7 @@ import { usePlayerRootStyle } from '../theme/usePlayerRootStyle'
 
 const text = viText.present
 // Âm ngắn có sẵn của phần chơi: đủ để biết loa tivi đã kêu chưa.
-const SOUND_CHECK = '/sounds/correct.wav'
+const SOUND_CHECK = feedbackSound('correct')
 
 // 'play' gồm cả màn kết quả: PresentPlay giữ trạng thái từng câu nên tự chuyển sang kết quả.
 type Phase = 'lobby' | 'play'
@@ -89,7 +91,13 @@ function InviteClass({ gameId }: { gameId: string }) {
   // Dùng query thay cho effect để StrictMode không mở hai phòng.
   const room = useQuery({
     queryKey: ['present-room', gameId],
-    queryFn: () => findOpenLiveRoom(gameId),
+    // Phòng cũ mọi bạn đã chơi xong thì đóng lại và mở phòng mới, không nhảy vào bảng của phòng cũ.
+    queryFn: async () => {
+      const open = await findOpenLiveRoom(gameId)
+      if (open?.status !== 'ACTIVE' || !everyoneDone(await getLiveRoom(open.sessionId))) return open
+      await controlLiveRoom(open.sessionId, 'close')
+      return null
+    },
     gcTime: 0,
     staleTime: Infinity,
     retry: false,

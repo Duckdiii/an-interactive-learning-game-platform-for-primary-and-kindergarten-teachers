@@ -128,7 +128,7 @@ public class CpfGenerationService {
             log.info("Các lần sinh lại CPF sau Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
             return lastPassed;
         }
-        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử");
+        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
     }
 
     private List<ValidationError> critiqueCpf(JsonNode game, Subject subject, GradeLevel gradeLevel, String idea) {

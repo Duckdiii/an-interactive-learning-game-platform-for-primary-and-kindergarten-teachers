@@ -21,7 +21,7 @@ import QuestionAudioButton from '../common/QuestionAudioButton'
 import QuestionIllustration from '../common/QuestionIllustration'
 import ResponsiveStage from '../common/ResponsiveStage'
 import { seededDerangement } from '../common/seededDerangement'
-import { playSound } from '../common/sound'
+import { soundBus } from '../common/sound'
 import { useFeedback } from '../common/useFeedback'
 import { useGamePalette } from '../common/useGamePalette'
 import { useIllustration } from '../common/useIllustration'
@@ -198,11 +198,11 @@ export default function OrderingRenderer(props: OrderingRendererProps) {
           stepId,
           slotNumber: targetSlot.slotNumber,
         })
-        playSound('/sounds/correct-drop.mp3')
+        soundBus.playCorrect()
       } else {
         dispatch({ type: 'RESET_TO_TRAY', stepId })
         dispatch({ type: 'TRIGGER_SHAKE', stepId, timestamp: Date.now() })
-        playSound('/sounds/try-again.mp3')
+        soundBus.playWrong()
 
         setTimeout(() => {
           dispatch({ type: 'CLEAR_SHAKE' })

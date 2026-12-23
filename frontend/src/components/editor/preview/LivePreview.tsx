@@ -6,6 +6,8 @@ import { resolveUiProfile } from '../../../player/profile/resolveUiProfile'
 import { getPlayableRenderer } from '../../../player/renderers'
 import { playerRootVars } from '../../../player/theme/playerRootVars'
 import type { GamePresentation, GameType, PresentationCarrier, PresentationWorld, QuestionDsl, Subject } from '../../../types/game-dsl.types'
+import { musicUrlForTheme } from '../../../player/audio/backgroundMusic'
+import MusicPicker from '../MusicPicker'
 import { editorPresentation } from './editorPresentation'
 import GameTypeCover from '../../ui/GameTypeCover'
 import Dialog from '../../ui/Dialog'
@@ -101,6 +103,7 @@ export function PresentationControls({ gameType, subject, topic, presentation, s
         <ChipGroup title="Vật mang đáp án" label="Chọn vật mang đáp án" items={PREVIEW_CARRIER_ITEMS} active={resolved.carrier}
           onSelect={(carrier) => onPresentationChange?.({ carrier })} />
       ) : null}
+      <MusicPicker autoUrl={musicUrlForTheme(theme.id)} music={presentation?.music} onChange={(music) => onPresentationChange?.({ music })} />
     </div>
   )
 }
@@ -222,7 +225,9 @@ export default function LivePreview({
   inDialog = false,
   thumbnail = false,
 }: LivePreviewProps) {
-  const [device, setDevice] = useState<PreviewDevice>(inDialog ? 'phone' : DEFAULT_PREVIEW_DEVICE)
+  const desktop = useIsDesktop()
+  // Hộp xem thử trên máy tính mở sẵn ở Laptop (giống màn chơi thử); khung Điện thoại màn ngang bố cục gọn, dễ tưởng là bị dẹp.
+  const [device, setDevice] = useState<PreviewDevice>(inDialog && !desktop ? 'phone' : DEFAULT_PREVIEW_DEVICE)
   const profile = resolveUiProfile({ gradeLevel })
   const Renderer = getPlayableRenderer(gameType)
   const size = thumbnail ? previewDeviceSize(gameType, 'tv') : inDialog && device === 'tablet' ? { width: 1366, height: 768 } : previewDeviceSize(gameType, device)
@@ -292,7 +297,7 @@ export default function LivePreview({
           ))}
         </div>
       ) : null}
-      {inDialog ? <div className={device === 'phone' ? (size.height > size.width ? 'mx-auto max-w-72' : 'mx-auto max-w-lg') : 'mx-auto max-w-4xl'}>{body()}</div> : body()}
+      {inDialog ? <div className={device === 'phone' ? (size.height > size.width ? 'mx-auto max-w-72' : 'mx-auto max-w-3xl') : 'mx-auto max-w-4xl'}>{body()}</div> : body()}
     </div>
   )
 }

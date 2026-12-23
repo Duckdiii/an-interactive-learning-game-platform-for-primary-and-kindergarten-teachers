@@ -118,7 +118,7 @@ class GameDslFactoryTest {
 
         var metadata = registry(new Random(1)).create(GameType.QUIZ, withPresentation, REQUEST).metadata();
 
-        assertThat(metadata.presentation()).isEqualTo(new com.aigameplatform.backend.dto.dsl.PresentationDsl("ocean", null, "arc"));
+        assertThat(metadata.presentation()).isEqualTo(new com.aigameplatform.backend.dto.dsl.PresentationDsl("ocean", null, "arc", null));
         assertThat(registry(new Random(1)).create(GameType.QUIZ, withoutPresentation, REQUEST).metadata().presentation()).isNull();
         assertThat(MAPPER.valueToTree(registry(new Random(1)).create(GameType.QUIZ, withoutPresentation, REQUEST)).toString())
                 .doesNotContain("presentation");
@@ -153,6 +153,67 @@ class GameDslFactoryTest {
         assertThat(pairs.get(1).right().imageUrl()).isNull();
         assertThat(pairs.get(2).right().imageUrl()).isNull();
         assertThat(quizQuestion.imageUrl()).isEqualTo("/assets/fluent/object-balloon.svg");
+    }
+
+    @Test
+    void aQuizPictureIsKeptOnlyWhenTheQuestionMentionsIt() throws IOException {
+        // Lỗi thật trên staging: câu toán trừu tượng ra hình cái búa hoặc bảng phấn.
+        var quiz = MAPPER.readValue("""
+                {"title": "Toán", "questions": [
+                  {"text": "1 km bằng bao nhiêu mét?", "options": ["10", "1000"], "correctIndex": 1, "visualPrompt": "đổi đơn vị", "asset": "kenney-object-hammer"},
+                  {"text": "Có mấy quả bóng bay?", "options": ["1", "2"], "correctIndex": 1, "visualPrompt": "hai quả bóng bay", "asset": "fluent-object-balloon"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).isNull();
+        assertThat(questions.get(1).imageUrl()).isEqualTo("/assets/fluent/object-balloon.svg");
+    }
+
+    @Test
+    void theExplanationWrittenByTheAiReachesTheQuizQuestion() throws IOException {
+        var output = AI_VALIDATOR.validate(GameType.QUIZ, """
+                {"questions": [{"text": "Chu vi hình chữ nhật dài 8cm, rộng 5cm?", "options": ["13cm", "26cm"], "correctIndex": 1,
+                  "explanation": "Lấy (8 + 5) x 2 = 26cm."}]}""");
+        assertThat(output.valid()).isTrue();
+
+        var question = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, output.output(), REQUEST)).questions().getFirst();
+
+        assertThat(question.explanation()).isEqualTo("Lấy (8 + 5) x 2 = 26cm.");
+    }
+
+    @Test
+    void aNumberCardIsNotKeptJustBecauseTheQuestionSaysNumberAndAnInventedBlankIsNotReadAloud() throws IOException {
+        // Lỗi thật trên staging: câu "Trong các số 12,04; 12,4; 12,39..." hiện thẻ số 4 và đọc "các số chỗ trống".
+        var quiz = MAPPER.readValue("""
+                {"title": "Số thập phân", "questions": [
+                  {"text": "Trong các số 12,04; 12,4; 12,39, số nào lớn nhất?", "options": ["12,04", "12,4"], "correctIndex": 1, "visualPrompt": "các số", "audioText": "Trong các số chỗ trống, số nào lớn nhất?", "asset": "num-4"},
+                  {"text": "3 ... 8", "options": ["<", ">"], "correctIndex": 0, "visualPrompt": "so sánh", "audioText": "Ba chỗ trống tám"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).isNull();
+        assertThat(questions.get(0).audioText()).isNull();
+        assertThat(questions.get(1).audioText()).isEqualTo("Ba chỗ trống tám");
+    }
+
+    @Test
+    void aNumberCardStaysWhenTheQuestionIsAboutThatDigitAndARealBlankKeepsItsAudio() throws IOException {
+        var quiz = MAPPER.readValue("""
+                {"title": "Số", "questions": [
+                  {"text": "Đây là số mấy?", "options": ["5", "4"], "correctIndex": 1, "visualPrompt": "một chữ số màu đỏ", "asset": "num-4"},
+                  {"text": "Trong các số 4; 7; 9, số nào chẵn?", "options": ["4", "7"], "correctIndex": 0, "visualPrompt": "các số", "asset": "num-4"},
+                  {"text": "5 + ? = 8", "options": ["3", "2"], "correctIndex": 0, "visualPrompt": "phép cộng", "audioText": "Năm cộng chỗ trống bằng tám"},
+                  {"text": "Số nào lớn hơn? 12,4 hay 12,39", "options": ["12,4", "12,39"], "correctIndex": 0, "visualPrompt": "số", "audioText": "Số nào lớn hơn, chỗ trống hay chỗ trống"}]}""",
+                QuizAiOutput.class);
+
+        var questions = ((QuizGameDsl) registry(new Random(1)).create(GameType.QUIZ, quiz, REQUEST)).questions();
+
+        assertThat(questions.get(0).imageUrl()).contains("number-4");
+        assertThat(questions.get(1).imageUrl()).isNull();
+        assertThat(questions.get(2).audioText()).isNotNull();
+        assertThat(questions.get(3).audioText()).isNull();
     }
 
     @Test
@@ -200,7 +261,7 @@ class GameDslFactoryTest {
         assertThatThrownBy(() -> new GameDslRequest("x", Subject.MATH, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.KINDERGARTEN).kindergartenAgeBand())
-                .isNull();
+                .isEqualTo(KindergartenAgeBand.AGE_4_5);
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.KINDERGARTEN,
                 KindergartenAgeBand.AGE_3_4).curriculumDomain()).isNull();
         assertThat(new GameDslRequest("x", Subject.MATH, GradeLevel.GRADE_1).curriculumDomain()).isNull();
@@ -312,6 +373,18 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aMultiSyllableWordKeepsItsSpaceButDoesNotScrambleIt() {
+        WordScrambleAiOutput output = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("bác sĩ", null, null, null)), null, null);
+
+        WordScrambleGameDsl game = (WordScrambleGameDsl) registry(new Random(1))
+                .create(GameType.WORD_SCRAMBLE, output, REQUEST);
+
+        assertThat(game.questions().get(0).correctWord()).isEqualTo("bác sĩ");
+        assertThat(game.questions().get(0).scrambledLetters()).containsExactlyInAnyOrder("b", "á", "c", "s", "ĩ");
+        assertThat(LAYERS_1_AND_2.validate(MAPPER.valueToTree(game)).valid()).isTrue();
+    }
+
+    @Test
     void aWordOfIdenticalLettersIsLeftAsIs() {
         WordScrambleAiOutput output = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("AA", null, null, null)), null, null);
 
@@ -320,6 +393,20 @@ class GameDslFactoryTest {
 
         assertThat(game.questions().get(0).scrambledLetters()).containsExactly("A", "A");
         assertThat(LAYERS_1_AND_2.validate(MAPPER.valueToTree(game)).valid()).isTrue();
+    }
+
+    @Test
+    void instructionThatReadsOutTheAnswerIsReplacedAndAHarmlessOneIsKept() {
+        var leaked = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Bé hãy sắp xếp các chữ cái để tạo thành từ rose.", null)), null, null);
+        var harmless = new WordScrambleAiOutput(List.of(new WordScrambleAiQuestion("Rose", null,
+                "Đây là loài hoa có gai, em xếp tên tiếng Anh nhé.", null)), null, null);
+
+        var first = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, leaked, REQUEST);
+        var second = (WordScrambleGameDsl) registry(new Random(1)).create(GameType.WORD_SCRAMBLE, harmless, REQUEST);
+
+        assertThat(first.questions().get(0).audioText()).isEqualTo("Em hãy sắp xếp các chữ cái thành từ đúng.");
+        assertThat(second.questions().get(0).audioText()).startsWith("Đây là loài hoa");
     }
 
     // ---- ORDERING ----
@@ -369,6 +456,19 @@ class GameDslFactoryTest {
     }
 
     // ---- các loại chỉ chép và đánh id ----
+
+    @Test
+    void matchingDropsRightColumnImagesWhenBothSidesShowTheSamePicture() {
+        var factory = new MatchingGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\\n]")[0].strip();
+        var same = new com.aigameplatform.backend.dto.dsl.ai.AiSide("Bác sĩ", null, asset);
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MatchingAiQuestion(
+                java.util.List.of(new com.aigameplatform.backend.dto.dsl.ai.AiPair(same, same)), "Nối"),
+                new QuestionBase("q1", 30, 10));
+
+        assertThat(question.pairs().getFirst().right().imageUrl()).isNull();
+        assertThat(question.pairs().getFirst().left().imageUrl()).isNotNull();
+    }
 
     @Test
     void matchingAndMemoryGetSequentialPairIds() throws IOException {
@@ -425,6 +525,43 @@ class GameDslFactoryTest {
     }
 
     @Test
+    void aTitleCopiedFromTheLearningGoalIsReplacedByTheGoalSentence() {
+        String idea = "Mục tiêu: đếm đến 5. Trẻ sẽ: chạm vào đáp án\nNội dung: quả táo";
+
+        assertThat(AbstractGameDslFactory.titleOf("Mục tiêu: đếm đến 5. Trẻ sẽ…", idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf("**Mục tiêu:** đếm", idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf(null, idea)).isEqualTo("Đếm đến 5");
+        assertThat(AbstractGameDslFactory.titleOf(null, "Mục tiêu: đếm đến 1.000. Trẻ sẽ: đếm")).isEqualTo("Đếm đến 1.000");
+    }
+
+    @Test
+    void expressionCardsGetNoPicture() {
+        var factory = new QuizGameDslFactory(new Random(1), GameAssetCatalogFixture.ASSETS);
+        String asset = "banana";
+
+        assertThat(factory.cardImageOf(asset, "30 + 10")).isNull();
+        assertThat(factory.cardImageOf(asset, "24−4")).isNull();
+        assertThat(factory.cardImageOf(asset, "24 – 4")).isNull();
+        assertThat(factory.cardImageOf(asset, "7:30")).isEqualTo(factory.imageOf(asset));
+        assertThat(factory.cardImageOf(asset, "Quả chuối")).isEqualTo(factory.imageOf(asset));
+    }
+
+    @Test
+    void kindergartenNumberOptionsAreInAscendingOrderAndKeepTheRightAnswer() throws IOException {
+        var output = MAPPER.readValue("""
+                {"questions": [{"text": "Có mấy con cá?", "options": ["4", "1", "2"], "correctIndex": 2}]}""", QuizAiOutput.class);
+        var request = new GameDslRequest("Đếm con vật", Subject.MATH, GradeLevel.KINDERGARTEN);
+
+        for (long seed = 0; seed < 20; seed++) {
+            QuizQuestionDsl question = ((QuizGameDsl) registry(new Random(seed)).create(GameType.QUIZ, output, request)).questions().get(0);
+
+            assertThat(question.options()).extracting(TextChoiceDsl::text).containsExactly("1", "2", "4");
+            assertThat(question.options()).filteredOn(o -> o.id().equals(question.correctOptionId()))
+                    .extracting(TextChoiceDsl::text).containsExactly("2");
+        }
+    }
+
+    @Test
     void usesTheShortTitleChosenByTheAi() {
         assertThat(AbstractGameDslFactory.titleOf("  Bé đếm vịt  ", "Tạo game cho bé đếm số con vịt")).isEqualTo("Bé đếm vịt");
     }
@@ -435,5 +572,34 @@ class GameDslFactoryTest {
         String title = AbstractGameDslFactory.titleOf(null, topic);
         assertThat(title).endsWith("…").hasSizeLessThanOrEqualTo(100);
         assertThat(topic).startsWith(title.substring(0, title.length() - 1) + " ");
+    }
+
+    @Test
+    void memorySecondFaceDoesNotReuseThePictureOfTheFirst() {
+        var factory = new MemoryCardGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\\n]")[0].strip();
+        var card = new com.aigameplatform.backend.dto.dsl.ai.AiMemoryCard("Bác sĩ", null, asset,
+                new com.aigameplatform.backend.dto.dsl.ai.AiSide("Bác sĩ", "Bác sĩ", asset));
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MemoryCardAiQuestion(
+                java.util.List.of(card), "Lật thẻ"), new QuestionBase("q1", 30, 10));
+
+        var pair = question.pairs().getFirst();
+        assertThat(pair.content().imageUrl()).isNotNull();
+        assertThat(pair.match().text()).isEqualTo("Bác sĩ");
+        assertThat(pair.match().imageUrl()).isNull();
+    }
+
+    @Test
+    void memoryPictureFaceKeepsThePictureWhenItIsTheSecondCard() {
+        var factory = new MemoryCardGameDslFactory(new java.util.Random(1), GameAssetCatalogFixture.ASSETS);
+        var asset = GameAssetCatalogFixture.ASSETS.promptList().split("[:\n]")[0].strip();
+        var card = new com.aigameplatform.backend.dto.dsl.ai.AiMemoryCard("Bác sĩ", "Bác sĩ", asset,
+                new com.aigameplatform.backend.dto.dsl.ai.AiSide(null, "Bác sĩ", asset));
+        var question = factory.createQuestion(new com.aigameplatform.backend.dto.dsl.ai.MemoryCardAiQuestion(
+                java.util.List.of(card), "Lật thẻ"), new QuestionBase("q1", 30, 10));
+
+        var pair = question.pairs().getFirst();
+        assertThat(pair.content().imageUrl()).isNull();
+        assertThat(pair.match().imageUrl()).isNotNull();
     }
 }

@@ -17,6 +17,98 @@ Mẫu một mục:
 
 ## Chờ duyệt
 
+- 2026-12-23: sửa tên game ở một hàm chung (`titleOf`) rồi báo xong, trong khi hai factory khác tự cắt tên riêng nên lỗi còn nguyên trên staging. Bài học: sửa một giá trị đầu ra thì grep mọi chỗ GÁN giá trị đó (`new GameMetadata`), không chỉ chỗ gọi hàm mình sửa.
+
+### 2026-12-23 — Script tạo game hàng loạt làm rác tài khoản người dùng
+- Lỗi: tạo game liên tiếp trên staging bằng script mà không làm sạch màn tạo sau lần lỗi, và chạy hai hàng đợi trong cùng trang; sinh bản nháp thừa, nội dung lẫn lớp/dạng.
+- Phát hiện nhờ: game mang ý tưởng của kịch bản trước.
+- Nguyên nhân gốc: coi điều hướng nội bộ là trạng thái mới; không chờ xác nhận lượt trước xong.
+- Đề xuất chặn: thao tác tạo dữ liệu trên tài khoản thật chạy từng cái, kiểm trạng thái form trước khi bấm, đếm bản ghi sau mỗi lượt.
+
+### 2026-12-22 — Chạy script tạm sau khi lệnh ghi file bị từ chối
+- Lỗi: Write đè script tạm bị từ chối (chưa Read) nhưng lệnh Bash cùng lượt vẫn chạy bản cũ, chèn trùng import, key và field.
+- Phát hiện nhờ: script báo không khớp mẫu.
+- Nguyên nhân gốc: gửi Write và lệnh chạy file trong cùng một lượt, dùng lại tên file cũ.
+- Đề xuất chặn: script tạm sửa mã dùng tên mới, chỉ chạy sau khi Write thành công.
+
+### 2026-12-22 — Thêm lần thử lại làm mất kết quả đã đạt
+- Lỗi: thêm bước nhắc AI khi câu trùng nhưng không giữ game đã qua kiểm, lần sinh lại hỏng thì giáo viên mất game; test chỉ thử trùng rồi trùng.
+- Phát hiện nhờ: agent `reviewer`, `ai-prompt-evaluator`.
+- Nguyên nhân gốc: không dùng lại cơ chế `lastPassed` có sẵn, không thử nhánh lần sau hỏng.
+- Đề xuất chặn: mỗi lý do sinh lại mới phải có test "lần sau hỏng vẫn trả game trước" (đã thêm).
+
+### 2026-12-22 — Đổi giá trị gửi cho model mà không tìm hết test khẳng định nó
+- Lỗi: nâng sàn maxOutputTokens khi sinh cả game, chỉ chạy bộ lọc test `*Generation*`, `*Gemini*`, `AiConfig*` nên sót `db/AdminAiConfigPostgresTest` (khẳng định 3100 và 2200; bị skip khi không có Docker, sẽ đỏ trên CI).
+- Phát hiện nhờ: agent `reviewer`.
+- Nguyên nhân gốc: chọn test theo tên lớp thay vì grep chỗ khẳng định giá trị vừa đổi.
+- Đề xuất chặn: trước khi báo xong, grep `src/test` theo tên thuộc tính vừa đổi (`maxOutputTokens`, `maxTokens`).
+
+### 2026-12-22 — Mở thêm lựa chọn cho AI mà không kiểm đường lưu
+- Lỗi: đưa hình kho dự án vào prompt ODD_ONE_OUT trong khi schema DSL 1.1.0 chỉ nhận đường dẫn Noto; test chỉ kiểm chuỗi trong prompt nên vẫn xanh.
+- Phát hiện nhờ: agent `reviewer` chạy factory và schema thật.
+- Nguyên nhân gốc: kiểm tới `NotoEmojiCatalog.find()` rồi dừng, không đi tiếp qua Layer 1 và Layer 2.
+- Đề xuất chặn: đổi prompt hay danh mục thì có test đi từ đầu ra AI qua factory, schema, luật Layer 2 (đã thêm cho loại này).
+
+### 2026-12-22 — Nói sai staging deploy từ nhánh nào
+- Lỗi: nói nhiều lần rằng staging chưa có thay đổi cho tới khi merge `main` → `staging`; thật ra `deploy-staging.yml` chạy khi push vào `main`.
+- Phát hiện nhờ: tự đọc workflow sau khi merge PR 166 và không thấy run deploy.
+- Nguyên nhân gốc: suy từ tên nhánh `staging`, không đọc trigger của workflow.
+- Đề xuất chặn: trước khi nói "đã/chưa deploy", đọc `on:` của workflow deploy.
+
+### 2026-12-22 — Nới một điều kiện chặn làm mất luôn bước kiểm khác
+- Lỗi: khi cho phép sinh game không có căn cứ YCCĐ, đổi `!curriculumRagEnabled` thành `!curriculum.sufficient()` khiến game đi nhánh không rà đáp án.
+- Phát hiện nhờ: agent reviewer (test vẫn xanh).
+- Nguyên nhân gốc: không đọc hết nhánh được chuyển sang để xem nó kiểm những gì.
+- Đề xuất chặn: đã thêm test bắt buộc bộ rà chạy khi không có căn cứ.
+
+### 2026-12-22 — Kịch bản thử dùng môn hệ thống không có
+- Lỗi: đưa user 10 kịch bản thử tạo game, trong đó kịch bản 8 ghi "Tự nhiên và Xã hội lớp 1" (`Subject` chỉ có MATH, VIETNAMESE, ENGLISH) và kịch bản mầm non cần độ tuổi mà giao diện không hỏi.
+- Phát hiện nhờ: người dùng thử trên staging bị báo lỗi.
+- Nguyên nhân gốc: viết kịch bản từ trí nhớ, không đối chiếu enum môn, lớp và dữ liệu chương trình.
+- Đề xuất chặn: trước khi đưa kịch bản hay dữ liệu thử, đối chiếu từng mục với enum và danh mục trong code.
+
+### 2026-12-22 — Đổi constructor bean mà chỉ chạy một phần test
+- Lỗi: thêm `GameAssetCatalog` vào constructor `NotoEmojiCatalog` (commit 9706d2a6) nhưng chỉ chạy các lớp test liên quan; `GameValidationWiringTest` dựng context thủ công thiếu bean đó nên đỏ 5 test, và đã được push lên dev.
+- Phát hiện nhờ: chạy cả bộ test backend ở lượt làm việc sau.
+- Nguyên nhân gốc: không grep nơi liệt kê danh sách class cho `@SpringJUnitConfig` khi đổi phụ thuộc của một bean; chỉ chạy test theo tên.
+- Cách chặn: tầng 2. Đổi constructor của bean thì chạy `./mvnw test` đầy đủ trước khi commit (hoặc để CI chặn); grep `SpringJUnitConfig` chứa tên class đó.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Đổi giao diện chơi thử Trắc nghiệm mà không chạy e2e
+- Lỗi: bọc chơi thử Trắc nghiệm vào khung cảnh DOM (không còn canvas) nhưng 4 bài e2e (`gameplay.spec.ts` ×3, `renderer-gameplay.spec.ts` preview QUIZ) vẫn bấm theo tọa độ canvas nên đỏ trên PR #157. Lần sửa đầu còn sót `teacher-onboarding.spec.ts` (desktop và mobile) vì tôi chỉ sửa các file CI báo ở lượt đầu thay vì grep `canvas` trong cả `frontend/e2e`.
+- Phát hiện nhờ: CI job "E2E luồng giáo viên".
+- Nguyên nhân gốc: chỉ chạy vitest vì máy không bật Docker, không grep `canvas` trong `frontend/e2e` dù `.claude/rules/frontend.md` đã dặn sửa e2e cùng lúc khi đổi luồng chơi thử.
+- Cách chặn: tầng 3. Đổi cách vẽ hoặc cách bấm của một loại game thì grep `frontend/e2e` theo loại game đó và sửa cùng lúc; máy không có Docker thì nói rõ e2e chưa chạy trong báo cáo.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-21 — Gộp đường dẫn âm thanh vào danh mục mà đổi cả âm thanh nghe được
+- Lỗi: khi chuyển đường dẫn sang `soundCatalog`, tôi đổi hai đường dẫn không tồn tại của Ordering sang `.wav` có thật để qua phép kiểm "file có thật". Việc đó thêm âm thứ hai chồng lên SoundBus, ca sai thành âm "thử lại" kép, trái quy ước âm sai nhẹ nhàng.
+- Phát hiện nhờ: agent `reviewer` đọc `playSound`.
+- Nguyên nhân gốc: một việc "chuyển dữ liệu, giữ hành vi" bị trộn với việc sửa hành vi để thỏa test mới.
+- Cách chặn: tầng 3 (quy tắc). Refactor chuyển dữ liệu phải giữ nguyên hành vi nghe được; chỗ nào test mới đỏ vì đường dẫn sai thì đưa ra như một phát hiện riêng, không tự đổi âm thanh. Chưa viết được kiểm tra máy cho "âm nghe được không đổi".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-21 — Thêm hình phụ vào hàm tra cứu dùng chung mà không kiểm người gọi
+- Lỗi: cho `GameAssetCatalog.find()`, `urlOf()`, `findByUrl()` tra cả hình phụ (nền, ô ghép...); các nơi coi `find` là "hình có nghĩa" (AssetMeaningGameValidator, ConceptGraph, GameAssetBinder, OddOneOutRule) sẽ chấp nhận nhầm id phụ, validator còn báo lỗi sai.
+- Phát hiện nhờ: `backend-architect-reviewer` grep mọi chỗ gọi, `reviewer` đồng ý.
+- Nguyên nhân gốc: đổi hành vi hàm dùng chung để tiện, không grep người gọi trước khi viết (đã có quy tắc "đổi hành vi hàm dùng chung thì grep mọi chỗ gọi").
+- Cách chặn: tầng 2. Test `extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt` đòi `find/urlOf/findByUrl` không thấy hình phụ.
+- Trạng thái: ĐÃ ÁP DỤNG (GameAssetCatalogTest)
+
+### 2026-12-21 — Diễn giải "baseline 5 và 6" thành "5 trên 6 kịch bản" mà chưa đọc tài liệu
+- Lỗi: báo user mốc so sánh là "5 trên 6 kịch bản có đủ hình"; thực tế là Thử nghiệm lần 5 (kịch bản 1, 3, 4) và lần 6 (kịch bản 1) ở `docs/wiki/Khảo sát kho asset và độ phủ.md` mục 10.
+- Phát hiện nhờ: đọc tài liệu khi chuẩn bị chạy giai đoạn B.
+- Nguyên nhân gốc: viết hướng dẫn từ cách hiểu của mình về một con số, không mở tài liệu nguồn.
+- Cách chặn: tầng 3. Hướng dẫn giờ ghi tên mốc, kịch bản và lệnh chạy cụ thể; số trong tài liệu phải có đường dẫn nguồn.
+- Trạng thái: ĐÃ ÁP DỤNG (docs/asset-pipeline-staging-rollout.md)
+
+### 2026-12-21 — Nói thành phần của một đợt tải lên từ trí nhớ thay vì đếm theo nguồn
+- Lỗi: báo "1059 PNG gồm nền 3 kiểu cắt, linh vật, components và ui-256". Thực tế nền chỉ 30 tệp, `components` là 20 SVG chưa hề tải (script tải chỉ nhận PNG đã dựng cây), và có 1 PNG mồ côi (`cyclo.png`) không báo cáo nào nhắc.
+- Phát hiện nhờ: script manifest đối chiếu từng tệp trên đĩa với báo cáo nguồn.
+- Nguyên nhân gốc: suy ra thành phần từ tên thư mục và README, không đếm từng nguồn trước khi tải.
+- Cách chặn: test độ phủ của `build-asset-manifest.mjs` (mọi tệp phải có đúng một vai trò, tệp lạ vào `pending` và cảnh báo); lần tải sau đối chiếu theo manifest.
+- Trạng thái: ĐÃ ÁP DỤNG (scripts/assets/build-asset-manifest.mjs, build-asset-manifest.test.mjs)
+
 ### 2026-12-16 — Chỉ stage `ai-usage-log.md` sau khi hook đã chuyển dòng cũ sang archive
 - Lỗi: commit và push theo danh sách file cố định; commit bỏ 16 dòng 445–460 khỏi log mà không kèm file archive nhận chúng.
 - Phát hiện nhờ: `git status` sau khi push còn file archive bị sửa.
@@ -530,6 +622,34 @@ Mẫu một mục:
 - Hậu quả: báo người dùng đã đạt, CI sẽ đỏ.
 - Đề xuất: sửa trong `src/games` hoặc `src/player` thì chạy `npx vitest run src/player src/games`, không chỉ thư mục vừa sửa.
 
+### 2026-12-23 — Đổi hành vi màn chơi mà không rà bài E2E
+
+- Lỗi: cho khung Bé tự chuyển câu, chỉ chạy vitest; `frontend/e2e/` vẫn bấm "Câu tiếp theo" nên CI đỏ.
+- Phát hiện: CI trên PR #171.
+- Đề xuất: đổi nút, chữ hay nhịp của màn chơi thì grep `frontend/e2e/` theo tên nút và chữ đó trước khi commit.
+
+### 2026-12-23 — Ghi vào tài liệu quy tắc chưa đối chiếu với code
+- Lỗi: viết trong `docs/testing/strategy.md` rằng test gọi dịch vụ thật chỉ chạy khi đặt `RUN_LIVE_*`; repo còn nhiều cờ khác, người đọc có thể tưởng an toàn.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: câu khẳng định "chỉ/mọi" trong tài liệu thì grep toàn repo để kiểm trước khi viết.
+
+### 2026-12-23 — Test giữ cổng CI chỉ kiểm một nửa hành vi
+- Lỗi: `ci-pr-gate.test.mjs` chỉ so `needs`; bỏ `if: always()` hoặc bước fail test vẫn xanh.
+- Phát hiện: agent `reviewer`, chạy trên bản sao đã phá.
+- Đề xuất: viết test cho một rào chắn thì liệt kê mọi cách làm nó mất tác dụng và phá thử từng cách.
+
+### 2026-12-23 — Bỏ dữ liệu ở một bước mà bước sau gắn lại; regex ý người dùng không thử câu phản ví dụ
+
+- Lỗi: bỏ `imageUrl` ở factory nhưng enricher gắn ảnh lại; regex "xếp chữ" nhận cả câu phủ định; test dùng id hình không tồn tại nên luôn xanh.
+- Phát hiện: agent reviewer.
+- Đề xuất: khi bỏ một trường, grep mọi chỗ ghi lại trường đó; regex đọc lời người dùng phải có test câu phủ định và câu gần giống; test "bỏ X" phải chứng minh X có mặt khi không bỏ.
+
+### 2026-12-23 — Đổi dữ liệu AI theo giả định về chiều của nó
+
+- Lỗi: xoá chữ vế trái khi giả định vế trái là tiếng Việt; vế đó có thể là từ tiếng Anh. Đổi chiều cao khung mà không tính các cỡ màn thấp hơn.
+- Phát hiện: agent reviewer.
+- Đề xuất: bước xoá dữ liệu phải kiểm điều kiện trên chính dữ liệu và có test chiều ngược lại; đổi kích thước khung thì tính ở ít nhất 1366x657.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau
@@ -642,3 +762,62 @@ Mẫu một mục:
 - Phát hiện nhờ: đo `getBoundingClientRect` trước khi sửa.
 - Cách chặn: chụp hoặc kết luận bố cục thì chờ hiệu ứng xong và đo số, giả lập đúng cảm ứng (`hasTouch`, `isMobile`).
 - Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Nới luật đếm vật cho mọi hình danh mục mà không liệt kê hình không phải vật
+- Lỗi: ở STT 552 tôi cho `illustrationCount` đếm theo số đầu mô tả với mọi hình danh mục. Câu so sánh "6 ... 6" gắn thẻ số `number-6.svg` nên vẽ 6 thẻ số 6 trên staging.
+- Phát hiện nhờ: user gửi ảnh staging.
+- Nguyên nhân gốc: bỏ phép "hình phải khớp danh từ" nhưng không hỏi "loại hình nào trong danh mục không phải vật để đếm?" (thẻ số, chữ, dấu, nền).
+- Cách chặn: đã có test cho thẻ số; khi nới một điều kiện lọc thì liệt kê các loại đầu vào từng bị điều kiện cũ loại ra và thêm test cho từng loại.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Đặt version migration theo danh sách xếp theo chữ
+- Lỗi: tạo `V10__game_music.sql` trong khi repo đã tới V43 (V10 đã tồn tại).
+- Phát hiện nhờ: `node scripts/db/check-migrations.mjs` trước khi commit; `./mvnw test` vẫn xanh vì test không chạy Flyway.
+- Nguyên nhân gốc: xem version mới nhất bằng `ls | tail`, sắp theo chữ nên V9 đứng cuối.
+- Cách chặn: tầng 2, đã có `check-migrations.mjs` (CI và pre-commit). Khi thêm migration thì xem bằng `ls | sort -V`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Luật bằng regex chỉ thử đúng câu trong ảnh lỗi
+- Lỗi: luật chặn hình ở câu so sánh số (STT 556) bắt từ khóa đứng trước con số; câu "Trong các số 12,04; 12,4; 12,39, số nào là số lớn nhất?" đặt sau nên lọt.
+- Phát hiện nhờ: user gửi ảnh staging.
+- Nguyên nhân gốc: test chỉ có một cách đặt câu, lấy từ ảnh lỗi.
+- Cách chặn: tầng 2. Regex đọc câu tiếng Việt thì test ít nhất hai trật tự câu, và cả chiều "không được chặn/bỏ".
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Biến CSS của `@theme inline` làm nền và viền trong suốt
+- Lỗi: đường hành trình và bong bóng linh vật (đã commit, b5f9ae99 và 8421e331) dùng `var(--color-play-*)`; Tailwind không phát các biến này nên nền, viền trong suốt. Test, build và lượt xem ảnh đều không bắt được.
+- Phát hiện nhờ: ảnh chụp nhãn chuỗi đúng có chữ đè lên đề.
+- Nguyên nhân gốc: viết theo tên class Tailwind mà không đọc khối `@theme inline`; trang thử không gọi `usePlayerRootStyle` nên màu thiếu trông giống lỗi của trang thử.
+- Cách chặn: tầng 2, `frontend/src/index.css.test.ts` cấm `var(--color-play-`. Trang thử màn chơi phải gọi `usePlayerRootStyle`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-22 — Sửa và báo cáo dựa trên một màn không được dùng
+- Lỗi: tính năng linh vật (đã commit 8421e331) coi `RoomStudentScreen` là màn phòng thi đấu; phòng thật đi qua `LiveRoomJoin` rồi `PlayController`, nên máy trong lớp vẫn phát tiếng trong khi báo cáo nói chỉ hiện chữ.
+- Phát hiện nhờ: agent `reviewer` ở lượt sticker grep nơi gọi.
+- Nguyên nhân gốc: đoán theo tên file, không tra nơi gọi.
+- Cách chặn: tầng 3. Trước khi sửa một màn, grep nơi import nó; chỉ có test import thì không phải đường chạy thật. Tầng 2 cho lỗi này: test `silentMascot` trong `QuestionStageJourney.test.tsx`.
+- Trạng thái: CHỜ DUYỆT
+
+### 2026-12-23 — Sửa bố cục cho một cỡ màn làm hỏng cỡ khác
+
+- Lỗi: đưa dòng mã trên TV vào thanh trên để hết cắt ở màn ngang thấp, nhưng không đo màn dọc 360px; nút "Nghe các đáp án" bị đẩy ra ngoài.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: sửa bố cục dùng chung thì đo ít nhất ngang thấp, dọc hẹp và desktop trước khi báo xong.
+
+### 2026-12-23 — Tự động đổi trạng thái phía giáo viên mà không xét màn học sinh đang xem
+
+- Lỗi: thêm tự đóng phòng khi mọi bạn đã xong, không kiểm màn học sinh làm gì khi phòng đóng; bé vừa nộp mất màn kết quả.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm hành vi đổi trạng thái dùng chung (đóng phòng, khóa game) thì đọc mọi màn đang nghe trạng thái đó trước khi viết.
+
+### 2026-12-23 — Thêm luật/dữ liệu dùng chung mà không grep bộ kiểm và bộ khớp đang đọc nó
+
+- Lỗi: thêm luật prompt "mọi màn hỏi cùng một đối tượng" trái luật `CpfRuleValidator` cấm cùng đáp án; thêm hình ô màu vào danh mục mà không xét bộ khớp chữ → hình ("con mèo màu đen" ra chấm đen).
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: thêm luật cho AI thì grep validator cùng chủ đề; thêm mục vào danh mục dùng chung thì liệt kê mọi nơi đọc danh mục.
+
+### 2026-12-23 — Cho ô chữ nhận dấu cách mà không thử gõ từng phần
+
+- Lỗi: mở cho từ đáp án có khoảng trắng, nhưng ô chữ tự áp sau 350 ms và nơi nhận cắt khoảng trắng cuối: gõ "bác " ngừng tay rồi "sĩ" thành "bácsĩ". Test chỉ đưa cả chuỗi vào một lần.
+- Phát hiện: agent `reviewer`, trước khi commit.
+- Đề xuất: đổi luật nhập liệu thì test cả trạng thái gõ dở, không chỉ giá trị cuối.

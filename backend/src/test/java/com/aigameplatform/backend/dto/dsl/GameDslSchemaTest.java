@@ -145,7 +145,33 @@ class GameDslSchemaTest {
 
         assertThat(errorsOf(type, json)).isEmpty();
         GameDsl game = MAPPER.treeToValue(json, GAME_CLASSES.get(type));
-        assertThat(game.metadata().presentation()).isEqualTo(new PresentationDsl("ocean", "fish", "arc"));
+        assertThat(game.metadata().presentation()).isEqualTo(new PresentationDsl("ocean", "fish", "arc", null));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = GameType.class, mode = EnumSource.Mode.EXCLUDE, names = "CUSTOM")
+    void acceptsTimerEnabledFalseAndRoundTripsIt(GameType type) throws IOException {
+        JsonNode json = mutated(type, g -> ((ObjectNode) g.get("metadata")).put("timerEnabled", false));
+
+        assertThat(errorsOf(type, json)).isEmpty();
+        GameDsl game = MAPPER.treeToValue(json, GAME_CLASSES.get(type));
+        assertThat(game.metadata().timerEnabled()).isFalse();
+        assertThat(game.metadata().timerOn()).isFalse();
+    }
+
+    @Test
+    void aMissingTimerEnabledMeansTheCountdownIsOn() throws IOException {
+        GameDsl game = MAPPER.treeToValue(mutated(GameType.QUIZ, g -> { }), GAME_CLASSES.get(GameType.QUIZ));
+
+        assertThat(game.metadata().timerEnabled()).isNull();
+        assertThat(game.metadata().timerOn()).isTrue();
+    }
+
+    @Test
+    void rejectsANonBooleanTimerEnabled() throws IOException {
+        JsonNode json = mutated(GameType.QUIZ, g -> ((ObjectNode) g.get("metadata")).put("timerEnabled", "no"));
+
+        assertThat(errorsOf(GameType.QUIZ, json)).isNotEmpty();
     }
 
     @Test
@@ -223,10 +249,12 @@ class GameDslSchemaTest {
     }
 
     @Test
-    void rejectsWordWithSpaces() throws IOException {
-        JsonNode json = mutated(GameType.WORD_SCRAMBLE, g -> question(g, 0).put("correctWord", "CON BÒ"));
+    void rejectsLeadingTrailingOrDoubledSpacesInTheWord() throws IOException {
+        for (String word : new String[] {" BÒ", "BÒ ", "CON  BÒ"}) {
+            JsonNode json = mutated(GameType.WORD_SCRAMBLE, g -> question(g, 0).put("correctWord", word));
 
-        assertThat(errorsOf(GameType.WORD_SCRAMBLE, json)).isNotEmpty();
+            assertThat(errorsOf(GameType.WORD_SCRAMBLE, json)).as(word).isNotEmpty();
+        }
     }
 
     @Test
@@ -271,5 +299,13 @@ class GameDslSchemaTest {
         assertThat(errorsOf(GameType.QUIZ, empty)).isNotEmpty();
         assertThat(errorsOf(GameType.QUIZ, tooLong)).isNotEmpty();
         assertThat(errorsOf(GameType.QUIZ, maxLen)).isEmpty();
+    }
+
+    @Test
+    void acceptsAMemoryPairWithADifferentSecondFace() throws IOException {
+        JsonNode json = mutated(GameType.MEMORY_CARD,
+                g -> ((ObjectNode) question(g, 0).get("pairs").get(0)).putObject("match").put("text", "7"));
+
+        assertThat(errorsOf(GameType.MEMORY_CARD, json)).isEmpty();
     }
 }

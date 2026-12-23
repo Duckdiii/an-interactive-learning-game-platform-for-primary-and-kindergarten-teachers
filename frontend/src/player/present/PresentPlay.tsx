@@ -18,6 +18,7 @@ import { useUiProfile } from '../profile/useUiProfile'
 import { getPlayableRenderer } from '../renderers'
 import type { AnyPlayableRenderer } from '../renderers'
 import PresentShell from '../shells/PresentShell'
+import JourneyTrack from '../theme/JourneyTrack'
 import Mascot from '../theme/Mascot'
 import { mascotStateFor } from '../theme/mascotState'
 import { useTheme } from '../theme/useTheme'
@@ -51,7 +52,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
   const profile = useUiProfile()
   const theme = useTheme()
   const [state, dispatch] = useReducer(presentReducer, game.questions, (questions) => initialPresentState(questions.map((question) => question.id)))
-  const music = useBackgroundMusic(state.phase === 'play' && !state.paused)
+  const music = useBackgroundMusic(state.phase === 'play' && !state.paused, theme.id, game.metadata.presentation?.music)
   const completionPlayed = useRef(false)
   const finishedAll = state.phase === 'result' && state.ids.length > 0 && state.ids.every((id) => recordOf(state, id).answered)
   useEffect(() => {
@@ -205,15 +206,12 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
         {theme.id === 'farm' ? <PlayScenery /> : null}
         {!fullGame ? <div className="flex items-center gap-6">
           <h1 className="font-display text-4xl font-extrabold leading-tight">{text.progress(state.index + 1, state.ids.length)}</h1>
-          <p role="img" aria-label={text.progress(state.index + 1, state.ids.length)} className="flex flex-1 flex-wrap gap-1 text-3xl text-play-accent">
-            {state.ids.map((id) => (
-              <span key={id} aria-hidden="true">
-                {recordOf(state, id).answered || recordOf(state, id).correct ? theme.progress.filled : theme.progress.empty}
-              </span>
-            ))}
-          </p>
+          <div className="min-w-0 flex-1">
+            <JourneyTrack done={state.ids.filter((id) => recordOf(state, id).answered || recordOf(state, id).correct).length} total={state.ids.length}
+              cheer={state.answeredHere && record.lastCorrect === true} />
+          </div>
           {replayButton}
-          <MusicToggle on={music.on} onToggle={music.toggle} />
+          {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
         </div> : null}
         <div className="flex min-h-0 flex-1 gap-6">
           <section aria-label={fullGame ? text.progress(state.index + 1, state.ids.length) : undefined}
@@ -222,7 +220,7 @@ export default function PresentPlay({ game, onLeave, fullscreen }: PresentPlayPr
               <div className={`flex shrink-0 items-center gap-4 px-4 py-2 max-sm:portrait:pr-14 ${compactFullscreen ? 'landscape-present-hud' : ''}`}>
                 {/* Nghe chọn hình dùng nút trong canvas khi câu còn hiển thị. */}
                 {!isAudioVisual || revisitingAnswer ? replayButton : null}
-                <MusicToggle on={music.on} onToggle={music.toggle} />
+                {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
                 <p role="status" className="text-2xl font-bold max-sm:portrait:text-sm">{result ? bubble : ''}</p>
               </div>
             ) : null}

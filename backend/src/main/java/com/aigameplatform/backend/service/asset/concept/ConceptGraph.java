@@ -42,13 +42,20 @@ public class ConceptGraph {
     /** Dựng từ các tài liệu JSON đã đọc; dùng trong test để thử dữ liệu sai. */
     ConceptGraph(List<JsonNode> documents, GameAssetCatalog catalog) {
         for (JsonNode document : documents) {
-            for (JsonNode node : document.path("concepts")) add(toConcept(node));
+            for (JsonNode node : document.path("concepts")) add(withoutDeferredAssets(toConcept(node), catalog));
         }
         validate(catalog);
         for (Concept concept : byId.values()) {
             if (concept.parent() != null) childrenOf.computeIfAbsent(concept.parent(), key -> new ArrayList<>()).add(concept.id());
             for (String asset : concept.assets()) conceptOfAsset.put(asset, concept.id());
         }
+    }
+
+    /** Hình của kho khi kho chưa cấu hình thì chưa dùng được: bỏ khỏi khái niệm thay vì làm app không khởi động. */
+    private static Concept withoutDeferredAssets(Concept concept, GameAssetCatalog catalog) {
+        List<String> usable = concept.assets().stream().filter(id -> !catalog.isDeferred(id)).toList();
+        return usable.size() == concept.assets().size() ? concept
+                : new Concept(concept.id(), concept.labelVi(), concept.parent(), concept.synonyms(), concept.confusableWith(), usable);
     }
 
     private static List<JsonNode> readAll(JsonMapper jsonMapper) {

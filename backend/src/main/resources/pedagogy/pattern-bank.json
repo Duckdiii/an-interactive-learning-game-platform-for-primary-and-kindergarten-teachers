@@ -175,7 +175,7 @@
     },
     {
       "id": "spot-the-target-scene",
-      "name": "Tìm mục tiêu trong tranh",
+      "name": "Chạm vùng đúng trên ảnh của giáo viên",
       "gameType": "SPOT_THE_TARGET",
       "generationLevel": 2,
       "bloomLevel": "REMEMBER",
@@ -189,8 +189,8 @@
       },
       "cpfPrimitives": [],
       "parameterBounds": { "minQuestions": 1, "maxQuestions": 15, "minChoices": 1, "maxChoices": 4 },
-      "avoidWhen": "Tránh khi không có hình cảnh rõ ràng có đúng một đối tượng duy nhất.",
-      "exampleSummary": "Tìm hình tròn hoặc con vật được nêu trong bức tranh nông trại."
+      "avoidWhen": "Tránh khi giáo viên không tự có ảnh, hoặc muốn tìm vật đúng giữa nhiều vật (dùng game vận động tự do).",
+      "exampleSummary": "Chạm đúng bộ phận được hỏi trên một bức ảnh giáo viên tải lên."
     },
     {
       "id": "cpf-tap-floating",

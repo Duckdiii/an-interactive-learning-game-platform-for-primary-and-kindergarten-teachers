@@ -47,6 +47,9 @@ public final class GeminiSemanticCurriculumEvidenceVerifier implements SemanticC
             Do not infer a numerical limit from the grade label or silently discard an unsupported part of a compound request.
             For Vietnamese preserve accents and distinguish reading, writing, listening and speaking; ambiguous unaccented words
             or missing reference passages require clarification when they change the learning objective.
+            For Vietnamese only, filling in or choosing a missing letter or rhyme (âm, vần such as an, ăn) practises reading
+            or spelling sounds correctly: a supplied candidate outcome about that directly supports the rhymes or letters the
+            teacher names, although it does not list each of them.
             For English distinguish listening, speaking, reading and writing. Do not replace a requested oral/listening skill
             with a vocabulary or written exercise just because some words match. Explicit length and complexity limits must hold.
             For Kindergarten use only the supplied COGNITIVE/LANGUAGE outcomes for the exact selected age. Subject is a legacy
@@ -65,11 +68,27 @@ public final class GeminiSemanticCurriculumEvidenceVerifier implements SemanticC
         this.reviewerModel = reviewerModel;
     }
 
+    private static final int ATTEMPTS = 2;
+
     @Override public Decision verify(String teacherTopic, Subject subject, GradeLevel grade, KindergartenAgeBand ageBand,
                                      List<CurriculumRAGService.RetrievedChunk> candidates) {
         if (teacherTopic == null || teacherTopic.isBlank() || subject == null || grade == null || candidates == null)
             throw new IllegalArgumentException("Invalid semantic curriculum verification input");
         if (candidates.isEmpty()) return new Decision(Status.INSUFFICIENT_EVIDENCE, "NO_CANDIDATES", List.of());
+        // Kết quả của AI hỏng (JSON sai, mã chunk bịa) hay lỗi mạng ngắn không phải quyết định về chương trình: thử lại một lần.
+        RuntimeException failure = null;
+        for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+            try {
+                return verifyOnce(teacherTopic, subject, grade, ageBand, candidates);
+            } catch (RuntimeException exception) {
+                failure = exception;
+            }
+        }
+        throw failure;
+    }
+
+    private Decision verifyOnce(String teacherTopic, Subject subject, GradeLevel grade, KindergartenAgeBand ageBand,
+                                List<CurriculumRAGService.RetrievedChunk> candidates) {
         try {
             var request = new Request(teacherTopic, subject, grade, ageBand, candidates);
             var format = ResponseFormat.builder().type(ResponseFormatType.JSON)
@@ -94,14 +113,15 @@ public final class GeminiSemanticCurriculumEvidenceVerifier implements SemanticC
                 || output.supportedChunkIds() == null) throw new IllegalStateException("Incomplete semantic decision");
         Set<String> candidateIds = candidates.stream().map(CurriculumRAGService.RetrievedChunk::chunkId)
                 .collect(java.util.stream.Collectors.toSet());
-        Set<String> selected = new HashSet<>(output.supportedChunkIds());
-        if (selected.size() != output.supportedChunkIds().size() || !candidateIds.containsAll(selected))
-            throw new IllegalStateException("Semantic verifier selected an unknown or duplicate chunk");
+        // Mã lặp chỉ gộp lại; mã không thuộc danh sách ứng viên vẫn là lỗi (không bao giờ nhận căn cứ AI bịa).
+        Set<String> selected = new java.util.LinkedHashSet<>(output.supportedChunkIds());
+        if (!candidateIds.containsAll(selected))
+            throw new IllegalStateException("Semantic verifier selected an unknown chunk");
         if (output.status() == Status.SUPPORTED && selected.isEmpty())
             throw new IllegalStateException("Supported result requires exact evidence IDs");
-        if (output.status() != Status.SUPPORTED && !selected.isEmpty())
-            throw new IllegalStateException("Non-supported result cannot include accepted evidence IDs");
-        return new Decision(output.status(), output.reasonCode(), output.supportedChunkIds());
+        // Kết quả "không đủ căn cứ/cần làm rõ" kèm mã chunk là mâu thuẫn vô hại: bỏ mã, giữ quyết định chặt hơn.
+        List<String> accepted = output.status() == Status.SUPPORTED ? List.copyOf(selected) : List.of();
+        return new Decision(output.status(), output.reasonCode(), accepted);
     }
 
     private record Request(String teacherTopic, Subject subject, GradeLevel grade, KindergartenAgeBand ageBand,

@@ -15,6 +15,8 @@ export interface Theme {
   mascotAvatar?: string
   /** URL SVG vector ảnh nền thế giới game (Stage 2.5 Asset Engine). */
   bgUrl?: string
+  /** Đích của đường hành trình (JourneyTrack). */
+  journeyGoal: string
   /** Biểu tượng tiến độ cho khung Bé: đã qua / chưa tới. */
   progress: { filled: string; empty: string }
 }

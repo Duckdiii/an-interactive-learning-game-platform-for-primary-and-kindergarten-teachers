@@ -96,3 +96,5 @@ Hình vector nhóm tạo bằng công cụ vẽ vector AI của Figma, trong fil
 Dây cờ, cửa sổ, đồng hồ, chậu cây (`bunting`, `window`, `clock`, `plant`) là SVG viết riêng cho dự án (2026-12-08), không dùng nguồn bên ngoài. `notebook-green` và `notebook-coral` là bản đổi màu của `notebook`.
 
 Ghi chú (2026-12-17): ảnh đội `teams/` (thỏ, gấu trúc, mèo, sư tử, chó, gà con) lấy từ gói Kenney Cube Pets 1.0, CC0 1.0.
+
+Ghi chú (2026-12-22): bộ `shapes/` gồm hình tròn, vuông, tam giác (đỏ, xanh, vàng), SVG viết riêng cho dự án.

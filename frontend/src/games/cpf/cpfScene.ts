@@ -215,6 +215,33 @@ export function stepWalker(
  * Đường ngắm của ná (AIM_SHOOT): viên bắn đi thẳng từ `from` theo hướng `dir` tới mép sân. Trả điểm cuối và vật lựa chọn
  * của `targetEntityId` đầu tiên nằm trên đường đi (dò từng bước bằng đúng ô va chạm 24px của viên bắn).
  */
+/** Hướng mũi tên trong hình `object.bow` (chỉ lên phải); vật bắn khác không xoay. */
+const BOW_HEADING_DEG = -45
+const RECOIL_MS = 250
+
+/**
+ * Dáng vật bắn: xoay theo hướng ngắm, lùi theo tay kéo, giật nhẹ sau khi bắn, lúc chờ thì đung đưa. Giảm chuyển động thì chỉ còn
+ * phần trẻ tự điều khiển (xoay và kéo).
+ */
+export function shooterPose(input: {
+  assetId: string
+  dir: { x: number; y: number } | null
+  pull: number
+  sinceShotMs: number
+  now: number
+  reducedMotion: boolean
+}): { rotation: number; dx: number; dy: number } {
+  const { assetId, dir, pull, sinceShotMs, now, reducedMotion } = input
+  const length = dir ? Math.hypot(dir.x, dir.y) : 0
+  const ux = dir && length ? dir.x / length : 0
+  const uy = dir && length ? dir.y / length : -1
+  const recoil = !reducedMotion && sinceShotMs < RECOIL_MS ? 18 * (1 - sinceShotMs / RECOIL_MS) : 0
+  const back = Math.min(pull, 120) * 0.25 + recoil
+  const sway = !reducedMotion && !pull ? Math.sin(now / 600) * 4 : 0
+  const aimed = (Math.atan2(uy, ux) * 180) / Math.PI - BOW_HEADING_DEG
+  return { rotation: assetId === 'object.bow' ? aimed + sway : sway, dx: -ux * back, dy: -uy * back }
+}
+
 export function traceShot(
   instances: CpfInstance[],
   targetEntityId: string,

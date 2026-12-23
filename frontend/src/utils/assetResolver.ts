@@ -28,6 +28,16 @@ export interface AssetItem {
 }
 
 export const ASSET_CATALOG: readonly AssetItem[] = [
+  // Ô màu cho bài nhận biết màu; từ khóa hai chữ để chữ "cam", "đen" đứng riêng không bị gán ô màu.
+  { id: 'color-red', name: 'Màu đỏ', category: 'objects', url: '/assets/shapes/circle-red.svg', keywords: ['mau do'] },
+  { id: 'color-blue', name: 'Màu xanh dương', category: 'objects', url: '/assets/shapes/circle-blue.svg', keywords: ['mau xanh duong'] },
+  { id: 'color-yellow', name: 'Màu vàng', category: 'objects', url: '/assets/shapes/circle-yellow.svg', keywords: ['mau vang'] },
+  { id: 'color-green', name: 'Màu xanh lá', category: 'objects', url: '/assets/shapes/circle-green.svg', keywords: ['mau xanh la'] },
+  { id: 'color-orange', name: 'Màu cam', category: 'objects', url: '/assets/shapes/circle-orange.svg', keywords: ['mau cam'] },
+  { id: 'color-purple', name: 'Màu tím', category: 'objects', url: '/assets/shapes/circle-purple.svg', keywords: ['mau tim'] },
+  { id: 'color-pink', name: 'Màu hồng', category: 'objects', url: '/assets/shapes/circle-pink.svg', keywords: ['mau hong'] },
+  { id: 'color-black', name: 'Màu đen', category: 'objects', url: '/assets/shapes/circle-black.svg', keywords: ['mau den'] },
+
   // Chữ số 1 - 10
   { id: 'num-1', name: 'Số 1', category: 'numbers', url: '/assets/numbers/number-1.svg', keywords: ['so 1', '1', 'so mot', 'one', 'first'] },
   { id: 'num-2', name: 'Số 2', category: 'numbers', url: '/assets/numbers/number-2.svg', keywords: ['so 2', '2', 'so hai', 'two', 'second'] },
@@ -400,7 +410,10 @@ export function normalizeKeyword(value: string): string {
 }
 
 // Tạo danh sách phẳng tất cả từ khóa xếp theo độ dài giảm dần (từ ghép được ưu tiên trước từ đơn)
-const KEYWORD_MAP = ASSET_CATALOG.flatMap((item) =>
+// Ô màu không khớp theo chữ: "con mèo màu đen" phải ra mèo, không ra chấm đen.
+const MATCHABLE = ASSET_CATALOG.filter((item) => !item.id.startsWith('color-'))
+
+const KEYWORD_MAP = MATCHABLE.flatMap((item) =>
   item.keywords.map((kw) => ({ kw: normalizeKeyword(kw), url: item.url }))
 ).sort((a, b) => b.kw.length - a.kw.length)
 
@@ -442,6 +455,9 @@ export const LETTER_ASSOCIATION_MAP: Record<string, { name: string; url: string 
  * Ưu tiên tra cứu `visualPrompt`, nếu không có thì tra cứu `text`.
  */
 export function resolveAssetUrl(text?: string, visualPrompt?: string): string | null {
+  // Thẻ là phép tính thì không đoán hình: hình số "10" trên thẻ "30+10" trông như đáp án.
+  if (text && /\d(\s*[-+−–×÷*/xX]\s*|\s+:\s+)\d/.test(text)) return null
+
   const candidates = [visualPrompt, text].filter(Boolean) as string[]
 
   for (const raw of candidates) {
@@ -473,7 +489,7 @@ export function findCatalogItemsInText(text: string): AssetItem[] {
   const matches: { item: AssetItem; length: number }[] = []
   const seenUrls = new Set<string>()
 
-  for (const item of ASSET_CATALOG) {
+  for (const item of MATCHABLE) {
     if (seenUrls.has(item.url)) continue
     // Từ khóa dài nhất khớp được của vật này: "bong bay" (bóng bay) phải thắng "bong" (quả bóng).
     const length = Math.max(
@@ -638,10 +654,11 @@ export function enrichGameWithAssets<T extends { gameType: string; questions: un
       })
     }
   } else if (game.gameType === 'MEMORY_CARD') {
-    for (const q of game.questions as Array<{ pairs?: Array<{ content: { text?: string; visualPrompt?: string; imageUrl?: string } }> }>) {
+    for (const q of game.questions as Array<{ pairs?: Array<{ content: { text?: string; visualPrompt?: string; imageUrl?: string }; match?: unknown }> }>) {
       if (!Array.isArray(q.pairs)) continue
       q.pairs.forEach((pair, idx) => {
-        if (!pair.content.imageUrl) {
+        // Cặp hai mặt khác nhau: hình đoán hay hình dự phòng trên mặt chữ sẽ gây nhiễu, giữ nguyên.
+        if (!pair.content.imageUrl && !pair.match) {
           const url = resolveAssetUrl(pair.content.text, pair.content.visualPrompt)
           pair.content.imageUrl = url || pool[idx % pool.length]
         }

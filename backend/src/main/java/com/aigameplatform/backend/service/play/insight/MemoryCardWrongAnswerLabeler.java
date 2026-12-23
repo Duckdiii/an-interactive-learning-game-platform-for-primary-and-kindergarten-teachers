@@ -3,6 +3,7 @@ package com.aigameplatform.backend.service.play.insight;
 import com.aigameplatform.backend.entity.question.MemoryCardQuestion;
 import com.aigameplatform.backend.entity.question.QuestionGame;
 import com.aigameplatform.backend.entity.question.embedded.MemoryPair;
+import com.aigameplatform.backend.entity.question.embedded.PairSide;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,10 @@ public class MemoryCardWrongAnswerLabeler implements WrongAnswerLabeler {
         return labels(question, index, salt, answer).stream().findFirst();
     }
 
+    private static String faceText(PairSide side) {
+        return side.getText() == null || side.getText().isBlank() ? side.getVisualPrompt() : side.getText();
+    }
+
     @Override
     public List<String> labels(QuestionGame question, int index, String salt, JsonNode answer) {
         JsonNode wrong = answer.path("wrongPairs");
@@ -35,8 +40,9 @@ public class MemoryCardWrongAnswerLabeler implements WrongAnswerLabeler {
         Map<String, String> faces = new HashMap<>();
         for (MemoryPair pair : ((MemoryCardQuestion) question).getPairs()) {
             if (pair.getContent() == null) continue;
-            String text = pair.getContent().getText();
-            faces.put(pair.getPairId(), text == null || text.isBlank() ? pair.getContent().getVisualPrompt() : text);
+            String face = faceText(pair.getContent());
+            if (pair.getMatch() != null) face = face + " = " + faceText(pair.getMatch());
+            faces.put(pair.getPairId(), face);
         }
         List<String> labels = new ArrayList<>();
         for (JsonNode pair : wrong) {

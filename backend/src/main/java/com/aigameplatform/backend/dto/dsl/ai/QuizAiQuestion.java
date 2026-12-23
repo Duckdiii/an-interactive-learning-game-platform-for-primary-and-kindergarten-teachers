@@ -11,7 +11,8 @@ public record QuizAiQuestion(
         int correctIndex,
         String visualPrompt,
         String audioText,
-        String asset) implements AiQuestion {
+        String asset,
+        String explanation) implements AiQuestion {
 
     @Override
     public List<String> problems() {

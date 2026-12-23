@@ -331,4 +331,18 @@ class GameContentStrategyMappingTest {
 
         assertThat(dsl.gameType()).isEqualTo(GameType.ORDERING);
     }
+
+    @Test
+    void memorySecondFaceSurvivesTheEntityRoundTrip() throws Exception {
+        var json = (tools.jackson.databind.node.ObjectNode) MAPPER.readTree(resource("/dsl-examples/", GameType.MEMORY_CARD));
+        ((tools.jackson.databind.node.ObjectNode) json.path("questions").get(0).path("pairs").get(0))
+                .putObject("match").put("text", "7");
+        var strategy = STRATEGIES.get(GameType.MEMORY_CARD);
+
+        var back = strategy.toQuestionDsl(strategy.parseToQuestions(json.toString()).get(0), "q1");
+
+        var pairs = ((com.aigameplatform.backend.dto.dsl.MemoryCardQuestionDsl) back).pairs();
+        assertThat(pairs.get(0).match().text()).isEqualTo("7");
+        assertThat(pairs.get(1).match()).isNull();
+    }
 }

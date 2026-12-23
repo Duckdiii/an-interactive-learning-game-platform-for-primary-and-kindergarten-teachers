@@ -1,12 +1,15 @@
 import { viText } from '../../constants/viText'
 import { useUiProfile } from '../profile/useUiProfile'
 import { useTheme } from '../theme/useTheme'
+import JourneyTrack from '../theme/JourneyTrack'
+import LivelyMascot from '../theme/LivelyMascot'
+import TouchFx from '../theme/TouchFx'
 import PlayScenery from '../theme/PlayScenery'
 import ShellFooter from './ShellFooter'
 import type { ShellProps } from './types'
 
 /** Khung Học sinh (lớp 2 đến 5): tên game và "Câu x/y", đồng hồ và điểm ở thanh trên, thanh phản hồi dính đáy. */
-export default function StudentShell({ title, progress, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, scene, children }: ShellProps) {
+export default function StudentShell({ title, progress, answered = false, cheer = false, encourage, quiet, voice, score, remainingSeconds, mascot, feedback, showHotkeyHint, onPause, extraControls, embedded, scene, children }: ShellProps) {
   const { band } = useUiProfile()
   const theme = useTheme()
   const showTimer = typeof remainingSeconds === 'number'
@@ -35,25 +38,15 @@ export default function StudentShell({ title, progress, score, remainingSeconds,
       </header>
       <main className="relative z-10 flex flex-1 flex-col play-safe-x [--play-pad-x:0px]">
         <div className="landscape-board flex flex-1 flex-col w-full rounded-3xl border-4 border-play-outline bg-play-surface/90 shadow-xl backdrop-blur-xs overflow-hidden">
+          <TouchFx answered={answered} />
+          <JourneyTrack done={progress.current - (answered ? 0 : 1)} total={progress.total} cheer={cheer} />
           {children}
         </div>
       </main>
       <ShellFooter feedback={feedback} showHotkeyHint={showHotkeyHint} />
 
-      {/* Linh vật Mascot đồng hành góc dưới màn hình có hiệu ứng thở nhẹ (Idle Breathing) */}
-      {theme.mascotAvatar ? (
-        <div
-          aria-hidden="true"
-          className="landscape-decoration pointer-events-none hidden md:block absolute bottom-3 right-3 z-20 select-none animate-mascot-idle"
-        >
-          <img
-            src={theme.mascotAvatar}
-            alt=""
-            aria-hidden="true"
-            className="h-14 w-14 drop-shadow-md sm:h-18 sm:w-18"
-          />
-        </div>
-      ) : null}
+      <LivelyMascot answered={answered} cheer={cheer} encourage={encourage} quiet={quiet} voice={voice}
+        className="landscape-decoration hidden md:block absolute bottom-3 right-3 z-20 text-center" />
     </div>
   )
 }

@@ -99,7 +99,7 @@ class DslGameContentHandlerTest {
         DslGameContentHandler reviser = new DslGameContentHandler(generation, validation,
                 new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER)), MAPPER);
         ObjectNode current = (ObjectNode) quiz();
-        ((ObjectNode) current.path("metadata")).putObject("presentation").put("world", "ocean");
+        ((ObjectNode) current.path("metadata")).putObject("presentation").put("world", "ocean").put("music", "none");
         current.put("gameId", "g").put("status", "DRAFT").put("updatedAt", "t");
         // AI trả game không có cách trình bày và không có đường dẫn hình/âm thanh (đầu ra AI không mang được).
         ObjectNode fromAi = (ObjectNode) quiz();
@@ -113,9 +113,28 @@ class DslGameContentHandlerTest {
         assertThat(revision.getValue().currentGame()).doesNotContain("updatedAt").contains("Ví dụ QUIZ");
         assertThat(revision.getValue().instruction()).isEqualTo("dễ hơn");
         assertThat(revised.path("metadata").path("presentation").path("world").asString()).isEqualTo("ocean");
+        assertThat(revised.path("metadata").path("presentation").path("music").asString()).isEqualTo("none");
         assertThat(revised.path("questions").get(0).path("imageUrl").asString())
                 .isEqualTo(quiz().path("questions").get(0).path("imageUrl").asString());
         assertThat(revised.has("gameId")).isFalse();
+    }
+
+    @Test
+    void regenerateKeepsThePresentationAndMusicTheTeacherChose() throws Exception {
+        GameGenerationService generation = mock(GameGenerationService.class);
+        GameValidationService validation = new GameValidationService(GameTestFixtures.schemaAndBusinessRuleValidators(MAPPER), MAPPER);
+        DslGameContentHandler regenerator = new DslGameContentHandler(generation, validation,
+                new GameContentStrategyRegistry(GameTestFixtures.strategies(MAPPER)), MAPPER);
+        ObjectNode current = (ObjectNode) quiz();
+        ((ObjectNode) current.path("metadata")).putObject("presentation").put("world", "ocean").put("music", "none");
+        org.mockito.Mockito.when(generation.regenerateGame(org.mockito.ArgumentMatchers.eq(GameType.QUIZ), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(validation.validate((ObjectNode) quiz()).game());
+
+        ObjectNode preview = regenerator.regenerate(current,
+                new com.aigameplatform.backend.dto.request.RegenerateGameRequest(null, null, null));
+
+        assertThat(preview.path("metadata").path("presentation").path("world").asString()).isEqualTo("ocean");
+        assertThat(preview.path("metadata").path("presentation").path("music").asString()).isEqualTo("none");
     }
 
     @Test

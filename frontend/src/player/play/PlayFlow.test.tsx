@@ -29,7 +29,7 @@ vi.mock('canvas-confetti', () => ({ default: vi.fn() }))
 const feedbackClips = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>())
 const feedbackPlaying = vi.hoisted(() => vi.fn(() => false))
 const music = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }))
-vi.mock('../audio/backgroundMusic', () => ({ createBackgroundMusic: () => music }))
+vi.mock('../audio/backgroundMusic', () => ({ createBackgroundMusic: () => music, musicUrlForTheme: () => '/x.ogg' }))
 vi.mock('howler', () => ({ Howl: class {
   play = vi.fn()
   playing = feedbackPlaying
@@ -195,6 +195,39 @@ describe('tự chuyển câu khi học sinh tự chơi trên thiết bị cảm 
   })
 })
 
+describe('màn chuyển cảnh giữa hai câu', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) => ({
+      matches: media === '(prefers-reduced-motion: no-preference)', media, onchange: null,
+      addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(),
+    }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('hiện số câu sắp tới, tự qua sau 800ms hoặc khi chạm; câu mới chỉ dựng sau đó', async () => {
+    openPlay('MOCK00')
+    await start()
+    await screen.findByRole('img', { name: 'Câu 1/3' })
+
+    tap('3')
+    await screen.findByRole('button', { name: 'Câu tiếp theo' })
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    expect(screen.getByRole('button', { name: /Câu 2\/3/ })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Câu 2/3' })).not.toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(799) })
+    expect(screen.getByRole('button', { name: /Câu 2\/3/ })).toHaveFocus()
+    await act(async () => { await vi.advanceTimersByTimeAsync(1) })
+    expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
+
+    vi.useRealTimers()
+    tap('4')
+    await next()
+    fireEvent.click(screen.getByRole('button', { name: /Câu 3\/3/ }))
+    expect(screen.getByRole('img', { name: 'Câu 3/3' })).toBeInTheDocument()
+  })
+})
+
 it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên chơi mô phỏng', async () => {
   openPlay('MOCK03')
   await start()
@@ -204,11 +237,11 @@ it('AUDIO_VISUAL_MATCH: trẻ chọn hình và nhận phản hồi từ phiên c
   expect(screen.queryByText(/chưa hỗ trợ/i)).not.toBeInTheDocument()
 })
 
-it('TC-41-0004: Esc dừng nhạc và chỉ phát lại nếu học sinh đã bật nhạc', async () => {
+it('TC-41-0004: Esc dừng nhạc và chỉ phát lại nếu học sinh không tắt nhạc', async () => {
   openPlay('MOCK00')
   await start()
   const toggle = await screen.findByRole('button', { name: 'Nhạc nền' })
-  fireEvent.click(toggle)
+  // Nhạc mặc định bật.
   expect(toggle).toHaveAttribute('aria-pressed', 'true')
   music.stop.mockClear()
   press('Escape')
@@ -740,10 +773,28 @@ describe('màn trước khi chơi (P2.2)', () => {
     expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
   })
 
-  it('âm thanh bị chặn: khung Bé thấy "Chạm để bắt đầu", chạm xong thấy câu hỏi', async () => {
+  it('chạm Bắt đầu là đủ mở âm thanh, không hỏi chạm lần hai', async () => {
     setAudioLockSimulated(true)
     openPlay('MOCK00')
     await start()
+
+    expect(await screen.findByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
+    expect(screen.queryByText('Chạm để bắt đầu')).not.toBeInTheDocument()
+  })
+
+  it('tự vào chơi lại khi có mạng (không có cú chạm) mà âm thanh bị chặn: hiện "Chạm để bắt đầu", chạm xong thấy câu hỏi', async () => {
+    openPlay('MOCK00')
+    await screen.findByRole('button', { name: 'Bắt đầu' })
+    setMockScenario('error')
+    await start()
+    await screen.findByText(/mã lỗi NET-01/)
+
+    setMockScenario('normal')
+    setAudioLockSimulated(true)
+    await waitFor(() => {
+      if (screen.queryByText(/mã lỗi NET-01/)) fireEvent(window, new Event('online'))
+      expect(screen.getByRole('button', { name: /Chạm để bắt đầu/ })).toBeInTheDocument()
+    })
 
     fireEvent.click(await screen.findByRole('button', { name: /Chạm để bắt đầu/ }))
 
@@ -1200,7 +1251,7 @@ describe('phím tắt (P2.6)', () => {
     expect(await screen.findByText('Có đúng 3 con mèo đang đứng cạnh nhau.')).toBeInTheDocument()
   })
 
-  it('trên thiết bị cảm ứng: có lời giải thích (FLD-13) thì không tự chuyển câu sau 1.5s', async () => {
+  it('trên thiết bị cảm ứng: khung Bé có lời giải thích (FLD-13) thì chờ 5s rồi mới tự chuyển câu', async () => {
     vi.spyOn(MockPlayerApi.prototype, 'submitInteraction').mockResolvedValueOnce({
       status: 'CORRECT',
       isCorrect: true,
@@ -1217,12 +1268,13 @@ describe('phím tắt (P2.6)', () => {
     vi.useFakeTimers()
     fireEvent.click(option)
     await act(async () => { await Promise.resolve() })
-    await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_900) })
 
     expect(screen.getByText('Hãy đếm chậm từng con vật để không sót nhé.')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Câu 1/3' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Câu tiếp theo' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
     expect(screen.getByRole('img', { name: 'Câu 2/3' })).toBeInTheDocument()
     rotate(false)
   })

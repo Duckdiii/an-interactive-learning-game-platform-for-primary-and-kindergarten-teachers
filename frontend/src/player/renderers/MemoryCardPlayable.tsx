@@ -1,3 +1,5 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
+import { seededShuffle } from '../../games/common/seededDerangement'
 import { useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { playSound } from '../../games/common/sound'
@@ -17,6 +19,7 @@ interface CardItem {
   id: string
   pairId: string
   content: PairSide
+  twoFaced: boolean
 }
 
 /**
@@ -43,27 +46,19 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
   const cards = useMemo<CardItem[]>(() => {
     const list: CardItem[] = []
     for (const pair of question.pairs) {
-      list.push({ id: `${pair.pairId}-a`, pairId: pair.pairId, content: pair.content })
-      list.push({ id: `${pair.pairId}-b`, pairId: pair.pairId, content: pair.content })
+      const twoFaced = Boolean(pair.match)
+      list.push({ id: `${pair.pairId}-a`, pairId: pair.pairId, content: pair.content, twoFaced })
+      list.push({ id: `${pair.pairId}-b`, pairId: pair.pairId, content: pair.match ?? pair.content, twoFaced })
     }
 
-    let seed = 0
-    for (let i = 0; i < question.id.length; i++) {
-      seed = (seed * 31 + question.id.charCodeAt(i)) & 0xffffffff
-    }
-
-    return [...list].sort((a, b) => {
-      const valA = (a.id.charCodeAt(0) * 17 + a.id.charCodeAt(a.id.length - 1) + seed) % 23
-      const valB = (b.id.charCodeAt(0) * 17 + b.id.charCodeAt(b.id.length - 1) + seed) % 23
-      return valA - valB
-    })
+    return seededShuffle(list, question.id)
   }, [question.id, question.pairs])
 
   const submitAnswer = async (matched: string[], flipCount: number) => {
     setSubmitFailed(false)
     try {
       const result = await onSubmit({ matchedPairIds: matched, flips: flipCount, wrongPairs })
-      if (result.isCorrect) playSound('/sounds/correct.wav')
+      if (result.isCorrect) playSound(feedbackSound('correct'))
     } catch {
       setSubmitFailed(true)
     }
@@ -92,7 +87,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
 
       if (firstCard.pairId === card.pairId) {
         // Khớp cặp!
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         const nextMatched = [...matchedPairIds, card.pairId]
         setMatchedPairIds(nextMatched)
         setFlippedCardIds([])
@@ -165,7 +160,7 @@ export default function MemoryCardPlayable({ question, profile, onSubmit, answer
                 isFlipped ? (isMatched ? 'scale-95' : '-translate-y-1') : 'cursor-pointer hover:scale-105 active:scale-95',
               ].filter(Boolean).join(' ')}
             >
-              <MemoryCardFaces content={card.content} cardStyle={cardStyle} flipped={isFlipped} showContent={showContent} matched={isMatched} />
+              <MemoryCardFaces content={card.content} guessPicture={!card.twoFaced} cardStyle={cardStyle} flipped={isFlipped} showContent={showContent} matched={isMatched} />
             </button>
           )
         })}

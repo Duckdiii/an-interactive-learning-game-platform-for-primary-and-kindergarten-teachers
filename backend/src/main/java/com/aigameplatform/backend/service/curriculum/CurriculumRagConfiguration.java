@@ -84,13 +84,13 @@ public class CurriculumRagConfiguration {
     @Lazy
     ChatModel curriculumSemanticVerifierChatModel(
             @Value("${app.ai.gemini.api-key:}") String apiKey,
-            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String modelName,
+            @Value("${app.ai.gemini.model:gemini-3.8-flash}") String modelName,
             @Value("${app.ai.fallback.enabled:true}") boolean fallbackEnabled,
             @Value("${app.ai.fallback.provider:auto}") String fallbackProvider,
             @Value("${app.ai.fallback.primary-retries:2}") int primaryRetries,
             @Value("${app.ai.fallback.retry-backoff-ms:250}") long retryBackoffMs,
             @Value("${app.ai.fallback.gemini.api-key:}") String fallbackGeminiApiKey,
-            @Value("${app.ai.fallback.gemini.model:gemini-2.5-flash}") String fallbackGeminiModel,
+            @Value("${app.ai.fallback.gemini.model:gemini-3.8-flash}") String fallbackGeminiModel,
             @Value("${app.ai.fallback.openai.base-url:https://api.openai.com}") String openAiBaseUrl,
             @Value("${app.ai.fallback.openai.api-key:}") String openAiApiKey,
             @Value("${app.ai.fallback.openai.model:gpt-4o-mini}") String openAiModel,
@@ -118,7 +118,7 @@ public class CurriculumRagConfiguration {
     SemanticCurriculumEvidenceVerifier semanticCurriculumEvidenceVerifier(
             @Qualifier("curriculumSemanticVerifierChatModel") ChatModel model,
             tools.jackson.databind.json.JsonMapper mapper,
-            @Value("${app.ai.gemini.model:gemini-2.5-flash}") String modelName) {
+            @Value("${app.ai.gemini.model:gemini-3.8-flash}") String modelName) {
         return new GeminiSemanticCurriculumEvidenceVerifier(model, mapper, modelName);
     }
 

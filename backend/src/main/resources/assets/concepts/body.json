@@ -1,0 +1,19 @@
+{
+  "description": "Đồ thị khái niệm nhóm body: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"body","labelVi":"Bộ phận cơ thể","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"body.cai-tai","labelVi":"Cái tai","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-ear"]},
+    {"id":"body.con-mat","labelVi":"Con mắt","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-eye"]},
+    {"id":"body.cai-mui","labelVi":"Cái mũi","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-nose"]},
+    {"id":"body.cai-mieng","labelVi":"Cái miệng","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-mouth"]},
+    {"id":"body.ban-tay","labelVi":"Bàn tay","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-hand"]},
+    {"id":"body.ban-chan","labelVi":"Bàn chân","parent":"body","synonyms":["chân"],"confusableWith":[],"assets":["fluent-body-foot"]},
+    {"id":"body.cai-chan","labelVi":"Cái chân","parent":"body","synonyms":[],"confusableWith":[],"assets":["fluent-body-leg"]},
+    {"id":"body.cai-rang","labelVi":"Cái răng","parent":"body","synonyms":["răng"],"confusableWith":[],"assets":["fluent-body-tooth"]},
+    {"id":"body.cai-dau","labelVi":"Cái đầu","parent":"body","synonyms":["đầu"],"confusableWith":[],"assets":["custom-body-head"]},
+    {"id":"body.doi-vai","labelVi":"Đôi vai","parent":"body","synonyms":["vai"],"confusableWith":[],"assets":["custom-body-shoulder"]},
+    {"id":"body.dau-goi","labelVi":"Đầu gối","parent":"body","synonyms":[],"confusableWith":[],"assets":["custom-body-knee"]},
+    {"id":"body.ngon-chan","labelVi":"Ngón chân","parent":"body","synonyms":[],"confusableWith":[],"assets":["custom-body-toe"]},
+    {"id":"body.cai-luoi","labelVi":"Cái lưỡi","parent":"body","synonyms":["lưỡi"],"confusableWith":[],"assets":["fluent-body-tongue"]}
+  ]
+}

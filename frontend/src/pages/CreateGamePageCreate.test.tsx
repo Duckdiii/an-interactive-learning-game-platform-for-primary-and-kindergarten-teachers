@@ -90,7 +90,10 @@ const probe = () => screen.getByTestId('location').textContent ?? ''
 // Điền ý tưởng kèm giáo án rồi sang bước đề xuất (chờ có thẻ "Dùng kiểu này"); không có giáo án thì đường mô tả sang khung chat.
 async function toSuggestions(user: ReturnType<typeof userEvent.setup>) {
   // Giáo án cần có môn và khối.
-  if (!screen.queryByRole('button', { name: /^Lớp [1-5]$/, pressed: true })) await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
+  if (!screen.queryByRole('button', { name: /^(Mầm non|Tiểu học · Lớp [1-5])$/, pressed: true })) {
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
+    await user.click(screen.getByRole('button', { name: 'Lớp 1' }))
+  }
   if (!screen.queryByRole('button', { name: 'Toán', pressed: true })) await user.click(screen.getByRole('button', { name: 'Toán' }))
   fireEvent.change(screen.getByLabelText('Ý tưởng bài học'), { target: { value: IDEA } })
   const lesson = new File(['x'], 'giao-an.pdf', { type: 'application/pdf' })
@@ -164,12 +167,12 @@ describe('tạo một game', () => {
     renderFlow()
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Toán', pressed: true })).toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Lớp 1', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tiểu học · Lớp 1', pressed: true })).toBeInTheDocument()
     const classroom = await screen.findByLabelText('Lớp học')
     await user.selectOptions(classroom, 'c1')
-    expect(screen.getByRole('button', { name: 'Lớp 2', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tiểu học · Lớp 2', pressed: true })).toBeInTheDocument()
     await user.selectOptions(classroom, '')
-    expect(screen.getByRole('button', { name: 'Lớp 1', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tiểu học · Lớp 1', pressed: true })).toBeInTheDocument()
     await user.selectOptions(classroom, 'c1')
     await toSuggestions(user)
     await user.click(createButton())
@@ -183,7 +186,7 @@ describe('tạo một game', () => {
     const user = userEvent.setup()
 
     renderFlow()
-    await user.click(screen.getByRole('button', { name: 'Lớp 2–5' }))
+    await user.click(screen.getByRole('button', { name: /^Tiểu học/ }))
     await user.click(screen.getByRole('button', { name: 'Lớp 2' }))
     await user.click(screen.getByRole('button', { name: 'Toán' }))
     await toSuggestions(user)
@@ -233,7 +236,7 @@ describe('tạo một game', () => {
 })
 
 describe('lỗi một phần và thử lại', () => {
-  it('lỗi tạm thời: hiện câu riêng và nút "Thử lại phần còn thiếu"; ở lại trang, tiêu điểm vào khối kết quả; KHÔNG tự thử lại', async () => {
+  it('lỗi tạm thời: hiện câu riêng và nút "Thử lại phần còn thiếu"; ở lại trang, tiêu điểm vào khối kết quả; quá hạn chỉ tự thử lại một lần', async () => {
     const user = userEvent.setup()
 
     setMockGenerateFailure(SUGGESTED[0], 'timeout')
@@ -252,7 +255,7 @@ describe('lỗi một phần và thử lại', () => {
     expect(listMockGames(NO_FILTERS)).toHaveLength(10)
 
     await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(getMockGenerateCalls()).toBe(1)
+    expect(getMockGenerateCalls()).toBe(2)
   })
 
   it('"Thử lại phần còn thiếu" tạo lại đúng kiểu đã chọn; xong thì vào trình soạn thảo', async () => {
@@ -268,7 +271,7 @@ describe('lỗi một phần và thử lại', () => {
     await user.click(screen.getByRole('button', { name: 'Thử lại phần còn thiếu' }))
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
-    expect(getMockGenerateCalls()).toBe(2)
+    expect(getMockGenerateCalls()).toBe(3)
     expect(getMockGame('mock-game-11').gameType).toBe(SUGGESTED[0])
   })
 
@@ -352,7 +355,7 @@ describe('lỗi một phần và thử lại', () => {
     await useOption(user, 1)
 
     await waitFor(() => expect(probe()).toMatch(/^\/workspace\/editor\?gameId=mock-game-11\|/), SLOW)
-    expect(getMockGenerateCalls()).toBe(2)
+    expect(getMockGenerateCalls()).toBe(3)
     expect(getMockGame('mock-game-11').gameType).toBe(SUGGESTED[1])
   })
 

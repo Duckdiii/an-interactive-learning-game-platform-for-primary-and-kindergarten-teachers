@@ -45,6 +45,17 @@ function placeLetter(letter: string, slotIndex: number) {
 }
 
 describe('WordScrambleRenderer Component', () => {
+  it('nộp từ nhiều tiếng có đúng khoảng trắng dù đề học sinh chỉ cho số chữ mỗi tiếng', () => {
+    const onAnswered = vi.fn(() => ({ isCorrect: true }))
+    render(<WordScrambleRenderer mode="play" onAnswered={onAnswered}
+      question={{ id: 'ws_2', timeLimitSeconds: 60, points: 20, scrambledLetters: ['s', 'á', 'b', 'ĩ', 'c'], wordLengths: [3, 2] }} />)
+
+    ;['b', 'á', 'c', 's', 'ĩ'].forEach((letter, slot) => placeLetter(letter, slot))
+    fireEvent.click(screen.getByText('Xong rồi!'))
+
+    expect(onAnswered).toHaveBeenCalledWith('bác sĩ')
+  })
+
   it('renders prompt, letter tiles, and confirm button', () => {
     render(<WordScrambleRenderer mode="preview" question={sampleQuestion} />)
 

@@ -27,7 +27,6 @@ import com.aigameplatform.backend.service.curriculum.review.GameCurriculumReview
 import com.aigameplatform.backend.service.curriculum.review.CurriculumEvidence;
 import com.aigameplatform.backend.service.generation.GeneratedContentReviewer;
 import com.aigameplatform.backend.exception.GeneratedContentUnverifiedException;
-import com.aigameplatform.backend.exception.CurriculumEvidenceNotFoundException;
 import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import java.net.URI;
 import java.security.SecureRandom;
@@ -161,6 +160,7 @@ public class GamePublicationService {
         }
         game.setTitle(dsl.metadata().title());
         game.setTopic(dsl.metadata().topic());
+        game.setTimerEnabled(dsl.metadata().timerOn());
         game.setSubject(dsl.metadata().subject());
         game.setGrade(dsl.metadata().gradeLevel());
         game.setSchemaVersion(dsl.schemaVersion());
@@ -192,12 +192,9 @@ public class GamePublicationService {
         } catch (ApiException notFound) {
             if (notFound.getErrorCode() != ErrorCode.NOT_FOUND) throw notFound;
         }
-        if (curriculumRagEnabled && evidence.chunks().isEmpty())
-            throw new CurriculumEvidenceNotFoundException("Không tìm thấy căn cứ chương trình để kiểm tra lại trò chơi");
         if (evidence.chunks().stream().anyMatch(chunk -> chunk.subject() != game.metadata().subject()
                 || chunk.gradeLevel() != game.metadata().gradeLevel()))
-            throw new CurriculumEvidenceNotFoundException(
-                    "Căn cứ chương trình không thuộc môn và lớp hiện tại; cần tạo lại trò chơi với phạm vi đúng");
+            evidence = CurriculumEvidence.empty(); // đổi môn/lớp sau khi sinh: vẫn rà đáp án, không dùng căn cứ cũ
         GeneratedContentReviewer reviewer = reviewerProvider.getIfAvailable();
         if (reviewer == null) throw new GeneratedContentUnverifiedException("SEMANTIC_CONTENT_REVIEWER_UNAVAILABLE");
         GeneratedContentReviewer.Result decision;

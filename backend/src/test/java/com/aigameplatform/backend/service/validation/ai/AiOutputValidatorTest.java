@@ -105,6 +105,14 @@ class AiOutputValidatorTest {
     // ---- JSON hỏng ----
 
     @Test
+    void theQuizExplanationIsOptionalButNeitherEmptyNorTooLong() {
+        String quiz = "{\"questions\":[{\"text\":\"1 + 1?\",\"options\":[\"1\",\"2\"],\"correctIndex\":1,\"explanation\":\"%s\"}]}";
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("Một thêm một là hai.")).valid()).isTrue();
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("")).valid()).isFalse();
+        assertThat(validator.validate(GameType.QUIZ, quiz.formatted("a".repeat(301))).valid()).isFalse();
+    }
+
+    @Test
     void malformedBlankAndFencedJsonAreReported() {
         assertThat(validator.validate(GameType.QUIZ, "{ \"questions\": [").errors()).hasSize(1);
         assertThat(validator.validate(GameType.QUIZ, "  ").valid()).isFalse();
@@ -234,5 +242,16 @@ class AiOutputValidatorTest {
 
         assertThat(validate(GameType.QUIZ, json).errors())
                 .extracting(ValidationError::path).containsExactly("$.questions[0]", "$.questions[1]");
+    }
+
+    @Test
+    void memoryMatchNeedsAVisualPrompt() throws IOException {
+        ObjectNode json = (ObjectNode) MAPPER.readTree(exampleText(GameType.MEMORY_CARD));
+        ObjectNode match = ((ObjectNode) json.path("questions").get(0).path("pairs").get(0)).putObject("match");
+        match.put("visualPrompt", "số bảy").put("text", "7");
+        assertThat(validate(GameType.MEMORY_CARD, json).valid()).isTrue();
+
+        match.remove("visualPrompt");
+        assertThat(validate(GameType.MEMORY_CARD, json).valid()).isFalse();
     }
 }

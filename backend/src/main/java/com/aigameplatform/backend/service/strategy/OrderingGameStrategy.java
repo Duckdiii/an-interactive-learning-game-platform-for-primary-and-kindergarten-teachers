@@ -16,6 +16,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -27,8 +28,30 @@ public class OrderingGameStrategy extends GameContentStrategy<OrderingQuestionDs
                 Bạn tạo game ORDERING để người chơi sắp xếp các bước theo thứ tự đúng.
                 Dùng steps đúng schema; mỗi bước có text và correctPosition là vị trí đúng (đánh số từ 1, trong giới hạn schema).
                 Thứ tự phải có căn cứ và có một trình tự hợp lý; không dùng thứ tự tùy ý hoặc biến thành câu hỏi trắc nghiệm.
+                Yêu cầu xếp từ thành câu thì mỗi câu hỏi là một câu: steps là 2-6 từ hoặc cụm từ của câu đó theo đúng thứ tự;
+                chọn câu chỉ có một cách xếp đúng (không để trạng ngữ hay từ nào đổi chỗ mà câu vẫn đúng).
+                Không để hai mảnh giống nhau (không phân biệt hoa thường): từ lặp thì gộp với từ bên cạnh thành cụm.
+                audioText chỉ là lời yêu cầu, không đọc trước câu đúng.
                 Chỉ trả JSON theo schema.
                 """);
+    }
+
+    // "5 bước" là một màn xếp 5 bước, không phải 5 câu.
+    private static final Pattern ITEM_COUNT = Pattern.compile("(\\d{1,3})\\s*bước(?![\\p{L}\\p{M}])");
+
+    @Override
+    public int itemCount(GameDsl game) {
+        return ((OrderingGameDsl) game).questions().stream().mapToInt(q -> q.steps().size()).sum();
+    }
+
+    @Override
+    public int itemsPerScreen() {
+        return 6;
+    }
+
+    @Override
+    public Pattern itemCountPattern() {
+        return ITEM_COUNT;
     }
 
     @Override

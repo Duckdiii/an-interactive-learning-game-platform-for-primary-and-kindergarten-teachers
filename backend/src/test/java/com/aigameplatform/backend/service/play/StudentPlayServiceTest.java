@@ -125,6 +125,14 @@ class StudentPlayServiceTest {
     }
 
     @Test
+    void sharedGameSendsTheMusicTheTeacherChose() {
+        session.getGame().setPresentation(new com.aigameplatform.backend.entity.GamePresentation(null, null, null, "none"));
+        when(games.findByShareCode("CODE01")).thenReturn(java.util.Optional.of(session.getGame()));
+
+        assertThat(service.sharedGame("CODE01")).containsEntry("music", "none");
+    }
+
+    @Test
     void studentImageQuestionOmitsCorrectMappingsAndUsesOpaqueIds() {
         var body = service.questions("session", "participant");
 

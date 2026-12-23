@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { burstParticle, easeOutBack, progress, wiggle } from './motion'
-import { autoPicturesAllowed, colorWordOf, illustrationCount, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
+import { autoPicturesAllowed, colorWordOf, illustrationCount, isLargeGlyph, wordCardText, objectKindForTheme, quantityPicture, singlePicture } from './optionVisual'
 
 describe('colorWordOf', () => {
   it.each([
@@ -88,9 +88,63 @@ describe('illustrationCount', () => {
 
   it('ảnh khác hình tự động, mô tả không có số hoặc thiếu ảnh thì vẽ một lần', () => {
     expect(illustrationCount('3 con vịt', '/uploads/anh-cua-co.png')).toBe(1)
+    expect(illustrationCount('3 con vịt', '/media/uploads/anh-cua-co.png')).toBe(1)
+    expect(illustrationCount('3 con vịt', 'https://images.pexels.com/photos/1/duck.jpeg')).toBe(1)
     expect(illustrationCount('Con vịt bơi dưới ao', '/assets/animals/duck.svg')).toBe(1)
     expect(illustrationCount(undefined, '/assets/animals/duck.svg')).toBe(1)
     expect(illustrationCount('3 con vịt', undefined)).toBe(1)
+  })
+})
+
+describe('illustrationCount với hình khác hình mặc định trong danh mục', () => {
+  it('"5 quả táo" vẽ đủ 5 quả dù AI chọn hình táo của bộ Fluent hoặc của kho (lỗi thật trên staging: chỉ hiện 1 quả)', () => {
+    expect(illustrationCount('5 quả táo', '/assets/fruits/apple.svg')).toBe(5)
+    expect(illustrationCount('5 quả táo', '/assets/fluent/food-apple.svg')).toBe(5)
+    expect(illustrationCount('5 quả táo', 'https://x.supabase.co/storage/v1/object/public/game-assets/graphics/cartoon/fruits/apple/a.svg')).toBe(5)
+  })
+})
+
+describe('illustrationCount khi danh từ không có trong kho từ khóa', () => {
+  it('"4 chiếc bút" vẽ đủ 4 hình khi ảnh là hình trong danh mục (lỗi thật trên staging: chỉ hiện 1 cây bút)', () => {
+    expect(illustrationCount('4 chiếc bút', '/assets/fluent/object-pencil.svg')).toBe(4)
+    expect(illustrationCount('Bốn chiếc bút chì màu', '/assets/fluent/object-pencil.svg')).toBe(4)
+  })
+
+  it('phép tính hay mô tả không có danh từ sau số thì không đếm', () => {
+    expect(illustrationCount('5 + 3 bằng mấy', '/assets/fluent/object-pencil.svg')).toBe(1)
+    expect(illustrationCount('7', '/assets/fluent/object-pencil.svg')).toBe(1)
+  })
+})
+
+describe('illustrationCount với thẻ số', () => {
+  it('câu so sánh "6 ... 6" gắn thẻ số 6 thì vẽ một thẻ, không vẽ 6 thẻ (lỗi thật trên staging)', () => {
+    expect(illustrationCount('6 bằng 6', '/assets/numbers/number-6.svg')).toBe(1)
+    expect(illustrationCount('6 so với 6', 'https://x.supabase.co/storage/v1/object/public/game-assets/graphics/cartoon/numbers/6/n6.svg')).toBe(1)
+  })
+})
+
+describe('isLargeGlyph', () => {
+  it.each(['7', '10', '>', '<', '=', '≥', '+', '−', '×', '÷', ' > '])('"%s" là chữ số hoặc ký hiệu toán: vẽ cỡ lớn', (text) => {
+    expect(isLargeGlyph(text)).toBe(true)
+  })
+
+  it.each(['', 'lớn hơn', '>>', '5 > 3', 'a', '3 quả'])('"%s" không phải một chữ số hay một ký hiệu', (text) => {
+    expect(isLargeGlyph(text)).toBe(false)
+  })
+})
+
+describe('illustrationCount với số lớn hơn 10', () => {
+  it('câu đếm đến 20 vẽ đủ số vật để đáp án khớp hình', () => {
+    const star = quantityPicture('5 ngôi sao')?.imageUrl
+    expect(star).toBeTruthy()
+    expect(illustrationCount('12 ngôi sao vàng', star)).toBe(12)
+    expect(illustrationCount('20 ngôi sao', star)).toBe(20)
+  })
+
+  it('quá 20 thì không vẽ nhiều, và lựa chọn vẫn chỉ vẽ tối đa 10', () => {
+    const star = quantityPicture('5 ngôi sao')?.imageUrl
+    expect(illustrationCount('21 ngôi sao', star)).toBe(1)
+    expect(quantityPicture('12 ngôi sao')).toBeNull()
   })
 })
 

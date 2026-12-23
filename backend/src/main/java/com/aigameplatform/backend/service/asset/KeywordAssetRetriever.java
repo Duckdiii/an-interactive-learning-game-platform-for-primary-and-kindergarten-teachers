@@ -30,6 +30,8 @@ public class KeywordAssetRetriever implements AssetRetriever {
 
     public KeywordAssetRetriever(GameAssetCatalog catalog) {
         for (GameAssetCatalog.Entry entry : catalog.entries()) {
+            // Ô màu chỉ để AI chọn đích danh; khớp theo chữ thì "con mèo màu đen" ra chấm đen thay vì mèo.
+            if (entry.id().startsWith("color-")) continue;
             Set<String> keywords = new LinkedHashSet<>();
             for (String keyword : entry.keywords()) addNormalized(keywords, keyword);
             // Nhãn có ngoặc là nhãn dài để phân biệt với hình khác ("Quả bóng tròn đồ chơi (không phải bóng bay)"): bỏ qua.
@@ -66,8 +68,10 @@ public class KeywordAssetRetriever implements AssetRetriever {
         for (Indexed asset : index) {
             String best = longestIn(asset.keywords(), plain, shortText);
             String bestExact = longestIn(asset.exactKeywords(), accented, shortText);
-            if (bestExact != null && (best == null || bestExact.length() > best.length())) best = bestExact;
-            if (best != null) matches.add(new AssetMatch(asset.assetId(), best, best.length()));
+            // Khớp đúng dấu là bằng chứng cụ thể hơn khớp bỏ dấu: thêm 1 điểm để "dầu gội" thắng "đầu gối" khi hai bên cùng độ dài.
+            boolean exactWins = bestExact != null && (best == null || bestExact.length() >= best.length());
+            if (exactWins) best = bestExact;
+            if (best != null) matches.add(new AssetMatch(asset.assetId(), best, best.length() + (exactWins ? 1 : 0)));
         }
         // sort ổn định: bằng điểm thì giữ thứ tự trong danh mục.
         matches.sort(Comparator.comparingInt(AssetMatch::score).reversed());

@@ -1,50 +1,46 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { mockQuizQuestion } from '../../../games/quiz/QuizRenderer.fixtures'
-import { mockMatchingQuestion } from '../../../games/matching/MatchingRenderer.fixtures'
-import { mockOrderingButterflyQuestion } from '../../../games/ordering/OrderingRenderer.fixtures'
+import { GAME_TYPE_VALUES } from '../../../constants/labels'
+import { getPreviewSample } from '../../create/previewSamples'
 import LivePreviewPanel from './LivePreviewPanel'
 
-vi.mock('react-konva', () => ({
-  Stage: ({ children }: { children?: React.ReactNode }) => <div data-testid="konva-stage">{children}</div>,
-  Layer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  Group: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  Rect: () => null,
-  Text: ({ text }: { text?: string }) => <span>{text}</span>,
-  Image: () => null,
-}))
-
-vi.mock('use-image', () => ({
-  default: () => [undefined],
+vi.mock('./PreviewScene', () => ({
+  default: ({ gameType }: { gameType: string }) => <div data-testid="preview-scene">{gameType}</div>,
 }))
 
 describe('LivePreviewPanel', () => {
-  it('renders QuizRenderer when gameType is QUIZ', () => {
-    render(<LivePreviewPanel gameType="QUIZ" currentQuestion={mockQuizQuestion} />)
+  it.each(GAME_TYPE_VALUES)('dựng PreviewScene đồng nhất cho kiểu chơi %s', (gameType) => {
+    const sample = getPreviewSample(gameType)
+    render(<LivePreviewPanel gameType={gameType} currentQuestion={sample?.question} subject="MATH" />)
     expect(screen.getByTestId('live-preview-panel')).toBeInTheDocument()
     expect(screen.getByText(/Xem trước – học sinh sẽ thấy như thế này/i)).toBeInTheDocument()
-    expect(screen.getByTestId('konva-stage')).toBeInTheDocument()
+    expect(screen.getByTestId('preview-scene')).toHaveTextContent(gameType)
   })
 
-  it('renders MatchingRenderer when gameType is MATCHING', () => {
-    render(<LivePreviewPanel gameType="MATCHING" currentQuestion={mockMatchingQuestion} />)
-    expect(screen.getByTestId('live-preview-panel')).toBeInTheDocument()
-    expect(screen.getByTestId('konva-stage')).toBeInTheDocument()
+  it('hỗ trợ tùy chỉnh tiêu đề, huy hiệu và chú thích đầu khung cho mẫu minh họa', () => {
+    const sample = getPreviewSample('QUIZ', 'MATH')
+    render(
+      <LivePreviewPanel
+        gameType="QUIZ"
+        currentQuestion={sample?.question}
+        subject="MATH"
+        heading="Ví dụ minh họa cách chơi"
+        badge="Mẫu thử · chưa phải bài của cô"
+        subtitle="Nội dung dưới đây chỉ minh họa cách tương tác."
+      />,
+    )
+    expect(screen.getByText('Ví dụ minh họa cách chơi')).toBeInTheDocument()
+    expect(screen.getByText('Mẫu thử · chưa phải bài của cô')).toBeInTheDocument()
+    expect(screen.getByText('Nội dung dưới đây chỉ minh họa cách tương tác.')).toBeInTheDocument()
   })
 
-  it('renders OrderingRenderer when gameType is ORDERING', () => {
-    render(<LivePreviewPanel gameType="ORDERING" currentQuestion={mockOrderingButterflyQuestion} />)
-    expect(screen.getByTestId('live-preview-panel')).toBeInTheDocument()
-    expect(screen.getByTestId('konva-stage')).toBeInTheDocument()
-  })
-
-  it('renders unsupported message when gameType has no renderer registered', () => {
-    render(<LivePreviewPanel gameType="SPOT_THE_TARGET" currentQuestion={{ id: 'q1' }} />)
+  it('hiển thị thông báo chưa hỗ trợ khi gameType không tồn tại trong bộ renderer', () => {
+    render(<LivePreviewPanel gameType="UNKNOWN_TYPE" currentQuestion={{ id: 'q1' } as never} />)
     expect(screen.getByTestId('preview-unsupported')).toBeInTheDocument()
     expect(screen.getByText(/Chưa hỗ trợ preview cho loại game này/i)).toBeInTheDocument()
   })
 
-  it('renders empty message when currentQuestion is null or undefined', () => {
+  it('hiển thị thông báo rỗng khi currentQuestion là null', () => {
     render(<LivePreviewPanel gameType="QUIZ" currentQuestion={null} />)
     expect(screen.getByTestId('preview-empty')).toBeInTheDocument()
     expect(screen.getByText(/Chưa có dữ liệu câu hỏi để xem trước/i)).toBeInTheDocument()

@@ -21,6 +21,29 @@ describe('useAnimationTime', () => {
     expect(result.current).toBeGreaterThan(0)
   })
 
+  it('dừng khi keepRunning trả false và chạy tiếp liền mạch khi đổi wake', async () => {
+    mockMatchMedia(false)
+    vi.useFakeTimers()
+    let until = 0.3
+    const { result, rerender } = renderHook(({ wake }) => useAnimationTime(true, (t) => t < until, wake), { initialProps: { wake: 0 } })
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    const stopped = result.current
+    expect(stopped).toBeGreaterThanOrEqual(0.3)
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(result.current).toBe(stopped)
+    until = stopped + 0.3
+    rerender({ wake: 1 })
+    await act(async () => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(result.current).toBeGreaterThan(stopped)
+    expect(result.current).toBeLessThan(stopped + 0.6)
+  })
+
   it('đứng ở 0 khi máy bật "giảm chuyển động" hoặc khi tắt', async () => {
     mockMatchMedia(true)
     vi.useFakeTimers()

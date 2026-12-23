@@ -41,6 +41,26 @@ class OddOneOutImageAiTest {
     }
 
     @Test
+    void projectClothesAndFoodPassBothSchemaAndBusinessRule() throws Exception {
+        var catalog = new com.aigameplatform.backend.service.media.NotoEmojiCatalog(
+                com.aigameplatform.backend.service.testsupport.GameAssetCatalogFixture.ASSETS);
+        var output = validator.validate(GameType.ODD_ONE_OUT, """
+                {"questions":[{"questionText":"Hình nào không phải quần áo?",
+                  "items":["fluent-clothes-coat","fluent-clothes-scarf","fluent-clothes-shoes","fluent-food-corn"],"oddOneOutIndex":3}]}
+                """, true);
+        var request = new GameDslRequest("Quần áo", Subject.VIETNAMESE, GradeLevel.KINDERGARTEN,
+                null, null, VisualClozeMode.IMAGE, null, null);
+        OddOneOutGameDsl game = new OddOneOutGameDslFactory(new Random(4),
+                com.aigameplatform.backend.service.testsupport.GameAssetCatalogFixture.ASSETS, catalog)
+                .createImage(output.output(), request);
+
+        var schema = new com.aigameplatform.backend.service.validation.GameDslSchemaRegistry()
+                .schemaFor("1.1.0", GameType.ODD_ONE_OUT);
+        assertThat(schema.validate(JsonMapper.builder().build().valueToTree(game))).isEmpty();
+        assertThat(new com.aigameplatform.backend.service.validation.rule.OddOneOutRule(catalog).check(game)).isEmpty();
+    }
+
+    @Test
     void aiImageOutputMustContainAQuestionAndAtLeastFourItems() {
         assertThat(validator.validate(GameType.ODD_ONE_OUT,
                 """

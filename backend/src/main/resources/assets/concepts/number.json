@@ -1,0 +1,16 @@
+{
+  "description": "Đồ thị khái niệm nhóm number: tự sinh bằng scripts/assets/build-concept-graph.mjs từ ba danh mục hình, chưa qua người duyệt. Mỗi nhãn một khái niệm, gồm mọi biến thể phong cách.",
+  "concepts": [
+    {"id":"number","labelVi":"Chữ số","synonyms":[],"confusableWith":[],"assets":[]},
+    {"id":"number.so-1","labelVi":"Số 1","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-1"]},
+    {"id":"number.so-2","labelVi":"Số 2","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-2"]},
+    {"id":"number.so-3","labelVi":"Số 3","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-3"]},
+    {"id":"number.so-4","labelVi":"Số 4","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-4"]},
+    {"id":"number.so-5","labelVi":"Số 5","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-5"]},
+    {"id":"number.so-6","labelVi":"Số 6","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-6"]},
+    {"id":"number.so-7","labelVi":"Số 7","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-7"]},
+    {"id":"number.so-8","labelVi":"Số 8","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-8"]},
+    {"id":"number.so-9","labelVi":"Số 9","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-9"]},
+    {"id":"number.so-10","labelVi":"Số 10","parent":"number","synonyms":[],"confusableWith":[],"assets":["num-10"]}
+  ]
+}

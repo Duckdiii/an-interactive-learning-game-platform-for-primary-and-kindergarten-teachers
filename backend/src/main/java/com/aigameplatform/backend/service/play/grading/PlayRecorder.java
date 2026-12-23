@@ -46,7 +46,7 @@ public class PlayRecorder {
         if (c.outcome() == null && (selected == null || !available.contains(selected)))
             throw validation(field + " must identify an available option");
         InteractionStatus status = statusOf(c, correctId.equals(selected));
-        int points = status == InteractionStatus.CORRECT ? points(c.question(), c.timeSpentMs()) : 0;
+        int points = status == InteractionStatus.CORRECT ? points(c) : 0;
         PlayInteractionDetail detail = newDetail(c, status, points);
         detail.setAnswerJson(mapper.valueToTree(c.outcome() == null ? Map.of(field, selected)
                 : Map.of("outcome", c.outcome())).toString());
@@ -61,7 +61,7 @@ public class PlayRecorder {
         if (c.outcome() == null && typed == null) throw validation(field + " is required");
         if (c.outcome() == null && typed.length() > MAX_TYPED_ANSWER_LENGTH) throw validation(field + " is too long");
         InteractionStatus status = statusOf(c, c.outcome() == null && normalize(typed).equals(normalize(expected)));
-        int points = status == InteractionStatus.CORRECT ? points(c.question(), c.timeSpentMs()) : 0;
+        int points = status == InteractionStatus.CORRECT ? points(c) : 0;
         PlayInteractionDetail detail = newDetail(c, status, points);
         detail.setAnswerJson(mapper.valueToTree(c.outcome() == null ? Map.of(field, typed)
                 : Map.of("outcome", c.outcome())).toString());
@@ -77,7 +77,7 @@ public class PlayRecorder {
     public Map<String, Object> recordGraded(GradeContext c, Map<String, Object> answer, Map<String, Object> correctAnswer,
             boolean correct) {
         InteractionStatus status = statusOf(c, c.outcome() == null && correct);
-        int points = status == InteractionStatus.CORRECT ? points(c.question(), c.timeSpentMs()) : 0;
+        int points = status == InteractionStatus.CORRECT ? points(c) : 0;
         PlayInteractionDetail detail = newDetail(c, status, points);
         detail.setAnswerJson(mapper.valueToTree(c.outcome() == null ? answer : Map.of("outcome", c.outcome())).toString());
         detail.setCorrectAnswerJson(status == InteractionStatus.CORRECT || status == InteractionStatus.INCORRECT
@@ -86,7 +86,7 @@ public class PlayRecorder {
     }
 
     private InteractionStatus statusOf(GradeContext c, boolean correct) {
-        boolean timeout = "TIMEOUT".equals(c.outcome()) || isOverTime(c.question(), c.timeSpentMs());
+        boolean timeout = "TIMEOUT".equals(c.outcome()) || isOverTime(c);
         return timeout ? InteractionStatus.TIMEOUT
                 : "SKIPPED".equals(c.outcome()) ? InteractionStatus.SKIPPED
                 : correct ? InteractionStatus.CORRECT : InteractionStatus.INCORRECT;
@@ -109,6 +109,16 @@ public class PlayRecorder {
         markCompletedIfTerminal(c.participant(), c.session().getGame());
         save(c.session());
         return result(detail, c.participant());
+    }
+
+    /** Game tắt đếm ngược thì không bao giờ hết giờ, kể cả khi bé nghĩ lâu. */
+    public static boolean isOverTime(GradeContext c) {
+        return c.timerEnabled() && isOverTime(c.question(), c.timeSpentMs());
+    }
+
+    /** Game tắt đếm ngược thì không trừ điểm theo tốc độ: đúng là được đủ điểm. */
+    public static int points(GradeContext c) {
+        return c.timerEnabled() ? points(c.question(), c.timeSpentMs()) : c.question().getPoint();
     }
 
     /** Vượt giới hạn cộng 1 giây dung sai thì coi là hết giờ. */

@@ -93,4 +93,57 @@ describe('luật frontend', () => {
     ]
     for (const source of ok) expect(axiosMisuses(source), source).toEqual([])
   })
+
+  it('không truy cập trực tiếp localStorage ngoài các module storage được phép (.claude/rules/frontend.md)', () => {
+    const allowed = new Set([
+      'utils/authStorage.ts',
+      'utils/draftStorage.ts',
+      'utils/preferencesStorage.ts',
+      'utils/stickerStorage.ts',
+      'test/renderWithApp.tsx',
+    ])
+    const offenders = sourceFiles(SRC)
+      .filter((path) => /\.(ts|tsx)$/.test(path) && !/\.test\./.test(path))
+      .filter((path) => !allowed.has(relative(SRC, path).replaceAll('\\', '/')))
+      .filter((path) => /\blocalStorage\b/.test(withoutCommentLines(readFileSync(path, 'utf8'))))
+      .map((path) => relative(SRC, path).replaceAll('\\', '/'))
+
+    expect(offenders).toEqual([])
+  })
+
+  it('không thêm @ts-ignore, @ts-expect-error hay oxlint-disable vào mã nguồn chạy thật', () => {
+    const offenders = sourceFiles(SRC)
+      .filter((path) => /\.(ts|tsx)$/.test(path) && !/\.test\./.test(path))
+      .flatMap((path) => {
+        const rel = relative(SRC, path).replaceAll('\\', '/')
+        const matches = readFileSync(path, 'utf8').match(/@ts-ignore|@ts-expect-error|oxlint-disable/g) ?? []
+        return matches.map((m) => `${rel}: ${m}`)
+      })
+
+    expect(offenders).toEqual([])
+  })
+
+  it('khóa trần eslint-disable trong mã nguồn chạy thật: không cho tăng thêm ở file cũ hay thêm ở file mới', () => {
+    // Trần nợ hiện tại (2026-12-18). Dọn được file nào thì hạ số xuống; không nâng trần mà không sửa gốc.
+    const baseline: Record<string, number> = {
+      'components/editor/ImagePickerModal.tsx': 1,
+      'components/editor/preview/PhoneFrame.tsx': 1,
+      'games/cpf/CpfRenderer.tsx': 3,
+      'games/matching/MatchingRenderer.tsx': 1,
+      'pages/admin/AuditLogPage.tsx': 1,
+      'pages/admin/TeacherManagementPage.tsx': 1,
+      'player/play/PlayController.tsx': 1,
+      'player/play/QuestionStage.tsx': 1,
+      'player/present/PresentResult.tsx': 1,
+    }
+    const violations: string[] = []
+    for (const path of sourceFiles(SRC).filter((p) => /\.(ts|tsx)$/.test(p) && !/\.test\./.test(p))) {
+      const rel = relative(SRC, path).replaceAll('\\', '/')
+      const count = (readFileSync(path, 'utf8').match(/eslint-disable/g) ?? []).length
+      const allowed = baseline[rel] ?? 0
+      if (count > allowed) violations.push(`${rel}: ${count} > trần ${allowed}`)
+    }
+
+    expect(violations).toEqual([])
+  })
 })

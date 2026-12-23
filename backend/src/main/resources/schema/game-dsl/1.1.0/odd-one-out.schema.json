@@ -57,6 +57,11 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "timerEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false = cả game không đếm ngược, không tính hết giờ. Thiếu = true."
+        },
         "presentation": {
           "type": "object",
           "additionalProperties": false,
@@ -90,7 +95,8 @@
                 "row",
                 "arc"
               ]
-            }
+            },
+            "music": { "type": "string", "enum": ["music.happy", "music.cute", "music.calm", "music.playful", "music.energetic", "none"] }
           }
         }
       }
@@ -154,7 +160,7 @@
         },
         "imageUrl": {
           "type": "string",
-          "pattern": "^/assets/noto/emoji_u[0-9a-f_]+\\.svg$"
+          "maxLength": 2048
         }
       }
     },

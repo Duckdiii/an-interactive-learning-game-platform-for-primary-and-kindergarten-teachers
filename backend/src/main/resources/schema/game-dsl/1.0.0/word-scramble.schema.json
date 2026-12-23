@@ -56,6 +56,11 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "timerEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "false = cả game không đếm ngược, không tính hết giờ. Thiếu = true."
+        },
         "presentation": {
           "type": "object",
           "additionalProperties": false,
@@ -89,7 +94,8 @@
                 "row",
                 "arc"
               ]
-            }
+            },
+            "music": { "type": "string", "enum": ["music.happy", "music.cute", "music.calm", "music.playful", "music.energetic", "none"] }
           }
         }
       }
@@ -169,8 +175,8 @@
         "correctWord": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 10,
-          "pattern": "^\\S+$"
+          "maxLength": 14,
+          "pattern": "^\\S+( \\S+)*$"
         },
         "scrambledLetters": {
           "type": "array",

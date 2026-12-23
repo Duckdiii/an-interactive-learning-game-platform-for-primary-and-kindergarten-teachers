@@ -45,31 +45,60 @@ export function colorWordOf(text: string): ColorWord | null {
 /** AI đôi khi viết "Ba con vịt" thay vì "3 con vịt". */
 const NUMBER_WORDS: Record<string, number> = { một: 1, hai: 2, ba: 3, bốn: 4, năm: 5, sáu: 6, bảy: 7, tám: 8, chín: 9, mười: 10 }
 
-/** Số lượng tối đa vẽ thành hình (nhiều hơn thì chật ô và trẻ khó đếm). */
+/** Số lượng tối đa vẽ thành hình trong một lựa chọn (nhiều hơn thì chật ô và trẻ khó đếm). */
 export const MAX_PICTURE_COUNT = 10
+
+/** Số lượng tối đa vẽ ở ảnh minh họa câu hỏi: ô lớn, lưới xếp đều, đủ cho câu đếm trong phạm vi 20. */
+export const MAX_ILLUSTRATION_COUNT = 20
 
 /**
  * "3 con vịt", "5 quả táo" → vẽ 3 con vịt, 5 quả táo để trẻ đếm. Chỉ nhận khi danh từ khớp một hình trong kho theo từ khóa
  * (không nhận chữ cái lẻ hay đơn vị đo: "50 m", "3 kg" bỏ qua). Trả `null` khi không hình hóa được.
  */
-export function quantityPicture(text: string): { count: number; imageUrl: string } | null {
+export function quantityPicture(text: string, maxCount = MAX_PICTURE_COUNT): { count: number; imageUrl: string } | null {
   const match = text.normalize('NFC').trim().match(/^(\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+(.+)$/iu)
   if (!match) return null
   const said = match[1].toLowerCase()
   const count = /^\d/.test(said) ? Number(said) : NUMBER_WORDS[said]
-  if (!(count >= 1 && count <= MAX_PICTURE_COUNT)) return null
+  if (!(count >= 1 && count <= maxCount)) return null
   const item = findCatalogItemsInText(match[2]).find((candidate) => candidate.category !== 'numbers')
   return item ? { count, imageUrl: item.url } : null
 }
 
 /**
- * Số hình cần vẽ cho ảnh minh họa câu hỏi: mô tả "3 con vịt vàng…" mà ảnh đúng là hình tự động của con vịt thì vẽ 3 con
- * để trẻ đếm được. Ảnh giáo viên tự đặt (khác hình tự động) hoặc mô tả không có số thì vẽ một lần.
+ * Hình lấy từ danh mục hình của hệ thống: thư mục `/assets/...` của web, hoặc kho Supabase (đường dẫn có `/graphics/`).
+ * Ảnh giáo viên tải lên (`/media/uploads/...`) hay ảnh Pexels thì không phải.
+ */
+function isCatalogImage(imageUrl: string): boolean {
+  const path = imageUrl.split(/[?#]/)[0]
+  return path.startsWith('/assets/') || path.includes('/graphics/')
+}
+
+/** Thẻ số 0-10 của danh mục (`/assets/numbers/` hoặc `.../numbers/` trong kho): là chữ số, không phải vật để đếm. */
+function isNumberCard(imageUrl: string): boolean {
+  return imageUrl.split(/[?#]/)[0].includes('/numbers/')
+}
+
+/** Đáp án chỉ là chữ số hoặc một ký hiệu toán (> < = + − × ÷): vẽ cỡ lớn như chữ số để trẻ nhìn rõ. */
+export function isLargeGlyph(text: string): boolean {
+  return /^(?:\d+|[<>=≤≥+\-−×÷])$/u.test(text.trim())
+}
+
+/**
+ * Số hình cần vẽ cho ảnh minh họa câu hỏi: mô tả "3 con vịt vàng…" mà ảnh là hình trong danh mục của hệ thống thì vẽ 3 con
+ * để trẻ đếm được. Một vật có thể có nhiều hình trong danh mục (bộ openmoji, Fluent, kho) và AI chọn hình nào cũng được,
+ * nên không so đúng từng đường dẫn hay danh từ. Ảnh giáo viên tải lên hoặc ảnh Pexels, hoặc mô tả không bắt đầu bằng số thì vẽ một lần.
+ * shortcut: không kiểm hình đã chọn có đúng vật trong mô tả không (giáo viên đổi sang hình vật khác trong danh mục vẫn vẽ N bản), khi nào cần thì đưa nhãn hình vào đây.
  */
 export function illustrationCount(visualPrompt: string | undefined, imageUrl: string | undefined): number {
   if (!visualPrompt || !imageUrl) return 1
-  const picture = quantityPicture(visualPrompt)
-  return picture && picture.imageUrl === imageUrl ? picture.count : 1
+  // Danh từ đi sau số không cần có trong kho từ khóa ("4 chiếc bút" không chứa "bút chì"); phải bắt đầu bằng chữ để "5 + 3" không bị đếm.
+  const match = visualPrompt.normalize('NFC').trim().match(/^(\d{1,2}|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười)\s+\p{L}/iu)
+  // Câu so sánh "6 ... 6" có thể gắn thẻ số làm hình: thẻ số không bao giờ vẽ nhiều bản.
+  if (!match || !isCatalogImage(imageUrl) || isNumberCard(imageUrl)) return 1
+  const said = match[1].toLowerCase()
+  const count = /^\d/.test(said) ? Number(said) : NUMBER_WORDS[said]
+  return count >= 1 && count <= MAX_ILLUSTRATION_COUNT ? count : 1
 }
 
 /**

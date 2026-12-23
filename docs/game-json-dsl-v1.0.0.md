@@ -34,13 +34,13 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 
 | Loại game | Mỗi màn chơi gồm |
 |---|---|
-| QUIZ | `text`, `options` (2–4), `correctIndex`; tùy chọn `visualPrompt`, `audioText` |
+| QUIZ | `text`, `options` (2–4), `correctIndex`; tùy chọn `visualPrompt`, `audioText`, `explanation` (lời giải thích hiện sau khi trả lời) |
 | AUDIO_VISUAL_MATCH | `audioText`, `correct{visualPrompt}`, `distractors[{visualPrompt}]` (1–3) |
 | ODD_ONE_OUT | `items` (3–5 chuỗi), `oddOneOutIndex`; tùy chọn `audioText` |
 | SPOT_THE_TARGET | `visualPrompt`, `targetDescription`; tùy chọn `audioText` (vùng bấm do giáo viên chọn) |
 | WORD_SCRAMBLE | `correctWord`; tùy chọn `visualPrompt`, `audioText` |
 | MATCHING | `pairs[{left{text,visualPrompt?}, right{text,visualPrompt?}}]` (3–6) |
-| MEMORY_CARD | `pairs[{visualPrompt, text?}]` (2–8) |
+| MEMORY_CARD | `pairs[{visualPrompt, text?, match?{visualPrompt, text?}}]` (2–8) |
 | DRAG_DROP | `dropZones[{label}]` (2–4), `items[{text, visualPrompt?, zoneIndex}]` (3–8) |
 | ORDERING | `steps[{text, visualPrompt?}]` (2–6) **liệt kê theo thứ tự đúng**, Backend tự xáo và gán `correctPosition` |
 | VISUAL_CLOZE | `sentenceTemplate`, `visualPrompt`, `correctAnswer`, `distractors` (1–3 chuỗi) |
@@ -69,7 +69,8 @@ Giáo viên chỉnh sửa (`PUT`) gửi lại dạng hoàn chỉnh, và Backend 
 | `metadata.title`, `topic` | string | |
 | `metadata.subject` | enum | `MATH`, `VIETNAMESE`, `ENGLISH` |
 | `metadata.gradeLevel` | enum | `KINDERGARTEN`, `GRADE_1`, `GRADE_2`, `GRADE_3`, `GRADE_4`, `GRADE_5` |
-| `metadata.presentation` | object, tùy chọn | Cách trình bày: `world` (`farm`, `ocean`, `jungle`, `space`), `carrier` vật mang đáp án (`balloon`, `bubble`, `planet`, `fruit`, `card`, `fish`, `flower`), `layout` (`scatter`, `row`, `arc`). Trường nào cũng tùy chọn; thiếu thì frontend tự chọn theo game. AI đề xuất khi sinh (đầu ra AI có `presentation` cùng tên, giá trị lạ bị bỏ), giáo viên đổi trong trình soạn. Lưu ở cột `games.presentation_world`, `presentation_carrier`, `presentation_layout` (migration V9) |
+| `metadata.timerEnabled` | boolean, tùy chọn (mặc định `true`) | `false` = cả game không đếm ngược: player ẩn đồng hồ, backend không tính hết giờ (`TIMEOUT` do quá giờ) và không trừ điểm theo tốc độ. `timeLimitSeconds` từng câu vẫn giữ để bật lại không mất giá trị. Lưu ở cột `games.timer_enabled` (migration V43). Mầm non mặc định tắt khi tạo qua bước "hiểu ý" (`allowCountdownTimer` trong hồ sơ tuổi). Không nằm trong đầu ra của AI |
+| `metadata.presentation` | object, tùy chọn | Cách trình bày: `world` (`farm`, `ocean`, `jungle`, `space`), `carrier` vật mang đáp án (`balloon`, `bubble`, `planet`, `fruit`, `card`, `fish`, `flower`), `layout` (`scatter`, `row`, `arc`), `music` nhạc nền (`music.happy`, `music.cute`, `music.calm`, `music.playful`, `music.energetic`, `none`; chỉ giáo viên chọn, AI không sinh). Trường nào cũng tùy chọn; thiếu thì frontend tự chọn theo game. AI đề xuất khi sinh (đầu ra AI có `presentation` cùng tên, giá trị lạ bị bỏ), giáo viên đổi trong trình soạn. Lưu ở cột `games.presentation_world`, `presentation_carrier`, `presentation_layout` (migration V9), `presentation_music` (migration V44) |
 | `gameplaySettings.hitboxScale` | number | **Backend tự gán** theo khối lớp (ví dụ 1.5 cho `KINDERGARTEN` và `GRADE_1`, 1.0 cho các lớp lớn). AI không sinh |
 | `questions[]` | array | Mỗi phần tử là một màn chơi |
 
@@ -171,7 +172,7 @@ Trả lời: `x`, `y` (0–1). Backend so khoảng cách với `radius`.
 | `audioText` / `visualPrompt` | (tùy chọn) gợi ý |
 | `scrambledLetters` | **Backend tự xáo**, AI không sinh |
 
-Layer 2: 2–10 chữ cái, không khoảng trắng; chuỗi xáo khác chuỗi gốc. Mỗi phần tử là một chữ cái (giữ nguyên dấu tiếng Việt).
+`correctWord` dài 2–14 ký tự; từ nhiều tiếng ("bác sĩ") cách nhau đúng một khoảng trắng. Layer 2: 2–10 chữ cái (không tính khoảng trắng), `scrambledLetters` không chứa khoảng trắng; chuỗi xáo khác chuỗi gốc. Mỗi phần tử là một chữ cái (giữ nguyên dấu tiếng Việt).
 Trả lời: `word`.
 
 ```json
@@ -200,9 +201,9 @@ Trả lời: `matches[{leftPairId, rightPairId}]`, đúng khi hai id bằng nhau
 
 | Trường | Ghi chú |
 |---|---|
-| `pairs[{pairId, content{text?, visualPrompt?}}]` | 2–8 cặp. Renderer nhân đôi mỗi cặp thành 2 thẻ, nên tổng số thẻ luôn chẵn |
+| `pairs[{pairId, content{text?, visualPrompt?}, match?{text?, visualPrompt?}}]` | 2–8 cặp, mỗi cặp 2 thẻ nên tổng số thẻ luôn chẵn. Không có `match` thì hai thẻ giống nhau (`content`); có `match` thì thẻ thứ hai hiện `match` (phép tính ↔ kết quả, hình ↔ chữ) |
 
-Layer 2: `pairId` không trùng; nội dung không trùng.
+Layer 2: `pairId` không trùng; một mặt thẻ (`content` hoặc `match`) không xuất hiện ở hai cặp.
 Trả lời: `matchedPairIds[]`, `flips`.
 
 ```json

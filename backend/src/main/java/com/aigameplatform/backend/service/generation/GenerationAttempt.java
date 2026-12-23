@@ -28,7 +28,23 @@ public record GenerationAttempt(
         boolean oddImageMode,
         boolean avmCatalogMode,
         String customInstruction,
-        boolean singleQuestion) {
+        boolean singleQuestion,
+        Integer questionCount) {
+
+    /** Không yêu cầu số câu cụ thể. */
+    public GenerationAttempt(GameType gameType, String topic, Subject subject, GradeLevel gradeLevel,
+            String structuredSchema, String curriculumContext, int attemptNumber, String previousOutput,
+            List<ValidationError> previousErrors, Revision revision, VisualClozeImageGenerationInput imageInput,
+            boolean oddImageMode, boolean avmCatalogMode, String customInstruction, boolean singleQuestion) {
+        this(gameType, topic, subject, gradeLevel, structuredSchema, curriculumContext, attemptNumber, previousOutput,
+                previousErrors, revision, imageInput, oddImageMode, avmCatalogMode, customInstruction, singleQuestion, null);
+    }
+
+    public GenerationAttempt withQuestionCount(Integer count) {
+        return new GenerationAttempt(gameType, topic, subject, gradeLevel, structuredSchema, curriculumContext,
+                attemptNumber, previousOutput, previousErrors, revision, imageInput, oddImageMode, avmCatalogMode,
+                customInstruction, singleQuestion, count);
+    }
 
     public GenerationAttempt(GameType gameType, String topic, Subject subject, GradeLevel gradeLevel,
             String structuredSchema, String curriculumContext, int attemptNumber, String previousOutput,

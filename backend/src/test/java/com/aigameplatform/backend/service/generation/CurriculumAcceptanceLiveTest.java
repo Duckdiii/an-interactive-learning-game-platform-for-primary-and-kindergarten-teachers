@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.*;
@@ -21,6 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Explicit opt-in acceptance artifacts for synthetic inputs; never claims independent human labels. */
 @EnabledIfEnvironmentVariable(named = "RUN_LIVE_RAG_ACCEPTANCE", matches = "true")
+@Tag("integration")
 @SpringBootTest(properties = {"app.moderation.required=false", "app.curriculum-rag.enabled=true",
         "app.ai.gemini.game-generation.enabled=true", "app.generation.max-retries=2"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -140,14 +142,6 @@ class CurriculumAcceptanceLiveTest {
                         write("sample-" + (index + 1) + ".json", entry);
                     }
                 }));
-    }
-
-    @Test void kindergartenWithoutAgeRequiresClarificationBeforeGeneration() {
-        int before = recording.calls;
-        assertThatThrownBy(() -> generation.generate(GameType.QUIZ,
-                new GameDslRequest("Đếm từ 1 đến 5", Subject.MATH, GradeLevel.KINDERGARTEN)))
-                .isInstanceOf(KindergartenAgeBandRequiredException.class);
-        assertThat(recording.calls).isEqualTo(before + 1);
     }
 
     @AfterAll void report() throws Exception {

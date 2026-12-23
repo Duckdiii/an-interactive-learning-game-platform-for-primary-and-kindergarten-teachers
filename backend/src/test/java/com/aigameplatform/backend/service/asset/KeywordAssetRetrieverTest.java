@@ -2,9 +2,11 @@ package com.aigameplatform.backend.service.asset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.aigameplatform.backend.service.factory.GameAssetCatalog;
 import com.aigameplatform.backend.service.testsupport.GameAssetCatalogFixture;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 /** Chạy trên danh mục thật (game-asset-catalog.json), nên cũng kiểm luôn từ khóa trong danh mục. */
 class KeywordAssetRetrieverTest {
@@ -44,6 +46,15 @@ class KeywordAssetRetrieverTest {
         assertThat(ids("đau")).doesNotContain("custom-body-head", "fruit-strawberry");
         assertThat(ids("trong")).doesNotContain("fluent-object-drum");
         assertThat(ids("vài")).doesNotContain("custom-body-shoulder");
+    }
+
+    @Test
+    void anAccentExactMatchWinsATieWithTheSameLettersWithoutAccents() {
+        // Có kho hình thì catalog soft-cartoon cũng nạp: "Dầu gội" và "Đầu gối" cùng chữ không dấu "dau goi", chỉ khác dấu.
+        AssetRetriever withStore = new KeywordAssetRetriever(new GameAssetCatalog(JsonMapper.builder().build(),
+                "https://testref.supabase.co/storage/v1/object/public/game-assets"));
+        assertThat(withStore.match("dầu gội").getFirst().assetId()).isEqualTo("soft-cartoon-object-shampoo");
+        assertThat(withStore.match("đầu gối").getFirst().assetId()).isNotEqualTo("soft-cartoon-object-shampoo");
     }
 
     @Test

@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { seededShuffle } from '../../games/common/seededDerangement'
 import type { StudentMemoryCardQuestion } from '../../types/game-student.types'
 import { PROFILES } from '../profile/profiles'
 import { PresentationProvider } from '../theme/PresentationContext'
@@ -18,6 +19,13 @@ const question: StudentMemoryCardQuestion = {
   pairs: [
     { pairId: 'p1', content: { text: 'cat', imageUrl: '/assets/animals/cat.svg' } },
   ],
+}
+
+/** Thẻ đã xáo, xếp lại theo cặp: [p1, p1, p2, p2]. */
+function cardsByPair() {
+  const buttons = screen.getAllByRole('button')
+  const order = seededShuffle(buttons.map((_, i) => Math.floor(i / 2)), question.id)
+  return buttons.map((button, i) => ({ button, pair: order[i] })).sort((a, b) => a.pair - b.pair).map((card) => card.button)
 }
 
 describe('MemoryCardPlayable', () => {
@@ -72,7 +80,7 @@ describe('MemoryCardPlayable', () => {
     const twoPairs = { ...question, pairs: [...question.pairs, { pairId: 'p2', content: { text: 'dog' } }] }
     render(<MemoryCardPlayable question={twoPairs} profile={PROFILES.be} onSubmit={onSubmit} />)
 
-    const [first, second, third, fourth] = screen.getAllByRole('button')
+    const [first, third, second, fourth] = cardsByPair()
     fireEvent.click(first)
     fireEvent.click(second)
     await waitFor(() => expect(first).toBeEnabled(), { timeout: 1500 })
@@ -90,7 +98,7 @@ describe('MemoryCardPlayable', () => {
     const twoPairs = { ...question, pairs: [...question.pairs, { pairId: 'p2', content: { text: 'dog' } }] }
     render(<MemoryCardPlayable question={twoPairs} profile={PROFILES.be} onSubmit={onSubmit} />)
 
-    const [first, second, third, fourth] = screen.getAllByRole('button')
+    const [first, third, second, fourth] = cardsByPair()
     fireEvent.click(first)
     fireEvent.click(second)
     await waitFor(() => expect(first).toBeEnabled(), { timeout: 1500 })
@@ -125,5 +133,21 @@ describe('MemoryCardPlayable', () => {
 
     expect(screen.getAllByText('🐚')).toHaveLength(2)
     expect(screen.queryByText('⭐')).not.toBeInTheDocument()
+  })
+
+  it('xáo thẻ: hai thẻ giống nhau không nằm cách nhau đúng nửa bộ bài', () => {
+    const pairs = Array.from({ length: 8 }, (_, i) => ({ pairId: `p${i}`, content: { text: `card ${i}` } }))
+    render(<MemoryCardPlayable question={{ ...question, pairs }} profile={PROFILES.be} onSubmit={vi.fn()} />)
+    // Lật từng thẻ để đọc mặt; mỗi lần lật hai thẻ khác nhau sẽ tự úp lại nên đọc ngay sau khi bấm.
+    vi.useFakeTimers()
+    const order = screen.getAllByRole('button').slice(0, 16).map((button) => {
+      fireEvent.click(button)
+      const face = button.textContent?.match(/card \d/)?.[0]
+      act(() => { vi.runAllTimers() })
+      return face
+    })
+    vi.useRealTimers()
+    expect(order.filter(Boolean)).toHaveLength(16)
+    expect(order.slice(0, 8)).not.toEqual(order.slice(8))
   })
 })

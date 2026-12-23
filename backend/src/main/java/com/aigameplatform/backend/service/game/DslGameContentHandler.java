@@ -103,7 +103,7 @@ public class DslGameContentHandler implements GameContentHandler {
         VisualClozeMode mode = input.effectiveMode();
         requireSupportedImageMode(type, mode, input);
         var request = new GameDslRequest(idea, input.subject(), input.gradeLevel(), null, null, mode,
-                input.sceneImageUrl(), input.optionImages());
+                input.sceneImageUrl(), input.optionImages(), input.questionCount());
         GenerationResult result;
         if (listener == GenerationProgressListener.NOOP) {
             result = classroomContext == null ? generation.generateResult(type, request)
@@ -173,6 +173,7 @@ public class DslGameContentHandler implements GameContentHandler {
         game.setVisualClozeMode(visualClozeModeOf(dsl));
         game.setOddOneOutMode(oddOneOutModeOf(dsl));
         game.setPresentation(PresentationDsl.toEntity(dsl.metadata().presentation()));
+        game.setTimerEnabled(dsl.metadata().timerOn());
         var strategy = strategies.get(dsl.gameType());
         var existing = game.getQuestions();
         var replacements = new ArrayList<>(strategy.parseToQuestions(dsl));
@@ -224,11 +225,26 @@ public class DslGameContentHandler implements GameContentHandler {
                 revision);
         ObjectNode revised = jsonMapper.valueToTree(dsl);
         MediaCarryOver.restore(content, revised);
-        // Cách trình bày là tùy chọn trong đầu ra AI: AI bỏ trống thì giữ cách trình bày giáo viên đang dùng.
-        if (!revised.path("metadata").has("presentation") && metadata.has("presentation")) {
-            ((ObjectNode) revised.get("metadata")).set("presentation", metadata.get("presentation"));
-        }
+        keepPresentation(metadata, revised);
+        // Công tắc đếm ngược không nằm trong đầu ra AI: giữ lựa chọn của giáo viên.
+        keepTimerSetting(metadata, revised);
         return revised;
+    }
+
+    /** Cách trình bày là tùy chọn trong đầu ra AI và nhạc nền thì AI không sinh: giữ lựa chọn giáo viên đang dùng. */
+    private static void keepPresentation(JsonNode oldMetadata, ObjectNode result) {
+        if (!oldMetadata.has("presentation") || !(result.path("metadata") instanceof ObjectNode metadata)) return;
+        if (!(metadata.path("presentation") instanceof ObjectNode presentation)) {
+            metadata.set("presentation", oldMetadata.get("presentation"));
+        } else if (oldMetadata.path("presentation").has("music")) {
+            presentation.set("music", oldMetadata.path("presentation").get("music"));
+        }
+    }
+
+    private static void keepTimerSetting(JsonNode oldMetadata, ObjectNode result) {
+        if (oldMetadata.has("timerEnabled") && result.path("metadata").isObject()) {
+            ((ObjectNode) result.get("metadata")).set("timerEnabled", oldMetadata.get("timerEnabled"));
+        }
     }
 
     @Override
@@ -248,6 +264,8 @@ public class DslGameContentHandler implements GameContentHandler {
                 .mapToObj(index -> strategy.toQuestionDsl(entities.get(index), generated.questions().get(index).id()))
                 .toList();
         ObjectNode preview = jsonMapper.valueToTree(generated);
+        keepTimerSetting(content.path("metadata"), preview);
+        keepPresentation(content.path("metadata"), preview);
         preview.set("questions", jsonMapper.valueToTree(questions));
         if (visualImage(generated) && entities.stream().anyMatch(q -> q.getAudioUrl() != null)) {
             preview.put("schemaVersion", GameDslSchemaRegistry.VISUAL_CLOZE_IMAGE_AUDIO_VERSION);
@@ -311,7 +329,9 @@ public class DslGameContentHandler implements GameContentHandler {
                         && avm.distractors() != null && !avm.distractors().isEmpty()
                         && Stream.concat(Stream.of(avm.correct()), avm.distractors().stream())
                                 .allMatch(choice -> choice != null && choice.imageUrl() != null
-                                        && choice.imageUrl().startsWith("/assets/noto/"));
+                                        && (choice.imageUrl().startsWith("/assets/noto/")
+                                        || choice.imageUrl().startsWith("/assets/shapes/")
+                                        && !choice.imageUrl().startsWith("/assets/shapes/circle-")));
         return new GameDslRequest(metadata.topic(), metadata.subject(), metadata.gradeLevel(), null, null,
                 catalogMode ? VisualClozeMode.IMAGE : VisualClozeMode.TEXT, null);
     }

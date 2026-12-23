@@ -432,18 +432,21 @@
   .landscape-order-card[aria-pressed="true"] { background: #fce098; transform: none; }
   .landscape-order-card.landscape-correct { background: #dceeb2; }
   .landscape-order-card.landscape-wrong { background: #ffdfc0; }
-  .landscape-order-card img { margin: 0; max-height: 35%; }
+  .landscape-order-card img { margin: 0; max-height: 35%; min-height: 0; flex: 0 1 auto; }
   .landscape-order-card .landscape-order-stage-image { max-height: 58%; }
-  .landscape-order-card:has(> .landscape-order-stage-image) > div:first-child {
+  /* Số thứ tự nổi ở góc để dành chiều cao cho hình và chữ. */
+  .landscape-order-card > div:first-child {
     position: absolute;
     inset: 4px auto auto 4px;
     width: auto;
   }
-  .landscape-order-card:has(> .landscape-order-stage-image) > div:first-child > span {
-    width: 27px;
-    height: 27px;
+  .landscape-order-card > div:first-child > span {
+    width: 24px;
+    height: 24px;
   }
-  .landscape-order-card > span { line-height: 1.1; }
+  .landscape-order-card > span { flex-shrink: 0; line-height: 1.1; }
+  /* Xếp sai: không đủ chỗ cho cả dãy thẻ lẫn đáp án, chỉ giữ thứ tự đúng. */
+  .landscape-order:has(> .landscape-order-answer) > .landscape-order-grid { display: none; }
   .landscape-order-arrows { display: none; }
   .landscape-order-submit, .landscape-order-answer { margin: 0; padding: 2px; }
   .landscape-order-submit button { min-height: 44px; padding: 2px 12px; background: #efce80; color: #193c30; }
@@ -741,4 +744,32 @@ body:has(.cpf-focus) { position: fixed; inset: 0; overflow: hidden; }
   }
   :is(.schoolbag-quiz, .schoolbag-drag) .landscape-correct { background: #dceeb2; }
   :is(.schoolbag-quiz, .schoolbag-drag) .landscape-wrong { background: #ffdfc0; }
+}
+
+/* Màn kết quả và màn biệt danh trên điện thoại cầm ngang: xếp hai cột để không phải cuộn. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .play-result .egg-wobble, .play-result .egg-sticker { font-size: 44px; line-height: 1.1; }
+  .play-result button:has(> .egg-wobble) { flex-direction: row; align-items: center; gap: 8px; min-height: var(--play-min-touch); }
+  .play-result { --play-pad-y: 6px; }
+  .play-result .result-actions { flex-direction: row; align-items: flex-start; }
+  .play-result .result-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    column-gap: 24px;
+    max-width: 48rem;
+    padding-block: 12px;
+  }
+  .result-card > * { grid-column: 1; }
+  .result-card > .result-reward { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  .nickname-card {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    align-content: center;
+    column-gap: 24px;
+    max-width: 48rem;
+    padding-block: 12px;
+  }
+  .nickname-card > h1, .nickname-card > p { grid-column: 1; }
+  .nickname-card > form { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; gap: 6px; }
 }

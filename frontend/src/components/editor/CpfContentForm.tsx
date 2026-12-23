@@ -1,5 +1,7 @@
 import { viText } from '../../constants/viText'
-import { KNOWN_ASSET_IDS } from '../../games/cpf/cpfAssets'
+import { KNOWN_ASSET_IDS, assetUrl, musicIdFor } from '../../games/cpf/cpfAssets'
+import type { PresentationMusic } from '../../types/game-dsl.types'
+import MusicPicker from './MusicPicker'
 import type { CpfEntity, CpfGame, CpfSpeed } from '../../types/cpf-game.types'
 import Button from '../Button'
 import FormField from '../ui/FormField'
@@ -168,6 +170,10 @@ export function CpfGameSettings({ id, game, onChange }: { id: string; game: CpfG
             )
           })}
       </div>
+      {/* CPF lưu "không nhạc" là music.none vì musicId phải có dạng music.* và nằm trong danh mục. */}
+      <MusicPicker autoUrl={assetUrl(musicIdFor({ backgroundId: game.world.backgroundId })) ?? ''}
+        music={game.world.musicId === 'music.none' ? 'none' : game.world.musicId as PresentationMusic | undefined}
+        onChange={(music) => world({ musicId: music === 'none' ? 'music.none' : music })} />
     </section>
   )
 }

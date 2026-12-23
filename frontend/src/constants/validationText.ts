@@ -46,7 +46,7 @@ export const ISSUE_TEMPLATES: Readonly<Record<IssueCode, string>> = {
   scrambleSame: 'thứ tự chữ cái xáo trộn phải khác thứ tự của từ đáp án.',
   positions: 'thứ tự đúng phải là các số từ 1 đến {max}, không trùng nhau.',
   emptyZone: 'mỗi vùng thả cần có ít nhất một vật.',
-  hasSpace: '{label} không được có khoảng trắng.',
+  hasSpace: '{label} chỉ được cách nhau một khoảng trắng giữa các tiếng.',
   missingHit: 'chưa chọn vùng đúng trên ảnh.',
   badId: 'mã của {label} chưa đúng định dạng (ví dụ q1, q2).',
   badPositionalId: 'mã của {label} phải theo thứ tự a, b, c...',

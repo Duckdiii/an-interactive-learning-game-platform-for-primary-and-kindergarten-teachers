@@ -79,21 +79,39 @@ class GameAssetCatalogTest {
     private final GameAssetCatalog withStore = new GameAssetCatalog(tools.jackson.databind.json.JsonMapper.builder().build(), STORE + "/");
 
     @Test
-    void aConfiguredStoreAppendsItsImagesAfterTheRepoCatalogWithStoreUrls() {
+    void aConfiguredStoreServesEveryImageFromTheStoreIncludingTheRepoOnesThatHaveACopy() {
         java.util.List<GameAssetCatalog.Entry> repo = catalog.entries();
         java.util.List<GameAssetCatalog.Entry> all = withStore.entries();
 
-        assertThat(all.size()).isGreaterThan(repo.size());
-        assertThat(all.subList(0, repo.size())).isEqualTo(repo);
-        all.subList(repo.size(), all.size()).forEach(entry -> {
+        // Mỗi hình repo hoặc có mặt với URL kho, hoặc chưa dùng được: không mất hình nào âm thầm.
+        repo.forEach(entry -> assertThat(withStore.find(entry.id()) != null ^ withStore.isDeferred(entry.id())).as(entry.id()).isTrue());
+        assertThat(all.size()).isGreaterThan((int) repo.stream().filter(entry -> withStore.find(entry.id()) != null).count());
+        all.stream().filter(entry -> !entry.id().startsWith("color-")).forEach(entry -> {
             assertThat(entry.url()).as(entry.id()).startsWith(STORE + "/graphics/").doesNotContain("..", "//graphics");
             assertThat(entry.label()).as(entry.id()).isNotBlank();
             assertThat(entry.group()).as(entry.id()).isNotBlank();
-            assertThat(entry.keywords()).as(entry.id()).isNotEmpty();
+            assertThat(entry.keywords().size() + entry.exactKeywords().size()).as(entry.id()).isPositive();
             assertThat(entry.id().length()).as(entry.id()).isLessThanOrEqualTo(60);
             assertThat(withStore.findByUrl(entry.url())).isSameAs(entry);
         });
         assertThat(withStore.urlOf("fluent-vehicle-lorry")).isEqualTo(STORE + "/graphics/cartoon/vehicles/lorry/fluent-lorry.svg");
+        // Hình repo có bản sao trên kho: cùng id, URL kho.
+        assertThat(withStore.urlOf("fluent-animal-ant")).isEqualTo(STORE + "/graphics/cartoon/animals/ant/fluent-ant.svg");
+        assertThat(withStore.promptList()).doesNotContain("/assets/");
+        // Ô màu là ngoại lệ: phục vụ thẳng từ frontend, không cần bản sao trên kho.
+        assertThat(withStore.urlOf("color-red")).isEqualTo("/assets/shapes/circle-red.svg");
+    }
+
+    @Test
+    void repoImagesWithoutACopyOnTheStoreAreNotHandedToTheAiButOldUrlsStillResolve() {
+        GameAssetCatalog.Entry apple = catalog.find("fruit-apple");
+
+        assertThat(withStore.find("fruit-apple")).isNull();
+        assertThat(withStore.isDeferred("fruit-apple")).isTrue();
+        assertThat(withStore.entries()).noneMatch(entry -> entry.url().startsWith("/assets/") && !entry.url().startsWith("/assets/shapes/"));
+        // Hình chưa có trên kho không có trong chỉ mục chọn hình: tra theo URL cũ cho null để kiểm nghĩa theo chữ không báo sai.
+        assertThat(withStore.findByUrl(apple.url())).isNull();
+        assertThat(withStore.findByUrl("/assets/fluent/animal-ant.svg")).isSameAs(withStore.find("fluent-animal-ant"));
     }
 
     @Test
@@ -113,5 +131,41 @@ class GameAssetCatalogTest {
         var policy = new com.aigameplatform.backend.service.validation.MediaUrlPolicy("https://cdn.example.test/media", STORE, true);
         withStore.entries().forEach(entry -> assertThat(policy.violation(
                 com.aigameplatform.backend.entity.enums.GameType.QUIZ, "imageUrl", entry.url())).as(entry.id()).isNull());
+    }
+
+    @Test
+    void extraImagesAreLookedUpByExtraApiOnlyAndStayOutOfEveryOtherLookupAndThePrompt() {
+        // Nền, linh vật, giao diện, ô ghép, quân cờ, cờ... có role riêng; prompt liệt kê cả danh mục cho AI và nhiều nơi coi find() là "hình có nghĩa".
+        var roles = withStore.extraRoleCounts();
+        assertThat(roles).containsKeys("background", "mascot", "reward", "ui", "scene", "tileset", "board-game", "flag", "effect", "character", "project", "variant", "raw", "preview");
+        assertThat(roles.values().stream().mapToLong(Long::longValue).sum()).isGreaterThan(9500);
+
+        GameAssetCatalog.Entry mascot = withStore.extrasOfRole("mascot").getFirst();
+        assertThat(withStore.findExtra(" " + mascot.id() + " ")).isSameAs(mascot);
+        assertThat(withStore.find(mascot.id())).isNull();
+        assertThat(withStore.urlOf(mascot.id())).isNull();
+        assertThat(withStore.findByUrl(mascot.url())).isNull();
+        assertThat(withStore.entries()).extracting(GameAssetCatalog.Entry::id).doesNotContain(mascot.id());
+        assertThat(withStore.promptList()).doesNotContain(mascot.id());
+        assertThat(withStore.entries()).hasSizeLessThan(2500);
+    }
+
+    @Test
+    void everyExtraImageHasASafeIdAndAUrlThatPassesTheProductionUrlPolicy() {
+        var policy = new com.aigameplatform.backend.service.validation.MediaUrlPolicy("https://cdn.example.test/media", STORE, true);
+        withStore.extraRoleCounts().keySet().forEach(role -> withStore.extrasOfRole(role).forEach(entry -> {
+            assertThat(entry.id()).as(entry.id()).matches("[a-z0-9_-]{1,60}");
+            assertThat(entry.label()).as(entry.id()).isNotBlank();
+            assertThat(policy.violation(com.aigameplatform.backend.entity.enums.GameType.QUIZ, "imageUrl", entry.url())).as(entry.id()).isNull();
+        }));
+    }
+
+    @Test
+    void withoutAStoreExtraImagesAreDeferredNotUsable() {
+        String someId = withStore.extrasOfRole("tileset").getFirst().id();
+
+        assertThat(catalog.findExtra(someId)).isNull();
+        assertThat(catalog.isDeferred(someId)).isTrue();
+        assertThat(catalog.extraRoleCounts()).isEmpty();
     }
 }

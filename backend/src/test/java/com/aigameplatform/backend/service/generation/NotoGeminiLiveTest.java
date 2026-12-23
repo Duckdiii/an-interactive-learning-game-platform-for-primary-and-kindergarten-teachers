@@ -34,7 +34,7 @@ class NotoGeminiLiveTest {
     @Test
     void generatesAndReviewsCatalogQuestionsUsingRealGemini() {
         var key = System.getenv("GEMINI_API_KEY");
-        var modelName = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-2.5-flash");
+        var modelName = System.getenv().getOrDefault("GEMINI_MODEL", "gemini-3.8-flash");
         var model = GoogleAiGeminiChatModel.builder().apiKey(key).modelName(modelName)
                 .supportedCapabilities(Set.of(Capability.RESPONSE_FORMAT_JSON_SCHEMA)).maxRetries(0).build();
         var mapper = JsonMapper.builder().build();

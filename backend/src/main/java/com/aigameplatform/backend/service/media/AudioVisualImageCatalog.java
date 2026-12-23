@@ -17,15 +17,23 @@ public final class AudioVisualImageCatalog {
             HANDWASHING_PACK + "scrub.png", "Chà tay",
             HANDWASHING_PACK + "rinse.png", "Xả sạch bọt");
 
+    private static final Map<String, String> COLOR_LABELS = Map.of(
+            "/assets/shapes/circle-red.svg", "Màu đỏ",
+            "/assets/shapes/circle-blue.svg", "Màu xanh dương",
+            "/assets/shapes/circle-yellow.svg", "Màu vàng",
+            "/assets/shapes/circle-green.svg", "Màu xanh lá",
+            "/assets/shapes/circle-orange.svg", "Màu cam",
+            "/assets/shapes/circle-purple.svg", "Màu tím",
+            "/assets/shapes/circle-pink.svg", "Màu hồng",
+            "/assets/shapes/circle-black.svg", "Màu đen");
+
     private AudioVisualImageCatalog() { }
 
     public static Optional<String> conceptFor(ImageChoiceDsl choice, NotoEmojiCatalog noto) {
         if (choice == null || choice.imageUrl() == null || choice.visualPrompt() == null) return Optional.empty();
         String url = choice.imageUrl();
-        if (choice.visualPrompt().equals(PACK_LABELS.get(url))) return Optional.of(url);
-        return noto.assets().stream()
-                .filter(asset -> asset.imageUrl().equals(url) && asset.label().equals(choice.visualPrompt()))
-                .map(NotoEmojiCatalog.Asset::conceptId)
-                .findFirst();
+        if (choice.visualPrompt().equals(PACK_LABELS.get(url)) || choice.visualPrompt().equals(COLOR_LABELS.get(url)))
+            return Optional.of(url);
+        return noto.findByUrlAndLabel(url, choice.visualPrompt()).map(NotoEmojiCatalog.Asset::conceptId);
     }
 }

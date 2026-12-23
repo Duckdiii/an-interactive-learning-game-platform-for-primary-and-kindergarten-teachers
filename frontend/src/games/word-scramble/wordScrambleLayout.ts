@@ -38,6 +38,8 @@ export interface WordScrambleBoardLayout {
 export function computeWordScrambleLayout(params: {
   tiles: LetterTile[]
   wordLength: number
+  /** Ô đầu của mỗi tiếng sau tiếng đầu; mỗi tiếng nằm một hàng riêng. */
+  wordStarts?: number[]
   hasAudio: boolean
   hasIllustration: boolean
   promptHeight?: number
@@ -47,6 +49,7 @@ export function computeWordScrambleLayout(params: {
   const {
     tiles,
     wordLength,
+    wordStarts = [],
     hasAudio,
     hasIllustration,
     promptHeight = 36,
@@ -82,24 +85,24 @@ export function computeWordScrambleLayout(params: {
   // Bố trí các ô slot mục tiêu (Word Slots) có hỗ trợ xuống dòng khi từ dài
   const availableWidth = width - PADDING * 2
   const slotsPerRow = Math.max(1, Math.floor((availableWidth + GAP) / (slotWidth + GAP)))
-  const totalSlotRows = Math.max(1, Math.ceil(wordLength / slotsPerRow))
+  const rows = [0, ...wordStarts].flatMap((start, word) => {
+    const length = (wordStarts[word] ?? wordLength) - start
+    return Array.from({ length: Math.ceil(length / slotsPerRow) }, (_, row) => Math.min(slotsPerRow, length - row * slotsPerRow))
+  })
   const startSlotY = currentY
 
-  const slotBounds: Bounds[] = Array.from({ length: wordLength }, (_, i) => {
-    const row = Math.floor(i / slotsPerRow)
-    const col = i % slotsPerRow
-    const rowCount = Math.min(slotsPerRow, wordLength - row * slotsPerRow)
+  const slotBounds: Bounds[] = rows.flatMap((rowCount, row) => {
     const rowWidth = rowCount * slotWidth + (rowCount - 1) * GAP
     const startX = (width - rowWidth) / 2
-    return {
+    return Array.from({ length: rowCount }, (_, col) => ({
       x: startX + col * (slotWidth + GAP),
       y: startSlotY + row * (slotHeight + GAP),
       width: slotWidth,
       height: slotHeight,
-    }
+    }))
   })
 
-  currentY += totalSlotRows * (slotHeight + GAP) + 20
+  currentY += Math.max(1, rows.length) * (slotHeight + GAP) + 20
 
   // Bố trí khay chữ cái (Letter Tiles Tray)
   const trayColumns = Math.max(1, Math.floor((availableWidth - 24) / (tileSize + GAP)))

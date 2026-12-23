@@ -31,7 +31,8 @@ public class VisualClozeGameDslFactory extends AbstractGameDslFactory<VisualCloz
 
     @Override
     protected VisualClozeQuestionDsl createQuestion(VisualClozeAiQuestion ai, QuestionBase base) {
-        return new VisualClozeQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), ai.audioText(), null,
+        return new VisualClozeQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(),
+                hideAnswer(ai.audioText(), "Em chọn từ đúng để điền vào chỗ trống.", ai.correctAnswer()), null,
                 ai.visualPrompt(), imageOf(ai.asset()), ai.sentenceTemplate(), ai.correctAnswer(), ai.distractors());
     }
 

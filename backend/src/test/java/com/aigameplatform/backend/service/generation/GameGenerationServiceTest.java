@@ -291,7 +291,7 @@ class GameGenerationServiceTest {
         assertThatThrownBy(() -> service.generateResult(GameType.QUIZ,
                 new GameDslRequest("Cộng trong phạm vi 10", Subject.MATH, GradeLevel.GRADE_1)))
                 .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class)
-                .hasMessageContaining("QUESTION_NOT_MACHINE_CHECKABLE");
+                .extracting("reasonCode").isEqualTo("QUESTION_NOT_MACHINE_CHECKABLE");
     }
 
     @Test
@@ -634,6 +634,50 @@ class GameGenerationServiceTest {
     private static final GameDslRequest ARITHMETIC_REQUEST = new GameDslRequest("Cộng nhẩm trong phạm vi 10", Subject.MATH, GradeLevel.GRADE_1);
 
     /** Trả lần lượt các kết quả đã định sẵn (chuỗi JSON hoặc lỗi) và ghi lại các yêu cầu nhận được. */
+    @Test
+    void repeatedQuestionIsSentBackOnceThenKeptForTheTeacher() throws Exception {
+        String pairs = "[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]";
+        String duplicated = "{\"questions\":[{\"pairs\":" + pairs + "},{\"audioText\":\"Lại nối nhé.\",\"pairs\":" + pairs + "}]}";
+        var generator = new ScriptedGenerator(duplicated, duplicated);
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Con vật", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(generator.attempts).hasSize(2);
+        assertThat(game.questions()).hasSize(2);
+    }
+
+    @Test
+    void firstGameWithRepeatedQuestionsSurvivesABrokenRetry() throws Exception {
+        String pairs = "[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]";
+        var generator = new ScriptedGenerator(
+                "{\"questions\":[{\"pairs\":" + pairs + "},{\"pairs\":" + pairs + "}]}", "không phải JSON");
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Con vật", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(game.questions()).hasSize(2);
+    }
+
+    @Test
+    void fewerPairsThanTheTeacherAskedForIsRetriedAndKeptIfTheRetryBreaks() throws Exception {
+        String three = "{\"questions\":[{\"pairs\":[{\"left\":{\"text\":\"apple\"},\"right\":{\"text\":\"táo\"}},"
+                + "{\"left\":{\"text\":\"dog\"},\"right\":{\"text\":\"chó\"}},"
+                + "{\"left\":{\"text\":\"cat\"},\"right\":{\"text\":\"mèo\"}}]}]}";
+        var generator = new ScriptedGenerator(three, "không phải JSON");
+
+        var game = service(generator, 1).generateResult(GameType.MATCHING,
+                new GameDslRequest("Nối con vật\nSố lượng: 4 cặp", Subject.ENGLISH, GradeLevel.GRADE_1)).game();
+
+        assertThat(generator.attempts).hasSize(2);
+        assertThat(generator.attempts.get(1).previousErrors().getFirst().message()).contains("4 mục");
+        assertThat(game.questions()).hasSize(1);
+    }
+
     private static final class ScriptedGenerator implements GameContentGenerator {
 
         private final Queue<Object> script = new LinkedList<>();
@@ -906,7 +950,7 @@ class GameGenerationServiceTest {
                         exception -> {
                             assertThat(exception.getErrorCode()).isEqualTo(
                                     com.aigameplatform.backend.exception.ErrorCode.GENERATED_CONTENT_UNVERIFIED);
-                            assertThat(exception.getMessage()).contains("QUESTION_NOT_MACHINE_CHECKABLE");
+                            assertThat(exception.reasonCode()).isEqualTo("QUESTION_NOT_MACHINE_CHECKABLE");
                         });
         assertThat(generator.attempts).hasSize(1);
     }
@@ -950,45 +994,91 @@ class GameGenerationServiceTest {
         assertThat(generator.attempts).hasSize(1);
     }
     @Test
-    void insufficientCurriculumEvidenceStopsBeforeTheGeneratorIsCalled() throws IOException {
-        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
-        CurriculumContextProvider curriculum = (topic, subject, grade) ->
-                CurriculumContextProvider.Evidence.insufficient();
+    void missingCurriculumEvidenceStillGeneratesTheGameWithoutCurriculumContext() throws IOException {
+        for (CurriculumContextProvider curriculum : List.<CurriculumContextProvider>of(
+                (topic, subject, grade) -> CurriculumContextProvider.Evidence.insufficient(),
+                (topic, subject, grade) -> { throw new CurriculumEvidenceNotFoundException("not found"); },
+                (topic, subject, grade) -> {
+                    throw new com.aigameplatform.backend.exception.CurriculumClarificationRequiredException("unclear");
+                })) {
+            ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
 
-        assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
-                .generate(GameType.QUIZ, REQUEST))
-                .isInstanceOf(CurriculumEvidenceNotFoundException.class);
+            var service = service(generator, 0, moderation(false, false), curriculum, true);
+            var reviewed = new java.util.concurrent.atomic.AtomicInteger();
+            service.setGeneratedContentReviewer((game, topic, evidence) -> {
+                reviewed.incrementAndGet();
+                return new GeneratedContentReviewer.Result(List.of(),
+                        com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true);
+            });
 
-        assertThat(generator.attempts).isEmpty();
+            var result = service.generateResult(GameType.QUIZ, REQUEST);
+
+            assertThat(result.game()).isNotNull();
+            assertThat(reviewed).hasValue(1);
+            assertThat(generator.attempts).extracting(GenerationAttempt::curriculumContext).containsOnlyNulls();
+        }
     }
 
     @Test
     void curriculumRetrievalErrorsFailClosedBeforeCallingTheGenerator() throws IOException {
         ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
         CurriculumContextProvider curriculum = (topic, subject, grade) -> {
+            calls.incrementAndGet();
             throw new IllegalStateException("database unavailable");
         };
 
         assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
                 .generate(GameType.QUIZ, REQUEST))
                 .isInstanceOf(CurriculumServiceUnavailableException.class)
-                .hasMessageContaining("Không truy xuất được");
+                .hasMessageContaining("chưa tra được chương trình học");
         assertThat(generator.attempts).isEmpty();
+        assertThat(calls).hasValue(2);
     }
 
     @Test
-    void ragPilotRejectsSubjectsAndGradesOutsideItsReviewedDataset() {
-        ScriptedGenerator generator = new ScriptedGenerator();
+    void clozeSentencesOutsideTheTeachersPassageAreRefused() throws IOException {
+        String output = validOutput(GameType.VISUAL_CLOZE);
+        ScriptedGenerator generator = new ScriptedGenerator(output, output);
+        var request = new GameDslRequest("Đoạn văn cho sẵn: Sáng nay em đến trường thật sớm. Sân trường rộng và sạch.",
+                Subject.VIETNAMESE, GradeLevel.GRADE_2);
+
+        assertThatThrownBy(() -> service(generator, 1, moderation(false, false)).generate(GameType.VISUAL_CLOZE, request))
+                .hasMessageContaining("đoạn văn");
+        assertThat(generator.attempts).hasSize(2);
+    }
+
+    @Test
+    void oneTransientCurriculumFailureIsRetried() throws IOException {
+        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        CurriculumContextProvider curriculum = (topic, subject, grade) -> {
+            if (calls.incrementAndGet() == 1) throw new IllegalStateException("database blip");
+            return CurriculumContextProvider.Evidence.insufficient();
+        };
+        var service = service(generator, 0, moderation(false, false), curriculum, true);
+        service.setGeneratedContentReviewer((game, topic, evidence) -> new GeneratedContentReviewer.Result(List.of(),
+                com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable(), true));
+
+        assertThat(service.generate(GameType.QUIZ, REQUEST)).isNotNull();
+        assertThat(calls).hasValue(2);
+    }
+
+    @Test
+    void subjectsAndGradesWithoutADatasetAreGeneratedWithoutRetrieval() throws IOException {
+        ScriptedGenerator generator = new ScriptedGenerator(validOutput(GameType.QUIZ));
         CurriculumContextProvider curriculum = (topic, subject, grade) -> {
             throw new AssertionError("Unsupported scope must not retrieve");
         };
         GameDslRequest outOfScope = new GameDslRequest("alphabet", Subject.ENGLISH, GradeLevel.GRADE_1);
 
-        assertThatThrownBy(() -> service(generator, 2, moderation(false, false), curriculum, true)
-                .generate(GameType.QUIZ, outOfScope))
-                .isInstanceOf(com.aigameplatform.backend.exception.GenerationScopeUnsupportedException.class)
-                .hasMessageContaining("chương trình");
-        assertThat(generator.attempts).isEmpty();
+        var service = service(generator, 0, moderation(false, false), curriculum, true);
+        service.setGeneratedContentReviewer((game, topic, evidence) -> new GeneratedContentReviewer.Result(
+                List.of(new com.aigameplatform.backend.service.validation.ValidationError("$", "Sai đáp án")),
+                com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable()));
+
+        assertThatThrownBy(() -> service.generate(GameType.QUIZ, outOfScope))
+                .isInstanceOf(com.aigameplatform.backend.exception.GeneratedContentUnverifiedException.class);
     }
 
     @Test

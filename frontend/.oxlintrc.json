@@ -10,11 +10,5 @@
     "react/static-components": "error",
     "react/exhaustive-deps": "error",
     "no-useless-escape": "error"
-  },
-  "overrides": [
-    {
-      "files": ["src/pages/CreateGamePage.tsx"],
-      "rules": { "react/set-state-in-effect": "warn" }
-    }
-  ]
+  }
 }

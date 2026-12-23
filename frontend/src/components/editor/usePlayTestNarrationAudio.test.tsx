@@ -79,6 +79,25 @@ describe('usePlayTestNarrationAudio', () => {
     expect(result.current.questionAudioAvailable).toBe(true)
   })
 
+  it('reads the question with the browser voice when the server narration fails to load', async () => {
+    getFeedback.mockResolvedValue(urls)
+    getQuestionNarration.mockRejectedValue(new Error('tts down'))
+    const speak = vi.fn()
+    const cancel = vi.fn()
+    vi.stubGlobal('speechSynthesis', { speak, cancel })
+    vi.stubGlobal('SpeechSynthesisUtterance', class { lang = ''; text: string; onend: (() => void) | null = null; onerror: (() => void) | null = null; constructor(text: string) { this.text = text } })
+    const { result } = renderHook(() => usePlayTestNarrationAudio({
+      ...options,
+      question: { id: 'q1', audioText: 'Đếm ba quả táo.', saved: true },
+      narration: undefined,
+    }))
+
+    await waitFor(() => expect(speak).toHaveBeenCalledTimes(1))
+    expect(speak.mock.calls[0][0].text).toBe('Đếm ba quả táo.')
+    expect(result.current.questionAudioAvailable).toBe(true)
+    expect(result.current.questionStatus).toContain('giọng của trình duyệt')
+  })
+
   it('rejects a stale narration snapshot after the question text changes', () => {
     const { result } = renderHook(() => usePlayTestNarrationAudio({
       ...options,

@@ -11,6 +11,8 @@ import com.aigameplatform.backend.dto.dsl.ai.AiQuestion;
 import com.aigameplatform.backend.entity.enums.GameType;
 import com.aigameplatform.backend.service.validation.GameDslSchemaRegistry;
 import com.aigameplatform.backend.service.generation.VisualClozeImageGenerationInput;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
@@ -60,6 +62,36 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return url;
     }
 
+    /** Nhãn danh mục của một id đã biết là có hình. */
+    protected final String colorLabel(String asset) {
+        return assets.find(asset).label();
+    }
+
+    /** Như {@link #imageOf} nhưng chỉ giữ hình khi tên hoặc từ khóa của nó có trong chữ của câu ({@link AssetRelevance}). */
+    protected final String imageOf(String asset, String... context) {
+        String url = imageOf(asset);
+        GameAssetCatalog.Entry entry = url == null ? null : assets.find(asset);
+        if (entry == null || AssetRelevance.mentions(entry, java.util.Arrays.asList(context))) return url;
+        log.debug("Bỏ hình \"{}\" vì chữ của câu không nhắc tới", entry.id());
+        return null;
+    }
+
+    private static final Pattern EXPRESSION = Pattern.compile("\\d(\\s*[-+−–×÷*/xX]\\s*|\\s+:\\s+)\\d");
+
+    /** Thẻ là phép tính thì không gắn hình: hình số "10" trên thẻ "30+10" trông như đáp án. */
+    protected final String cardImageOf(String asset, String text) {
+        return text != null && EXPRESSION.matcher(text).find() ? null : imageOf(asset);
+    }
+
+    /** Cùng tệp hình, hoặc hai hình khác bộ của cùng một vật (cùng nhãn). */
+    protected final boolean samePicture(String left, String right) {
+        if (left == null || right == null) return false;
+        if (left.equals(right)) return true;
+        var first = assets.findByUrl(left);
+        var second = assets.findByUrl(right);
+        return first != null && second != null && first.label().equalsIgnoreCase(second.label());
+    }
+
     public GameType supportedType() {
         return supportedType;
     }
@@ -84,8 +116,9 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         }
         GameMetadata metadata = new GameMetadata(
                 titleOf(output.title(), request.topic()), request.subject(), request.gradeLevel(),
-                truncate(request.topic().strip(), MAX_TOPIC_LENGTH), presentationOf(output.presentation()));
-        return assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+                TeacherWishes.keepInTopic(request.topic().strip(), MAX_TOPIC_LENGTH), presentationOf(output.presentation()));
+        G game = assemble(metadata, new GameplaySettings(GameDefaults.hitboxScale(request.gradeLevel())), questions, imageInput);
+        return OnePictureSet.apply(game, assets);
     }
 
     protected abstract List<A> aiQuestionsOf(O output);
@@ -109,8 +142,9 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
 
     /** Tên AI đặt nếu có; không có thì lấy chủ đề, cắt ở ranh giới từ (không cắt giữa chữ) và thêm "…". */
     static String titleOf(String aiTitle, String topic) {
-        if (aiTitle != null && !aiTitle.isBlank()) return truncate(nfc(aiTitle), MAX_TITLE_LENGTH);
-        String text = nfc(topic);
+        // AI đôi khi chép nguyên dòng "Mục tiêu: ..." của thẻ ý tưởng làm tên: bỏ và lấy tên ngắn từ ý tưởng.
+        if (aiTitle != null && !aiTitle.isBlank() && !GOAL_PREFIX.matcher(nfc(aiTitle)).find()) return truncate(nfc(aiTitle), MAX_TITLE_LENGTH);
+        String text = shortIdea(nfc(topic));
         if (text.codePointCount(0, text.length()) <= MAX_TITLE_LENGTH) return text;
         String cut = text.substring(0, text.offsetByCodePoints(0, MAX_TITLE_LENGTH - 1));
         // Chỉ bỏ từ cuối khi bị cắt giữa chữ; bỏ dấu câu thừa trước "…".
@@ -120,15 +154,43 @@ public abstract class AbstractGameDslFactory<O extends AiGameOutput, A extends A
         return cut.replaceAll("[\\p{Punct}\\s]+$", "") + "…";
     }
 
+    private static final Pattern GOAL_PREFIX = Pattern.compile("^[^\\p{L}\\p{N}]*Mục tiêu\\s*:[\\s*\"']*", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /** Ý tưởng ghép từ thẻ mở đầu bằng "Mục tiêu: ..."; tên game chỉ lấy câu mục tiêu đầu tiên. */
+    private static String shortIdea(String topic) {
+        var goal = GOAL_PREFIX.matcher(topic);
+        if (!goal.find()) return topic;
+        String rest = topic.substring(goal.end()).split("\\.(?!\\d)|[\\n;]|Trẻ sẽ", 2)[0].strip();
+        return rest.isEmpty() ? topic : rest.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + rest.substring(1);
+    }
+
     private static String nfc(String text) {
         return java.text.Normalizer.normalize(text.strip(), java.text.Normalizer.Form.NFC);
     }
 
     /** Cắt theo ký tự Unicode để không làm hỏng chữ có dấu. */
-    private static String truncate(String text, int maxLength) {
+    static String truncate(String text, int maxLength) {
         if (text.codePointCount(0, text.length()) <= maxLength) {
             return text;
         }
         return text.substring(0, text.offsetByCodePoints(0, maxLength)).strip();
+    }
+
+    /** Lời dẫn AI viết hay đọc luôn đáp án ("...tạo thành từ Rose"); chứa đủ các đáp án thì thay bằng lời chung. */
+    protected static String hideAnswer(String audioText, String fallback, String... answers) {
+        return reveals(audioText, answers) ? fallback : audioText;
+    }
+
+    protected static boolean reveals(String text, String... answers) {
+        if (text == null || answers.length == 0) return false;
+        String haystack = Normalizer.normalize(text, Normalizer.Form.NFC);
+        for (String answer : answers) {
+            if (answer == null || answer.isBlank()) return false;
+            var word = Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}])"
+                    + Pattern.quote(Normalizer.normalize(answer.strip(), Normalizer.Form.NFC))
+                    + "(?![\\p{L}\\p{M}\\p{N}])", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            if (!word.matcher(haystack).find()) return false;
+        }
+        return true;
     }
 }

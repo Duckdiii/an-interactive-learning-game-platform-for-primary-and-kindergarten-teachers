@@ -31,6 +31,7 @@ import com.aigameplatform.backend.service.game.GenerationProgressStep;
 import com.aigameplatform.backend.service.validation.ai.AiOutputSchemas;
 import com.aigameplatform.backend.service.validation.ai.AiOutputReport;
 import com.aigameplatform.backend.service.validation.ai.AiOutputValidator;
+import com.aigameplatform.backend.service.validation.ai.TeacherPassage;
 import java.util.List;
 import java.net.URI;
 import lombok.extern.slf4j.Slf4j;
@@ -160,9 +161,8 @@ public class GameGenerationService {
         if (generator == null) {
             throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
         }
-        var curriculum = curriculumRagEnabled ? retrieveCurriculumContext(type, request) : CurriculumContextProvider.Evidence.insufficient();
-        String curriculumContext = curriculumRagEnabled
-                ? withPreschoolPedagogy(curriculum.context(), request.gradeLevel()) : null;
+        var curriculum = curriculumRagEnabled ? retrieveCurriculumWithRetry(type, request) : CurriculumContextProvider.Evidence.insufficient();
+        String curriculumContext = curriculumRagEnabled ? promptContext(curriculum, request.gradeLevel()) : null;
 
         VisualClozeImageGenerationInput imageInput = loadImageInput(type, request);
         boolean oddImageMode = type == GameType.ODD_ONE_OUT && request.effectiveVisualClozeMode() == VisualClozeMode.IMAGE;
@@ -211,7 +211,7 @@ public class GameGenerationService {
                 ValidationReport report = validateReplacement(baseGameDsl, currentQuestion,
                         generated.questions().getFirst(), targetQuestionId);
                 if (report.unsafe()) {
-                    log.warn("Regenerated question rejected by safety validation (attempt {})", attemptNumber);
+                    log.warn("Regenerated question rejected by safety validation (attempt {}): {}", attemptNumber, unsafeSummary(report));
                     throw new UnsafeContentException("Nội dung không phù hợp với trẻ em");
                 }
                 if (report.unavailable()) {
@@ -245,7 +245,7 @@ public class GameGenerationService {
                     previousErrors.stream().map(ValidationError::path).toList());
         }
 
-        throw new AiGenerationTimeoutException("AI chưa sinh được câu hỏi hợp lệ sau " + (maxRetries + 1) + " lần thử");
+        throw new AiGenerationTimeoutException("AI chưa sinh được câu hỏi hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
     }
 
     private ValidationReport validateReplacement(GameDsl baseGame, QuestionDsl current, QuestionDsl candidate,
@@ -294,9 +294,8 @@ public class GameGenerationService {
 
     private GenerationResult generateGame(GameType type, GameDslRequest request, Revision revision, String instruction,
             GenerationProgressListener progressListener) {
-        var curriculum = curriculumRagEnabled ? retrieveCurriculumContext(type, request) : CurriculumContextProvider.Evidence.insufficient();
-        String curriculumContext = curriculumRagEnabled
-                ? withPreschoolPedagogy(curriculum.context(), request.gradeLevel()) : null;
+        var curriculum = curriculumRagEnabled ? retrieveCurriculumWithRetry(type, request) : CurriculumContextProvider.Evidence.insufficient();
+        String curriculumContext = curriculumRagEnabled ? promptContext(curriculum, request.gradeLevel()) : null;
         GameContentGenerator generator = generatorProvider.getIfAvailable();
         if (generator == null) {
             throw new AiGenerationTimeoutException("Chưa cấu hình dịch vụ AI để sinh game");
@@ -311,6 +310,9 @@ public class GameGenerationService {
         String lastUnverifiedReason = null;
         GenerationResult lastPassed = null;
         List<ValidationError> previousErrors = List.of();
+        boolean offPassage = false;
+        // Chỉ lần sinh đầu mới đòi đủ số mục giáo viên nêu: khi sửa, họ có thể vừa bớt đi.
+        String countedTopic = revision == null && instruction == null ? request.topic() : null;
         for (int attemptNumber = 1; attemptNumber <= maxRetries + 1; attemptNumber++) {
             if (attemptNumber == 1) {
                 progressListener.onProgress(GenerationProgressStep.ANALYZING, 25);
@@ -319,8 +321,10 @@ public class GameGenerationService {
             try {
                 raw = callAi(generator, new GenerationAttempt(type, request.topic(), request.subject(),
                         request.gradeLevel(), schema, curriculumContext, attemptNumber, previousOutput, previousErrors,
-                        revision, imageInput, oddImageMode, avmCatalogMode, instruction, false));
+                        revision, imageInput, oddImageMode, avmCatalogMode, instruction, false)
+                        .withQuestionCount(request.questionCount()));
             } catch (AiGenerationTimeoutException unavailable) {
+                if (lastPassed != null) return lastPassed;
                 if (unavailable.isFallbackExhausted() || instruction == null || attemptNumber > maxRetries) throw unavailable;
                 continue;
             }
@@ -328,13 +332,22 @@ public class GameGenerationService {
             progressListener.onProgress(GenerationProgressStep.VALIDATING, attemptNumber == 1 ? 55 : 60);
             AiOutputReport aiReport = aiOutputValidator.validate(type, raw, imageInput != null || oddImageMode);
             List<ValidationError> errors;
+            // Chỉ lần sinh đầu: khi sửa, ý tưởng lấy từ metadata đã bị cắt ngắn.
+            List<ValidationError> offText = aiReport.valid() && revision == null && instruction == null
+                    ? TeacherPassage.check(request.topic(), aiReport.output()) : List.of();
+            offPassage = !offText.isEmpty();
             if (!aiReport.valid()) {
                 errors = aiReport.errors();
+            } else if (offPassage) {
+                errors = offText;
+            } else if (request.questionCount() != null && aiReport.output().questions().size() > request.questionCount()) {
+                // Giáo viên đã chốt số câu : sinh vượt thì cho AI làm lại, ít hơn thì chấp nhận.
+                errors = List.of(new ValidationError("$.questions", "Chỉ sinh tối đa " + request.questionCount() + " câu"));
             } else {
                 ValidationReport report = validate(type, aiReport.output(), request, imageInput);
                 if (!report.valid()) {
                     if (report.unsafe()) {
-                        log.warn("Generated content rejected by safety validation (attempt {})", attemptNumber);
+                        log.warn("Generated content rejected by safety validation (attempt {}): {}", attemptNumber, unsafeSummary(report));
                         throw new UnsafeContentException("Nội dung không phù hợp với trẻ em");
                     }
                     if (report.unavailable()) {
@@ -346,6 +359,7 @@ public class GameGenerationService {
                             com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable());
                     List<ValidationError> reviewErrors = new java.util.ArrayList<>();
                     if (attemptNumber <= maxRetries) {
+                        reviewErrors.addAll(retryReasons(type, countedTopic, report.game(), attemptNumber));
                         reviewErrors.addAll(reviewWording(report.game(), request.topic()));
                         reviewErrors.addAll(critiquePedagogy(report.game(), request.topic(), null));
                     }
@@ -355,7 +369,7 @@ public class GameGenerationService {
                     errors = reviewErrors;
                 } else {
                     if (type == GameType.QUIZ && request.subject() == Subject.MATH
-                            && request.gradeLevel() == GradeLevel.GRADE_1) {
+                            && request.gradeLevel() == GradeLevel.GRADE_1 && curriculum.sufficient()) {
                         PilotQuizContentVerifier verifier = contentVerifierProvider.getIfAvailable();
                         if (verifier == null) throw new GeneratedContentUnverifiedException("CONTENT_VERIFIER_UNAVAILABLE");
                         PilotQuizContentVerifier.Result decision = verifier.verify(report.game(), request.topic(), curriculum.evidence());
@@ -379,6 +393,14 @@ public class GameGenerationService {
                             }
                         } else if (decision.status() == PilotQuizContentVerifier.Status.INVALID) {
                             errors = decision.errors();
+                            // Chỉ vượt phạm vi YCCĐ thì không chặn: bộ rà ngữ nghĩa vẫn kiểm đáp án, không ghi là có căn cứ.
+                            if (generatedContentReviewer != null
+                                    && errors.stream().allMatch(error -> error.message().contains("YCCĐ"))) {
+                                var semantic = reviewSemantically(report.game(), request.topic(), curriculum.evidence());
+                                if (semantic != null && semantic.accepted())
+                                    return new GenerationResult(report.game(), curriculum.evidence(),
+                                            com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview.unavailable());
+                            }
                         } else {
                             var claims = decision.chunkIds().stream().map(chunkId -> java.util.Map.<String, Object>of(
                                     "chunkId", chunkId,
@@ -387,7 +409,10 @@ public class GameGenerationService {
                             var review = new com.aigameplatform.backend.service.curriculum.review.CurriculumEvidenceReview(
                                     com.aigameplatform.backend.entity.enums.CurriculumReviewStatus.REVIEWED,
                                     claims, List.of(), "math-g1-quiz-deterministic-v1");
-                            return new GenerationResult(report.game(), curriculum.evidence(), review);
+                            var checked = new GenerationResult(report.game(), curriculum.evidence(), review);
+                            errors = retryReasons(type, countedTopic, report.game(), attemptNumber);
+                            if (errors.isEmpty()) return checked;
+                            lastPassed = checked;
                         }
                     } else {
                         GeneratedContentReviewer reviewer = generatedContentReviewer;
@@ -406,7 +431,10 @@ public class GameGenerationService {
                                     ? "SEMANTIC_CONTENT_NOT_VERIFIED" : decision.errors().get(0).message();
                             errors = decision == null ? List.of(new ValidationError("$", lastUnverifiedReason)) : decision.errors();
                         } else {
-                            return new GenerationResult(report.game(), curriculum.evidence(), decision.review());
+                            var checked = new GenerationResult(report.game(), curriculum.evidence(), decision.review());
+                            errors = retryReasons(type, countedTopic, report.game(), attemptNumber);
+                            if (errors.isEmpty()) return checked;
+                            lastPassed = checked;
                         }
                     }
                 }
@@ -419,14 +447,73 @@ public class GameGenerationService {
                     previousErrors.stream().map(ValidationError::path).toList());
         }
         if (lastPassed != null) {
-            log.info("Các lần sinh lại sau bước rà chính tả / Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
+            log.info("Các lần sinh lại sau bước rà câu trùng / chính tả / Pedagogy Critic đều chưa hợp lệ, trả game đã qua 3 lớp trước đó");
             return lastPassed;
         }
-        if (lastUnverifiedReason != null) throw new GeneratedContentUnverifiedException(lastUnverifiedReason);
+        if (lastUnverifiedReason != null) {
+            // Chỉ ghi mã: các lý do khác có thể chứa chữ AI sinh từ ý tưởng giáo viên.
+            if (lastUnverifiedReason.matches("[A-Z_]+")) log.info("Chưa xác minh được nội dung: {}", lastUnverifiedReason);
+            throw new GeneratedContentUnverifiedException(lastUnverifiedReason);
+        }
+        if (offPassage)
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Chưa tạo được câu nào cũng trích đúng đoạn văn đã cho;"
+                    + " thầy/cô giảm số câu (không quá số câu trong đoạn) rồi thử lại");
         if (oddImageMode || avmCatalogMode)
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                    "AI chưa sinh được câu hỏi hợp lệ từ thư viện Noto; vui lòng thử lại hoặc chọn chủ đề khác");
-        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử");
+                    "Kiểu này chỉ chọn được hình trong thư viện Noto (" + notoLabels() + ") nên chưa tạo được bài này;"
+                            + " hãy chọn kiểu khác, ví dụ Trắc nghiệm, hoặc đổi chủ đề");
+        throw new AiGenerationTimeoutException("AI chưa sinh được game hợp lệ sau " + (maxRetries + 1) + " lần thử" + "; thầy/cô thử lại, mô tả ngắn gọn hơn hoặc chọn kiểu game khác");
+    }
+
+    /**
+     * Lý do cho làm lại một game đã đạt: câu trùng (chỉ lần đầu) hoặc thiếu cặp/vật so với số giáo viên nêu (AI hay bỏ bớt khi
+     * nội dung trùng). Nơi gọi giữ game đó làm {@code lastPassed} nên các lần sau hỏng vẫn còn game để trả.
+     */
+    private List<ValidationError> retryReasons(GameType type, String countedTopic, GameDsl game, int attemptNumber) {
+        var repeated = repeatedOnFirstTry(game, attemptNumber);
+        if (!repeated.isEmpty() || countedTopic == null || attemptNumber > maxRetries) return repeated;
+        var strategy = strategies.get(type);
+        int asked = strategy.requestedItems(countedTopic);
+        if (asked < 2 || strategy.itemCount(game) >= asked) return List.of();
+        return List.of(new ValidationError("$.questions", "Phải đủ " + asked + " mục như giáo viên yêu cầu (đang có "
+                + strategy.itemCount(game) + "). Mục nào trùng nội dung hoặc trùng kết quả thì thay bằng mục khác, không bỏ bớt."));
+    }
+
+    /** Chỉ nhắc AI về câu trùng một lần; vẫn trùng thì giữ game để giáo viên tự sửa. */
+    private List<ValidationError> repeatedOnFirstTry(GameDsl game, int attemptNumber) {
+        return attemptNumber == 1 && maxRetries > 0 ? duplicateQuestions(game) : List.of();
+    }
+
+    /** Hai câu cùng một bộ nội dung (chỉ đảo thứ tự hoặc đảo hai vế) là câu trùng. */
+    private List<ValidationError> duplicateQuestions(GameDsl game) {
+        var seen = new java.util.HashSet<List<String>>();
+        var errors = new java.util.ArrayList<ValidationError>();
+        for (int i = 0; i < game.questions().size(); i++) {
+            var words = new java.util.ArrayList<String>();
+            var question = (tools.jackson.databind.node.ObjectNode) jsonMapper.valueToTree(game.questions().get(i));
+            // Lời dẫn và hình trang trí của cả câu không tính; hình của từng lựa chọn thì tính.
+            question.remove(List.of("audioText", "audioUrl", "explanation", "visualPrompt", "imageUrl",
+                    "timeLimitSeconds", "points"));
+            collectWords(question, words);
+            java.util.Collections.sort(words);
+            if (!words.isEmpty() && !seen.add(words))
+                errors.add(new ValidationError("$.questions[" + i + "]",
+                        "Câu này trùng nội dung với câu trước; hãy thay bằng nội dung khác"));
+        }
+        return errors;
+    }
+
+    private static void collectWords(tools.jackson.databind.JsonNode node, List<String> words) {
+        if (node.isString()) words.add(node.asString().strip().toLowerCase(java.util.Locale.ROOT));
+        else if (node.isNumber()) words.add(node.toString());
+        else if (node.isArray()) node.forEach(child -> collectWords(child, words));
+        else if (node.isObject()) {
+            // Cùng các bước nhưng thứ tự đúng khác nhau (tăng dần / giảm dần) là hai câu khác nhau.
+            if (node.has("correctPosition")) words.add(node.path("text").asString() + "@" + node.path("correctPosition"));
+            node.properties().forEach(entry -> {
+                if (!entry.getKey().equals("id") && !entry.getKey().endsWith("Id")) collectWords(entry.getValue(), words);
+            });
+        }
     }
 
     /**
@@ -553,34 +640,48 @@ public class GameGenerationService {
                 .supportsPilotArithmetic();
     }
 
+    /** Kho chương trình hay lỗi thoáng qua: thử lại một lần trước khi bắt giáo viên bấm tạo lại. */
+    private CurriculumContextProvider.Evidence retrieveCurriculumWithRetry(GameType type, GameDslRequest request) {
+        try {
+            return retrieveCurriculumContext(type, request);
+        } catch (CurriculumServiceUnavailableException transientFailure) {
+            log.warn("Curriculum retrieval failed, retrying once"); // loại lỗi đã được logAiFailure ghi, không ghi message
+            return retrieveCurriculumContext(type, request);
+        }
+    }
+
     private CurriculumContextProvider.Evidence retrieveCurriculumContext(GameType type, GameDslRequest request) {
         var catalog = curriculumCatalog.getIfAvailable();
         if (catalog == null) throw new CurriculumServiceUnavailableException("Curriculum catalog not configured", null);
-        catalog.requireSupported(type, request.subject(), request.gradeLevel());
         CurriculumContextProvider provider = curriculumProvider.getIfAvailable();
         if (provider == null) {
             throw new CurriculumServiceUnavailableException("Curriculum retrieval is enabled but not configured", null);
         }
+        // YCCĐ chỉ làm căn cứ khi có: không khớp thì vẫn tạo game (giáo viên duyệt ở bản nháp).
         try {
+            catalog.requireSupported(type, request.subject(), request.gradeLevel());
             CurriculumContextProvider.Evidence evidence = provider.retrieve(
                     request.topic(), request.subject(), request.gradeLevel(), request.kindergartenAgeBand(),
                     request.curriculumDomain());
-            if (evidence == null || !evidence.sufficient()) {
-                throw new CurriculumEvidenceNotFoundException(
-                        "Không tìm thấy yêu cầu cần đạt đủ liên quan trong chương trình đã chọn cho chủ đề này");
-            }
-            return evidence;
-        } catch (CurriculumEvidenceNotFoundException exception) {
-            throw exception;
-        } catch (com.aigameplatform.backend.exception.CurriculumClarificationRequiredException exception) {
-            throw exception;
+            return evidence == null ? CurriculumContextProvider.Evidence.insufficient() : evidence;
+        } catch (CurriculumEvidenceNotFoundException
+                | com.aigameplatform.backend.exception.CurriculumClarificationRequiredException
+                | com.aigameplatform.backend.exception.GenerationScopeUnsupportedException noEvidence) {
+            log.info("Không có căn cứ YCCĐ ({}), vẫn sinh game", noEvidence.getClass().getSimpleName());
+            return CurriculumContextProvider.Evidence.insufficient();
         } catch (com.aigameplatform.backend.exception.KindergartenAgeBandRequiredException exception) {
             throw exception;
         } catch (RuntimeException exception) {
-            log.error("Curriculum retrieval failed ({})", exception.getClass().getSimpleName());
+            logAiFailure("Curriculum retrieval failed", exception);
             throw new CurriculumServiceUnavailableException(
-                    "Không truy xuất được căn cứ chương trình; vui lòng thử lại sau", exception);
+                    "Hệ thống chưa tra được chương trình học lúc này (lỗi tạm thời); thầy/cô thử lại sau ít phút", exception);
         }
+    }
+
+    private static String promptContext(CurriculumContextProvider.Evidence curriculum, GradeLevel grade) {
+        if (curriculum.sufficient()) return withPreschoolPedagogy(curriculum.context(), grade);
+        return grade == GradeLevel.KINDERGARTEN
+                ? "RÀNG BUỘC SƯ PHẠM MẦM NON: Dùng câu ngắn, ít chữ; ưu tiên hình ảnh và âm thanh. Không yêu cầu trẻ đọc nhiều." : null;
     }
 
     private static String withPreschoolPedagogy(String context, GradeLevel grade) {
@@ -604,6 +705,17 @@ public class GameGenerationService {
      * Ghi loại lỗi gốc và mã HTTP (503 quá tải, 404 sai model, 429 hết quota) để phân biệt được nguyên nhân. Không ghi message nào:
      * message có thể chứa dữ liệu giáo viên hoặc payload nhà cung cấp (xem providerErrorLogsMustNotContainTeacherOrProviderPayload).
      */
+    private String notoLabels() {
+        return notoCatalog.assets().stream().map(asset -> asset.label().toLowerCase(java.util.Locale.ROOT)).distinct()
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    /** Chỉ đường dẫn và nhóm kiểm duyệt (không ghi nội dung) để biết đoạn nào bị chặn mà không lộ dữ liệu. */
+    private static List<String> unsafeSummary(ValidationReport report) {
+        return report.errors().stream().filter(e -> e.kind() == ValidationError.Kind.UNSAFE)
+                .map(e -> e.path() + " " + e.message()).toList();
+    }
+
     private static void logAiFailure(String what, Throwable e) {
         Throwable root = e;
         for (int depth = 0; depth < 10 && root.getCause() != null; depth++) root = root.getCause();

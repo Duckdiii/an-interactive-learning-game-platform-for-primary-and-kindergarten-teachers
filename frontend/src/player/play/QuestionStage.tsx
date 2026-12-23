@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { speechLangFor } from '../../utils/speechLang'
 import type { ReactNode } from 'react'
 import PlayButton from '../components/PlayButton'
 import { viText } from '../../constants/viText'
@@ -25,7 +26,7 @@ import { useCountdown } from './useCountdown'
 import { usePlayerHotkeys } from './usePlayerHotkeys'
 import { submitWithRetry } from './submitWithRetry'
 import { useHint } from './useHint'
-import { ConfettiEffect } from '../../games/common/ConfettiEffect'
+import StreakCelebration from '../theme/StreakCelebration'
 import { soundBus } from '../../games/common/sound'
 
 interface QuestionStageProps {
@@ -35,6 +36,8 @@ interface QuestionStageProps {
   api: PlayerApi
   sessionId: string
   title: string
+  /** false: game tắt đếm ngược, không hiện đồng hồ và không tính hết giờ. */
+  timerEnabled?: boolean
   question: StudentGame['questions'][number]
   Renderer: AnyPlayableRenderer
   /** Vị trí câu (tính từ 1) và tổng số câu. */
@@ -52,6 +55,8 @@ interface QuestionStageProps {
   autoAdvance?: boolean
   /** Một màn khác đang che câu (nhắc xoay máy): câu vẫn giữ nguyên, đồng hồ dừng, không nhận chạm/phím. */
   covered?: boolean
+  /** Phòng thi đấu: linh vật không nói. */
+  silentMascot?: boolean
   /** Nút phụ ở thanh đầu khung chơi (nhạc nền); trạng thái do PlayController giữ để không mất khi sang câu mới. */
   extraControls?: ReactNode
 }
@@ -60,7 +65,7 @@ interface QuestionStageProps {
  * Một câu hỏi trong khung: lo đồng hồ, đo thời gian, nộp lên máy chủ, thanh phản hồi theo kết quả chấm và nút sang câu sau. Renderer chỉ vẽ và gọi `onSubmit`.
  * Dùng với `key` theo id câu hỏi để mỗi câu có đồng hồ và trạng thái mới.
  */
-export default function QuestionStage({ gameType, subject, api, sessionId, title, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, extraControls, onHaltedChange }: QuestionStageProps) {
+export default function QuestionStage({ gameType, subject, api, sessionId, title, timerEnabled = true, question, Renderer, progress, score, streak, result, isLast, onAnswered, onNext, autoRead, autoAdvance = false, covered = false, silentMascot = false, extraControls, onHaltedChange }: QuestionStageProps) {
   const profile = useUiProfile()
   const compact = useCompactLandscape()
   const isAudioVisual = gameType === 'AUDIO_VISUAL_MATCH'
@@ -99,11 +104,12 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
   const explanationText = result?.explanation?.trim() || null
 
   useEffect(() => {
-    // Có lời giải thích sư phạm (FLD-13) thì không tự chuyển sau 1.5s để học sinh đọc kịp rồi tự bấm Câu tiếp theo.
-    if (!autoAdvance || !result || result.retryable || clockHalted || explanationText) return
+    // Có lời giải thích sư phạm (FLD-13): học sinh tự đọc rồi bấm; khung Bé (chưa đọc được) chỉ chờ lâu hơn rồi vẫn chuyển.
+    if (!autoAdvance || !result || result.retryable || clockHalted || (explanationText && profile.band !== 'be')) return
 
-    const deadline = Date.now() + 4_000
-    let timer = window.setTimeout(advanceAfterFeedback, 1_500)
+    const delay = explanationText ? 5_000 : 1_500
+    const deadline = Date.now() + delay + 2_500
+    let timer = window.setTimeout(advanceAfterFeedback, delay)
 
     function advanceAfterFeedback() {
       const timeLeft = deadline - Date.now()
@@ -115,7 +121,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     }
 
     return () => window.clearTimeout(timer)
-  }, [autoAdvance, result, clockHalted, advance, explanationText])
+  }, [autoAdvance, result, clockHalted, advance, explanationText, profile.band])
   // Thời gian đã dừng không tính vào thời gian làm bài gửi lên máy chủ (điểm theo tốc độ).
   const haltedTotal = useRef(0)
   const haltedSince = useRef<number | null>(null)
@@ -149,7 +155,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
     const interval = window.setInterval(persistElapsed, 1000)
     return () => window.clearInterval(interval)
   }, [clockHalted, startedAt, timerStorageKey])
-  const interaction = interactionRules(profile)
+  const interaction = interactionRules(profile, timerEnabled)
   const restoredElapsedMs = elapsedAtMountMs
   const totalSeconds = interaction.countdownSeconds(question.timeLimitSeconds)
   const remaining = useCountdown(totalSeconds === null ? null : Math.max(0, totalSeconds - Math.ceil(restoredElapsedMs / 1000)), result === null && !retrying && !halted)
@@ -322,7 +328,7 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
           stopPrompt()
           stopSpeech()
           setSpeechUnavailable(false)
-          void playQuiz('options', () => quizFallback(optionsSpeechText(optionTexts, speechLang === 'en-US')))
+          void playQuiz('options', () => quizFallback(optionsSpeechText(optionTexts, speechLangFor(optionTexts.join(' '), speechLang) === 'en-US')))
         }}>
           <span aria-hidden="true">🎧</span> {viText.player.optionsReplay}
         </button>
@@ -335,14 +341,19 @@ export default function QuestionStage({ gameType, subject, api, sessionId, title
 
   return (
     <>
-      <ConfettiEffect active={Boolean(result?.isCorrect)} />
+      <StreakCelebration active={Boolean(result?.isCorrect)} streak={result?.isCorrect && !result.retryable ? streak : 0} />
       {/* inert khi bị che: Tab không ra nền, renderer không nhận chạm hay phím. */}
       <div inert={halted} data-student-quiz={isQuiz && !toolsInHeader ? '' : undefined}>
-      <PlayerShell title={title} progress={progress} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
+      <PlayerShell title={title} progress={progress} answered={Boolean(result && !result.retryable)} cheer={Boolean(result?.isCorrect)} encourage={Boolean(result && !result.retryable && !result.isCorrect)} quiet={halted} voice={!silentMascot} score={rules.showScore ? score : undefined} remainingSeconds={remaining} feedback={feedback}
         scene={scene}
         showHotkeyHint onPause={() => setPaused(true)}
         extraControls={toolsInHeader ? <div className="landscape-tools flex items-center">{extraControls}{questionControls}</div> : extraControls}
-        mascot={profile.tokens.decoration ? <Mascot state={mascotStateFor(result)} /> : undefined}>
+        mascot={profile.tokens.decoration ? (
+          // Chạm thì nhân vật nhún theo (key đổi để chạy lại); đứng yên lâu thì vẫy gọi.
+          <span key={activity} className={showHint ? 'mascot-wave' : activity > 0 && !result ? 'mascot-hop' : undefined}>
+            <Mascot state={!result && showHint ? 'greet' : mascotStateFor(result)} />
+          </span>
+        ) : undefined}>
         {/* QuestionStage dựng lại theo từng câu (key ở cha) nên hiệu ứng question-in chạy mỗi lần sang câu mới. */}
         <div className="question-in flex w-full flex-1 flex-col justify-center" onPointerDownCapture={() => setActivity((count) => count + 1)}>
           <div className={toolsInHeader ? 'hidden' : 'question-controls empty:hidden flex justify-center gap-2 mb-3'}>

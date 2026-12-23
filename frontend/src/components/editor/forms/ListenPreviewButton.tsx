@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { speechLangFor, speechRateFor } from '../../../utils/speechLang'
 import { viText } from '../../../constants/viText'
 import { useVoicePreference } from './VoiceContext'
 
@@ -12,7 +13,8 @@ export default function ListenPreviewButton({ id, text }: { id: string; text?: s
   return <SpeechButton key={JSON.stringify([language, content])} id={id} content={content} language={language} />
 }
 
-function SpeechButton({ id, content, language }: { id: string; content: string; language: 'vi-VN' | 'en-US' }) {
+function SpeechButton({ id, content, language: requested }: { id: string; content: string; language: 'vi-VN' | 'en-US' }) {
+  const language = speechLangFor(content, requested)
   const t = viText.editor.form
   const [speaking, setSpeaking] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -45,7 +47,7 @@ function SpeechButton({ id, content, language }: { id: string; content: string; 
     const utterance = new SpeechSynthesisUtterance(content)
     utterance.lang = language
     utterance.voice = voice
-    utterance.rate = 0.9
+    utterance.rate = Math.min(0.9, speechRateFor(language))
     utterance.onend = () => setSpeaking(false)
     utterance.onerror = () => setSpeaking(false)
     window.speechSynthesis.cancel()

@@ -65,6 +65,11 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
             (ví dụ "bàn" không phải quyển sách, "khăn" không phải cái ô, từ vô nghĩa không có hình). Chỉ dùng đúng id có trong danh mục.
             Câu đếm số lượng ("3 con vịt"): asset là hình VẬT được đếm (con vịt), KHÔNG chọn hình thẻ số vì thẻ số lộ đáp án và
             không có gì để đếm.
+            Mục được đánh số hoặc xếp thứ tự mà thật ra là một vật (toa tàu số 1, ngôi nhà số 2): asset là hình vật gần nhất
+            trong danh mục (tàu hỏa), KHÔNG chọn thẻ số; thẻ số chỉ dùng khi chính con số là điều trẻ học.
+            Câu toán trừu tượng (phép tính như "7 x 3 = ?", đổi đơn vị đo như "1 km bằng bao nhiêu mét?", tìm số lớn nhất
+            trong "9,82; 9,8") không có vật để
+            vẽ: BỎ HẲN trường asset, không chọn thước, búa hay hình nào khác.
             Mô tả hình (visualPrompt) của câu đếm viết bằng chữ số, ví dụ "3 con vịt" (không viết "ba con vịt"), và số đó phải
             bằng đáp án đúng.
             DANH MỤC HÌNH (id: tên):
@@ -103,6 +108,16 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
     }
 
     /** Hình có từ khóa trong yêu cầu của giáo viên, đưa lên đầu danh mục để AI chọn đúng hình (thử nghiệm, sau cờ). */
+    /** Một dòng "mã | nhãn | nhóm" cho mỗi nhãn; bỏ mã mà schema không nhận và hình chưa có nhóm. */
+    private String projectCatalogWithGroups() {
+        return assets.entries().stream()
+                .filter(entry -> entry.id().matches("[a-z0-9-]{1,64}") && !entry.group().isBlank())
+                .collect(java.util.stream.Collectors.toMap(entry -> entry.label(),
+                        entry -> entry.id() + " | " + entry.label() + " | " + entry.group(),
+                        (first, second) -> first, java.util.LinkedHashMap::new))
+                .values().stream().collect(java.util.stream.Collectors.joining("\n"));
+    }
+
     private String shortlist(String topic) {
         if (!shortlistEnabled) return "";
         // Mỗi nhãn một dòng: cùng một vật nhiều phong cách thì chiếm hết 12 chỗ, đẩy vật khác ra ngoài.
@@ -136,8 +151,10 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     không phải nhãn hay URL. Chọn các hình cùng group, trừ đúng một hình thuộc group khác;
                     oddOneOutIndex trỏ vào hình khác. questionText nêu rõ tiêu chí phân loại để trẻ nhận ra.
                     Nếu catalog không hỗ trợ yêu cầu thì không thay chủ đề hoặc tự bịa asset.
+                    Được dùng cả DANH MỤC HÌNH CỦA DỰ ÁN ở cuối. Nhóm của mỗi hình là cột nhóm, không suy theo tên:
+                    hệ thống chỉ nhận câu có đúng một hình khác cột nhóm.
                     CATALOG (mã | nhãn đã biên tập | nhóm):
-                    """ + catalog;
+                    """ + catalog + "\n\nDANH MỤC HÌNH CỦA DỰ ÁN (mã | nhãn | nhóm):\n" + projectCatalogWithGroups();
         }
         if (attempt.avmCatalogMode()) {
             String catalog = notoCatalog.assets().stream()
@@ -148,8 +165,10 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     khác nhau lấy nguyên văn từ catalog, không phải nhãn hay URL. audioText là nội dung trẻ sẽ nghe;
                     chọn đúng một ảnh khớp audioText và các ảnh sai phân biệt được. Giữ đúng môn, lớp và chủ đề.
                     Nếu catalog không hỗ trợ chủ đề, không bịa mã hoặc tự đổi chủ đề.
+                    Ngoài bộ Noto, được dùng cả DANH MỤC HÌNH của dự án (id: tên) ở cuối; chọn hình đúng NGHĨA với audioText
+                    (ví dụ bài vần "ân": "cái cân" là hình đúng vì tên có vần ân), không chọn hình khác nghĩa chỉ để có hình.
                     CATALOG (mã | nhãn đã biên tập | nhóm):
-                    """ + catalog;
+                    """ + catalog + "\n\nDANH MỤC HÌNH CỦA DỰ ÁN (id: tên):\n" + assets.promptList();
         }
         // Chỉ loại game có trường asset trong schema đầu ra mới cần danh mục (tránh prompt dài vô ích); các chế độ hình
         // ảnh có danh mục/ảnh riêng nên không thêm, tránh hai chỉ dẫn chọn hình mâu thuẫn nhau.
@@ -160,6 +179,11 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
         String arithmeticInstruction = explicitArithmeticInstruction(attempt);
         if (arithmeticInstruction != null) systemPrompt += "\n\n" + arithmeticInstruction;
         systemPrompt += "\n\n" + STUDENT_TEXT_PUNCTUATION_GUIDANCE;
+        if (attempt.questionCount() != null && !attempt.singleQuestion()) {
+            // Đặt cuối để thắng câu "tạo 3-5 câu" của từng loại game khi giáo viên đã chốt số câu.
+            systemPrompt += "\n\nSỐ CÂU: tạo đúng " + attempt.questionCount() + " câu trong mảng `questions`, "
+                    + "không nhiều hơn, bất kể khung số câu nêu ở trên.";
+        }
         boolean singleQuestion = attempt.singleQuestion();
         if (attempt.customInstruction() != null && !attempt.customInstruction().isBlank()) {
             systemPrompt += "\n\n" + attempt.customInstruction();
@@ -184,7 +208,8 @@ public class GeminiGameContentGenerator implements GameContentGenerator {
                     paramBuilder.temperature(activeConfig.temperature());
                 }
                 if (activeConfig.maxTokens() != null) {
-                    paramBuilder.maxOutputTokens(activeConfig.maxTokens());
+                    paramBuilder.maxOutputTokens(singleQuestion ? activeConfig.maxTokens()
+                            : Math.max(activeConfig.maxTokens(), AiConfigService.MIN_GAME_OUTPUT_TOKENS));
                 }
             }
         }

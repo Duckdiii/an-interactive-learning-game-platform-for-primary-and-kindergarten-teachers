@@ -16,6 +16,9 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.aigameplatform.backend.entity.enums.GameType;
+import com.aigameplatform.backend.entity.question.QuestionGame;
+import com.aigameplatform.backend.entity.question.QuizQuestion;
+import com.aigameplatform.backend.service.play.StudentPlayService;
 import com.aigameplatform.backend.service.strategy.GameContentStrategy;
 import com.aigameplatform.backend.service.validation.AbstractGameValidator;
 import com.aigameplatform.backend.service.validation.GameValidationService;
@@ -88,11 +91,22 @@ class ArchitectureRulesTest {
             .because("AI integration dùng LangChain4j duy nhất");
 
     // javac dịch `switch` trên enum thành $SwitchMap[e.ordinal()]; ArchUnit bỏ qua field tổng hợp nhưng thấy lệnh gọi
-    // ordinal(). shortcut: không bắt chuỗi if/== theo gameType, cần review nếu thấy kiểu rẽ nhánh đó.
+    // ordinal(). Rule thứ hai chặn StudentPlayService quay lại rẽ nhánh bằng instanceof/subclass của QuestionGame (#40).
     @ArchTest
     static final ArchRule noSwitchOnGameType = noClasses()
             .should().callMethod(GameType.class, "ordinal")
             .because("rẽ nhánh theo gameType phải bằng đa hình (Strategy/handler), không switch");
+
+    // StudentPlayService chỉ điều phối qua StudentGameHandler; ngoại lệ duy nhất là QuizQuestion cho quizSpeech().
+    @ArchTest
+    static final ArchRule studentPlayServiceDoesNotBranchOnQuestionSubclasses = noClasses()
+            .that().areAssignableTo(StudentPlayService.class)
+            .should().dependOnClassesThat(DescribedPredicate.describe(
+                    "concrete QuestionGame subclass other than QuizQuestion",
+                    c -> c.isAssignableTo(QuestionGame.class)
+                            && !c.isEquivalentTo(QuestionGame.class)
+                            && !c.isEquivalentTo(QuizQuestion.class)))
+            .because("chấm điểm/ẩn đáp án theo từng loại game phải nằm trong StudentGameHandler, không rẽ nhánh instanceof trong StudentPlayService");
 
     @ArchTest
     static final ArchRule publicFieldsAreConstants = fields()

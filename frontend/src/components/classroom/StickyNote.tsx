@@ -13,7 +13,7 @@ const TONE: Record<NoteTone, { note: string; tilt: string; pin: string }> = {
 
 function Pin({ className }: { className: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={`absolute -top-3 left-1/2 h-6 w-6 -translate-x-1/2 ${className}`}>
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`absolute -top-3 left-1/2 h-6 w-6 -translate-x-1/2 xl:-top-2.5 xl:h-5 xl:w-5 ${className}`}>
       <ellipse cx="14" cy="19" rx="7" ry="3" fill="#331F0A" fillOpacity="0.25" />
       <circle cx="12" cy="10" r="8" fill="currentColor" />
       <ellipse cx="10.5" cy="7" rx="2.5" ry="2" fill="white" fillOpacity="0.55" />
@@ -40,11 +40,11 @@ export default function StickyNote({
   return (
     <li
       data-tone={tone}
-      className={`relative flex flex-col gap-2 rounded-md p-4 pt-5 shadow-[0_6px_14px_rgba(51,31,10,0.25)] motion-reduce:rotate-0 ${style.note} ${tilt ? style.tilt : ''}`}
+      className={`classroom-sticky-note relative flex flex-col gap-2 rounded-md p-4 pt-5 shadow-[0_6px_14px_rgba(51,31,10,0.25)] motion-reduce:rotate-0 xl:gap-1 ${style.note} ${tilt ? style.tilt : ''}`}
     >
       <Pin className={style.pin} />
-      <p className="text-xs font-extrabold uppercase tracking-wide">{label}</p>
-      {title ? <p className="font-display text-lg font-extrabold leading-snug">{title}</p> : null}
+      <p className="text-xs font-extrabold uppercase tracking-wide xl:text-[11px]">{label}</p>
+      {title ? <p className="classroom-sticky-title font-display text-lg font-extrabold leading-snug xl:leading-tight">{title}</p> : null}
       {children}
     </li>
   )

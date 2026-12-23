@@ -1,0 +1,36 @@
+# Load test k6 trên backend E2E (AI giả, Postgres tạm). Chạy tay hoặc hằng tuần, không chặn PR. Xem docs/testing/performance.md.
+name: load-test
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 19 * * 0'
+permissions:
+  contents: read
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Start E2E backend
+        working-directory: backend
+        run: |
+          ./mvnw --batch-mode -q spring-boot:test-run \
+            -Dspring-boot.run.main-class=com.aigameplatform.backend.e2e.E2eBackendApplication \
+            -Dspring-boot.run.profiles=seed-review-fixtures > "$RUNNER_TEMP/backend.log" 2>&1 &
+          # 401 khi chưa đăng nhập nghĩa là app đã lên.
+          for i in $(seq 1 100); do
+            [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18080/api/games)" = 401 ] && exit 0
+            sleep 3
+          done
+          cat "$RUNNER_TEMP/backend.log"; exit 1
+      - name: Run k6
+        run: >
+          docker run --rm --network host -v "$PWD/performance:/scripts:ro"
+          grafana/k6@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+          run /scripts/student-play.js

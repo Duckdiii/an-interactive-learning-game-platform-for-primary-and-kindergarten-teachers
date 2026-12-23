@@ -1,10 +1,11 @@
 import { DEFAULT_PALETTE } from '../common/palette'
+import { MUSIC_BY_BACKGROUND, soundEntries, soundPath } from '../../services/pipeline/soundCatalog'
 
 // Manifest asset của CPF Game v2.0.0 (docs/cpf-game-v2.0.0.md mục 5): ánh xạ assetId sang file trong public/assets.
 // Id chưa có file trả null; renderer vẽ hình thay thế có nhãn để game vẫn chơi được.
 // Nguồn và giấy phép từng thư mục: public/assets/LICENSES.md (OpenMoji CC BY-SA 4.0, Microsoft Fluent Emoji MIT).
 
-const ASSET_FILES: Record<string, string> = {
+const ART_FILES: Record<string, string> = {
   'bg.farm': '/assets/themes/farm/bg-farm.svg',
   'bg.ocean': '/assets/themes/ocean/bg-ocean.svg',
   'bg.jungle': '/assets/themes/jungle/bg-jungle.svg',
@@ -18,12 +19,6 @@ const ASSET_FILES: Record<string, string> = {
   'mascot.mimi': '/assets/mascots/mimi.svg',
   'mascot.pippy': '/assets/mascots/pippy.svg',
   'mascot.sam': '/assets/mascots/sam.svg',
-  // Nhạc nền CC0 (OpenGameArt), xem LICENSES.md.
-  'music.happy': '/assets/music/music-happy.mp3',
-  'music.cute': '/assets/music/music-cute.ogg',
-  'music.calm': '/assets/music/music-calm.ogg',
-  'music.playful': '/assets/music/music-playful.ogg',
-  'music.energetic': '/assets/music/music-energetic.ogg',
   'animal.bird': '/assets/animals/bird.svg',
   'animal.cat': '/assets/animals/cat.svg',
   'animal.dog': '/assets/animals/dog.svg',
@@ -143,72 +138,30 @@ const ASSET_FILES: Record<string, string> = {
   'ui.sparkles': '/assets/fluent/ui-sparkles.svg',
 }
 
+// Nhạc nền khai báo ở services/pipeline/soundCatalog.ts, vẫn tra bằng assetUrl(musicId).
+const ASSET_FILES: Record<string, string> = {
+  ...ART_FILES,
+  ...Object.fromEntries(soundEntries('music').map((entry) => [entry.key, entry.path])),
+}
+
 /** Đường dẫn file của asset, hoặc null khi manifest chưa có (vẽ hình thay thế). */
 export function assetUrl(assetId: string | undefined): string | null {
   return (assetId && ASSET_FILES[assetId]) || null
 }
 
-// Game không chọn musicId thì lấy nhạc theo nền (AI không sinh musicId: schema đầu ra của AI không có trường này).
-const MUSIC_BY_BACKGROUND: Record<string, string> = {
-  'bg.farm': 'music.cute',
-  'bg.ocean': 'music.calm',
-  'bg.jungle': 'music.playful',
-  'bg.space': 'music.calm',
-  'bg.road': 'music.energetic',
-  'bg.river': 'music.happy',
-  'bg.classroom': 'music.calm',
-  'bg.schoolyard': 'music.playful',
-  'bg.village_market': 'music.cute',
-}
-
+// Game không chọn musicId thì lấy nhạc theo nền (AI không sinh musicId: schema đầu ra của AI không có trường này); bảng ở soundCatalog.
 export function musicIdFor(world: { backgroundId: string; musicId?: string }): string | undefined {
   return world.musicId ?? MUSIC_BY_BACKGROUND[world.backgroundId]
 }
 
-// Tiếng vật thật (CC0/Public Domain, xem LICENSES.md) phát khi trẻ chạm, bắt hoặc thả vật. Không thuộc contract CPF:
-// frontend tự gắn theo assetId; vật không có tiếng rõ ràng (cá sấu, cá heo, đồ vật...) thì im.
-const OBJECT_SOUNDS: Record<string, string> = {
-  'animal.cat': 'cat.mp3',
-  'animal.dog': 'dog.mp3',
-  'animal.duck': 'duck.mp3',
-  'animal.bird': 'bird.mp3',
-  'animal.frog': 'frog.mp3',
-  'animal.bee': 'bee.mp3',
-  'animal.owl': 'owl.mp3',
-  'animal.parrot': 'parrot.mp3',
-  'animal.penguin': 'penguin.ogg',
-  'farm.chicken': 'chicken.mp3',
-  'farm.cow': 'cow.mp3',
-  'farm.pig': 'pig.mp3',
-  'farm.sheep': 'sheep.mp3',
-  'farm.horse': 'horse.mp3',
-  'farm.goat': 'goat.mp3',
-  'jungle.elephant': 'elephant.ogg',
-  'jungle.monkey': 'monkey.mp3',
-  'jungle.tiger': 'tiger.mp3',
-  'jungle.lion': 'lion.ogg',
-  'jungle.snake': 'snake.mp3',
-  'sea.whale': 'whale.ogg',
-  'vehicle.bus': 'bus.mp3',
-  'vehicle.truck': 'truck.mp3',
-  'vehicle.motorcycle': 'motorcycle.mp3',
-  'vehicle.bicycle': 'bicycle.mp3',
-  'vehicle.airplane': 'airplane.mp3',
-  'vehicle.train': 'train.mp3',
-  'vehicle.ship': 'ship.mp3',
-  'vehicle.helicopter': 'helicopter.mp3',
-  'vehicle.tractor': 'tractor.mp3',
-  'space.rocket': 'rocket.mp3',
-  'space.ufo': 'ufo.ogg',
-}
-
+// Tiếng vật thật phát khi trẻ chạm, bắt hoặc thả vật. Không thuộc contract CPF: frontend tự gắn theo assetId (danh sách ở soundCatalog);
+// vật không có mục thì im.
 /** Đường dẫn tiếng vật thật của asset, hoặc null khi vật không có tiếng. */
 export function objectSoundUrl(assetId: string | undefined): string | null {
-  const file = assetId && OBJECT_SOUNDS[assetId]
-  return file ? `/assets/sfx/objects/object-${file}` : null
+  return soundPath('object-sound', assetId)
 }
 
-export const OBJECT_SOUND_IDS: readonly string[] = Object.keys(OBJECT_SOUNDS)
+export const OBJECT_SOUND_IDS: readonly string[] = soundEntries('object-sound').map((entry) => entry.key)
 
 export const KNOWN_ASSET_IDS: readonly string[] = Object.keys(ASSET_FILES)
 
@@ -219,4 +172,17 @@ export function fallbackColor(assetId: string): string {
   let sum = 0
   for (const ch of group) sum += ch.charCodeAt(0)
   return colors[sum % colors.length]
+}
+
+/** Hình vẽ quay mặt sang trái: làm vật đua (luôn chạy sang phải) thì phải lật ngang. */
+const LEFT_FACING = new Set([
+  'object.car', 'vehicle.bus', 'vehicle.bicycle', 'vehicle.ship', 'vehicle.tractor', 'vehicle.truck',
+  'vehicle.motorcycle', 'vehicle.helicopter', 'vehicle.train',
+  'animal.duck', 'animal.snail', 'animal.parrot', 'mascot.sam', 'farm.sheep', 'farm.horse', 'farm.goat',
+  'jungle.elephant', 'jungle.giraffe', 'jungle.zebra', 'jungle.crocodile', 'jungle.snake',
+  'sea.turtle', 'sea.dolphin', 'sea.whale', 'sea.shark',
+])
+
+export function facesLeft(assetId: string): boolean {
+  return LEFT_FACING.has(assetId)
 }

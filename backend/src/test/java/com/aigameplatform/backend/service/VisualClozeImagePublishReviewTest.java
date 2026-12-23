@@ -141,11 +141,12 @@ class VisualClozeImagePublishReviewTest {
     }
 
     @Test
-    void publishWithRagRequiresActualCurriculumEvidence() {
-        assertThatThrownBy(() -> service(true).publish("game-1", mapper.valueToTree(dsl), teacher))
-                .isInstanceOf(CurriculumEvidenceNotFoundException.class);
-        assertThat(game.getStatus()).isEqualTo(GameStatus.DRAFT);
-        verify(reviewer, never()).review(any(), anyString(), any(), any(), anyMap());
+    void publishWithRagDoesNotRequireCurriculumEvidence() {
+        when(reviewer.review(any(), anyString(), any(), any(), anyMap())).thenReturn(approved());
+
+        service(true).publish("game-1", mapper.valueToTree(dsl), teacher);
+
+        assertThat(game.getStatus()).isEqualTo(GameStatus.PUBLISHED);
     }
 
     @Test

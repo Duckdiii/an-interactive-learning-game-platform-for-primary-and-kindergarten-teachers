@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { createContext, useCallback, useContext, useEffect, useRef } from 'react'
 import { Howl } from 'howler'
 import { audioSource } from '../../services/pipeline/audioSource'
@@ -15,8 +16,8 @@ export function useAnswerAudio() {
     const correct = howlNarration()
     const wrong = howlNarration()
     const pair = {
-      correct: new Howl({ src: [audioSource('/sounds/feedback/correct.mp3')], html5: true, rate: 0.85, ...correct.events }),
-      wrong: new Howl({ src: [audioSource('/sounds/feedback/try-again.mp3')], html5: true, ...wrong.events }),
+      correct: new Howl({ src: [audioSource(feedbackSound('answer-correct'))], html5: true, rate: 0.85, ...correct.events }),
+      wrong: new Howl({ src: [audioSource(feedbackSound('answer-try-again'))], html5: true, ...wrong.events }),
     }
     clips.current = pair
     return () => {

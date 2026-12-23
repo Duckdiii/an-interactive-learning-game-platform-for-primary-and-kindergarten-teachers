@@ -2,6 +2,7 @@ import type {
   DraggableItem,
   DropZone,
   GameMetadata,
+  PresentationMusic,
   GameType,
   GameplaySettings,
   MemoryPair,
@@ -74,6 +75,8 @@ export interface StudentSpotTheTargetQuestion extends StudentQuestionBase {
 
 export interface StudentWordScrambleQuestion extends StudentQuestionBase {
   scrambledLetters: string[]
+  /** Số chữ của từng tiếng; chỉ có khi từ gồm nhiều tiếng. */
+  wordLengths?: number[]
 }
 
 export interface StudentMemoryCardQuestion extends StudentQuestionBase {
@@ -207,6 +210,8 @@ export interface PublishInfo {
   metadata: Pick<GameMetadata, 'subject' | 'gradeLevel' | 'topic'>
   uiOverride: UiOverride
   themeId: string | null
+  /** Nhạc nền giáo viên chọn (metadata.presentation.music). */
+  music?: PresentationMusic | null
 }
 
 /** `POST /games/shared/{code}/play` (phiên tự luyện SELF). */

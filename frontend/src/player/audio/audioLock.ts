@@ -39,6 +39,8 @@ export async function unlockAudio(): Promise<void> {
   simulated = false
 
   try {
+    // Lúc ở màn chào Howler.ctx còn null: phải tạo ngay trong cú chạm (iOS), tạo sau thì bị treo.
+    ensureContext()
     await Howler.ctx?.resume()
   } catch {
     // Bỏ qua: không có âm thanh vẫn chơi được.

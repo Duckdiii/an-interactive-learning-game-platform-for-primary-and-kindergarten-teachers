@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import { viText } from '../../constants/viText'
 import type { QuestionInsight } from '../../services/home'
 import { stationTone, toPercent } from '../../utils/insights'
@@ -18,11 +18,12 @@ interface JourneyMapProps {
   questions: ReadonlyArray<QuestionInsight>
   completionRate: number
   selectedId: string | null
+  ambientPaused?: boolean
   onSelect: (questionId: string, source: SVGGElement) => void
 }
 
 /** Bản đồ hành trình: mỗi câu là một trạm trên đường mòn (bản vẽ Figma "F8 Kết quả – Hành trình"). */
-export default function JourneyMap({ questions, completionRate, selectedId, onSelect }: JourneyMapProps) {
+export default function JourneyMap({ questions, completionRate, selectedId, ambientPaused = false, onSelect }: JourneyMapProps) {
   const ordered = [...questions].sort((a, b) => a.order - b.order)
   const layout = journeyLayout(ordered.length)
   const { height, start, finish } = layout
@@ -30,7 +31,10 @@ export default function JourneyMap({ questions, completionRate, selectedId, onSe
 
   return (
     // Màn hẹp thì cuộn ngang thay vì thu nhỏ biển trạm dưới cỡ bấm được.
-    <div className="overflow-x-auto rounded-card border-4 border-journey-path-edge bg-journey-grass">
+    <div
+      data-results-ambient-paused={ambientPaused || undefined}
+      className="overflow-x-auto rounded-card border-4 border-journey-path-edge bg-journey-grass shadow-card"
+    >
       <svg viewBox={`0 0 ${MAP_WIDTH} ${height}`} className="block h-auto w-full min-w-[600px]" role="group" aria-label={text.mapLabel(ordered.length)}>
         <g aria-hidden="true">
           <rect width={MAP_WIDTH} height={height} fill="var(--color-journey-grass)" />
@@ -44,14 +48,14 @@ export default function JourneyMap({ questions, completionRate, selectedId, onSe
           ))}
           <path d={layout.path} stroke="var(--color-journey-path-edge)" strokeWidth="44" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           <path d={layout.path} stroke="var(--color-journey-path)" strokeWidth="34" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={layout.path} stroke="#e2c38d" strokeWidth="5" strokeDasharray="1 18" fill="none" strokeLinecap="round" />
+          <path className="journey-trail-dots" d={layout.path} stroke="#e2c38d" strokeWidth="5" strokeDasharray="1 18" fill="none" strokeLinecap="round" />
           {layout.crossings.map((crossing) => (
             <Bridge key={crossing.y} {...crossing} />
           ))}
 
           <Sun x={664} y={18} />
-          <Cloud x={80} y={28} />
-          <Cloud x={420} y={46} />
+          <Cloud x={80} y={28} variant="slow" />
+          <Cloud x={420} y={46} variant="fast" />
           <Pine x={196} y={96} />
           <Pine x={226} y={112} />
           <Pine x={556} y={98} />
@@ -77,6 +81,7 @@ export default function JourneyMap({ questions, completionRate, selectedId, onSe
           <Station
             key={question.questionId}
             question={question}
+            index={index}
             x={layout.stations[index].x}
             y={layout.stations[index].y}
             selected={question.questionId === selectedId}
@@ -110,17 +115,19 @@ function Label({ x, y, width, label, tone }: { x: number; y: number; width: numb
 
 interface StationProps {
   question: QuestionInsight
+  index: number
   x: number
   y: number
   selected: boolean
   onSelect: (source: SVGGElement) => void
 }
 
-function Station({ question, x, y, selected, onSelect }: StationProps) {
+function Station({ question, index, x, y, selected, onSelect }: StationProps) {
   const tone = stationTone(question)
   const colors = TONE[tone]
   const percent = toPercent(question.correctRate)
   const review = tone === 'review'
+  const popStyle = { '--station-delay': `${Math.min(index, 12) * 70}ms` } as CSSProperties
 
   const onKeyDown = (event: KeyboardEvent<SVGGElement>) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
@@ -140,27 +147,29 @@ function Station({ question, x, y, selected, onSelect }: StationProps) {
       transform={`translate(${x - 36} ${y - 100})`}
     >
       <title>{question.text}</title>
-      <ellipse className="journey-halo" cx="36" cy="100" rx="34" ry="10" fill="#fff3b0" fillOpacity=".85" stroke="#c98a12" strokeWidth="3" strokeDasharray="6 4" />
-      <ellipse cx="36" cy="100" rx="18" ry="4" fill="#000" fillOpacity=".15" />
-      <rect x="32" y="44" width="8" height="56" rx="2" fill="#8a5a2b" />
-      <path d="M26 100 q4 -10 6 -2 q3 -12 6 0 q3 -9 6 2 z" fill="#4f9a3a" />
-      {review ? (
-        <g transform="translate(58 -14)">
-          <line x1="3" y1="2" x2="3" y2="50" stroke="#5f5e5a" strokeWidth="3" strokeLinecap="round" />
-          <path className="journey-flag" d="M4 4 Q14 0 20 6 Q25 10 29 8 L29 24 Q24 27 19 22 Q13 17 4 20 Z" fill="var(--color-pin-red)" />
+      <g className="journey-station-pop" style={popStyle}>
+        <ellipse className="journey-halo" cx="36" cy="100" rx="34" ry="10" fill="#fff3b0" fillOpacity=".85" stroke="#c98a12" strokeWidth="3" strokeDasharray="6 4" />
+        <ellipse cx="36" cy="100" rx="18" ry="4" fill="#000" fillOpacity=".15" />
+        <rect x="32" y="44" width="8" height="56" rx="2" fill="#8a5a2b" />
+        <path d="M26 100 q4 -10 6 -2 q3 -12 6 0 q3 -9 6 2 z" fill="#4f9a3a" />
+        {review ? (
+          <g transform="translate(58 -14)">
+            <line x1="3" y1="2" x2="3" y2="50" stroke="#5f5e5a" strokeWidth="3" strokeLinecap="round" />
+            <path className="journey-flag" d="M4 4 Q14 0 20 6 Q25 10 29 8 L29 24 Q24 27 19 22 Q13 17 4 20 Z" fill="var(--color-pin-red)" />
+          </g>
+        ) : null}
+        <g className="journey-board">
+          <rect className="journey-focus" x="0" y="2" width="72" height="72" rx="16" fill="none" stroke="var(--color-ink)" strokeWidth="3" />
+          <rect x="6" y="11" width="60" height="44" rx="12" fill="#000" fillOpacity=".18" />
+          <rect x="6" y="8" width="60" height="44" rx="12" fill={colors.fill} stroke={colors.edge} strokeWidth="3" />
+          <text x="36" y="40" textAnchor="middle" fontFamily="var(--font-display)" fontSize="28" fontWeight="800" fill={colors.ink}>
+            {question.order}
+          </text>
+          <rect x="12" y="48" width="48" height="20" rx="10" fill={review ? '#fff4e5' : '#ffffff'} stroke={review ? colors.fill : 'var(--color-journey-path-edge)'} strokeWidth="2" />
+          <text x="36" y="62" textAnchor="middle" fontSize="12" fontWeight="800" fill={review ? colors.edge : 'var(--color-ink)'}>
+            {percent}%
+          </text>
         </g>
-      ) : null}
-      <g className="journey-board">
-        <rect className="journey-focus" x="0" y="2" width="72" height="72" rx="16" fill="none" stroke="var(--color-ink)" strokeWidth="3" />
-        <rect x="6" y="11" width="60" height="44" rx="12" fill="#000" fillOpacity=".18" />
-        <rect x="6" y="8" width="60" height="44" rx="12" fill={colors.fill} stroke={colors.edge} strokeWidth="3" />
-        <text x="36" y="40" textAnchor="middle" fontFamily="var(--font-display)" fontSize="28" fontWeight="800" fill={colors.ink}>
-          {question.order}
-        </text>
-        <rect x="12" y="48" width="48" height="20" rx="10" fill={review ? '#fff4e5' : '#ffffff'} stroke={review ? colors.fill : 'var(--color-journey-path-edge)'} strokeWidth="2" />
-        <text x="36" y="62" textAnchor="middle" fontSize="12" fontWeight="800" fill={review ? colors.edge : 'var(--color-ink)'}>
-          {percent}%
-        </text>
       </g>
     </g>
   )

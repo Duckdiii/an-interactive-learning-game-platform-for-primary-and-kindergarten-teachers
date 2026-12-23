@@ -357,7 +357,7 @@ export default function AIConfigPage() {
                     onChange={(e) => setMaxTokens(parseInt(e.target.value) || 2000)}
                     className="w-full border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
-                  <p className="text-[11px] text-slate-400">Định mức token tối đa sinh ra trong 1 lượt (500 - 4000)</p>
+                  <p className="text-[11px] text-slate-400">Định mức token khi làm lại một câu (500 - 4000). Sinh cả game luôn được ít nhất 8192 để không bị cắt nội dung.</p>
                 </div>
 
                 {/* Moderation Threshold */}

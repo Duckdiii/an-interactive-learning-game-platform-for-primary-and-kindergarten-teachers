@@ -1,7 +1,8 @@
 import type { TextChoice } from '../../types/game-dsl.types'
 import { schoolbagQuizScene } from '../../utils/schoolbag'
 import CompactOptionImage from '../audio-visual-match/CompactOptionImage'
-import { colorWordOf, quantityPicture, singlePicture } from '../common/optionVisual'
+import { countGridShape } from '../common/mediaLayout'
+import { colorWordOf, isLargeGlyph, quantityPicture, singlePicture } from '../common/optionVisual'
 import { COLOR_WORD_FILLS } from '../common/palette'
 
 interface Props {
@@ -25,6 +26,8 @@ export default function CompactQuiz({
   const appleBasket = illustrationCount > 1 && /(?:^|\/)apple\.svg(?:[?#].*)?$/i.test(illustration ?? '') && /(?<!\p{L})giỏ(?!\p{L})/iu.test(prompt)
   const denseText = prompt.length > 100 || options.some((option) => option.text.length > 48)
   const schoolbag = illustration === schoolbagQuizScene
+  // Giỏ táo giữ lưới gần vuông cho vừa hình giỏ; còn lại xếp hàng 5 để trẻ đếm theo hàng.
+  const grid = appleBasket ? { columns: Math.ceil(Math.sqrt(illustrationCount)), rows: Math.ceil(Math.sqrt(illustrationCount)) } : countGridShape(illustrationCount)
 
   return (
     <section data-game-landscape="quiz" className={`mx-auto grid h-full min-h-0 w-full max-w-5xl items-stretch gap-3 px-1 py-1
@@ -40,8 +43,10 @@ export default function CompactQuiz({
               src="/assets/themes/farm/counting-basket-three.svg" alt="" draggable={false} />
           ) : <div
             aria-hidden="true"
+            data-count-grid={appleBasket ? undefined : ''}
             className={`relative isolate grid max-h-full max-w-full place-items-center gap-1 p-2 ${appleBasket ? 'mb-5 px-3 pt-5' : ''}`}
-            style={{ gridTemplateColumns: `repeat(${Math.ceil(Math.sqrt(illustrationCount))}, minmax(0, 1fr))` }}
+            // Mỗi ô tối đa 8rem để vật đếm đủ lớn; nhiều hình thì rộng theo số cột nhưng không vượt khung chứa.
+            style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`, width: illustrationCount > 1 ? `min(100%, ${grid.columns * 8}rem)` : undefined, '--count-cols': grid.columns, '--count-rows': grid.rows } as React.CSSProperties}
           >
             {appleBasket && <span className="landscape-basket-handle pointer-events-none absolute inset-x-3 inset-y-0 -z-10 rounded-t-full" />}
             {Array.from({ length: illustrationCount }, (_, index) => (
@@ -51,7 +56,7 @@ export default function CompactQuiz({
                 alt=""
                 draggable={false}
                 className={`w-full min-w-0 object-contain drop-shadow-md
-                  ${illustrationCount === 1 ? 'max-h-[min(39dvh,10rem)]' : illustrationCount <= 4 ? 'max-h-[9dvh]' : 'max-h-[6dvh]'}`}
+                  ${illustrationCount === 1 ? 'max-h-[min(39dvh,10rem)]' : 'max-h-[min(8rem,calc(22dvh/var(--count-rows)))]'}`}
               />
             ))}
             {appleBasket && <span className="landscape-basket-base pointer-events-none absolute inset-x-0 -bottom-6 h-7 rounded-[8%_8%_26%_26%] shadow-md" />}
@@ -101,7 +106,7 @@ export default function CompactQuiz({
                 )}
                 {!src && color && <span aria-hidden="true" className="h-4 w-8 rounded-full border border-black/30" style={{ backgroundColor: COLOR_WORD_FILLS[color] }} />}
                 <span className={`block max-w-full leading-[1.16] [overflow-wrap:anywhere]
-                  ${/^\d+$/.test(option.text.trim()) ? 'text-[clamp(1.5rem,8dvh,3.25rem)] font-black tabular-nums' : denseText ? 'text-[clamp(14px,4dvh,17px)] font-bold' : 'text-base font-extrabold'}`}>{option.text}</span>
+                  ${isLargeGlyph(option.text) ? 'text-[clamp(1.5rem,8dvh,3.25rem)] font-black tabular-nums' : denseText ? 'text-[clamp(14px,4dvh,17px)] font-bold' : 'text-base font-extrabold'}`}>{option.text}</span>
               </button>
             )
           })}

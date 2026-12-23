@@ -31,6 +31,8 @@ public class CellExtractor {
             ObjectNode obj = (ObjectNode) node;
             if (isCell(obj)) {
                 cells.add(toCell(obj, path));
+                // Thẻ lật hai mặt: mặt thứ hai nằm lồng trong chính ô này.
+                walk(obj.get("match"), path + "/match", cells);
                 return;
             }
             obj.properties().forEach(entry -> walk(entry.getValue(), path + "/" + entry.getKey(), cells));

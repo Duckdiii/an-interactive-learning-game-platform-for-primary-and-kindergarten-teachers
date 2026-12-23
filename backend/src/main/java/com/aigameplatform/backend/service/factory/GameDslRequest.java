@@ -11,7 +11,15 @@ import java.util.List;
 public record GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
                              KindergartenAgeBand kindergartenAgeBand, String curriculumDomain,
                              VisualClozeMode visualClozeMode, String sceneImageUrl,
-                             List<GenerateGameRequest.OptionImage> optionImages) {
+                             List<GenerateGameRequest.OptionImage> optionImages, Integer questionCount) {
+
+    /** Dạng không yêu cầu số câu cụ thể: AI tự chọn trong khung khuyến nghị theo tuổi. */
+    public GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
+            KindergartenAgeBand kindergartenAgeBand, String curriculumDomain, VisualClozeMode visualClozeMode,
+            String sceneImageUrl, List<GenerateGameRequest.OptionImage> optionImages) {
+        this(topic, subject, gradeLevel, kindergartenAgeBand, curriculumDomain, visualClozeMode, sceneImageUrl,
+                optionImages, null);
+    }
 
     public GameDslRequest(String topic, Subject subject, GradeLevel gradeLevel,
             KindergartenAgeBand kindergartenAgeBand, String curriculumDomain, VisualClozeMode visualClozeMode,
@@ -47,6 +55,10 @@ public record GameDslRequest(String topic, Subject subject, GradeLevel gradeLeve
         }
         if (gradeLevel != GradeLevel.KINDERGARTEN && kindergartenAgeBand != null) {
             throw new IllegalArgumentException("Age band may only be supplied for kindergarten");
+        }
+        // Giao diện không hỏi độ tuổi (tạo, sửa, tạo lại đều vậy): mầm non mặc định mẫu giáo nhỡ.
+        if (gradeLevel == GradeLevel.KINDERGARTEN && kindergartenAgeBand == null) {
+            kindergartenAgeBand = KindergartenAgeBand.AGE_4_5;
         }
     }
 }

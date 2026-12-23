@@ -5,6 +5,8 @@ import com.aigameplatform.backend.entity.enums.GradeLevel;
 import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.enums.VisualClozeMode;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -29,7 +31,17 @@ public record GenerateGameRequest(
         @Size(max = 8) List<@Valid OptionImage> optionImages,
         JsonNode voice,
         @Valid ReviewFrom reviewFrom,
-        @Size(max = 64, message = "Mã lớp không hợp lệ") String classroomId) {
+        @Size(max = 64, message = "Mã lớp không hợp lệ") String classroomId,
+        @Min(value = 1, message = "Số câu phải từ 1 đến 20") @Max(value = 20, message = "Số câu phải từ 1 đến 20") Integer questionCount,
+        Boolean timerEnabled) {
+
+    /** Dạng không có số câu và công tắc đếm ngược (null = để backend chọn theo hồ sơ tuổi). */
+    public GenerateGameRequest(Subject subject, GradeLevel gradeLevel, String idea, Boolean randomTopic,
+            GameType gameType, VisualClozeMode mode, String sceneImageUrl, List<OptionImage> optionImages,
+            JsonNode voice, ReviewFrom reviewFrom, String classroomId) {
+        this(subject, gradeLevel, idea, randomTopic, gameType, mode, sceneImageUrl, optionImages, voice, reviewFrom,
+                classroomId, null, null);
+    }
 
     public GenerateGameRequest(Subject subject, GradeLevel gradeLevel, String idea, Boolean randomTopic,
             GameType gameType, VisualClozeMode mode, String sceneImageUrl, List<OptionImage> optionImages,

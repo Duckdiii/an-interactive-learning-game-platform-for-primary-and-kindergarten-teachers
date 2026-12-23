@@ -1,9 +1,11 @@
 package com.aigameplatform.backend.service.play;
 
+import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.entity.question.QuizQuestion;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.exception.ErrorCode;
 import com.aigameplatform.backend.service.narration.ElevenLabsTtsClient;
+import com.aigameplatform.backend.service.narration.SpeechLanguage;
 import com.aigameplatform.backend.service.narration.ViettelTtsClient;
 import java.util.StringJoiner;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,10 @@ public class QuizSpeech {
 
     static Source source(QuizQuestion question, boolean english, String part) {
         String text;
+        // Môn Tiếng Anh nhưng câu hoặc đáp án viết tiếng Việt thì đọc giọng Việt.
+        english = english && SpeechLanguage.isEnglish(Subject.ENGLISH,
+                "options".equals(part) ? String.join(" ", question.getOptions())
+                        : String.valueOf(question.getText() == null || question.getText().isBlank() ? question.getAudioText() : question.getText()));
         if ("prompt".equals(part)) {
             text = question.getText();
             if (text == null || text.isBlank()) text = question.getAudioText();

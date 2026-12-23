@@ -1,3 +1,4 @@
+import { feedbackSound } from '../../services/pipeline/soundCatalog'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Group, Layer, Line, Rect } from 'react-konva'
 import Text from '../common/CanvasText'
@@ -19,7 +20,7 @@ import {
 } from './wordScrambleLayout'
 import { useDomLayout } from '../common/useDomLayout'
 import WordScrambleLandscape from './WordScrambleLandscape'
-import { isWordMatch } from './wordScrambleLogic'
+import { isWordMatch, spaceWords, wordStarts } from './wordScrambleLogic'
 import {
   canSubmit,
   constructWord,
@@ -62,6 +63,11 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   }, [question.scrambledLetters])
 
   const wordLength = question.scrambledLetters.length
+  // Bản học sinh không có từ đáp án, chỉ có số chữ mỗi tiếng.
+  const starts = wordStarts('correctWord' in question
+    ? question.correctWord.normalize('NFC').trim().split(/\s+/).map((word) => [...word].length)
+    : question.wordLengths ?? [])
+  const startsKey = [...starts].join(',')
   const [scale, setScale] = useState(1)
 
   const layout = useMemo(
@@ -69,20 +75,21 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
       computeWordScrambleLayout({
         tiles,
         wordLength,
+        wordStarts: startsKey ? startsKey.split(',').map(Number) : [],
         hasAudio: Boolean(question.audioUrl),
         hasIllustration: Boolean(question.imageUrl),
         promptHeight,
         minTouchPx: props.minTouchPx,
         scale,
       }),
-    [tiles, wordLength, question.audioUrl, question.imageUrl, promptHeight, props.minTouchPx, scale],
+    [tiles, wordLength, startsKey, question.audioUrl, question.imageUrl, promptHeight, props.minTouchPx, scale],
   )
 
   // Khởi tạo các slot ban đầu nếu ở chế độ review
   const initialSlots = useMemo<(string | null)[]>(() => {
     if (mode === 'review' && 'completedWord' in props && props.completedWord) {
       const normalizedWord = props.completedWord.normalize('NFC')
-      const chars = [...normalizedWord]
+      const chars = [...normalizedWord].filter((c) => !/\s/.test(c))
       const usedTiles = new Set<string>()
       const slots: (string | null)[] = []
 
@@ -146,7 +153,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
       )
 
       if (targetSlotIndex !== -1) {
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'PLACE_TILE', tileId, slotIndex: targetSlotIndex })
       } else {
         // Rơi ra ngoài slot: nếu chữ này đang trong slot thì trả về khay
@@ -161,7 +168,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
   const handleTileTap = useCallback(
     (tileId: string) => {
       if (state.locked || disabled) return
-      playSound('/sounds/pair-matched.wav')
+      playSound(feedbackSound('pair-matched'))
       dispatch({ type: 'SELECT_TILE', tileId })
     },
     [state.locked, disabled],
@@ -174,11 +181,11 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
 
       if (state.selectedTileId) {
         // Đang chọn chữ -> đặt vào ô; ô đã có chữ thì chữ cũ về khay.
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'PLACE_TILE', tileId: state.selectedTileId, slotIndex })
       } else if (currentTileId) {
         // Không chọn chữ nào mà bấm ô đã có chữ -> trả chữ về khay
-        playSound('/sounds/pair-matched.wav')
+        playSound(feedbackSound('pair-matched'))
         dispatch({ type: 'RETURN_TILE', tileId: currentTileId })
       }
     },
@@ -190,7 +197,7 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
       return
     }
 
-    const constructedWord = constructWord(state.slots, tiles)
+    const constructedWord = spaceWords(constructWord(state.slots, tiles), starts)
 
     if (mode === 'preview') {
       const correctWord = 'correctWord' in question ? (question.correctWord as string) : ''
@@ -209,15 +216,15 @@ export default function WordScrambleRenderer(props: WordScrambleRendererProps) {
         dispatch({ type: 'SUBMIT_ERROR' })
       }
     }
-  }, [state.slots, state.locked, state.submitting, tiles, mode, question, props, showFeedback, disabled])
+  }, [state.slots, state.locked, state.submitting, tiles, mode, question, props, showFeedback, disabled, starts])
 
   const tileMap = useMemo(() => new Map(tiles.map((t) => [t.tileId, t])), [tiles])
 
   if (compact && mode !== 'review') {
     return <WordScrambleLandscape prompt={promptText} imageUrl={illustration.image?.src}
-      onReplay={question.audioUrl ? playAudio : undefined} tiles={tiles} state={state}
+      onReplay={question.audioUrl ? playAudio : undefined} tiles={tiles} state={state} wordStarts={starts}
       disabled={Boolean(disabled)} onTile={handleTileTap} onSlot={handleSlotTap}
-      onPlace={(tileId, slotIndex) => { playSound('/sounds/pair-matched.wav'); dispatch({ type: 'PLACE_TILE', tileId, slotIndex }) }} onSubmit={handleSubmit} />
+      onPlace={(tileId, slotIndex) => { playSound(feedbackSound('pair-matched')); dispatch({ type: 'PLACE_TILE', tileId, slotIndex }) }} onSubmit={handleSubmit} />
   }
 
   return (

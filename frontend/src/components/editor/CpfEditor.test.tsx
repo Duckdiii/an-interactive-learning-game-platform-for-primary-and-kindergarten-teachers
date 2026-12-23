@@ -98,6 +98,13 @@ const renderWorkspace = () => {
   return cpf
 }
 
+describe('CpfWorkspace: xuất bản', () => {
+  it('báo rõ trò chơi tự do chưa xuất bản được thay vì chỉ thiếu nút', () => {
+    renderWorkspace()
+    expect(screen.getByText(/Trò chơi tự do chưa xuất bản được/)).toBeInTheDocument()
+  })
+})
+
 const titleBox = () => screen.getByRole('textbox', { name: 'Tên trò chơi' })
 const late = (cpf: CpfGame, title: string) => ({ gameId: 'g1', gameType: 'CUSTOM', cpf: { ...cpf, metadata: { ...cpf.metadata, title } } })
 const autosaved = () => waitFor(() => expect(saveCpfGame).toHaveBeenCalled(), { timeout: 5000 })
@@ -206,5 +213,20 @@ describe('CpfWorkspace: cùng cách dùng với trình sửa 10 loại game', ()
     const motion = screen.getByRole('combobox', { name: 'Chuyển động: Vật để bé chọn' })
     expect(motion).not.toHaveTextContent('Rơi xuống')
     expect(motion).toHaveTextContent('Nhấp nhô')
+  })
+})
+
+describe('CpfWorkspace: nhạc nền', () => {
+  it('cô chọn không nhạc thì lưu music.none, và bản AI sửa sau đó vẫn giữ lựa chọn', async () => {
+    const user = userEvent.setup()
+    const cpf = renderWorkspace()
+    await user.click(screen.getByRole('button', { name: /Thông tin trò chơi/ }))
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Nhạc nền' }), 'none')
+    // AI trả lời trước khi tự lưu: bản đang mở (đã chọn nhạc) phải truyền sang bản AI.
+    act(() => { chat.current!.onSending() })
+    act(() => { chat.current!.onRevised(late(cpf, 'Bản AI')) })
+    expect(titleBox()).toHaveValue('Bản AI')
+    await autosaved()
+    expect(vi.mocked(saveCpfGame).mock.calls[0][1].world.musicId).toBe('music.none')
   })
 })

@@ -163,6 +163,7 @@ class BusinessRuleGameValidatorTest {
         first.put("questionText", "2 + 3 = ?");
         first.put("correctOptionId", "b"); // option b is 3; replace it with 5
         element(first, "options", 1).put("text", "5");
+        first.remove("imageUrl"); // câu toán trừu tượng không có hình
 
         assertThat(service.validate(game).errors()).isEmpty();
     }
@@ -400,6 +401,42 @@ class BusinessRuleGameValidatorTest {
 
             assertThat(service.validate(game).errors()).as(prompt).isEmpty();
         }
+    }
+
+    @Test
+    void quizRejectsANumberCardIllustrationOnAComparisonQuestion() throws IOException {
+        // Lỗi thật trên staging: "6 ... 6" đáp án "=" nhưng hình minh họa là một thẻ số 6.
+        assertThat(errorPaths(GameType.QUIZ, g -> {
+            comparison(question(g, 0), "Bé chọn dấu lớn hơn, bé hơn hay bằng cho 3 và 8");
+            question(g, 0).put("imageUrl", "/assets/numbers/number-6.svg");
+        })).containsExactly("$.questions[0].imageUrl");
+
+        ObjectNode withoutImage = example(GameType.QUIZ);
+        comparison(question(withoutImage, 0), "Bé chọn dấu lớn hơn, bé hơn hay bằng cho 3 và 8");
+        assertThat(service.validate(withoutImage).errors()).isEmpty();
+    }
+
+    @Test
+    void quizRejectsAnIllustrationOnAbstractMathButKeepsItOnObjectCounting() throws IOException {
+        for (String text : new String[] {"7 x 3 = ?", "12 - 5 = ?", "1 km bằng bao nhiêu mét?", "Đổi 2 m sang cm",
+                "Em hãy tìm số thập phân lớn nhất trong nhóm số sau: 9,82; 9,8; 9,805.",
+                "Trong các số 12,04; 12,4; 12,39, số nào là số lớn nhất?"}) {
+            assertThat(errorPaths(GameType.QUIZ, g -> {
+                question(g, 0).put("questionText", text);
+                question(g, 0).put("imageUrl", "/assets/fluent/object-ruler.svg");
+            })).as(text).contains("$.questions[0].imageUrl");
+        }
+        ObjectNode object = example(GameType.QUIZ);
+        counting(question(object, 0), "3 con vịt", "/assets/animals/duck.svg");
+        assertThat(service.validate(object).errors()).isEmpty();
+    }
+
+    @Test
+    void quizAllowsAnIllustrationWhenTheQuestionIsAboutTheObjectItself() throws IOException {
+        ObjectNode game = example(GameType.QUIZ);
+        question(game, 0).put("questionText", "Đây là dụng cụ gì?");
+        question(game, 0).put("imageUrl", "/assets/fluent/object-ruler.svg");
+        assertThat(service.validate(game).errors()).isEmpty();
     }
 
     @Test
@@ -708,5 +745,13 @@ class BusinessRuleGameValidatorTest {
         ValidationReport report = service.validate((JsonNode) json);
 
         assertThat(report.errors()).extracting(ValidationError::path).containsExactly("$.gameType");
+    }
+
+    @Test
+    void aMemoryFaceMustNotAppearInTwoPairs() throws IOException {
+        assertThat(errorPaths(GameType.MEMORY_CARD, g -> {
+            element(question(g, 0), "pairs", 0).putObject("match").put("text", "7");
+            element(question(g, 0), "pairs", 1).putObject("match").put("text", "7");
+        })).containsExactly("$.questions[0].pairs[1].match");
     }
 }

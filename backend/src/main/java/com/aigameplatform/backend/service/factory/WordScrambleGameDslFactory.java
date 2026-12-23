@@ -30,8 +30,9 @@ public class WordScrambleGameDslFactory extends AbstractGameDslFactory<WordScram
     protected WordScrambleQuestionDsl createQuestion(WordScrambleAiQuestion ai, QuestionBase base) {
         // NFC để mỗi chữ cái có dấu là một phần tử; AI không tự xáo chữ vì dễ sai.
         String word = Normalizer.normalize(ai.correctWord(), Normalizer.Form.NFC);
-        List<String> letters = word.codePoints().mapToObj(Character::toString).collect(Collectors.toList());
-        return new WordScrambleQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(), ai.audioText(), null,
+        List<String> letters = word.codePoints().filter(c -> !Character.isWhitespace(c)).mapToObj(Character::toString).collect(Collectors.toList());
+        return new WordScrambleQuestionDsl(base.id(), base.timeLimitSeconds(), base.points(),
+                hideAnswer(ai.audioText(), "Em hãy sắp xếp các chữ cái thành từ đúng.", word), null,
                 ai.visualPrompt(), imageOf(ai.asset()), word, ShuffleSupport.shuffledValuesNotEqual(letters, random));
     }
 

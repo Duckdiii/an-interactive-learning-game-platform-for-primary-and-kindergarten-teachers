@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { isVietnameseText } from '../../utils/speechLang'
 import Button from '../Button'
 import { postGenerateNarrationPreview } from '../../api/gamesApi'
 import { parseApiError } from '../../utils/apiError'
@@ -54,7 +55,7 @@ function PreviewRequest({ gameId, questionId, audioText, subject = 'VIETNAMESE',
     }
   }
 
-  const english = subject === 'ENGLISH'
+  const english = subject === 'ENGLISH' && !isVietnameseText(audioText)
   const provider = english ? 'ElevenLabs' : 'Viettel'
 
   return (

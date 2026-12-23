@@ -76,7 +76,7 @@ class NarrationFeedbackServiceTest {
         });
         verify(viettel).synthesizeVietnamese("Đúng rồi!");
         verify(viettel).synthesizeVietnamese("Chưa đúng.");
-        verify(elevenLabs, never()).synthesizeEnglish(anyString());
+        verify(elevenLabs, never()).synthesizeEnglishAtNormalSpeed(anyString());
     }
 
     @Test
@@ -106,8 +106,8 @@ class NarrationFeedbackServiceTest {
         when(elevenLabs.modelId()).thenReturn("english-model");
         when(viettel.synthesizeVietnamese("Đúng rồi!")).thenReturn(audio());
         when(viettel.synthesizeVietnamese("Chưa đúng.")).thenReturn(audio());
-        when(elevenLabs.synthesizeEnglish("Correct!")).thenReturn(audio());
-        when(elevenLabs.synthesizeEnglish("Not quite.")).thenReturn(audio());
+        when(elevenLabs.synthesizeEnglishAtNormalSpeed("Correct!")).thenReturn(audio());
+        when(elevenLabs.synthesizeEnglishAtNormalSpeed("Not quite.")).thenReturn(audio());
 
         var vietnamese = service.getFeedbackAudioUrls("game-vi", TEACHER);
         var english = service.getFeedbackAudioUrls("game-en", TEACHER);
@@ -116,8 +116,8 @@ class NarrationFeedbackServiceTest {
         assertThat(english.wrongAudioUrl()).isNotEqualTo(vietnamese.wrongAudioUrl());
         assertThat(cache.values()).extracting(SharedNarrationAsset::getProvider)
                 .containsExactlyInAnyOrder("viettel-ai", "viettel-ai", "elevenlabs", "elevenlabs");
-        verify(elevenLabs).synthesizeEnglish("Correct!");
-        verify(elevenLabs).synthesizeEnglish("Not quite.");
+        verify(elevenLabs).synthesizeEnglishAtNormalSpeed("Correct!");
+        verify(elevenLabs).synthesizeEnglishAtNormalSpeed("Not quite.");
     }
 
     @Test

@@ -22,4 +22,11 @@ describe('interactionRules', () => {
     expect(rules.autoSubmitWhenComplete).toBe(false)
     expect(rules.timeSpentMs(120_000, 30)).toBe(120_000)
   })
+
+  it('game tắt đếm ngược: khung Học sinh cũng không đếm giờ và thời gian chặn ở giới hạn câu', () => {
+    const rules = interactionRules(PROFILES.hocSinh, false)
+
+    expect(rules.countdownSeconds(30)).toBeNull()
+    expect(rules.timeSpentMs(120_000, 30)).toBe(30_000)
+  })
 })

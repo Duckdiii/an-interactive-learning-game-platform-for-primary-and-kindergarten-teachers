@@ -19,8 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class LiveArenaService {
 
-    // Kết quả của StudentPlayService chưa có thời hạn từng câu nên dùng mức chung.
-    private static final long DEFAULT_TIME_LIMIT_MS = 30_000L;
     private static final int LOCK_STRIPES = 64;
 
     private final Object[] sessionLocks = initLocks();
@@ -28,7 +26,6 @@ public class LiveArenaService {
     private final SessionParticipantRegistry sessionParticipantRegistry;
     private final LeaderboardRegistry leaderboardRegistry;
     private final SessionParticipantScoreRepository sessionParticipantScoreRepository;
-    private final ScoringService scoringService;
     private final QuestionClock questionClock;
 
     public LiveArenaService(
@@ -36,19 +33,12 @@ public class LiveArenaService {
             SessionParticipantRegistry sessionParticipantRegistry,
             LeaderboardRegistry leaderboardRegistry,
             SessionParticipantScoreRepository sessionParticipantScoreRepository,
-            ScoringService scoringService,
             QuestionClock questionClock) {
         this.messagingTemplate = messagingTemplate;
         this.sessionParticipantRegistry = sessionParticipantRegistry;
         this.leaderboardRegistry = leaderboardRegistry;
         this.sessionParticipantScoreRepository = sessionParticipantScoreRepository;
-        this.scoringService = scoringService;
         this.questionClock = questionClock;
-    }
-
-    /** Học sinh tải câu hỏi: bắt đầu đo giờ phía server. */
-    public void startQuestionClock(String sessionId, String participantId) {
-        questionClock.start(sessionId, participantId);
     }
 
     public void pauseQuestionClock(String sessionId) {
@@ -57,24 +47,6 @@ public class LiveArenaService {
 
     public void resumeQuestionClock(String sessionId) {
         questionClock.resumeSession(sessionId);
-    }
-
-    /**
-     * Chấm điểm một câu trả lời bằng giờ server rồi phát bảng xếp hạng. Câu gửi lại hoặc chưa tải đề
-     * thì không cộng điểm. participantId phải đã được StudentPlayService xác thực.
-     */
-    public void recordAnswer(String sessionId, String participantId, String questionId, boolean isCorrect) {
-        boolean updated = false;
-        synchronized (lockFor(sessionId)) {
-            if (!sessionParticipantRegistry.hasParticipant(sessionId, participantId)) return;
-            var elapsed = questionClock.lap(sessionId, participantId, questionId);
-            if (elapsed.isPresent()) {
-                int points = scoringService.calculateScore(isCorrect, elapsed.get(), DEFAULT_TIME_LIMIT_MS);
-                leaderboardRegistry.addScore(sessionId, participantId, getParticipantName(sessionId, participantId), points);
-                updated = true;
-            }
-        }
-        if (updated) broadcastLeaderboard(sessionId);
     }
 
     /**
@@ -138,7 +110,7 @@ public class LiveArenaService {
     void endSessionAndPersistScores(String sessionId) {
         List<LeaderboardRegistry.ScoreEntry> finalScores;
         synchronized (lockFor(sessionId)) {
-            // Dọn danh sách tham gia trước để syncScore/recordAnswer đang chạy song song không thể ghi lại biệt danh vào bộ nhớ.
+            // Dọn danh sách tham gia trước để syncScore đang chạy song song không thể ghi lại biệt danh vào bộ nhớ.
             sessionParticipantRegistry.clear(sessionId);
             questionClock.clearSession(sessionId);
             finalScores = leaderboardRegistry.drainSession(sessionId);

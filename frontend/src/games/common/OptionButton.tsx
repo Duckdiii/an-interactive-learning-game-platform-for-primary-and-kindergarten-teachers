@@ -4,7 +4,7 @@ import Text from './CanvasText'
 import useImage from 'use-image'
 import type { PresentationLayout, TextChoice } from '../../types/game-dsl.types'
 import { bob, breathe, burstParticle, easeOutBack, progress, wiggle } from './motion'
-import { colorWordOf, quantityPicture, singlePicture, type OptionObjectKind } from './optionVisual'
+import { colorWordOf, isLargeGlyph, quantityPicture, singlePicture, type OptionObjectKind } from './optionVisual'
 import { COLOR_WORD_FILLS, OPTION_OBJECT_FILLS, ORCHARD_WOOD } from './palette'
 import { useGamePalette } from './useGamePalette'
 import { OPTION_BUTTON_HEIGHT, OPTION_BUTTON_WIDTH, optionPosition } from './optionGrid'
@@ -87,7 +87,7 @@ export default function OptionButton({
   const labelWidth = Math.min(OPTION_BUTTON_WIDTH - 20, Math.max(96, Math.ceil(option.text.length * (labelLong ? 13 : 18)) + 36))
   const font = useCanvasFont()
   const labelLeading = 1.18
-  const preferredSize = /^\d+$/.test(option.text.trim()) ? 34 : labelLong ? 23 : 27
+  const preferredSize = isLargeGlyph(option.text) ? 34 : labelLong ? 23 : 27
   const pictures = quantity ? Math.min(quantity.count, 10) : picture && pictureUrl ? 1 : 0
   const pictureSize = pictures > 4 ? 30 : pictures > 1 ? 34 : 52
   // Tối đa 4 hình mỗi hàng (4 x 36px) để nằm gọn trong thân vật rộng khoảng 150px.

@@ -11,6 +11,11 @@ import com.aigameplatform.backend.entity.enums.Subject;
 import com.aigameplatform.backend.exception.AiGenerationTimeoutException;
 import com.aigameplatform.backend.exception.ApiException;
 import com.aigameplatform.backend.service.generation.AiServiceUnavailableException;
+import com.aigameplatform.backend.service.strategy.DragDropGameStrategy;
+import com.aigameplatform.backend.service.strategy.GameContentStrategy;
+import com.aigameplatform.backend.service.strategy.MatchingGameStrategy;
+import com.aigameplatform.backend.service.strategy.MemoryCardGameStrategy;
+import com.aigameplatform.backend.service.strategy.QuizGameStrategy;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -24,7 +29,7 @@ class GameUnderstandingServiceTest {
     private static final String CARD = """
             "understanding": {"learningGoal": "So sánh số trong phạm vi 10", "childAction": "Chọn dấu đúng",
               "content": ["3 ... 5", "", "7 ... 2"], "setting": "Bầu trời, bóng bay", "gameType": "CUSTOM",
-              "alternativeGameTypes": ["CUSTOM", "QUIZ", "QUIZ", "MATCHING", "ORDERING"],
+              "alternativeGameTypes": ["SPOT_THE_TARGET", "CUSTOM", "QUIZ", "QUIZ", "MATCHING", "ORDERING"],
               "unsupported": [{"need": "Ghi âm giọng bé", "fallback": "Bé nghe rồi chọn"}, {"need": "", "fallback": "x"}],
               "assumptions": ["Phạm vi số trong 10"]}""";
 
@@ -144,5 +149,35 @@ class GameUnderstandingServiceTest {
         assertThat(card.learningGoal()).hasSize(200);
         assertThat(card.content()).isEmpty();
         assertThat(card.setting()).isEmpty();
+    }
+
+    private static int screens(GameContentStrategy<?, ?> strategy, boolean hasCard, String... ideas) {
+        List<ChatTurn> turns = java.util.Arrays.stream(ideas).map(idea -> new ChatTurn(ChatTurn.Role.TEACHER, idea)).toList();
+        return GameUnderstandingService.screensForItems(strategy, turns, hasCard, 7);
+    }
+
+    @Test
+    void itemCountIsNotScreenCount() {
+        var matching = new MatchingGameStrategy(MAPPER);
+        var memory = new MemoryCardGameStrategy(MAPPER);
+        var drag = new DragDropGameStrategy(MAPPER);
+        assertThat(screens(matching, false, "Nối nghề nghiệp, 6 cặp")).isEqualTo(1);
+        assertThat(screens(memory, false, "Lật thẻ bảng nhân 2: 8 cặp, mỗi lượt bé lật 2 thẻ")).isEqualTo(1);
+        assertThat(screens(drag, false, "3 thùng rác. 9 vật, mỗi thùng đúng 3 vật")).isEqualTo(2);
+        assertThat(screens(memory, false, "16 cặp", "thôi 8 cặp")).isEqualTo(1);
+        assertThat(screens(new com.aigameplatform.backend.service.strategy.OrderingGameStrategy(MAPPER), false,
+                "Sắp xếp 5 bước rửa tay")).isEqualTo(1);
+        assertThat(screens(new com.aigameplatform.backend.service.strategy.OrderingGameStrategy(MAPPER), false,
+                "mỗi màn 4 bước")).isEqualTo(7);
+        // Giáo viên nói rõ số màn thì dùng đúng số đó.
+        assertThat(screens(matching, false, "Làm 3 màn, mỗi màn 4 cặp")).isEqualTo(3);
+        assertThat(screens(matching, false, "Làm ba màn, tổng 6 cặp")).isEqualTo(3);
+        assertThat(screens(matching, false, "Số màn: 2. Tổng 6 cặp")).isEqualTo(2);
+        // Không suy ra được tổng, loại game khác, hoặc đã có thẻ mà lượt mới không nhắc số: giữ nguyên.
+        assertThat(screens(drag, false, "4 nhóm, mỗi nhóm 5 vật")).isEqualTo(7);
+        assertThat(screens(matching, false, "mỗi màn 4 cặp")).isEqualTo(7);
+        assertThat(screens(matching, false, "Bé soạn 1 cặp sách")).isEqualTo(7);
+        assertThat(screens(new QuizGameStrategy(MAPPER), false, "6 cặp")).isEqualTo(7);
+        assertThat(screens(matching, true, "6 cặp", "đổi bối cảnh sang biển")).isEqualTo(7);
     }
 }

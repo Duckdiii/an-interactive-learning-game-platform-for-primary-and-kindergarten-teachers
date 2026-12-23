@@ -98,7 +98,7 @@ class AdminAiConfigPostgresTest extends AbstractPostgresTest {
 
         String strict = create(admin, "Thêm động từ rõ ràng.", 0.65, 3100, 0.60);
         generateQuiz(teacher).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error.code").value("UNSAFE_CONTENT"));
-        assertModelRequest("Thêm động từ rõ ràng.", 0.65, 3100);
+        assertModelRequest("Thêm động từ rõ ràng.", 0.65, 8192);
 
         mvc.perform(post(VERSIONS + "/" + previous + "/activate").header("Authorization", admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.active").value(true));
@@ -110,7 +110,7 @@ class AdminAiConfigPostgresTest extends AbstractPostgresTest {
 
         clearInvocations(model);
         generateQuiz(teacher).andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DRAFT"));
-        assertModelRequest("Ưu tiên câu ngắn.", 0.20, 2200);
+        assertModelRequest("Ưu tiên câu ngắn.", 0.20, 8192);
     }
 
     @Test

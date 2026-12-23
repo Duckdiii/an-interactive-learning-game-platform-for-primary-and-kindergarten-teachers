@@ -52,7 +52,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
         ApiResponse<Void> body = response.getBody();
         assertThat(body.error().code()).isEqualTo(ErrorCode.GENERATED_CONTENT_UNVERIFIED.name());
-        assertThat(body.error().message()).contains("QUESTION_NOT_MACHINE_CHECKABLE");
+        assertThat(body.error().message()).contains("chưa chắc đáp án").doesNotContain("QUESTION_NOT_MACHINE_CHECKABLE");
     }
 
     @Test

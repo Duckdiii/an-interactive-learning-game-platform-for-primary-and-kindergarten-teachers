@@ -7,22 +7,25 @@ import { subjectTheme } from '../ui/subjectTheme'
 interface IdeaSuggestionsProps {
   subject: string
   group: IdeaGroup | ''
+  /** Nhãn khối hiển thị ở tiêu đề (ví dụ "Tiểu học" khi mới chọn bậc, hoặc "Lớp 3"). */
+  gradeDisplayLabel?: string
   onPick: (idea: Idea) => void
 }
 
 const groupLabel = (group: IdeaGroup) => (group === 'UPPER' ? viText.generator.gradeUpperGroup : gradeLevelLabel(group))
 
 // Cột gợi ý bên phải: ý tưởng soạn sẵn theo môn × nhóm khối. Chưa chọn đủ môn và khối thì chỉ nhắc chọn.
-export default function IdeaSuggestions({ subject, group, onPick }: IdeaSuggestionsProps) {
+export default function IdeaSuggestions({ subject, group, gradeDisplayLabel, onPick }: IdeaSuggestionsProps) {
   const text = viText.generator
   const ideas = subject && group ? IDEAS[subject as IdeaSubject]?.[group] : undefined
   const theme = subjectTheme(subject)
+  const resolvedGradeLabel = gradeDisplayLabel || (group ? groupLabel(group) : '')
 
   return (
     <aside aria-labelledby="create-ideas-title" className="space-y-3">
       <h2 id="create-ideas-title" aria-live="polite" className="font-display text-xl font-extrabold text-ink">
         {ideas
-          ? text.ideasTitle.replace('{context}', `${subjectLabel(subject)} · ${groupLabel(group as IdeaGroup)}`)
+          ? text.ideasTitle.replace('{context}', `${subjectLabel(subject)} · ${resolvedGradeLabel}`)
           : text.ideasEmpty}
       </h2>
       {ideas ? (

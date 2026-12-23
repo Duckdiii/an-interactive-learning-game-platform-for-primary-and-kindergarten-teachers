@@ -1,0 +1,222 @@
+# Ứng viên "dễ nhầm" của đồ thị khái niệm (cần người duyệt)
+
+Sinh ngày 2026-12-21 từ vector Gemini của 879 khái niệm: chỉ lấy cặp là hàng xóm gần nhất của nhau. Số cuối là độ giống cosine.
+Cách duyệt: đánh dấu `[x]` cặp thật sự dễ nhầm với trẻ (cần tránh đặt hai hình này làm đáp án và nhiễu cạnh nhau); bỏ trống cặp vô hại. Nhóm A cần xét riêng: có thể là hai khái niệm trùng nhau nên gộp.
+
+> **Đã áp 2026-12-21** (nhóm A): 9 cặp gộp, 2 cặp cha con, 12 cặp đánh dấu dễ nhầm hai chiều, 1 cặp (Giọt nước và Giọt mưa) giữ riêng. Quyết định nằm ở `scripts/assets/apply-concept-review.mjs`. Nhóm B (186 cặp) chưa duyệt.
+
+## A. Có thể trùng khái niệm (độ giống >= 0.96): 24 cặp
+- [ ] Bông cải xanh (`food.bong-cai-xanh`) ↔ Bắp cải (`food.bap-cai`) — 0.978
+- [ ] Bình đựng nước (`object.binh-dung-nuoc`) ↔ Bình nước (`school.binh-nuoc`) — 0.978
+- [ ] Quả táo (`food.qua-tao`) ↔ Quả táo ta (`food.qua-tao-ta`) — 0.978
+- [ ] Quả cà chua (`food.qua-ca-chua`) ↔ Quả cà chua nguyên (`food.qua-ca-chua-nguyen`) — 0.974
+- [ ] Quả cà tím (`food.qua-ca-tim`) ↔ Quả cà tím nguyên (`food.qua-ca-tim-nguyen`) — 0.974
+- [ ] Củ cà rốt (`food.cu-ca-rot`) ↔ Củ cà rốt nguyên (`food.cu-ca-rot-nguyen`) — 0.974
+- [ ] Bút sáp màu (`school.but-sap-mau`) ↔ Bút chì màu (`school.but-chi-mau`) — 0.973
+- [ ] Hũ muối (`food.hu-muoi`) ↔ Lọ muối (`object.lo-muoi`) — 0.973
+- [ ] Cây cọ vẽ (`object.cay-co-ve`) ↔ Cây cọ (`plant.cay-co`) — 0.973
+- [ ] Hòn đá (`animal.hon-da`) ↔ Tảng đá (`object.tang-da`) — 0.972
+- [ ] Cô giáo (`people.co-giao`) ↔ Giáo viên (`people.giao-vien`) — 0.972
+- [ ] Xe cứu thương (`vehicle.xe-cuu-thuong`) ↔ Xe cứu hộ (`vehicle.xe-cuu-ho`) — 0.971
+- [ ] Giọt nước (`weather.giot-nuoc`) ↔ Giọt mưa (`weather.giot-mua`) — 0.970
+- [ ] Cây xương rồng (`plant.cay-xuong-rong`) ↔ Xương rồng (`plant.xuong-rong`) — 0.970
+- [ ] Nón lá (`object.non-la`) ↔ Nón quai thao (`object.non-quai-thao`) — 0.965
+- [ ] Quả dừa (`food.qua-dua-2`) ↔ Cây dừa (`plant.cay-dua`) — 0.965
+- [ ] Đèn lồng (`object.den-long`) ↔ Đèn lồng Hội An (`object.den-long-hoi-an`) — 0.965
+- [ ] Ấm trà (`object.am-tra`) ↔ Ấm đun nước (`object.am-dun-nuoc`) — 0.964
+- [ ] Rau dền (`food.rau-den`) ↔ Rau dền đỏ (`food.rau-den-do`) — 0.964
+- [ ] Con hươu (`animal.con-huou`) ↔ Hươu sao (`animal.huou-sao`) — 0.964
+- [ ] Bánh mì (`food.banh-mi`) ↔ Bánh mì thịt (`food.banh-mi-thit`) — 0.964
+- [ ] Bút lông ngỗng (`object.but-long-ngong`) ↔ Bút lông (`school.but-long`) — 0.964
+- [ ] Quân tượng cờ vua (`object.quan-tuong-co-vua`) ↔ Quân xe cờ vua (`object.quan-xe-co-vua`) — 0.962
+- [ ] Cái giỏ (`object.cai-gio`) ↔ Rổ (`object.ro`) — 0.961
+
+## B. Ứng viên dễ nhầm (0.88 đến 0.96): 186 cặp
+- [ ] Bàn chân (`body.ban-chan`) ↔ Cái chân (`body.cai-chan`) — 0.960
+- [ ] Cỏ bốn lá (`plant.co-bon-la`) ↔ Cỏ ba lá (`plant.co-ba-la`) — 0.960
+- [ ] Quyển vở (`object.quyen-vo`) ↔ Vở học sinh (`school.vo-hoc-sinh`) — 0.960
+- [ ] Hành lá (`food.hanh-la`) ↔ Hành tím (`food.hanh-tim`) — 0.959
+- [ ] Quân mã cờ vua (`object.quan-ma-co-vua`) ↔ Quân cờ cá ngựa (`object.quan-co-ca-ngua`) — 0.959
+- [ ] Nấm bào ngư (`food.nam-bao-ngu`) ↔ Nấm hương (`food.nam-huong`) — 0.959
+- [ ] Cái khăn (`clothes.cai-khan`) ↔ Khăn rằn (`object.khan-ran`) — 0.959
+- [ ] Ổ khóa (`object.o-khoa`) ↔ Chìa khóa (`object.chia-khoa`) — 0.958
+- [ ] Chuồn chuồn (`animal.chuon-chuon`) ↔ Chuồn chuồn tre (`object.chuon-chuon-tre`) — 0.957
+- [ ] Đồng hồ (`object.dong-ho`) ↔ Đồng hồ treo tường (`object.dong-ho-treo-tuong`) — 0.957
+- [ ] Tàu hỏa (`vehicle.tau-hoa`) ↔ Tàu điện (`vehicle.tau-dien`) — 0.956
+- [ ] Cây thông (`plant.cay-thong`) ↔ Quả thông (`plant.qua-thong`) — 0.955
+- [ ] Rùa biển (`animal.rua-bien`) ↔ Con rùa (`animal.turtle`) — 0.954
+- [ ] Cờ Việt Nam (`flag.co-viet-nam`) ↔ Lá cờ (`object.la-co`) — 0.953
+- [ ] Quả chuối (`food.qua-chuoi`) ↔ Cây chuối (`plant.cay-chuoi`) — 0.953
+- [ ] Rễ cây (`plant.re-cay`) ↔ Gốc cây (`plant.goc-cay`) — 0.953
+- [ ] Cải thìa (`food.cai-thia`) ↔ Cải thảo (`food.cai-thao`) — 0.953
+- [ ] Cái trống (`music.cai-trong`) ↔ Trống đồng (`object.trong-dong`) — 0.953
+- [ ] Áo bà ba (`object.ao-ba-ba`) ↔ Áo dài (`object.ao-dai`) — 0.953
+- [ ] Quả dưa lưới (`food.qua-dua-luoi`) ↔ Quả dưa lê (`food.qua-dua-le`) — 0.952
+- [ ] Quả cam (`food.qua-cam`) ↔ Quả quýt (`food.qua-quyt`) — 0.952
+- [ ] Xe tải (`vehicle.xe-tai`) ↔ Xe bán tải (`vehicle.xe-ban-tai`) — 0.951
+- [ ] Quả chanh (`food.qua-chanh`) ↔ Quả chanh vàng (`food.qua-chanh-vang`) — 0.951
+- [ ] Xà phòng (`object.xa-phong`) ↔ Lấy xà phòng (`scene.lay-xa-phong`) — 0.950
+- [ ] Bánh giầy (`food.banh-giay`) ↔ Bánh giò (`food.banh-gio`) — 0.950
+- [ ] Xe đạp (`vehicle.xe-dap`) ↔ Xe đạp điện (`vehicle.xe-dap-dien`) — 0.949
+- [ ] Cái hộp (`object.cai-hop`) ↔ Hộp quà (`object.hop-qua`) — 0.949
+- [ ] Hạt táo (`plant.hat-tao`) ↔ Hạt nảy mầm (`plant.hat-nay-mam`) — 0.949
+- [ ] Măng tre (`food.mang-tre`) ↔ Cây tre (`plant.cay-tre`) — 0.949
+- [ ] Khổ qua (`food.kho-qua`) ↔ Mướp khía (`food.muop-khia`) — 0.949
+- [ ] Sấm chớp (`weather.sam-chop`) ↔ Tia chớp (`weather.tia-chop`) — 0.949
+- [ ] Gấu trúc đỏ (`animal.gau-truc-do`) ↔ Gấu trúc (`animal.panda`) — 0.949
+- [ ] Quạt nan (`object.quat-nan`) ↔ Quạt điện (`object.quat-dien`) — 0.948
+- [ ] Bánh chưng (`food.banh-chung`) ↔ Bánh tét (`food.banh-tet`) — 0.948
+- [ ] Chổi quét sơn (`object.choi-quet-son`) ↔ Cọ vẽ (`school.co-ve`) — 0.948
+- [ ] Cốc thí nghiệm (`object.coc-thi-nghiem`) ↔ Bình thí nghiệm (`object.binh-thi-nghiem`) — 0.948
+- [ ] Bánh bèo (`food.banh-beo`) ↔ Bánh xèo (`food.banh-xeo`) — 0.948
+- [ ] Bắp ngô (`food.bap-ngo`) ↔ Bắp nướng (`food.bap-nuong`) — 0.947
+- [ ] Biển báo (`object.bien-bao`) ↔ Biển cảnh báo nguy hiểm (`object.bien-canh-bao-nguy-hiem`) — 0.947
+- [ ] Cái cân (`object.cai-can`) ↔ Quả cân (`object.qua-can`) — 0.947
+- [ ] Thuyền thúng (`object.thuyen-thung`) ↔ Thuyền chèo (`vehicle.thuyen-cheo`) — 0.946
+- [ ] Củ dền (`food.cu-den`) ↔ Củ cải đỏ (`food.cu-cai-do`) — 0.946
+- [ ] Xe ủi (`vehicle.xe-ui`) ↔ Máy xúc (`vehicle.may-xuc`) — 0.946
+- [ ] Bánh bột lọc (`food.banh-bot-loc`) ↔ Bánh khọt (`food.banh-khot`) — 0.946
+- [ ] Con trâu (`animal.buffalo`) ↔ Xe trâu (`object.xe-trau`) — 0.946
+- [ ] Hạt sồi (`plant.hat-soi`) ↔ Cây sồi (`plant.cay-soi`) — 0.946
+- [ ] Cái tai (`body.cai-tai`) ↔ Tai nghe (`object.tai-nghe`) — 0.946
+- [ ] Bánh kếp (`food.banh-kep`) ↔ Bánh rán (`food.banh-ran`) — 0.946
+- [ ] Chuột nhắt (`animal.chuot-nhat`) ↔ Con chuột (`animal.mouse`) — 0.946
+- [ ] Cái ô (`object.cai-o`) ↔ Ô che mưa (`object.o-che-mua`) — 0.945
+- [ ] Ghế bành (`object.ghe-banh`) ↔ Ghế đẩu (`object.ghe-dau`) — 0.945
+- [ ] Găng tay (`clothes.gang-tay`) ↔ Găng tay nhà bếp (`object.gang-tay-nha-bep`) — 0.944
+- [ ] Nhím gai (`animal.nhim-gai`) ↔ Con nhím (`animal.hedgehog`) — 0.944
+- [ ] Bánh cuốn (`food.banh-cuon`) ↔ Gỏi cuốn (`food.goi-cuon`) — 0.944
+- [ ] Xe ô tô (`vehicle.xe-o-to`) ↔ Ô tô con (`vehicle.o-to-con`) — 0.944
+- [ ] Đậu cô ve (`food.dau-co-ve`) ↔ Đậu bắp (`food.dau-bap`) — 0.943
+- [ ] Cháo trắng (`food.chao-trang`) ↔ Cơm trắng (`food.com-trang`) — 0.943
+- [ ] Khoai lang (`food.khoai-lang`) ↔ Khoai môn (`food.khoai-mon`) — 0.943
+- [ ] Cái bàn (`furniture.cai-ban`) ↔ Bàn ăn (`object.ban-an`) — 0.943
+- [ ] Khoai mì (`food.khoai-mi`) ↔ Củ đậu (`food.cu-dau`) — 0.942
+- [ ] Bàn chải đánh răng (`object.ban-chai-danh-rang`) ↔ Kem đánh răng (`object.kem-danh-rang`) — 0.942
+- [ ] Hoa sen (`plant.hoa-sen`) ↔ Hoa súng (`plant.hoa-sung`) — 0.941
+- [ ] Gấu nâu (`animal.gau-nau`) ↔ Con gấu (`animal.bear`) — 0.940
+- [ ] Thợ làm bánh (`people.tho-lam-banh`) ↔ Tiệm bánh (`scene.tiem-banh`) — 0.940
+- [ ] Quả trứng (`food.qua-trung`) ↔ Quả trứng gà (`food.qua-trung-ga`) — 0.939
+- [ ] Xe ben (`vehicle.xe-ben`) ↔ Xe lu (`vehicle.xe-lu`) — 0.939
+- [ ] Bông lúa mì (`object.bong-lua-mi`) ↔ Bông lúa (`object.bong-lua`) — 0.939
+- [ ] Hoa hướng dương (`plant.hoa-huong-duong`) ↔ Hoa vạn thọ (`plant.hoa-van-tho`) — 0.939
+- [ ] Quả mơ (`food.qua-mo`) ↔ Quả me (`food.qua-me`) — 0.939
+- [ ] Đám mây (`weather.dam-may`) ↔ Mây giông (`weather.may-giong`) — 0.939
+- [ ] Cờ Phần Lan (`flag.co-phan-lan`) ↔ Cờ Thụy Điển (`flag.co-thuy-dien`) — 0.938
+- [ ] Quả tắc (`food.qua-tac`) ↔ Quả khế (`food.qua-khe`) — 0.938
+- [ ] Quả măng cụt (`food.qua-mang-cut`) ↔ Quả mãng cầu xiêm (`food.qua-mang-cau-xiem`) — 0.938
+- [ ] Nhà vệ sinh (`object.nha-ve-sinh`) ↔ Bồn cầu (`object.bon-cau`) — 0.938
+- [ ] Quả dâu da (`food.qua-dau-da`) ↔ Quả dâu tằm (`food.qua-dau-tam`) — 0.936
+- [ ] Vòi nước (`object.voi-nuoc`) ↔ Vòi sen (`object.voi-sen`) — 0.936
+- [ ] Tài xế xe buýt (`people.tai-xe-xe-buyt`) ↔ Xe buýt (`vehicle.xe-buyt`) — 0.935
+- [ ] Ông (`people.ong`) ↔ Bà (`people.ba`) — 0.935
+- [ ] Húng lủi (`food.hung-lui`) ↔ Húng quế (`food.hung-que`) — 0.935
+- [ ] Bông tuyết (`weather.bong-tuyet`) ↔ Người tuyết (`weather.nguoi-tuyet`) — 0.934
+- [ ] Bình hoa (`object.binh-hoa`) ↔ Bông hoa (`plant.bong-hoa`) — 0.934
+- [ ] Bún bò Huế (`food.bun-bo-hue`) ↔ Bún riêu (`food.bun-rieu`) — 0.934
+- [ ] Con gấu túi (`animal.con-gau-tui`) ↔ Kanguru (`animal.kanguru`) — 0.934
+- [ ] Móc áo (`object.moc-ao`) ↔ Kẹp quần áo (`object.kep-quan-ao`) — 0.933
+- [ ] Cá màu cam (`animal.ca-mau-cam`) ↔ Cá màu đỏ (`animal.ca-mau-do`) — 0.933
+- [ ] Cá màu xanh lá (`animal.ca-mau-xanh-la`) ↔ Lá xanh (`plant.la-xanh`) — 0.932
+- [ ] Mâm ngũ quả (`food.mam-ngu-qua`) ↔ Mâm cỗ Trung thu (`food.mam-co-trung-thu`) — 0.931
+- [ ] Quyển sách (`school.quyen-sach`) ↔ Sách mở (`school.sach-mo`) — 0.931
+- [ ] Quả sấu (`food.qua-sau`) ↔ Quả sầu riêng (`food.qua-sau-rieng`) — 0.931
+- [ ] Lợn rừng (`animal.lon-rung`) ↔ Con lợn (`animal.pig`) — 0.931
+- [ ] Xôi gấc (`food.xoi-gac`) ↔ Xôi lạc (`food.xoi-lac`) — 0.931
+- [ ] Cốc nước (`object.coc-nuoc`) ↔ Ca uống nước (`object.ca-uong-nuoc`) — 0.931
+- [ ] Canh bí đỏ (`food.canh-bi-do`) ↔ Bí đỏ (`food.bi-do`) — 0.930
+- [ ] Ớt chuông xanh (`food.ot-chuong-xanh`) ↔ Ớt chuông đỏ (`food.ot-chuong-do`) — 0.930
+- [ ] Tàu thủy (`vehicle.tau-thuy`) ↔ Tàu du lịch (`vehicle.tau-du-lich`) — 0.930
+- [ ] Cơm tấm (`food.com-tam`) ↔ Cơm chiên (`food.com-chien`) — 0.930
+- [ ] Con sâu (`animal.con-sau`) ↔ Con bướm (`animal.butterfly`) — 0.929
+- [ ] Chùm nho (`food.chum-nho`) ↔ Quả nho tím (`food.qua-nho-tim`) — 0.929
+- [ ] Kính hiển vi (`object.kinh-hien-vi`) ↔ Kính lúp (`school.kinh-lup`) — 0.929
+- [ ] Túi xách (`object.tui-xach`) ↔ Ba lô (`school.ba-lo`) — 0.929
+- [ ] Xe nâng (`vehicle.xe-nang`) ↔ Xe cần cẩu (`vehicle.xe-can-cau`) — 0.928
+- [ ] Đàn ghi-ta (`music.dan-ghi-ta`) ↔ Nghệ sĩ ghi ta (`people.nghe-si-ghi-ta`) — 0.928
+- [ ] Thước kẻ (`school.thuoc-ke`) ↔ Thước đo góc (`school.thuoc-do-goc`) — 0.928
+- [ ] Con chim (`animal.bird`) ↔ Con vẹt (`animal.parrot`) — 0.928
+- [ ] Số 6 (`number.so-6`) ↔ Xúc xắc 6 chấm (`object.xuc-xac-6-cham`) — 0.928
+- [ ] Chùa Cầu (`object.chua-cau`) ↔ Chùa Một Cột (`scene.chua-mot-cot`) — 0.927
+- [ ] Hải cẩu (`animal.hai-cau`) ↔ Hải mã (`animal.walrus`) — 0.927
+- [ ] Cây kem (`food.cay-kem`) ↔ Cây kẹo (`object.cay-keo`) — 0.927
+- [ ] Phi hành gia (`people.phi-hanh-gia`) ↔ Phi công (`people.phi-cong`) — 0.927
+- [ ] Cá ngựa (`animal.ca-ngua`) ↔ Con ngựa (`animal.horse`) — 0.927
+- [ ] Cờ nước Áo (`flag.co-nuoc-ao`) ↔ Cờ nước Đức (`flag.co-nuoc-duc`) — 0.927
+- [ ] Lạc đà Alpaca (`animal.lac-da-alpaca`) ↔ Lạc đà (`animal.lac-da`) — 0.926
+- [ ] Màn hình máy tính (`object.man-hinh-may-tinh`) ↔ Máy tính để bàn (`object.may-tinh-de-ban`) — 0.926
+- [ ] Quả anh đào (`food.qua-anh-dao`) ↔ Quả đào (`food.qua-dao`) — 0.926
+- [ ] Cá kho (`food.ca-kho`) ↔ Thịt kho trứng (`food.thit-kho-trung`) — 0.925
+- [ ] Xúc xắc (`object.xuc-xac`) ↔ Xúc xắc 2 chấm (`object.xuc-xac-2-cham`) — 0.925
+- [ ] Ống nghe bác sĩ (`object.ong-nghe-bac-si`) ↔ Bác sĩ (`people.bac-si`) — 0.925
+- [ ] Đĩa CD (`object.dia-cd`) ↔ Đĩa (`object.dia`) — 0.925
+- [ ] Bóng bay (`object.bong-bay`) ↔ Khinh khí cầu (`vehicle.khinh-khi-cau`) — 0.925
+- [ ] Bát cơm (`food.bat-com`) ↔ Hộp cơm (`school.hop-com`) — 0.924
+- [ ] Phở gà (`food.pho-ga`) ↔ Cơm gà (`food.com-ga`) — 0.924
+- [ ] Nệm (`object.nem`) ↔ Gối (`object.goi`) — 0.924
+- [ ] Bầu (`food.bau`) ↔ Đàn bầu (`object.dan-bau`) — 0.924
+- [ ] Con thỏ (`animal.rabbit`) ↔ Đèn thỏ (`object.den-tho`) — 0.924
+- [ ] Quả sung (`food.qua-sung`) ↔ Quả vú sữa (`food.qua-vu-sua`) — 0.922
+- [ ] Cái đầu (`body.cai-dau`) ↔ Đầu lân (`object.dau-lan`) — 0.922
+- [ ] Cá voi (`animal.whale`) ↔ Cá heo (`animal.dolphin`) — 0.922
+- [ ] Chợ quê (`scene.cho-que`) ↔ Tranh sạp rau củ chợ quê (`scene.tranh-sap-rau-cu-cho-que`) — 0.921
+- [ ] Đũa (`object.dua`) ↔ Thìa (`object.thia`) — 0.921
+- [ ] Cá màu tím (`animal.ca-mau-tim`) ↔ Bắp cải tím (`food.bap-cai-tim`) — 0.921
+- [ ] Con sư tử (`animal.lion`) ↔ Con hổ (`animal.tiger`) — 0.920
+- [ ] Thùng rác (`object.thung-rac`) ↔ Xe chở rác (`vehicle.xe-cho-rac`) — 0.920
+- [ ] Thợ xây (`people.tho-xay`) ↔ Thợ mộc (`people.tho-moc`) — 0.920
+- [ ] Cái nồi (`object.cai-noi`) ↔ Cái chảo (`object.cai-chao`) — 0.919
+- [ ] Con khỉ (`animal.monkey`) ↔ Khỉ đột (`animal.gorilla`) — 0.918
+- [ ] Con diều (`object.con-dieu`) ↔ Diều sáo (`object.dieu-sao`) — 0.918
+- [ ] Số 5 (`number.so-5`) ↔ Xúc xắc 5 chấm (`object.xuc-xac-5-cham`) — 0.918
+- [ ] Em bé (`people.em-be`) ↔ Bé trai (`people.be-trai`) — 0.917
+- [ ] Đôi giày (`clothes.doi-giay`) ↔ Đôi tất (`clothes.doi-tat`) — 0.917
+- [ ] Cái tua vít (`object.cai-tua-vit`) ↔ Cái cờ lê (`object.cai-co-le`) — 0.917
+- [ ] Viên thuốc (`object.vien-thuoc`) ↔ Viên phấn (`school.vien-phan`) — 0.915
+- [ ] Bảng phấn (`school.bang-phan`) ↔ Bảng trắng (`school.bang-trang`) — 0.915
+- [ ] Con hải ly (`animal.con-hai-ly`) ↔ Rái cá (`animal.rai-ca`) — 0.914
+- [ ] Hoa cẩm tú cầu (`plant.hoa-cam-tu-cau`) ↔ Hoa oải hương (`plant.hoa-oai-huong`) — 0.913
+- [ ] Báo hoa mai (`animal.bao-hoa-mai`) ↔ Hoa mai vàng (`object.hoa-mai-vang`) — 0.913
+- [ ] Đàn nguyệt (`object.dan-nguyet`) ↔ Mặt trăng (`weather.mat-trang`) — 0.913
+- [ ] Xe máy (`vehicle.xe-may`) ↔ Xe ba bánh (`vehicle.xe-ba-banh`) — 0.912
+- [ ] Bộ xương cá (`animal.bo-xuong-ca`) ↔ Khúc xương (`object.khuc-xuong`) — 0.912
+- [ ] Chim én (`animal.chim-en`) ↔ Chim tu căng (`animal.chim-tu-cang`) — 0.912
+- [ ] Chim gõ kiến (`animal.chim-go-kien`) ↔ Cái cuốc chim (`object.cai-cuoc-chim`) — 0.912
+- [ ] Que tính (`school.que-tinh`) ↔ Bó que tính (`school.bo-que-tinh`) — 0.911
+- [ ] Con ếch (`animal.frog`) ↔ Quả cóc (`food.qua-coc`) — 0.911
+- [ ] Ngôi nhà (`object.ngoi-nha`) ↔ Nhà sàn (`object.nha-san`) — 0.910
+- [ ] Đống lửa trại (`object.dong-lua-trai`) ↔ Ngọn lửa (`object.ngon-lua`) — 0.910
+- [ ] Cá đuối (`animal.ca-duoi`) ↔ Cá mập (`animal.shark`) — 0.909
+- [ ] Con cá (`animal.fish`) ↔ Nơm cá (`object.nom-ca`) — 0.909
+- [ ] Mực (`animal.muc`) ↔ Bạch tuộc (`animal.octopus`) — 0.908
+- [ ] Con gà (`animal.chicken`) ↔ Gà con (`animal.chick`) — 0.908
+- [ ] Cái xẻng lật (`object.cai-xeng-lat`) ↔ Xẻng nấu ăn (`object.xeng-nau-an`) — 0.907
+- [ ] Quần dài (`clothes.quan-dai`) ↔ Quần đùi (`clothes.quan-dui`) — 0.907
+- [ ] Chiếc lá rụng (`plant.chiec-la-rung`) ↔ Lá phong (`plant.la-phong`) — 0.906
+- [ ] Sếu (`animal.seu`) ↔ Hồng hạc (`animal.hong-hac`) — 0.906
+- [ ] Cái miệng (`body.cai-mieng`) ↔ Cái lưỡi (`body.cai-luoi`) — 0.905
+- [ ] Số 8 (`number.so-8`) ↔ Số 9 (`number.so-9`) — 0.904
+- [ ] Công (`animal.cong`) ↔ Compa (`school.compa`) — 0.904
+- [ ] Cần điều khiển trò chơi (`object.can-dieu-khien-tro-choi`) ↔ Tay cầm chơi game (`object.tay-cam-choi-game`) — 0.903
+- [ ] Cá vàng (`animal.ca-vang`) ↔ Cá kiếm (`animal.ca-kiem`) — 0.903
+- [ ] Núi (`scene.nui`) ↔ Núi lửa (`scene.nui-lua`) — 0.902
+- [ ] Sao Thủy (`space.sao-thuy`) ↔ Sao Hỏa (`space.sao-hoa`) — 0.901
+- [ ] Đình làng (`object.dinh-lang`) ↔ Giếng làng (`object.gieng-lang`) — 0.900
+- [ ] Con dao (`object.con-dao`) ↔ Con quay (`object.con-quay`) — 0.899
+- [ ] San hô (`animal.san-ho`) ↔ Sao biển (`animal.sao-bien`) — 0.896
+- [ ] Máy quay phim (`object.may-quay-phim`) ↔ Nhiếp ảnh gia (`people.nhiep-anh-gia`) — 0.893
+- [ ] Châu chấu (`animal.chau-chau`) ↔ Con tôm (`animal.shrimp`) — 0.893
+- [ ] Con dê (`animal.goat`) ↔ Con gián (`animal.cockroach`) — 0.892
+- [ ] Cái la bàn (`object.cai-la-ban`) ↔ Nam châm (`school.nam-cham`) — 0.891
+- [ ] Bọ cạp (`animal.bo-cap`) ↔ Nhện (`animal.nhen`) — 0.890
+- [ ] Bố (`people.bo`) ↔ Mẹ (`people.me`) — 0.890
+- [ ] Vòng nguyệt quế (`object.vong-nguyet-que`) ↔ Vương miện (`object.vuong-mien`) — 0.889
+- [ ] Cái búa (`object.cai-bua`) ↔ Cái nạng (`object.cai-nang`) — 0.888
+- [ ] Rong biển (`animal.rong-bien`) ↔ Rêu (`plant.reu`) — 0.885
+- [ ] Gió thổi (`weather.gio-thoi`) ↔ Lốc xoáy (`weather.loc-xoay`) — 0.884
+- [ ] Sợi dây (`object.soi-day`) ↔ Cáp treo (`vehicle.cap-treo`) — 0.883
+- [ ] Sóc (`animal.soc`) ↔ Sói (`animal.soi`) — 0.883
+- [ ] Bạn đang chạy (`people.ban-dang-chay`) ↔ Tập thể dục (`people.tap-the-duc`) — 0.882
+- [ ] Đôi vai (`body.doi-vai`) ↔ Đòn gánh (`object.don-ganh`) — 0.881
+
+Ghi chú: `confusableWith` hiện chỉ được kiểm tra đối xứng lúc khởi động, chưa resolver nào dùng. Duyệt xong mới có dữ liệu để dùng khi chọn đáp án nhiễu.

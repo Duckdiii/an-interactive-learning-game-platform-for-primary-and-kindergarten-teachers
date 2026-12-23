@@ -33,4 +33,25 @@ class MediaCarryOverTest {
         assertThat(revised.path("items").get(0).path("imageUrl").asString()).isEqualTo("/new.png");
         assertThat(revised.path("items").get(1).has("imageUrl")).isFalse();
     }
+
+    @Test
+    void theSamePictureIsNeverPutOnBothSidesOfAPair() {
+        String pair = "{\"pairs\":[{\"left\":{\"visualPrompt\":\"con chó\"%s},\"right\":{\"visualPrompt\":\"con chó\"}}]}";
+        ObjectNode revised = json(pair.formatted(""));
+
+        MediaCarryOver.restore(json(pair.formatted(",\"imageUrl\":\"/dog.svg\"")), revised);
+
+        assertThat(revised.path("pairs").get(0).path("left").has("imageUrl")).isTrue();
+        assertThat(revised.path("pairs").get(0).path("right").has("imageUrl")).isFalse();
+    }
+
+    @Test
+    void twoFacedCardsKeepThePictureOnTheFaceWithoutText() {
+        ObjectNode revised = json("{\"pairs\":[{\"content\":{\"visualPrompt\":\"con chó\",\"text\":\"con chó\"},\"match\":{\"visualPrompt\":\"con chó\"}}]}");
+
+        MediaCarryOver.restore(json("{\"a\":{\"visualPrompt\":\"con chó\",\"imageUrl\":\"/dog.svg\"}}"), revised);
+
+        assertThat(revised.path("pairs").get(0).path("content").has("imageUrl")).isFalse();
+        assertThat(revised.path("pairs").get(0).path("match").has("imageUrl")).isTrue();
+    }
 }

@@ -27,7 +27,7 @@ const SUMMARIZERS: { [T in GameType]: (question: QuestionOfType<T>) => string } 
   SPOT_THE_TARGET: (q) => (q.targetDescription?.trim() ? `${text.find}: ${q.targetDescription}` : ''),
   WORD_SCRAMBLE: (q) => (q.scrambledLetters.length > 0 ? `${text.scramble}: ${q.scrambledLetters.join(' ')}` : ''),
   MATCHING: (q) => listed(`${q.pairs.length} ${text.pairs}`, joined(q.pairs.map((pair) => sideText(pair.left)))),
-  MEMORY_CARD: (q) => listed(`${q.pairs.length} ${text.cardPairs}`, joined(q.pairs.map((pair) => sideText(pair.content)))),
+  MEMORY_CARD: (q) => listed(`${q.pairs.length} ${text.cardPairs}`, joined(q.pairs.map((pair) => (pair.match ? `${sideText(pair.content)} = ${sideText(pair.match)}` : sideText(pair.content))))),
   DRAG_DROP: (q) => listed(text.dropInto, joined(q.dropZones.map((zone) => zone.label))),
   ORDERING: (q) => {
     const ordered = [...q.steps].sort((a, b) => a.correctPosition - b.correctPosition)

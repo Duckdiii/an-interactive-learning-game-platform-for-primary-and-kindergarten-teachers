@@ -205,7 +205,12 @@ function wordScrambleRule(q: WordScrambleQuestion, c: Collector) {
   const limits = TYPE_LIMITS.WORD_SCRAMBLE
 
   checkText(c, 'correctWord', L.correctWord, q.correctWord, limits.correctWord)
-  if (typeof q.correctWord === 'string' && /\s/.test(q.correctWord.trim())) c.add('correctWord', 'hasSpace', { label: L.correctWord })
+  if (typeof q.correctWord === 'string' && /\s\s|[^\S ]/.test(q.correctWord.trim())) c.add('correctWord', 'hasSpace', { label: L.correctWord })
+
+  // Khoảng trắng không phải chữ: giới hạn chữ cái tính riêng với giới hạn ký tự của từ.
+  const wordLetters = typeof q.correctWord === 'string' ? [...nfc(q.correctWord).replace(/\s/g, '')].length : 0
+  if (wordLetters > limits.letters.max && [...nfc(String(q.correctWord).trim())].length <= limits.correctWord.max)
+    c.add('correctWord', 'tooLong', { label: L.correctWord, max: limits.letters.max })
 
   const letters = checkCount(c, 'scrambledLetters', L.letters, q.scrambledLetters, limits.letters)
 
@@ -217,7 +222,7 @@ function wordScrambleRule(q: WordScrambleQuestion, c: Collector) {
 
   // Như Backend: chuẩn hóa NFC rồi so không phân biệt hoa thường.
   const upper = (value: string) => nfc(value).toUpperCase()
-  const expected = [...upper(q.correctWord.trim())]
+  const expected = [...upper(q.correctWord)].filter((letter) => !/\s/.test(letter))
   const given = (letters as unknown[]).map((letter) => (typeof letter === 'string' ? upper(letter) : ''))
   const sorted = (list: string[]) => [...list].sort().join('')
 
@@ -230,7 +235,7 @@ function pairRule(
   q: MatchingQuestion | MemoryCardQuestion,
   c: Collector,
   limits: { pairs: Range; sideText: Range },
-  sides: (pair: MatchingQuestion['pairs'][number] | MemoryCardQuestion['pairs'][number]) => Array<{ key: string; label: string; side?: { text?: string; visualPrompt?: string } }>,
+  sides: (pair: MatchingQuestion['pairs'][number] | MemoryCardQuestion['pairs'][number]) => Array<{ key: string; label: string; group?: string; side?: { text?: string; visualPrompt?: string } }>,
 ) {
   const pairs = checkCount(c, 'pairs', L.pairs, q.pairs, limits.pairs)
 
@@ -240,9 +245,16 @@ function pairRule(
   const contents = new Map<string, string[]>()
 
   pairs.forEach((pair, index) => {
-    for (const { key, label, side } of sides(pair)) {
+    // Trong một cặp, hai mặt cùng nhóm mà giống nhau chỉ tính một lần.
+    const own = new Set<string>()
+
+    for (const { key, label, group = key, side } of sides(pair)) {
       checkSide(c, `pairs[${index}].${key}`, label, side, limits.sideText)
-      contents.set(key, [...(contents.get(key) ?? []), sideContent(side)])
+      const content = sideContent(side)
+      const face = `${group}:${normalize(content)}`
+      if (group !== key && own.has(face)) continue
+      own.add(face)
+      contents.set(group, [...(contents.get(group) ?? []), content])
     }
   })
 
@@ -261,9 +273,14 @@ function matchingRule(q: MatchingQuestion, c: Collector) {
 }
 
 function memoryRule(q: MemoryCardQuestion, c: Collector) {
-  pairRule(q, c, TYPE_LIMITS.MEMORY_CARD, (pair) => [
-    { key: 'content', label: L.contents, side: (pair as MemoryCardQuestion['pairs'][number] | undefined)?.content },
-  ])
+  pairRule(q, c, TYPE_LIMITS.MEMORY_CARD, (pair) => {
+    const memory = pair as MemoryCardQuestion['pairs'][number] | undefined
+
+    return [
+      { key: 'content', label: L.contents, side: memory?.content },
+      ...(memory?.match ? [{ key: 'match', label: L.contents, group: 'content', side: memory.match }] : []),
+    ]
+  })
 }
 
 function dragDropRule(q: DragDropQuestion, c: Collector) {

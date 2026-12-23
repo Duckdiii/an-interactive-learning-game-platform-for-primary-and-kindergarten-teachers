@@ -16,7 +16,7 @@ import type { PlayableRendererProps } from './types'
  * - Mỗi lần di chuyển phát âm thanh bong bóng pop
  * - Nút "Xong rồi!" để nộp bài và nhận phản hồi chấm điểm trực quan
  */
-export default function OrderingPlayable({ question, profile, onSubmit }: PlayableRendererProps<'ORDERING'>) {
+export default function OrderingPlayable({ question, profile, onSubmit, playAudio }: PlayableRendererProps<'ORDERING'>) {
   const compact = useDomLayout()
   const replay = useQuestionAudio(compact ? question.audioUrl : undefined, { ttsText: compact ? question.audioText : undefined })
   const [items, setItems] = useState(() => [...question.steps])
@@ -81,11 +81,13 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
     ? (result.correctAnswer.order as string[])
     : null
 
-  const autoImages = items.map((item) => resolveAssetUrl(item.text, item.visualPrompt))
+  // Thẻ chỉ có số hay phép tính đã tự rõ; hình tự gán (que tính...) làm bé rối.
+  const autoImages = items.map((item) =>
+    /^[\d\s+\-−×÷:=<>.,]+$/.test(item.text ?? '') ? null : resolveAssetUrl(item.text, item.visualPrompt))
   const autoImagesDistinct = new Set(autoImages).size === autoImages.length && !autoImages.includes(null)
 
   return (
-    <div className="landscape-order flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
+    <div className="landscape-order @container flex h-full w-full flex-col items-center justify-between p-4 sm:p-6 select-none">
       {/* Tiêu đề / Lời nhắc */}
       <div className="landscape-order-prompt mb-4 flex items-center justify-center gap-2 text-center">
         <div className="min-w-0">
@@ -99,12 +101,12 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
         </p>
         </div>
         {compact && (question.audioText || question.audioUrl) && (
-          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={replay}>Đọc lại</button>
+          <button type="button" className="landscape-tile min-h-11 shrink-0 px-3 text-sm font-bold" onClick={playAudio ?? replay}>Đọc lại</button>
         )}
       </div>
 
       {/* Dãy các khối thẻ đồ chơi (thẻ w-40: hai nút mũi tên mỗi nút rộng khoảng 66px, cao 64px) */}
-      <div className={`landscape-order-grid flex flex-wrap items-center justify-center gap-3 sm:gap-4 w-full my-auto py-2 ${items.length === 5 ? 'max-w-5xl' : 'max-w-4xl'}`}
+      <div className={`landscape-order-grid flex flex-wrap items-center justify-center gap-3 sm:gap-4 w-full my-auto py-2 ${items.length === 5 ? 'max-w-5xl' : 'max-w-4xl'} ${items.length === 4 ? 'portrait:@max-[47rem]:max-w-96' : ''}`}
         style={{ '--landscape-order-cols': items.length } as CSSProperties}>
         {items.map((item, index) => {
           const isSelected = selectedIndex === index
@@ -216,12 +218,17 @@ export default function OrderingPlayable({ question, profile, onSubmit }: Playab
           <div className="flex items-center justify-center gap-2 flex-wrap">
             {correctOrder.map((stepId, i) => {
               const matched = question.steps.find((s) => s.id === stepId)
+              // Giữ hình trong đáp án: thẻ gốc có thể bị ẩn trên màn thấp, và bé chưa biết đọc nhận ra bước bằng hình.
+              const at = items.findIndex((s) => s.id === stepId)
+              const image = matched?.imageUrl || (autoImagesDistinct ? autoImages[at] : null)
               return (
                 <span
                   key={stepId}
                   className="inline-flex items-center gap-1 rounded-xl bg-white px-2.5 py-1 text-xs font-bold text-play-ink border border-amber-200 shadow-xs"
                 >
-                  <strong className="text-play-primary">{i + 1}.</strong> {matched?.text ?? stepId}
+                  <strong className="text-play-primary">{i + 1}.</strong> 
+                  {image ? <img src={image} alt="" aria-hidden="true" className="h-10 w-10 object-contain" /> : null}
+                  {matched?.text ?? (image ? null : stepId)}
                 </span>
               )
             })}

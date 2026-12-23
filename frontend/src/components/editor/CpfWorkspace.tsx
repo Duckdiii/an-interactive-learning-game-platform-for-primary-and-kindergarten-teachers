@@ -131,7 +131,8 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
   const applyAi = (next: CpfGame, needsSave: boolean) => {
     edits.current += 1
     setUndo(cpf)
-    setDraft(next)
+    // AI không sinh musicId: giữ bản nhạc giáo viên đã chọn khi áp bản AI sửa hoặc làm lại.
+    setDraft(cpf.world.musicId ? { ...next, world: { ...next.world, musicId: cpf.world.musicId } } : next)
     setManual(needsSave)
     setSaveError([])
     setSelected(0)
@@ -180,6 +181,10 @@ export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
           />
         }
       />
+
+      {playing ? null : (
+        <p className="rounded-2xl bg-sun-soft px-4 py-3 text-base font-semibold">{text.publish.freeGameUnsupported}</p>
+      )}
 
       <AssistantDrawer open={assistantOpen && !playing} returnFocusId="assistant-launcher" onClose={() => setAssistantOpen(false)}>
         <ReviseChatPanel

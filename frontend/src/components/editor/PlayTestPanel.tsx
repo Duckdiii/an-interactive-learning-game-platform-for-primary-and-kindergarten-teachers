@@ -11,6 +11,16 @@ import { resolvePresentation } from '../../utils/presentation'
 import Button from '../Button'
 import Icon from '../ui/Icon'
 import { PLAY_TEST_RENDERERS } from './play/playTestRegistry'
+import { SceneContext, sceneFor } from '../../games/common/sceneContext'
+import DeviceFrame from './DeviceFrame'
+import PlayerShell from '../../player/shells/PlayerShell'
+import JourneyTrack from '../../player/theme/JourneyTrack'
+import LivelyMascot from '../../player/theme/LivelyMascot'
+import StreakCelebration from '../../player/theme/StreakCelebration'
+import { playerRootVars } from '../../player/theme/playerRootVars'
+import type { CSSProperties } from 'react'
+import MusicToggle from '../../player/audio/MusicToggle'
+import { useBackgroundMusic } from '../../player/audio/useBackgroundMusic'
 import PlayTestSummary from './PlayTestSummary'
 import { createPlayTestState, playTestReducer } from './playTestReducer'
 import UnsupportedPlayTest from './UnsupportedPlayTest'
@@ -41,6 +51,8 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
   const panelRef = useRef<HTMLElement>(null)
   const question = game.questions[state.index]
   const lastResult = state.results[state.index]
+  // Số câu đúng liền nhau tính tới câu đang chơi, để cô thấy đúng hiệu ứng trẻ sẽ thấy.
+  const streak = state.answered ? state.index - state.results.slice(0, state.index + 1).findLastIndex((value) => value !== true) : 0
   const questionNarration = question ? questionNarrations?.[question.id] : undefined
   const narrationAudio = usePlayTestNarrationAudio({
     enabled: Boolean(Player) && !state.finished,
@@ -60,6 +72,10 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
     topic: game.metadata.topic,
   })
   const presentation = resolvePresentation(game.metadata.presentation, theme.id, seed ?? game.metadata.title)
+  // Cùng khung và cảnh với xem thử và màn học sinh, để giáo viên thấy đúng thứ bé sẽ thấy.
+  const scene = sceneFor(game.gameType, theme.id)
+  // Chơi thử có nhạc như màn học sinh; dừng khi xong bài hoặc game chưa chơi thử được.
+  const music = useBackgroundMusic(Boolean(Player) && !state.finished, theme.id, game.metadata.presentation?.music)
 
   // Mở màn chơi thử, sang câu khác hoặc thử lại câu: đưa tiêu điểm về đầu màn (nút vừa bấm đã bị gỡ khỏi trang nên nếu không
   // người dùng bàn phím và trình đọc màn hình sẽ rơi về đầu trang). Không cuộn để câu hỏi giữ nguyên chỗ.
@@ -109,20 +125,51 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
     <ThemeProvider theme={theme}>
     <PresentationProvider presentation={presentation}>
     <section ref={panelRef} tabIndex={-1} aria-label={text.panelLabel} className="space-y-4 focus:outline-none">
+      <StreakCelebration active={state.answered && lastResult === true} streak={streak}
+        vars={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties} />
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-ink/10 bg-white p-3 sm:p-4">
         <p className="text-lg font-extrabold" aria-live="polite">
           {text.questionProgress} {state.index + 1} {text.of} {total}
         </p>
-        <Button type="button" variant="secondary" onClick={onExit}>
-          {text.exit}
-        </Button>
+        <div className="flex items-center gap-2">
+          {music.available ? <MusicToggle on={music.on} onToggle={music.toggle} /> : null}
+          <Button type="button" variant="secondary" onClick={onExit}>
+            {text.exit}
+          </Button>
+        </div>
       </div>
 
           {/* Dựng lại renderer từ đầu khi sang câu khác hoặc thử lại câu này trong khung thế giới game */}
+          {scene ? (
+            <div key={`${state.index}-${state.attempt}`} data-testid="play-test-scene" className="mx-auto h-[min(80dvh,40rem)] w-full max-w-3xl overflow-hidden lg:h-[clamp(36rem,calc(100dvh-7rem),50rem)] lg:max-w-6xl rounded-3xl border-4 border-ink"
+              style={playerRootVars(resolveUiProfile({ gradeLevel: game.metadata.gradeLevel })).vars as CSSProperties}>
+              <DeviceFrame>
+              <PlayerShell embedded scene={scene} title={game.metadata.title} progress={{ current: state.index + 1, total }} answered={state.answered} cheer={state.answered && lastResult === true} encourage={state.answered && lastResult === false} voice>
+                <div className="flex w-full flex-1 flex-col justify-center">
+                  <SceneContext.Provider value={scene}>
+                    <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
+                      <Player
+                        question={question}
+                        subject={game.metadata.subject}
+                        onResult={(isCorrect) => {
+                          dispatch({ type: 'answered', isCorrect })
+                          onAnswer?.()
+                        }}
+                        playQuestionAudio={playQuestionAudio}
+                        playPairFeedback={narrationAudio.feedbackAvailable ? narrationAudio.playPairFeedback : undefined}
+                      />
+                    </CloudFeedbackContext.Provider>
+                  </SceneContext.Provider>
+                </div>
+              </PlayerShell>
+              </DeviceFrame>
+            </div>
+          ) : (
           <div
             className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-amber-900/15 bg-cover bg-center p-3 sm:p-5 shadow-xl"
             style={{ backgroundImage: theme.bgUrl ? `url(${theme.bgUrl})` : undefined }}
           >
+            <JourneyTrack done={state.index + (state.answered ? 1 : 0)} total={total} cheer={state.answered && lastResult === true} />
             {/* key ở khung: sang câu khác hoặc thử lại thì khung dựng lại nên hiệu ứng question-in chạy lại. */}
             <div key={`${state.index}-${state.attempt}`} className="question-in relative z-10 rounded-2xl bg-white/95 p-3 sm:p-4 shadow-sm backdrop-blur-xs">
               <CloudFeedbackContext.Provider value={narrationAudio.feedbackAvailable}>
@@ -139,12 +186,10 @@ export default function PlayTestPanel({ game, seed, gameId, questionNarrations, 
               </CloudFeedbackContext.Provider>
             </div>
 
-            {theme.mascotAvatar ? (
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-2 z-20 select-none animate-mascot-idle">
-                <img src={theme.mascotAvatar} alt="" className="h-14 w-14 drop-shadow-md" />
-              </div>
-            ) : null}
+            <LivelyMascot key={`${state.index}-${state.attempt}`} answered={state.answered} cheer={state.answered && lastResult === true} encourage={state.answered && lastResult === false} voice
+              className="absolute bottom-2 right-2 z-20 text-center" />
           </div>
+          )}
 
       {narrationAudio.questionAudioAvailable ? (
         <div className="flex justify-center">
