@@ -249,7 +249,7 @@ function ProfileForm({ profile, activeTab, onTabChange, onMessage }: {
               aria-describedby={describedBy('teacher-profile-gender', { hint: true, error: Boolean(genderError) })}
             >
               <legend className="text-base font-bold text-ink">Giới tính (không bắt buộc)</legend>
-              <p id="teacher-profile-gender-hint" className="mt-1 text-sm text-ink-soft">Dùng để xưng hô trên Trang chủ.</p>
+              <p id="teacher-profile-gender-hint" className="mt-1 text-sm text-ink-soft">Dùng để xưng hô trên Trang chủ và khi trò chuyện với trợ lý.</p>
               <div className="mt-2 flex flex-wrap gap-3">
                 {genderChoices.map(([value, label]) => (
                   <label

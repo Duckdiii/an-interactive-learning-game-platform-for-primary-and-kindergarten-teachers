@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { viText } from '../../constants/viText'
@@ -10,13 +11,14 @@ interface AssistantDrawerProps {
   children: ReactNode
 }
 
-const text = viText.editor.assistant
+const sectionText = viText.editor.assistant
 
 /**
  * Ngăn trợ lý trượt từ phải (bản vẽ "F6 – Ngăn trợ lý"). Không chặn trang (không modal) để cô vừa nhắn vừa nhìn câu đang soạn.
  * Luôn nằm trong trang, đóng thì chỉ ẩn, để cuộc trò chuyện không mất. Mở: tiêu điểm vào tiêu đề; Esc hoặc nút Đóng: trả tiêu điểm về nút đã mở.
  */
 export default function AssistantDrawer({ open, onClose, returnFocusId, children }: AssistantDrawerProps) {
+  const text = useAddressed(sectionText)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export default function AssistantDrawer({ open, onClose, returnFocusId, children
 
 /** Thẻ ở cuối cột phải để mở ngăn trợ lý. */
 export function AssistantLauncher({ id, open, onOpen }: { id: string; open: boolean; onOpen: () => void }) {
+  const text = useAddressed(sectionText)
   return (
     <button
       id={id}

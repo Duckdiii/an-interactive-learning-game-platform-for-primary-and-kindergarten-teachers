@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { lazy, Suspense } from 'react'
 import { viText } from '../../constants/viText'
 import PreviewBoundary from '../editor/preview/PreviewBoundary'
@@ -8,9 +9,10 @@ import { getPreviewSample } from './previewSamples'
 // Renderer dùng Konva/Canvas (nặng): chỉ tải khi cô đã tới bước chọn kiểu chơi.
 const LivePreviewPanel = lazy(() => import('../editor/preview/LivePreviewPanel'))
 
-const text = viText.chat.card
+const sectionText = viText.chat.card
 
 function CustomGamePreviewCard() {
+  const text = useAddressed(sectionText)
   return (
     <div
       data-testid="custom-game-preview"
@@ -31,6 +33,7 @@ function CustomGamePreviewCard() {
 // Luôn gắn nhãn rõ là ví dụ minh họa theo môn học để giáo viên không nhầm với nội dung bài sắp tạo.
 // Riêng kiểu "Game vận động tự do" (CUSTOM) hiển thị thẻ mô tả cơ chế động; lỗi tải renderer thì quay về bìa dự phòng.
 export default function GameTypePreview({ gameType, label, subject }: { gameType: string; label: string; subject: string }) {
+  const text = useAddressed(sectionText)
   const sample = getPreviewSample(gameType, subject)
   const isCustom = gameType === 'CUSTOM'
   const cover = (

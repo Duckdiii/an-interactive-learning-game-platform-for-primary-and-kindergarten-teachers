@@ -1,3 +1,4 @@
+import { useAddressed } from './useAddressed'
 import { useRef, useState } from 'react'
 import { CHAT_MAX_TURNS } from '../constants/aiLimits'
 import { viText } from '../constants/viText'
@@ -6,7 +7,7 @@ import type { AnyGameResponse } from '../types/game-response.types'
 import type { ChatTurn } from '../types/understanding.types'
 import { parseApiError } from '../utils/apiError'
 
-const text = viText.reviseChat
+const sectionText = viText.reviseChat
 // openapi ReviseGameRequest.history tối đa 10 lượt.
 const MAX_HISTORY = 10
 
@@ -21,6 +22,7 @@ export function useReviseChat(
   /** Gọi ngay trước mỗi lần gọi AI (gửi mới hoặc Thử lại), ví dụ để chụp lại bản nháp lúc gửi. */
   onSending?: () => void,
 ) {
+  const text = useAddressed(sectionText)
   const [messages, setMessages] = useState<ChatTurn[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)

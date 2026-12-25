@@ -16,14 +16,18 @@ export function useTeacherProfile() {
   return useQuery({ queryKey: profileKey(cacheOwner), queryFn: fetchTeacherProfile, enabled: cacheOwner !== null, retry: false })
 }
 
+/** "thầy" hoặc "cô" theo hồ sơ; chưa chọn giới tính thì undefined. */
+export function useHonorific() {
+  const profile = useTeacherProfile()
+  const gender = profile.isError ? undefined : profile.data?.gender
+  return gender === 'MALE' || gender === 'FEMALE' ? viText.layout.teacherHonorific[gender] : undefined
+}
+
 export function useTeacherAddress() {
   const { user } = useAuth()
   const profile = useTeacherProfile()
   const firstName = (profile.data?.fullName ?? user?.fullName)?.trim().split(/\s+/).pop()
-  const gender = profile.isError ? undefined : profile.data?.gender
-  const honorific = gender === 'MALE' || gender === 'FEMALE'
-    ? viText.layout.teacherHonorific[gender]
-    : undefined
+  const honorific = useHonorific()
 
   return [honorific, firstName].filter(Boolean).join(' ')
 }

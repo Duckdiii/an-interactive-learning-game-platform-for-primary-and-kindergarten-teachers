@@ -17,6 +17,7 @@ vi.mock('../../hooks/useAuth', () => ({
 vi.mock('../../hooks/useTeacherProfile', () => ({
   useTeacherProfile: () => ({ data: { avatar: null }, isError: false }),
   useTeacherAddress: () => 'cô Lan',
+  useHonorific: () => 'cô',
 }))
 
 function LocationProbe() {

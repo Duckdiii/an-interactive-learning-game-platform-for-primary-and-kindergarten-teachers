@@ -1,9 +1,11 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { viText } from '../../constants/viText'
 
-const text = viText.chat.card
+const sectionText = viText.chat.card
 
 /** Thông báo nhỏ cạnh nút "Sửa mô tả": những điều AI tự đoán thêm để cô xem lại. Bấm để mở, không chiếm chỗ của thẻ. */
 export default function AssumptionsNotice({ assumptions }: { assumptions: string[] }) {
+  const text = useAddressed(sectionText)
   if (assumptions.length === 0) return null
 
   return (

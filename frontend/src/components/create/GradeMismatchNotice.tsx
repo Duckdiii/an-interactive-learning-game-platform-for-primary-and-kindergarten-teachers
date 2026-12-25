@@ -1,8 +1,9 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { gradeLevelLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
 import Button from '../Button'
 
-const text = viText.chat.gradeMismatch
+const sectionText = viText.chat.gradeMismatch
 
 interface GradeMismatchNoticeProps {
   /** Lớp cô nhắc trong ý tưởng (rỗng nếu không nhắc). */
@@ -14,6 +15,7 @@ interface GradeMismatchNoticeProps {
 
 /** Nhắc khi ý tưởng ghi một lớp mà bài đang đặt cho lớp khác: chương trình tra theo lớp đang đặt nên dễ báo "không có căn cứ". */
 export default function GradeMismatchNotice({ ideaGrade, currentGrade, onUseIdeaGrade }: GradeMismatchNoticeProps) {
+  const text = useAddressed(sectionText)
   if (!ideaGrade || !currentGrade || ideaGrade === currentGrade) return null
   const idea = gradeLevelLabel(ideaGrade)
   const current = gradeLevelLabel(currentGrade)

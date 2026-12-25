@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { gameTypeLabel } from '../../constants/labels'
@@ -39,6 +40,7 @@ export default function GameTypeSuggestionStep({
   onBack,
   onRetry,
 }: GameTypeSuggestionStepProps) {
+  const sampleNote = useAddressed(text.suggestSampleNote)
   const [page, setPage] = useState(0)
   const [picked, setPicked] = useState<string | null>(null)
   const desktop = useIsDesktop()
@@ -64,7 +66,7 @@ export default function GameTypeSuggestionStep({
     <section aria-label={text.suggestPick} className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <p className="min-w-0 text-base font-bold text-ink-soft [overflow-wrap:anywhere]">{context}</p>
-        <span className="inline-flex items-center rounded-full bg-sun-soft px-3 py-1 text-sm font-bold text-ink ring-1 ring-sun">{text.suggestSampleNote}</span>
+        <span className="inline-flex items-center rounded-full bg-sun-soft px-3 py-1 text-sm font-bold text-ink ring-1 ring-sun">{sampleNote}</span>
       </div>
 
       {status === 'pending' ? <SuggestionSkeleton /> : null}
