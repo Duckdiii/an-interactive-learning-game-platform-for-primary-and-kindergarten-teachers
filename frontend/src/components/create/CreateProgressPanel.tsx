@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { forwardRef, useEffect, useId, useState } from 'react'
 import { gameTypeLabel, gradeLevelLabel } from '../../constants/labels'
 import { viText } from '../../constants/viText'
@@ -11,7 +12,7 @@ interface CreateProgressPanelProps {
   onCancel: () => void
 }
 
-const text = viText.generator
+const sectionText = viText.generator
 const TICK_MS = 500
 const QUOTE_MAX = 90
 // Tờ đề minh họa: số dòng và độ dài vạch chỉ để tạo cảm giác "đang hiện dần", không phải số câu hay nội dung thật.
@@ -26,6 +27,7 @@ const CreateProgressPanel = forwardRef<HTMLElement, CreateProgressPanelProps>(fu
   { idea, gradeLevel, types, onCancel },
   ref,
 ) {
+  const text = useAddressed(sectionText)
   const titleId = useId()
   const [startedAt] = useState(() => Date.now())
   const [elapsed, setElapsed] = useState(0)

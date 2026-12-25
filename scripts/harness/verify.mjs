@@ -113,7 +113,7 @@ export function stepsFor(root, group, base) {
 
 export function main(args = process.argv.slice(2)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const evidenceRoot = join(root, 'backend/target/harness-evidence');
+  const evidenceRoot = join(root, '.harness-evidence');
   const latestPath = join(evidenceRoot, 'latest-run.json');
   if (args[0] === '--check-report' && args.length === 2) {
     try {

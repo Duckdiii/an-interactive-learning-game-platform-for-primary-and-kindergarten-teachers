@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import { CHAT_MESSAGE_MAX } from '../../constants/aiLimits'
@@ -27,7 +28,7 @@ interface RequestChatProps {
   maxLength?: number
 }
 
-const text = viText.chat
+const sectionText = viText.chat
 
 function AssistantAvatar({ pulsing = false }: { pulsing?: boolean }) {
   return (
@@ -56,6 +57,8 @@ export default function RequestChat({
   headerAction,
   maxLength = CHAT_MESSAGE_MAX,
 }: RequestChatProps) {
+  const shownError = useAddressed(error)
+  const text = useAddressed(sectionText)
   const words = labels ?? { title: text.title, placeholder: text.placeholder, thinking: text.thinking, inputLabel: text.inputLabel }
   const [draft, setDraft] = useState('')
   const endRef = useRef<HTMLLIElement>(null)
@@ -220,7 +223,7 @@ export default function RequestChat({
         {error ? (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-sun/60 bg-sun-soft/85 px-4 py-2.5 text-sm font-semibold text-sun-ink">
             <Icon name="alert" className="h-5 w-5 shrink-0" />
-            <span className="flex-1">{error}</span>
+            <span className="flex-1">{shownError}</span>
             <Button type="button" variant="secondary" onClick={retry}>
               {text.retry}
             </Button>

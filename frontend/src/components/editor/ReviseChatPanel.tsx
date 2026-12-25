@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import type { ReactNode } from 'react'
 import { REVISE_INSTRUCTION_MAX } from '../../constants/aiLimits'
 import { viText } from '../../constants/viText'
@@ -5,7 +6,7 @@ import { useReviseChat } from '../../hooks/useReviseChat'
 import type { AnyGameResponse } from '../../types/game-response.types'
 import RequestChat from '../create/RequestChat'
 
-const text = viText.reviseChat
+const sectionText = viText.reviseChat
 
 interface ReviseChatPanelProps {
   gameId: string
@@ -21,6 +22,7 @@ interface ReviseChatPanelProps {
 
 /** Ngăn "Sửa bằng trò chuyện": dùng lại khung chat của trang tạo game, mỗi tin là một yêu cầu sửa cả game. */
 export default function ReviseChatPanel({ gameId, blockedReason, onRevised, onSending, actions }: ReviseChatPanelProps) {
+  const text = useAddressed(sectionText)
   const chat = useReviseChat(gameId, onRevised, onSending)
   const open = blockedReason === null
 

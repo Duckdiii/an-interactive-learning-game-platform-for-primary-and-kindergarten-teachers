@@ -117,7 +117,11 @@ public class UnderstandingPromptBuilder {
     }
 
     public String systemPrompt() {
-        return RULES + "\n" + CAPABILITIES;
+        return systemPrompt("thầy/cô");
+    }
+
+    public String systemPrompt(String honorific) {
+        return RULES.replace("\"thầy/cô\"", "\"" + honorific + "\"") + "\n" + CAPABILITIES;
     }
 
     /** @param questionsLeft số câu hỏi lại còn được phép trong cuộc chat (0 thì không được hỏi nữa) */

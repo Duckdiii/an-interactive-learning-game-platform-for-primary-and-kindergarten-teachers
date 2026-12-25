@@ -1,3 +1,4 @@
+import { useAddressed } from '../hooks/useAddressed'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -70,7 +71,7 @@ const known = (value: string | null, allowed: ReadonlyArray<string>) =>
 export default function CreateGamePage() {
   usePageTitle(viText.generator.title)
   const desktop = useIsDesktop()
-  const text = viText.generator
+  const text = useAddressed(viText.generator)
   const [params] = useSearchParams()
   const guide = useOnboarding()
   const guidedCreation = guide?.active && guide.progress?.step === 'CREATE'

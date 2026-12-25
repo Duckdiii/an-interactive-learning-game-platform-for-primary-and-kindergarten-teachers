@@ -1,6 +1,8 @@
 package com.aigameplatform.backend.service.media;
 
 import com.aigameplatform.backend.dto.media.PexelsImageDto;
+import com.aigameplatform.backend.entity.enums.ServiceName;
+import com.aigameplatform.backend.service.usage.UsageRecorder;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -27,18 +29,25 @@ public class PexelsClient {
     private final boolean fallbackEnabled;
     private final JsonMapper mapper;
     private final HttpClient httpClient;
+    private final UsageRecorder usage;
 
     @Autowired
     public PexelsClient(@Value("${app.pexels.api-key:}") String apiKey,
             @Value("${app.pexels.base-url}") String baseUrl,
             @Value("${app.pexels.fallback-enabled:false}") boolean fallbackEnabled,
-            JsonMapper mapper) {
+            JsonMapper mapper, UsageRecorder usage) {
         this(apiKey, baseUrl, fallbackEnabled, mapper, HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
-                .build());
+                .build(), usage);
     }
 
     public PexelsClient(String apiKey, String baseUrl, boolean fallbackEnabled, JsonMapper mapper, HttpClient httpClient) {
+        this(apiKey, baseUrl, fallbackEnabled, mapper, httpClient, UsageRecorder.NONE);
+    }
+
+    PexelsClient(String apiKey, String baseUrl, boolean fallbackEnabled, JsonMapper mapper,
+            HttpClient httpClient, UsageRecorder usage) {
+        this.usage = usage;
         this.baseUrl = baseUrl;
         this.fallbackEnabled = fallbackEnabled;
         this.apiKey = apiKey != null ? apiKey.trim() : "";
@@ -66,6 +75,7 @@ public class PexelsClient {
             return getFallbackImages(query.trim(), limit);
         }
 
+        boolean answered = false;
         try {
             String encodedQuery = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8);
             String url = baseUrl + "?query=" + encodedQuery + "&per_page=" + limit;
@@ -80,6 +90,8 @@ public class PexelsClient {
                     .build();
 
             HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            answered = true;
+            usage.record(ServiceName.IMAGE_API, response.statusCode() == 200, null, null);
 
             if (response.statusCode() != 200) {
                 log.warn("Pexels API returned status code {}", response.statusCode());
@@ -113,6 +125,7 @@ public class PexelsClient {
             Thread.currentThread().interrupt();
             return List.of();
         } catch (Exception e) {
+            if (!answered) usage.record(ServiceName.IMAGE_API, false, null, null);
             log.error("Failed to fetch images from Pexels API ({})", e.getClass().getSimpleName());
             return allowFallback ? getFallbackImages(query.trim(), limit) : List.of();
         }

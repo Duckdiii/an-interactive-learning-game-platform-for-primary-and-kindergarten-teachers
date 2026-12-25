@@ -180,4 +180,24 @@ class GameUnderstandingServiceTest {
         assertThat(screens(new QuizGameStrategy(MAPPER), false, "6 cặp")).isEqualTo(7);
         assertThat(screens(matching, true, "6 cặp", "đổi bối cảnh sang biển")).isEqualTo(7);
     }
+
+    @Test
+    void fixedRepliesUseTheTeachersHonorific() {
+        FakeGenerator generator = new FakeGenerator("""
+                {"reply":"","question":{"text":"","quickReplies":[]},"understanding":{"gameType":"QUIZ","content":["1"]}}""");
+
+        var result = service(generator).understand(request(teacher("Ôn bài")), "thầy");
+
+        assertThat(result.reply()).contains("thầy xem lại").doesNotContain("thầy/cô");
+    }
+
+    @Test
+    void honorificNeverRewritesWhatTheAiWrote() {
+        FakeGenerator generator = new FakeGenerator("""
+                {"reply":"Em làm chủ đề Biết ơn thầy/cô nhé.","question":{"text":"","quickReplies":[]},"understanding":{"gameType":"QUIZ","content":["1"]}}""");
+
+        var result = service(generator).understand(request(teacher("Ôn bài")), "thầy");
+
+        assertThat(result.reply()).isEqualTo("Em làm chủ đề Biết ơn thầy/cô nhé.");
+    }
 }

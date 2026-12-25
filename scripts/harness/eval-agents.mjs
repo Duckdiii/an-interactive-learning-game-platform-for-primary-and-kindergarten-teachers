@@ -70,7 +70,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const errors = validateCases(cases, key);
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
   else if (process.argv.includes('--prepare')) {
-    const out = join(root, 'backend/target/harness-evidence', caseDir);
+    const out = join(root, '.harness-evidence', caseDir);
     const manifest = [];
     let index = 0;
     for (const c of cases) for (const trial of [1, 2]) {
@@ -88,7 +88,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else if (process.argv.includes('--import')) {
     const path = process.argv[process.argv.indexOf('--import') + 1];
     const trials = JSON.parse(readFileSync(path, 'utf8'));
-    const manifest = JSON.parse(readFileSync(join(root, 'backend/target/harness-evidence', caseDir, 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(readFileSync(join(root, '.harness-evidence', caseDir, 'manifest.json'), 'utf8'));
     for (const t of trials) {
       const entry = manifest.find(e => e.id === t.id && e.trial === t.trial);
       const c = cases.find(c => c.id === t.id);

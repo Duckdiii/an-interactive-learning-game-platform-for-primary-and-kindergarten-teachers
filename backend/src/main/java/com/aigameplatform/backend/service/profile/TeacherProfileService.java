@@ -33,6 +33,14 @@ public class TeacherProfileService {
         return profileOf(teachers.findByIdAndRole(teacherId, UserRole.ROLE_TEACHER).orElseThrow(TeacherProfileService::unauthorized));
     }
 
+    /** Cách trợ lý gọi giáo viên; chưa chọn giới tính thì gọi chung. */
+    @Transactional(readOnly = true)
+    public String honorific(String teacherId) {
+        TeacherGender gender = teachers.findById(teacherId).map(Teacher::getGender).orElse(null);
+        if (gender == TeacherGender.MALE) return "thầy";
+        return gender == TeacherGender.FEMALE ? "cô" : "thầy/cô";
+    }
+
     @Transactional
     public TeacherProfileInput save(String teacherId, TeacherProfileInput input) {
         safeField(input.school(), "school", "Tên trường chưa phù hợp. Vui lòng kiểm tra lại.");

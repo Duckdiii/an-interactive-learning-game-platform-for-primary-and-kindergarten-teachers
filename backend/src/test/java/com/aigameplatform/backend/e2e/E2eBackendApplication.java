@@ -68,7 +68,9 @@ public final class E2eBackendApplication {
         @Bean
         @Primary
         OpenAiModerationClient e2eMediaModeration() {
-            return new OpenAiModerationClient("http://localhost", "", "e2e", "e2e-transcribe", 1) {
+            return new OpenAiModerationClient("http://localhost", "", "e2e", "e2e-transcribe", 1,
+                    new org.springframework.beans.factory.support.StaticListableBeanFactory()
+                            .getBeanProvider(com.aigameplatform.backend.service.usage.UsageRecorder.class)) {
                 @Override
                 public ModerationResult moderateImage(byte[] bytes, String mimeType) {
                     return new ModerationResult(false, List.of());

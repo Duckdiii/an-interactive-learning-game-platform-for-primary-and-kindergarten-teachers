@@ -19,12 +19,12 @@ Lệnh tái kiểm chính:
 ```text
 node scripts/harness/verify.mjs --base afb8f8b58f0be9846b470409bff6fa4e22eba8b5
 node scripts/harness/verify.mjs --check-report <đường-dẫn-report.json-mới>
-node scripts/harness/eval-agents.mjs --import backend/target/harness-evidence/agent-trials.json
+node scripts/harness/eval-agents.mjs --import .harness-evidence/agent-trials.json
 cd backend
 mvnw.cmd --batch-mode test-compile org.pitest:pitest-maven:mutationCoverage
 ```
 
-Dùng JDK21, Docker và Chromium cho lần tổng hợp; thêm Git Bash vào PATH của riêng tiến trình trên Windows để chạy cả bốn shell test. Mỗi report chứa base, commit/hash mã trước-sau, từng lệnh, mã thoát, thời gian và hash log. Không loại bookkeeping khỏi hash. Bằng chứng thô, trace âm tính, log PIT và các lượt agent ở backend/target/harness-evidence (gitignored); giữ theo chính sách README/CI, không đưa topic/prompt/output thật của giáo viên vào đây. Không có số token hay số tiền đáng tin do host cung cấp; không khẳng định nhanh/rẻ hơn.
+Dùng JDK21, Docker và Chromium cho lần tổng hợp; thêm Git Bash vào PATH của riêng tiến trình trên Windows để chạy cả bốn shell test. Mỗi report chứa base, commit/hash mã trước-sau, từng lệnh, mã thoát, thời gian và hash log. Không loại bookkeeping khỏi hash. Bằng chứng thô, trace âm tính, log PIT và các lượt agent ở .harness-evidence (gitignored); giữ theo chính sách README/CI, không đưa topic/prompt/output thật của giáo viên vào đây. Không có số token hay số tiền đáng tin do host cung cấp; không khẳng định nhanh/rẻ hơn.
 
 Reviewer độc lập từ context mới tìm hai lỗi TRUNG BÌNH (đổi case-role tái dùng kết quả cũ, adapter mồ côi); follow-up kiểm bản sửa tìm thêm nhánh thiếu manifest entry vẫn PASS. Cả ba có test tái hiện đỏ trước sửa, xanh sau sửa; ca thiếu manifest được chạy qua CLI import thật. Tự rà soát T09 bổ sung test và chặn trường hợp mã không đổi nhưng dùng biên bản xanh cũ sau lần chạy mới lỗi/bị ngắt: pointer ghi ngay khi bắt đầu, chỉ chấp nhận biên bản của lượt mới nhất. Gitleaks8.30.1 đã quét snapshot70 file thay đổi/untracked (770.58KB) và không phát hiện secret; snapshot ở target, không quét0 byte hay coi phần staged trống là đạt. Biên nhận không thay review nghiệp vụ hoặc là chữ ký chống giả mạo. Cleanup bình thường đã quan sát; cưỡng bức ngắt/timeout còn giới hạn được ghi trong README.
 
