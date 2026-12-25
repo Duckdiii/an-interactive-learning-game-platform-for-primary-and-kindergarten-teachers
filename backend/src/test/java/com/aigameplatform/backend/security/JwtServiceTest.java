@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.UnsupportedJwtException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -71,6 +73,20 @@ class JwtServiceTest {
         JwtService service = serviceAt(NOW, SECRET);
 
         assertThatThrownBy(() -> service.parseAccessToken("not-a-jwt")).isInstanceOf(JwtException.class);
+    }
+
+    // GHSA-j78m-9g88-c867 (jjwt chưa có bản vá): JWE nén phải bị từ chối trước khi giải nén.
+    // Test này đỏ nếu ai đó thêm khoá giải mã vào parser.
+    @Test
+    void rejectsCompressedEncryptedToken() {
+        String jwe = Jwts.builder()
+                .subject("a".repeat(100_000))
+                .compressWith(Jwts.ZIP.DEF)
+                .encryptWith(Jwts.SIG.RS256.keyPair().build().getPublic(), Jwts.KEY.RSA_OAEP, Jwts.ENC.A256GCM)
+                .compact();
+
+        assertThatThrownBy(() -> serviceAt(NOW, SECRET).parseAccessToken(jwe))
+                .isInstanceOf(UnsupportedJwtException.class);
     }
 
     @Test

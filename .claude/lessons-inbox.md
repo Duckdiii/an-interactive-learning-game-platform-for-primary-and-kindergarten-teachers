@@ -827,3 +827,9 @@ Mẫu một mục:
 - Lỗi: thêm `@ElementCollection` ảnh vào góp ý mà không gộp truy vấn, trang admin bị N+1.
 - Phát hiện: bot review trên PR 184.
 - Đề xuất: thêm quan hệ một-nhiều vào entity có API phân trang thì thêm `@BatchSize` hoặc fetch gộp.
+
+### 2026-12-25 — `mvnw clean` xoá bằng chứng nằm trong `backend/target`
+
+- Lỗi: chạy `./mvnw clean test` để kiểm tra, xoá luôn các `report.json` trong `backend/target/` (biên bản harness, kết quả rag-eval) mà không xem trước.
+- Phát hiện: người dùng không còn thấy `report.json`.
+- Đề xuất: kiểm tra backend bằng `./mvnw test`; cần `clean` thì xem `backend/target/harness-evidence` và `rag-eval-local` trước, chép ra ngoài nếu có.
