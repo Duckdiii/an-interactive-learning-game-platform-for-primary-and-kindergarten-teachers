@@ -94,7 +94,7 @@ test('giáo viên đăng ký, sinh game, sửa bằng trò chuyện và thấy g
 
   await test.step('sửa bằng trò chuyện, bản sửa được tự lưu', async () => {
     await page.getByRole('button', { name: /Nhờ trợ lý sửa/ }).click()
-    await page.getByPlaceholder('Cô muốn sửa gì?').fill('Đổi con chó thành con gà')
+    await page.getByPlaceholder('Thầy cô muốn sửa gì?').fill('Đổi con chó thành con gà')
     await page.getByRole('button', { name: 'Gửi', exact: true }).click()
     // Game DSL (khác game CPF): bản sửa áp ngay, có nút hoàn tác, rồi editor tự lưu (PUT) sau một nhịp.
     await expect(page.getByRole('button', { name: 'Hoàn tác lần sửa bằng trò chuyện' })).toBeVisible()
