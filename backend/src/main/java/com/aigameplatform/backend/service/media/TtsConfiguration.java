@@ -1,5 +1,6 @@
 package com.aigameplatform.backend.service.media;
 
+import com.aigameplatform.backend.service.usage.UsageRecorder;
 import com.google.cloud.texttospeech.v1.TextToSpeechClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,8 +25,8 @@ public class TtsConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "gcp.tts.enabled", havingValue = "true")
-    public TtsService googleCloudTtsService(TextToSpeechClient ttsClient) {
-        return new GoogleCloudTtsService(ttsClient);
+    public TtsService googleCloudTtsService(TextToSpeechClient ttsClient, UsageRecorder usage) {
+        return new GoogleCloudTtsService(ttsClient, usage);
     }
 
     @Bean

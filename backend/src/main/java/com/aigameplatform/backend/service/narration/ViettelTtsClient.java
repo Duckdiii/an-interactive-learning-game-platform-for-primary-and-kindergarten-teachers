@@ -19,7 +19,7 @@ public class ViettelTtsClient {
     private final String token;
     private final Mp3AudioValidator validator;
 
-    public ViettelTtsClient(@Qualifier("narrationRestClientBuilder") RestClient.Builder builder,
+    public ViettelTtsClient(@Qualifier("viettelRestClientBuilder") RestClient.Builder builder,
             @Value("${app.narration.viettel.endpoint}") String endpoint,
             @Value("${app.narration.viettel.token:}") String token,
             Mp3AudioValidator validator) {

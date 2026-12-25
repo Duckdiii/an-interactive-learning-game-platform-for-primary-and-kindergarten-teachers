@@ -66,7 +66,8 @@ class OpenAiFallbackChatModelTest {
                               "message": {"role": "assistant", "content": "{\\"questions\\":[]}"},
                               "finish_reason": "stop"
                             }
-                          ]
+                          ],
+                          "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18}
                         }
                         """, MediaType.APPLICATION_JSON));
 
@@ -92,6 +93,7 @@ class OpenAiFallbackChatModelTest {
         assertThat(model.supportedCapabilities()).contains(Capability.RESPONSE_FORMAT_JSON_SCHEMA);
         assertThat(response.aiMessage().text()).isEqualTo("{\"questions\":[]}");
         assertThat(response.finishReason()).isEqualTo(FinishReason.STOP);
+        assertThat(response.tokenUsage()).isEqualTo(new dev.langchain4j.model.output.TokenUsage(11, 7, 18));
         assertThat(response.metadata().modelName()).isEqualTo("gpt-4o-mini-2024-07-18");
     }
 
