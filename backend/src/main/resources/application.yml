@@ -189,6 +189,10 @@ app:
       transcribe-model: ${OPENAI_TRANSCRIBE_MODEL:gpt-transcribe}
       timeout-seconds: 10
   ai:
+    # USD cho 1 triệu token, để ước tính chi phí ở trang Giám sát. Trống thì không tính chi phí.
+    price:
+      input-per-million: ${AI_PRICE_INPUT_PER_MILLION:}
+      output-per-million: ${AI_PRICE_OUTPUT_PER_MILLION:}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-3-flash-preview}

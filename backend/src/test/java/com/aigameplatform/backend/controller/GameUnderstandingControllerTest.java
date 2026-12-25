@@ -27,6 +27,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 class GameUnderstandingControllerTest {
 
     @Mock private GameUnderstandingService understanding;
+    @Mock private com.aigameplatform.backend.service.profile.TeacherProfileService profiles;
     private MockMvc mvc;
 
     @BeforeEach
@@ -37,7 +38,7 @@ class GameUnderstandingControllerTest {
                 new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
                         new com.aigameplatform.backend.security.AuthenticatedTeacher("teacher-1", "t@example.invalid", "s-1"), "",
                         List.of()));
-        mvc = MockMvcBuilders.standaloneSetup(new GameUnderstandingController(understanding,
+        mvc = MockMvcBuilders.standaloneSetup(new GameUnderstandingController(understanding, profiles,
                 new com.aigameplatform.backend.service.game.AiRequestRateLimiter(java.time.Clock.systemUTC())))
                 .setCustomArgumentResolvers(new org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).setValidator(validator).build();
@@ -50,9 +51,10 @@ class GameUnderstandingControllerTest {
 
     @Test
     void returnsTheUnderstandingInTheSuccessEnvelope() throws Exception {
+        when(profiles.honorific("teacher-1")).thenReturn("thầy");
         var card = new GameUnderstanding("So sánh số", "Chọn dấu", List.of("3 ... 5"), "Bầu trời", GameType.CUSTOM,
                 List.of(GameType.QUIZ), List.of(), List.of());
-        when(understanding.understand(any())).thenReturn(new GameUnderstandingResponse("Em hiểu rồi", null, card, true));
+        when(understanding.understand(any(), org.mockito.ArgumentMatchers.eq("thầy"))).thenReturn(new GameUnderstandingResponse("Em hiểu rồi", null, card, true));
 
         mvc.perform(post("/api/games/understand").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"subject\":\"MATH\",\"gradeLevel\":\"GRADE_1\",\"messages\":[{\"role\":\"TEACHER\",\"text\":\"So sánh số\"}]}"))

@@ -94,7 +94,7 @@ test('CLI import requires severity/rationale after native evidence validation', 
     writeFileSync(rubric,JSON.stringify({c:{verdict:'ISSUE',severity:'HIGH'}}));
     const run=args=>spawnSync(process.execPath,[script,...args],{cwd:root,encoding:'utf8',timeout:10000});
     const prepared=run(['--prepare']);assert.equal(prepared.status,0,prepared.stderr);
-    const manifest=JSON.parse(readFileSync(join(root,'backend/target/harness-evidence/agent-cases/manifest.json')));
+    const manifest=JSON.parse(readFileSync(join(root,'.harness-evidence/agent-cases/manifest.json')));
     const path=join(root,'trials.json');
     const check=(extra,status)=>{
       const rows=manifest.map(e=>({...e,verdict:'ISSUE',severity:'HIGH',reason:'Demonstrated defect',impact:'Required guard admits a failure',command:'node probe.mjs',observed:'{"broken":true}',...extra}));
@@ -122,13 +122,13 @@ test('CLI import rejects trials whose manifest entries are missing', () => {
   const root = mkdtempSync(prefix);
   assert.ok(root.startsWith(prefix));
   try {
-    for (const dir of ['scripts/harness', 'evals/agents', 'backend/target/harness-evidence/agent-cases']) mkdirSync(join(root, dir), { recursive: true });
+    for (const dir of ['scripts/harness', 'evals/agents', '.harness-evidence/agent-cases']) mkdirSync(join(root, dir), { recursive: true });
     const script = join(root, 'scripts/harness/eval-agents.mjs');
     copyFileSync(fileURLToPath(new URL('./eval-agents.mjs', import.meta.url)), script);
     const c = { id: 'r01', role: 'reviewer', source: 'code', probe: 'probe', intent: 'review' };
     writeFileSync(join(root, 'evals/agents/cases.json'), JSON.stringify([c]));
     writeFileSync(join(root, 'evals/agents/rubric.json'), JSON.stringify({ r01: { verdict: 'CLEAN', severity:null } }));
-    writeFileSync(join(root, 'backend/target/harness-evidence/agent-cases/manifest.json'), '[]');
+    writeFileSync(join(root, '.harness-evidence/agent-cases/manifest.json'), '[]');
     const trialsPath = join(root, 'trials.json');
     writeFileSync(trialsPath, JSON.stringify([1, 2].map(trial => ({ id: c.id, trial, verdict: 'CLEAN', command: 'node probe.mjs', observed: '0' }))));
     const run = spawnSync(process.execPath, [script, '--import', trialsPath], { cwd: root, encoding: 'utf8', timeout: 10_000 });
@@ -158,12 +158,12 @@ test('historical validation never falls back to a passing smoke suite', () => {
     writeFileSync(join(root, 'evals/agents/history-rubric.json'), JSON.stringify({clean:{verdict:'CLEAN',severity:null}}));
     mkdirSync(join(root, '.claude/agents'), {recursive:true});
     writeFileSync(join(root, '.claude/agents/reviewer.md'), 'Read-only test role');
-    const smokeDir = join(root, 'backend/target/harness-evidence/agent-cases');
+    const smokeDir = join(root, '.harness-evidence/agent-cases');
     mkdirSync(smokeDir, {recursive:true});
     writeFileSync(join(smokeDir, 'manifest.json'), 'smoke marker');
     const prepared = spawnSync(process.execPath, [script, '--history', '--prepare'], {cwd:root,encoding:'utf8',timeout:10000});
     assert.equal(prepared.status, 0, prepared.stdout + prepared.stderr);
     assert.equal(readFileSync(join(smokeDir, 'manifest.json'), 'utf8'), 'smoke marker');
-    assert.equal(JSON.parse(readFileSync(join(root, 'backend/target/harness-evidence/agent-cases-history/manifest.json'), 'utf8')).length, 2);
+    assert.equal(JSON.parse(readFileSync(join(root, '.harness-evidence/agent-cases-history/manifest.json'), 'utf8')).length, 2);
   } finally { rmSync(root, {recursive:true,force:true}); }
 });

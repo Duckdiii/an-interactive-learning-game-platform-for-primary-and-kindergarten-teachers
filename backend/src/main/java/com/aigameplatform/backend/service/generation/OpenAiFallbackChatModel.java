@@ -20,6 +20,7 @@ import dev.langchain4j.model.chat.request.json.JsonSchema;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.chat.response.ChatResponseMetadata;
 import dev.langchain4j.model.output.FinishReason;
+import dev.langchain4j.model.output.TokenUsage;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -294,8 +295,16 @@ public class OpenAiFallbackChatModel implements ChatModel {
                 .metadata(ChatResponseMetadata.builder()
                         .modelName(resolvedModel)
                         .finishReason(finishReason)
+                        .tokenUsage(parseUsage(response.path("usage")))
                         .build())
                 .build();
+    }
+
+    private static TokenUsage parseUsage(JsonNode usage) {
+        if (!usage.path("prompt_tokens").isNumber() || !usage.path("completion_tokens").isNumber()) {
+            return null;
+        }
+        return new TokenUsage(usage.path("prompt_tokens").asInt(), usage.path("completion_tokens").asInt());
     }
 
     private static FinishReason mapFinishReason(String raw) {

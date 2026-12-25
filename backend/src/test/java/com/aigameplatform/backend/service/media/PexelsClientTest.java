@@ -94,6 +94,22 @@ class PexelsClientTest {
     }
 
     @Test
+    void countsOneRequestPerCallWhetherItSucceedsOrNot() throws Exception {
+        HttpClient http = mock(HttpClient.class);
+        HttpResponse<String> limited = mock(HttpResponse.class);
+        when(limited.statusCode()).thenReturn(429);
+        doReturn(limited).doThrow(new IOException("down")).when(http).send(any(), any());
+        List<String> calls = new java.util.ArrayList<>();
+        PexelsClient client = new PexelsClient("dummy-key", BASE_URL, false, mapper, http,
+                (service, success, tokens, cost) -> calls.add(service + ":" + success));
+
+        client.search("hoa", 1);
+        client.search("hoa", 1);
+
+        assertEquals(List.of("IMAGE_API:false", "IMAGE_API:false"), calls);
+    }
+
+    @Test
     void testSearch_FallbackOnHttpError() throws Exception {
         HttpClient mockHttpClient = mock(HttpClient.class);
         HttpResponse<String> mockResponse = mock(HttpResponse.class);

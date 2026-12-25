@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { GAME_TYPE_VALUES, gameTypeLabel } from '../../constants/labels'
@@ -27,7 +28,7 @@ interface UnderstandingCardProps {
   onConfirm: () => void
 }
 
-const text = viText.chat.card
+const sectionText = viText.chat.card
 // Khớp @Size(max = 2) của GameUnderstanding.alternativeGameTypes ở backend.
 const MAX_ALTERNATIVE_TYPES = 2
 
@@ -93,6 +94,7 @@ function PlayBudgetBlock({ card, timing, disabled, onChange }: {
   disabled: boolean
   onChange: (next: GameUnderstanding) => void
 }) {
+  const text = useAddressed(sectionText)
   const count = card.questionCount
   if (!count) return null
   const max = QUESTION_COUNT_MAX
@@ -192,6 +194,8 @@ export default function UnderstandingCard({
   onChange,
   onConfirm,
 }: UnderstandingCardProps) {
+  const needAnswer = useAddressed('Cần cô trả lời thêm')
+  const text = useAddressed(sectionText)
   const [showAllTypes, setShowAllTypes] = useState(false)
   const [pinned, setPinned] = useState<{ signature: string; order: string[] } | null>(null)
   const statusPill = pending ? (
@@ -202,7 +206,7 @@ export default function UnderstandingCard({
   ) : !understanding ? (
     <span className="rounded-full bg-paper px-2.5 py-0.5 text-xs font-bold text-ink-soft">Chờ phân tích</span>
   ) : awaitingAnswer ? (
-    <span className="rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-extrabold text-sun-ink">Cần cô trả lời thêm</span>
+    <span className="rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-extrabold text-sun-ink">{needAnswer}</span>
   ) : (
     <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-extrabold text-brand-strong">
       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
@@ -510,9 +514,10 @@ export default function UnderstandingCard({
 }
 
 function OriginalIdeaStrip({ idea }: { idea: string }) {
+  const ideaTitle = useAddressed('Ý tưởng ban đầu của cô')
   return (
     <div className="rounded-2xl border border-line/80 bg-paper/75 px-3.5 py-2.5">
-      <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-soft">Ý tưởng ban đầu của cô</p>
+      <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-soft">{ideaTitle}</p>
       <p className="mt-1 line-clamp-3 text-sm font-semibold italic leading-relaxed text-ink">“{idea.trim()}”</p>
     </div>
   )

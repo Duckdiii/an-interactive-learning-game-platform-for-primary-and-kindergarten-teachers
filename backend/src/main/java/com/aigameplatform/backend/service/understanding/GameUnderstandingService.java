@@ -42,6 +42,7 @@ public class GameUnderstandingService {
     // Structured Outputs hiếm khi trả JSON hỏng; thử thêm một lần rồi báo lỗi để giáo viên gửi lại.
     private static final int ATTEMPTS = 2;
     private static final String DEFAULT_REPLY = "Em đã cập nhật thẻ bên cạnh, thầy/cô xem lại giúp em nhé.";
+    private static final String SCRAMBLE_REPLY = "Em chọn kiểu xếp chữ đúng như thầy/cô nêu, thầy/cô xem lại thẻ bên cạnh giúp em nhé.";
 
     private final ObjectProvider<GameUnderstandingGenerator> generatorProvider;
     private final UnderstandingPromptBuilder prompts;
@@ -87,6 +88,11 @@ public class GameUnderstandingService {
     }
 
     public GameUnderstandingResponse understand(UnderstandGameRequest request) {
+        return understand(request, "thầy/cô");
+    }
+
+    /** @param honorific cách gọi giáo viên trong lời đáp: "thầy", "cô" hoặc "thầy/cô" */
+    public GameUnderstandingResponse understand(UnderstandGameRequest request, String honorific) {
         List<ChatTurn> messages = request.messages();
         if (messages.getLast().role() != ChatTurn.Role.TEACHER) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Tin nhắn cuối phải là của giáo viên");
@@ -97,7 +103,7 @@ public class GameUnderstandingService {
         // Mỗi lượt trợ lý trước đó tính là một lần đã hỏi (hoặc đã chốt): đủ chặn hỏi vòng vo mà không cần lưu trạng thái.
         long asked = messages.stream().filter(turn -> turn.role() == ChatTurn.Role.ASSISTANT).count();
         int questionsLeft = (int) Math.max(0, MAX_QUESTIONS - asked);
-        String system = prompts.systemPrompt();
+        String system = prompts.systemPrompt(honorific);
         String user = prompts.userPrompt(request, questionsLeft);
 
         for (int attempt = 1; attempt <= ATTEMPTS; attempt++) {
@@ -111,11 +117,20 @@ public class GameUnderstandingService {
                             planned.plan().requestGroup(), planned.plan().patternId(), planned.plan().gameType(),
                             planned.plan().ageTier(), planned.validation().valid(), planned.validation().warnings().size());
                 }
-                return response;
+                return new GameUnderstandingResponse(addressed(response.reply(), honorific), response.question(),
+                        response.understanding(), response.ready(), response.timing());
             }
             log.info("Lần thử {} phân tích yêu cầu trả JSON không đọc được", attempt);
         }
         throw new AiGenerationTimeoutException("AI chưa phân tích được yêu cầu, vui lòng thử lại");
+    }
+
+    /** Chỉ đổi xưng hô trong câu soạn sẵn của code; lời AI viết (có thể chép nội dung giáo viên) giữ nguyên. */
+    private static String addressed(String reply, String honorific) {
+        for (String canned : List.of(DEFAULT_REPLY, SCRAMBLE_REPLY)) {
+            reply = reply.replace(canned, canned.replace("thầy/cô", honorific));
+        }
+        return reply;
     }
 
     // "ghép chữ" không tính vì thường là nối ("ghép chữ với hình"); cùng mệnh đề mà nói thứ tự, thành câu là xếp thứ tự.
@@ -144,7 +159,7 @@ public class GameUnderstandingService {
             childAction = "Trẻ xếp các chữ cái thành từ đúng.";
             alternatives = alternatives.stream().filter(other -> other != GameType.WORD_SCRAMBLE).toList();
             unsupported.removeIf(item -> ASKS_SCRAMBLE.matcher(TeacherWishes.normalized(item.need())).find());
-            reply = "Em chọn kiểu xếp chữ đúng như thầy/cô nêu, thầy/cô xem lại thẻ bên cạnh giúp em nhé.";
+            reply = SCRAMBLE_REPLY;
         }
         if (type == GameType.QUIZ) {
             unsupported.removeIf(item -> {

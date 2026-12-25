@@ -650,6 +650,12 @@ Mẫu một mục:
 - Phát hiện: agent reviewer.
 - Đề xuất: bước xoá dữ liệu phải kiểm điều kiện trên chính dữ liệu và có test chiều ngược lại; đổi kích thước khung thì tính ở ít nhất 1366x657.
 
+### 2026-12-25 — Đổi chữ trên giao diện mà không chạy E2E
+
+- Lỗi: cho placeholder khung sửa game xưng theo giới tính nhưng không sửa `frontend/e2e/teacher-flow.spec.ts` và không chạy `npm run e2e`.
+- Phát hiện: job E2E của PR 190 đỏ.
+- Đề xuất: đổi nhãn, placeholder thì grep chuỗi cũ trong `frontend/e2e` và chạy E2E trước khi push.
+
 ## Đã xử lý
 
 ### 2026-11-13 — Dùng chung một hàm khớp cho hai việc có yêu cầu độ chính xác khác nhau

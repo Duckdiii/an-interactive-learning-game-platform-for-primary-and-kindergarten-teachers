@@ -1,3 +1,4 @@
+import { useAddressed } from '../../hooks/useAddressed'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTeacherIdentity } from '../../hooks/useTeacherIdentity'
@@ -22,13 +23,13 @@ import RegenerateGameButton from './RegenerateGameButton'
 import ReviseChatPanel from './ReviseChatPanel'
 
 const text = viText.editor
-const reviseText = viText.reviseChat
 
 /**
  * Trình sửa game ngoài danh mục (`gameType` CUSTOM, CPF v2.0.0), cùng bố cục và cách lưu với trình sửa 10 loại game:
  * sửa tay và AI chat thì tự lưu; "Tạo lại toàn bộ" thì xem trước rồi mới bấm "Lưu bản nháp".
  */
 export default function CpfWorkspace({ game }: { game: CpfGameResponse }) {
+  const reviseText = useAddressed(viText.reviseChat)
   const queryClient = useQueryClient()
   const owner = useTeacherIdentity().cacheOwner ?? ''
   // Bản đang sửa chưa lên máy chủ; null là đang khớp bản đã lưu.

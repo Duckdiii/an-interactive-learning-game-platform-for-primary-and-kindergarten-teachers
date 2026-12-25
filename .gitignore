@@ -100,3 +100,6 @@ scripts/tmp/
 /frontend/src/pages/dev/GameRenderersSandbox.test.tsx
 
 .vite/
+
+# Biên bản harness: để ngoài target/ cho mvnw clean không xoá
+.harness-evidence/

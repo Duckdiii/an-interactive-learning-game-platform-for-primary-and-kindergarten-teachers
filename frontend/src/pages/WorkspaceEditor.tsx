@@ -1,3 +1,4 @@
+import { useAddressed } from '../hooks/useAddressed'
 import { useIsDesktop } from '../hooks/useIsDesktop'
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -101,9 +102,9 @@ function EditorSkeleton() {
   )
 }
 
-const reviseText = viText.reviseChat
 
 function EditorWorkspace({ game }: { game: GameResponse }) {
+  const reviseText = useAddressed(viText.reviseChat)
   // Số ô chữ còn chữ vừa gõ chưa vào bản đang soạn (xem `PendingEditsContext`). Khai báo trước hook để hoãn tự lưu trong lúc đó.
   const [pendingEdits, setPendingEdits] = useState(0)
   const guide = useOnboarding()

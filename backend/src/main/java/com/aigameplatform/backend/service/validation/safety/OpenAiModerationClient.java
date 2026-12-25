@@ -1,5 +1,7 @@
 package com.aigameplatform.backend.service.validation.safety;
 
+import com.aigameplatform.backend.entity.enums.ServiceName;
+import com.aigameplatform.backend.service.usage.UsageRecorder;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.time.Instant;
@@ -8,6 +10,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
@@ -51,8 +54,10 @@ public class OpenAiModerationClient implements ContentModerationClient {
             @Value("${app.moderation.openai.api-key:}") String apiKey,
             @Value("${app.moderation.openai.model}") String model,
             @Value("${app.moderation.openai.transcribe-model}") String transcribeModel,
-            @Value("${app.moderation.openai.timeout-seconds}") long timeoutSeconds) {
-        this(RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(timeoutSeconds)), apiKey, model, transcribeModel);
+            @Value("${app.moderation.openai.timeout-seconds}") long timeoutSeconds,
+            ObjectProvider<UsageRecorder> usage) {
+        this(RestClient.builder().baseUrl(baseUrl).requestFactory(requestFactory(timeoutSeconds))
+                .requestInterceptor(usage.getIfAvailable(() -> UsageRecorder.NONE).interceptor(ServiceName.MODERATION)), apiKey, model, transcribeModel);
     }
 
     /** Dùng cho test: truyền builder đã gắn máy chủ giả. */

@@ -2,6 +2,8 @@ package com.aigameplatform.backend.service.media;
 
 import com.aigameplatform.backend.dto.media.SpeechRegion;
 import com.aigameplatform.backend.dto.media.SpeechVoice;
+import com.aigameplatform.backend.entity.enums.ServiceName;
+import com.aigameplatform.backend.service.usage.UsageRecorder;
 
 import com.google.cloud.texttospeech.v1.AudioConfig;
 import com.google.cloud.texttospeech.v1.AudioEncoding;
@@ -17,8 +19,15 @@ public class GoogleCloudTtsService implements TtsService {
     private static final Logger log = LoggerFactory.getLogger(GoogleCloudTtsService.class);
     private final TextToSpeechClient ttsClient;
 
+    private final UsageRecorder usage;
+
     public GoogleCloudTtsService(TextToSpeechClient ttsClient) {
+        this(ttsClient, UsageRecorder.NONE);
+    }
+
+    public GoogleCloudTtsService(TextToSpeechClient ttsClient, UsageRecorder usage) {
         this.ttsClient = ttsClient;
+        this.usage = usage;
     }
 
     @Override
@@ -52,7 +61,12 @@ public class GoogleCloudTtsService implements TtsService {
 
         log.debug("Synthesizing speech for text length {} in language {} (region={}, gender={})",
                 text.length(), lang, effectiveRegion, effectiveGender);
-        SynthesizeSpeechResponse response = ttsClient.synthesizeSpeech(input, voice, audioConfig);
+        SynthesizeSpeechResponse response = null;
+        try {
+            response = ttsClient.synthesizeSpeech(input, voice, audioConfig);
+        } finally {
+            usage.record(ServiceName.TTS, response != null, null, null);
+        }
         return response.getAudioContent().toByteArray();
     }
 

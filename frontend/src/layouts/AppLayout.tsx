@@ -5,9 +5,10 @@ import SettingsMenu from '../components/settings/SettingsMenu'
 import Icon from '../components/ui/Icon'
 import type { IconName } from '../components/ui/Icon'
 import { viText } from '../constants/viText'
+import { HonorificContext } from '../context/HonorificContext'
 import DisplayPreferencesProvider from '../context/DisplayPreferencesContext'
 import { useAuth } from '../hooks/useAuth'
-import { useTeacherAddress, useTeacherProfile } from '../hooks/useTeacherProfile'
+import { useHonorific, useTeacherAddress, useTeacherProfile } from '../hooks/useTeacherProfile'
 import { ROUTES } from '../routes/paths'
 import { initialOf } from '../utils/initials'
 
@@ -66,6 +67,7 @@ function AppLayoutShell() {
   const profile = useTeacherProfile()
   const avatar = profile.isError ? null : (profile.data?.avatar?.trim() || null)
   const addressee = useTeacherAddress()
+  const honorific = useHonorific() ?? 'thầy cô'
   const displayName = addressee
     ? addressee.charAt(0).toLocaleUpperCase('vi-VN') + addressee.slice(1)
     : user?.email || viText.layout.fallbackUser
@@ -96,6 +98,7 @@ function AppLayoutShell() {
   }, [location.pathname])
 
   return (
+    <HonorificContext.Provider value={honorific}>
     <div className="min-h-screen bg-paper text-ink lg:grid lg:grid-cols-[5.5rem_minmax(0,1fr)]">
       <a
         href="#main"
@@ -243,6 +246,7 @@ function AppLayoutShell() {
         ))}
       </nav>
     </div>
+    </HonorificContext.Provider>
   )
 }
 
