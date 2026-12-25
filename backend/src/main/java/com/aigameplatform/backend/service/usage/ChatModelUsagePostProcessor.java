@@ -25,7 +25,7 @@ public class ChatModelUsagePostProcessor implements BeanPostProcessor {
         if (!(bean instanceof ChatModel model)) {
             return bean;
         }
-        return new UsageTrackingChatModel(model, recorder.getObject(),
+        return new UsageTrackingChatModel(model, recorder.getIfAvailable(() -> UsageRecorder.NONE),
                 price("app.ai.price.input-per-million"), price("app.ai.price.output-per-million"));
     }
 

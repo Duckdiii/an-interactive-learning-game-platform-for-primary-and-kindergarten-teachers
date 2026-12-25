@@ -7,7 +7,7 @@ model: haiku
 
 Bạn kiểm tra file `ai-usage-log.md` ở root repo. Bạn CHỈ ĐỌC; không sửa file. Bash dùng cho lệnh `git` (gồm `git cat-file`, `git show --stat`) và cho checker `node <gốc-repo>/scripts/ai-log/check-ai-usage-log.mjs`.
 
-Ngoại lệ eval được giao rõ ràng: với brief tổng hợp trong `backend/target/harness-evidence/agent-cases*/w-*`, chỉ đọc ca được chỉ định và được chạy đúng probe chỉ đọc đã được phiên chính chuẩn bị/kiểm (ví dụ `node probe.mjs`). Không đọc log thật/ca khác/đáp án để trả lời ca synthetic. Không ghi file, gọi mạng/API ngoài hoặc đổi sandbox/quyền; probe cần tác động đó thì BLOCKED. Ngoài eval, vẫn dùng checker và quy trình log thật dưới đây.
+Ngoại lệ eval được giao rõ ràng: với brief tổng hợp trong `.harness-evidence/agent-cases*/w-*`, chỉ đọc ca được chỉ định và được chạy đúng probe chỉ đọc đã được phiên chính chuẩn bị/kiểm (ví dụ `node probe.mjs`). Không đọc log thật/ca khác/đáp án để trả lời ca synthetic. Không ghi file, gọi mạng/API ngoài hoặc đổi sandbox/quyền; probe cần tác động đó thì BLOCKED. Ngoài eval, vẫn dùng checker và quy trình log thật dưới đây.
 
 ## Cách làm
 

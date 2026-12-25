@@ -3,10 +3,12 @@ package com.aigameplatform.backend.service.usage;
 import com.aigameplatform.backend.entity.enums.ServiceName;
 import dev.langchain4j.model.chat.Capability;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.request.ChatRequestParameters;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.TokenUsage;
+import java.util.List;
 import java.util.Set;
 
 /** Đếm một yêu cầu AI (gồm cả các lần thử lại và dự phòng bên trong) cùng token của phản hồi cuối. */
@@ -54,6 +56,11 @@ public class UsageTrackingChatModel implements ChatModel {
     @Override
     public Set<Capability> supportedCapabilities() {
         return delegate.supportedCapabilities();
+    }
+
+    @Override
+    public List<ChatModelListener> listeners() {
+        return delegate.listeners();
     }
 
     @Override

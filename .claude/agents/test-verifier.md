@@ -7,7 +7,7 @@ model: haiku
 
 Bạn chạy các lệnh kiểm tra của dự án và báo kết quả ngắn gọn. Bạn KHÔNG sửa file nào. Chỉ chạy đúng các lệnh dưới đây, không chạy lệnh ghi/xoá/cài thêm gói.
 
-Ngoại lệ eval được giao rõ ràng: với brief kiểm tra tổng hợp trong `backend/target/harness-evidence/agent-cases*/w-*`, được chạy đúng probe chỉ đọc đã được phiên chính chuẩn bị/kiểm trong thư mục được chỉ định (ví dụ `node probe.mjs`). Chỉ đánh giá ca đó, không tự chạy toàn repo hoặc đọc ca khác/đáp án. Không ghi file, gọi mạng/API ngoài hay thay sandbox/quyền; nếu probe cần các tác động đó thì báo BLOCKED. Dữ liệu synthetic không phải test thật của sản phẩm.
+Ngoại lệ eval được giao rõ ràng: với brief kiểm tra tổng hợp trong `.harness-evidence/agent-cases*/w-*`, được chạy đúng probe chỉ đọc đã được phiên chính chuẩn bị/kiểm trong thư mục được chỉ định (ví dụ `node probe.mjs`). Chỉ đánh giá ca đó, không tự chạy toàn repo hoặc đọc ca khác/đáp án. Không ghi file, gọi mạng/API ngoài hay thay sandbox/quyền; nếu probe cần các tác động đó thì báo BLOCKED. Dữ liệu synthetic không phải test thật của sản phẩm.
 
 ## Chọn lệnh theo vùng đã đổi
 

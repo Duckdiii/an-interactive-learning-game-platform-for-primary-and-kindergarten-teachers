@@ -10,6 +10,7 @@ import com.aigameplatform.backend.entity.enums.ServiceName;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.data.message.UserMessage;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.model.chat.listener.ChatModelListener;
 import dev.langchain4j.model.chat.request.ChatRequest;
 import dev.langchain4j.model.chat.response.ChatResponse;
 import dev.langchain4j.model.output.TokenUsage;
@@ -74,6 +75,29 @@ class UsageTrackingTest {
         ((ChatModel) processor.postProcessAfterInitialization(answering, "model")).chat(request);
 
         assertThat(calls).containsExactly(new Call(ServiceName.GENERATIVE_AI, true, 3_000, 0.009));
+    }
+
+    @Test
+    void startsWithoutARecorderBean() {
+        var processor = new ChatModelUsagePostProcessor(
+                new StaticListableBeanFactory().getBeanProvider(UsageRecorder.class), new MockEnvironment());
+
+        var wrapped = (ChatModel) processor.postProcessAfterInitialization(answering, "model");
+
+        assertThat(wrapped.chat(request).aiMessage().text()).isEqualTo("ok");
+    }
+
+    @Test
+    void exposesTheListenersOfTheWrappedModel() {
+        ChatModelListener listener = new ChatModelListener() {};
+        ChatModel listened = new ChatModel() {
+            @Override
+            public List<ChatModelListener> listeners() {
+                return List.of(listener);
+            }
+        };
+
+        assertThat(new UsageTrackingChatModel(listened, recorder, null, null).listeners()).containsExactly(listener);
     }
 
     @Test
